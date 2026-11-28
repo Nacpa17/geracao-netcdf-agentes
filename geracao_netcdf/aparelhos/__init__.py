@@ -16,7 +16,13 @@ from types import ModuleType
 PASTA = Path(__file__).resolve().parent
 
 CONTRATO = '''
-def ler(arquivos: list[pathlib.Path], const: dict) -> pandas.DataFrame:
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+
+def ler(arquivos: list[Path], const: dict) -> pd.DataFrame:
     """Lê os arquivos brutos do aparelho.
     - Índice: horário de INÍCIO de cada observação, em UTC (DatetimeIndex sem
       fuso; se o arquivo estiver em hora local, converta para UTC).
@@ -25,11 +31,11 @@ def ler(arquivos: list[pathlib.Path], const: dict) -> pandas.DataFrame:
     - Não ordene nem remova linhas repetidas: o núcleo faz isso e marca no
       qc_time."""
 
-def dimensoes(const: dict) -> dict[str, numpy.ndarray]:
+def dimensoes(const: dict) -> dict[str, np.ndarray]:
     """Dimensões além de `time`, com os valores da coordenada
     (ex.: {"drop_avg_class": diâmetros médios das classes}). Pode ser {}."""
 
-def calcular(grade, const: dict) -> dict[str, numpy.ndarray]:
+def calcular(grade, const: dict) -> dict[str, np.ndarray]:
     """Variáveis do esquema para UM dia.
     `grade.dados`: DataFrame com uma linha por passo nominal do dia (as
     colunas do `ler`; NaN onde não houve observação). Também: grade.presente

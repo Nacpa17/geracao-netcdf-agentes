@@ -1,0 +1,387 @@
+{
+  "llm": "hf:Qwen/Qwen2.5-Coder-7B-Instruct",
+  "modo": "com_exemplo",
+  "controle": true,
+  "historico": "ultima",
+  "anti_repeticao": false,
+  "max_iteracoes": 5,
+  "variantes": 7,
+  "corretas": 1,
+  "taxa_acerto": 0.143,
+  "acerto_na_1a": 0,
+  "media_iteracoes": 4.43,
+  "completa": true,
+  "fonte": "transcrito da saída do notebook (sem os detalhes da avaliação)",
+  "linhas": [
+    {
+      "variante": "original",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 3,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 660.1,
+      "repeticoes": 0,
+      "tentativas": [
+        {
+          "numero": 1,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 383.6,
+          "execucao_s": 1.1,
+          "md5": "dca"
+        },
+        {
+          "numero": 2,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 137.4,
+          "execucao_s": 0.9,
+          "md5": "364"
+        },
+        {
+          "numero": 3,
+          "etapa": "ok",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 139.1,
+          "execucao_s": 1.6,
+          "md5": "8d9"
+        }
+      ]
+    },
+    {
+      "variante": "ponto_e_virgula",
+      "agente_ok": true,
+      "correto": false,
+      "iteracoes": 3,
+      "etapa_final": "ok",
+      "variaveis": "56/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 348.1,
+      "repeticoes": 0,
+      "tentativas": [
+        {
+          "numero": 1,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 110.5,
+          "execucao_s": 0.7,
+          "md5": "e01"
+        },
+        {
+          "numero": 2,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 118.6,
+          "execucao_s": 0.8,
+          "md5": "7d6"
+        },
+        {
+          "numero": 3,
+          "etapa": "ok",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 119.0,
+          "execucao_s": 1.0,
+          "md5": "cce"
+        }
+      ]
+    },
+    {
+      "variante": "iso_utc",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 548.0,
+      "repeticoes": 3,
+      "tentativas": [
+        {
+          "numero": 1,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 102.7,
+          "execucao_s": 0.6,
+          "md5": "230"
+        },
+        {
+          "numero": 2,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 111.1,
+          "execucao_s": 0.6,
+          "md5": "7a6"
+        },
+        {
+          "numero": 3,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 2,
+          "modelo_s": 110.9,
+          "execucao_s": 0.6,
+          "md5": "7a6"
+        },
+        {
+          "numero": 4,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 2,
+          "modelo_s": 112.2,
+          "execucao_s": 0.8,
+          "md5": "7a6"
+        },
+        {
+          "numero": 5,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 2,
+          "modelo_s": 111.1,
+          "execucao_s": 0.6,
+          "md5": "7a6"
+        }
+      ]
+    },
+    {
+      "variante": "hora_local",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "controle",
+      "variaveis": "30/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 693.9,
+      "repeticoes": 2,
+      "tentativas": [
+        {
+          "numero": 1,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 128.8,
+          "execucao_s": 0.8,
+          "md5": "499"
+        },
+        {
+          "numero": 2,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 140.2,
+          "execucao_s": 0.8,
+          "md5": "6f7"
+        },
+        {
+          "numero": 3,
+          "etapa": "controle",
+          "problemas": 7,
+          "repete": null,
+          "modelo_s": 139.8,
+          "execucao_s": 1.0,
+          "md5": "07e"
+        },
+        {
+          "numero": 4,
+          "etapa": "controle",
+          "problemas": 7,
+          "repete": 3,
+          "modelo_s": 142.4,
+          "execucao_s": 1.4,
+          "md5": "07e"
+        },
+        {
+          "numero": 5,
+          "etapa": "controle",
+          "problemas": 7,
+          "repete": 3,
+          "modelo_s": 142.7,
+          "execucao_s": 1.0,
+          "md5": "07e"
+        }
+      ]
+    },
+    {
+      "variante": "fim_do_intervalo",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 688.8,
+      "repeticoes": 2,
+      "tentativas": [
+        {
+          "numero": 1,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 128.4,
+          "execucao_s": 0.6,
+          "md5": "562"
+        },
+        {
+          "numero": 2,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 141.0,
+          "execucao_s": 0.6,
+          "md5": "ead"
+        },
+        {
+          "numero": 3,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 140.8,
+          "execucao_s": 0.8,
+          "md5": "b45"
+        },
+        {
+          "numero": 4,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 3,
+          "modelo_s": 139.3,
+          "execucao_s": 0.8,
+          "md5": "b45"
+        },
+        {
+          "numero": 5,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 3,
+          "modelo_s": 139.3,
+          "execucao_s": 0.8,
+          "md5": "b45"
+        }
+      ]
+    },
+    {
+      "variante": "colunas_trocadas",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "controle",
+      "variaveis": "33/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 690.1,
+      "repeticoes": 2,
+      "tentativas": [
+        {
+          "numero": 1,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 128.7,
+          "execucao_s": 0.7,
+          "md5": "dca"
+        },
+        {
+          "numero": 2,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 139.7,
+          "execucao_s": 0.8,
+          "md5": "364"
+        },
+        {
+          "numero": 3,
+          "etapa": "controle",
+          "problemas": 6,
+          "repete": null,
+          "modelo_s": 139.5,
+          "execucao_s": 1.1,
+          "md5": "8d9"
+        },
+        {
+          "numero": 4,
+          "etapa": "controle",
+          "problemas": 6,
+          "repete": 3,
+          "modelo_s": 141.3,
+          "execucao_s": 1.1,
+          "md5": "8d9"
+        },
+        {
+          "numero": 5,
+          "etapa": "controle",
+          "problemas": 6,
+          "repete": 3,
+          "modelo_s": 140.9,
+          "execucao_s": 1.1,
+          "md5": "8d9"
+        }
+      ]
+    },
+    {
+      "variante": "cabecalho_longo",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 583.3,
+      "repeticoes": 3,
+      "tentativas": [
+        {
+          "numero": 1,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 103.8,
+          "execucao_s": 0.6,
+          "md5": "015"
+        },
+        {
+          "numero": 2,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": null,
+          "modelo_s": 119.5,
+          "execucao_s": 0.8,
+          "md5": "7b7"
+        },
+        {
+          "numero": 3,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 2,
+          "modelo_s": 119.8,
+          "execucao_s": 0.6,
+          "md5": "7b7"
+        },
+        {
+          "numero": 4,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 2,
+          "modelo_s": 120.2,
+          "execucao_s": 0.6,
+          "md5": "7b7"
+        },
+        {
+          "numero": 5,
+          "etapa": "execucao",
+          "problemas": 0,
+          "repete": 2,
+          "modelo_s": 120.0,
+          "execucao_s": 0.6,
+          "md5": "7b7"
+        }
+      ]
+    }
+  ]
+}

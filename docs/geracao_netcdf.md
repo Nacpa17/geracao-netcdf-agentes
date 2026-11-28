@@ -271,6 +271,14 @@ para o modelo:
 Tudo fica registrado na pasta da rodada: `prompt.md`, `resposta_N.md`,
 `plugin_N.py`, `retorno_N.md`, `saida_N/` e `relatorio.json`.
 
+**Anti-repetição.** Com decodificação gulosa e só a última tentativa no
+histórico, se o modelo devolve o mesmo código, a entrada seguinte se repete e
+o laço trava; nas primeiras rodadas com modelos de verdade, isso aconteceu em
+41 de 63 novas tentativas. Por isso o agente compara o código de cada
+tentativa com os anteriores: se for repetido, o retorno avisa o modelo e as
+tentativas restantes passam a amostrar com temperatura 0,7 (`--sem-anti-repeticao`
+desliga, para comparar).
+
 **Modelos** (opção `--llm`): `hf:<modelo>` roda local (Colab com GPU; numa
 T4 use `--4bit`); `openai:<modelo>[@url]` serve OpenAI e servidores
 compatíveis (vLLM, Ollama, LM Studio); `anthropic:<modelo>` usa a API da
@@ -321,14 +329,20 @@ corrige. **Achado:** sem os pontos de controle, o arquivo 4 h deslocado
 (`tests/test_geracao_bench.py`). Ou seja, validar metadados não basta para
 validar o dado: o agente precisa de alguns valores conhecidos.
 
-**Falta:** rodar com modelos de verdade (notebook `notebooks/comparacao_modelos.ipynb`,
-pronto para "Executar tudo" numa T4 gratuita) e comparar modelos (ex.:
-Qwen2.5-Coder 7B × 14B × um modelo por API) e os dois modos. Numa GPU sem bf16
-nativo, como a T4, o modelo carrega em fp16.
+**Primeiras rodadas com modelos de verdade** (Qwen2.5-Coder numa T4, 28/11):
+7B com 1/7 com exemplo e 0/7 do zero; 14B com 2 de 4 com exemplo (parcial).
+Mostraram dois defeitos do agente, corrigidos na versão 1.2.0: o laço travava
+quando o modelo repetia a resposta, e o contrato induzia um `NameError` no modo
+do zero. Mostraram também leitores que não se adaptam ao formato (fuso, colunas)
+e um erro silencioso que passou nos pontos de controle. Análise completa em
+[`comparacao_modelos.md`](comparacao_modelos.md). Numa GPU sem bf16 nativo,
+como a T4, o modelo carrega em fp16.
 
 ## 6. Próximos passos
 
-1. Rodar o benchmark com modelos de verdade e montar a tabela da comparação.
+1. Refazer as rodadas com a versão 1.2.0, completar o 14B e incluir um modelo
+   por API ([`comparacao_modelos.md`](comparacao_modelos.md)); acrescentar um
+   ponto de controle automático pela coluna `RI` do aparelho.
 2. Parsivel² do ATTO: esquema, constantes e física prontos
    (`aparelhos_novos/parsivel2/`); falta **um arquivo bruto** do Parsivel²
    do ATTO (e o formato do logger) para o agente escrever o `ler`.

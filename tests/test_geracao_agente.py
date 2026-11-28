@@ -206,3 +206,45 @@ def test_modelo_falha_e_tempo_limite(rd80_brutos, tmp_path):
                        ClienteRoteirizado([_bloco(lento)]), tmp_path / "b", log=lambda *a: None)
     assert res.tentativas[0].etapa == "execucao"
     assert "tempo limite" in res.tentativas[0].stderr
+
+
+class _ClienteComTemperatura(ClienteRoteirizado):
+    """Roteiro que anota a temperatura de cada chamada, como os clientes de verdade."""
+    temperatura = None
+
+    def conversar(self, mensagens):
+        self.temperaturas = getattr(self, "temperaturas", []) + [self.temperatura]
+        return super().conversar(mensagens)
+
+
+def test_anti_repeticao_avisa_e_passa_a_amostrar(rd80_brutos, tmp_path):
+    quebrado = _bloco("from geracao_netcdf.aparelhos.rd80 import calcular, dimensoes\n"
+                      "def ler(arquivos, const):\n    return pd.read_csv(arquivos[0])\n")
+    cli = _ClienteComTemperatura([quebrado, quebrado + "\n", _bloco(CERTO)])
+    logs = []
+    res = rodar_agente(_tarefa(rd80_brutos), cli, tmp_path, log=logs.append)
+    assert [t.repete for t in res.tentativas] == [None, 1, None] and res.sucesso
+    assert "ATENÇÃO: este código é igual ao da tentativa 1" in cli.chamadas[2][-1]["content"]
+    assert "ATENÇÃO" not in cli.chamadas[1][-1]["content"]
+    assert cli.temperaturas == [None, None, 0.7]       # amostra só depois da repetição
+    assert cli.temperatura is None                     # devolvida ao fim (cliente reaproveitado)
+    assert "repete a 1" in logs[1]
+
+
+def test_anti_repeticao_desligada(rd80_brutos, tmp_path):
+    quebrado = _bloco("def ler(arquivos, const:\n    pass\n")
+    cli = _ClienteComTemperatura([quebrado, quebrado])
+    res = rodar_agente(_tarefa(rd80_brutos, max_iteracoes=2), cli, tmp_path,
+                       log=lambda *a: None, anti_repeticao=False)
+    assert res.tentativas[1].repete == 1                # a repetição é registrada igual
+    assert "ATENÇÃO" not in (tmp_path / "retorno_2.md").read_text(encoding="utf-8")
+    assert cli.temperaturas == [None, None]
+
+
+def test_contrato_copiado_ao_pe_da_letra_importa_e_roda():
+    # nas rodadas de 28/11/2026 o contrato anotava "-> pandas.DataFrame" sem importar
+    # pandas com esse nome; quem o copiava falhava com NameError ao importar o módulo
+    from geracao_netcdf.aparelhos import CONTRATO
+    ns: dict = {}
+    exec(compile(CONTRATO, "contrato", "exec"), ns)
+    assert {"ler", "dimensoes", "calcular"} <= set(ns)

@@ -1,0 +1,21 @@
+# Início do md5 de cada plugin_N.py, na ordem das tentativas (lido no terminal do Colab
+# às 19:37 de 28/11/2026). Hashes iguais = o modelo devolveu exatamente o mesmo código.
+# rodada variante hashes...
+7B_com_exemplo original dca 364 8d9
+7B_com_exemplo ponto_e_virgula e01 7d6 cce
+7B_com_exemplo iso_utc 230 7a6 7a6 7a6 7a6
+7B_com_exemplo hora_local 499 6f7 07e 07e 07e
+7B_com_exemplo fim_do_intervalo 562 ead b45 b45 b45
+7B_com_exemplo colunas_trocadas dca 364 8d9 8d9 8d9
+7B_com_exemplo cabecalho_longo 015 7b7 7b7 7b7 7b7
+7B_do_zero original e06 942 942 942 942
+7B_do_zero ponto_e_virgula 520 d02 d02 d02 d02
+7B_do_zero iso_utc bec f30 f30 f30 f30
+7B_do_zero hora_local d98 6c0 6c0 6c0 6c0
+7B_do_zero fim_do_intervalo 385 e34 e34 e34 e34
+7B_do_zero colunas_trocadas 606 033 033 033 033
+7B_do_zero cabecalho_longo 792 f34 f34 f34 f34
+14B_com_exemplo original 61f efe ec6
+14B_com_exemplo ponto_e_virgula 4a4 afc
+14B_com_exemplo iso_utc 462 462 462 462 462
+14B_com_exemplo hora_local 5da 5da 5da 5da 5da

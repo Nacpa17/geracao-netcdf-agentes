@@ -39,7 +39,7 @@ Situação em 28/11/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 | Física × fabricante | reproduz os valores impressos no guia do DISDRODATA 2.0 (apêndices 4.4 e 4.5) |
 | Parsivel² × arquivos da ARM (`sgpldE13.b1`) | densidade de gotas, conteúdo de água, refletividade e momentos com erro relativo ≤ 2 × 10⁻⁷; parâmetros da exponencial a ~0,2 % |
 | Agente com respostas gravadas | 7 de 7 formatos de arquivo, 6 na 1ª tentativa |
-| Agente com modelo de verdade | **pendente** |
+| Agente com modelos de verdade (Qwen2.5-Coder numa T4, 28/11) | 7B: 1/7 com exemplo e 0/7 do zero; 14B: 2 de 4 com exemplo (parcial). As rodadas mostraram dois defeitos do agente, corrigidos na versão 1.2.0 ([análise](docs/comparacao_modelos.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
 
@@ -148,11 +148,13 @@ geracao-netcdf-agentes/
 │       └── parsivel2/            física do Parsivel²
 ├── aparelhos_novos/parsivel2/    tarefa do agente para o Parsivel² do ATTO
 ├── benchmarks/geracao/           respostas gravadas do benchmark
-├── docs/                         geracao_netcdf.md (documentação técnica) e
-│                                 decisoes_do_grupo.md (propostas para o grupo)
+├── benchmarks/results/2026-11-28_colab_t4/   rodadas com modelos de verdade
+├── docs/                         geracao_netcdf.md (documentação técnica),
+│                                 decisoes_do_grupo.md (propostas para o grupo) e
+│                                 comparacao_modelos.md (rodadas com modelos de verdade)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
-├── scripts/                      esquemas do RD-80 (limpeza e proposta ARM) e conferência
-│                                 do Parsivel²
+├── scripts/                      esquemas do RD-80 (limpeza e proposta ARM), conferência
+│                                 do Parsivel² e recuperação de resumos do Colab
 ├── tests/                        testes automáticos (rodam no GitHub Actions)
 ├── pyproject.toml
 └── CHANGELOG.md
@@ -164,7 +166,9 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 
 ## Próximos passos
 
-- [ ] Rodar o agente com modelos de verdade (ex.: Qwen2.5-Coder 7B × 14B × um modelo por API), nos modos `com_exemplo` e `do_zero`, e montar a tabela comparativa. O notebook [`comparacao_modelos.ipynb`](notebooks/comparacao_modelos.ipynb) e o `geracao_netcdf.comparar` já fazem isso.
+- [x] Primeira rodada com modelos de verdade (Qwen2.5-Coder 7B e 14B numa T4, 28/11): resultados e defeitos encontrados em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
+- [ ] Refazer as rodadas com a versão 1.2.0 (anti-repetição e contrato corrigido), completar o 14B e incluir um modelo por API, com o notebook [`comparacao_modelos.ipynb`](notebooks/comparacao_modelos.ipynb).
+- [ ] Ponto de controle automático pela coluna `RI` do próprio aparelho, em todos os minutos com chuva: pega erros que passam no validador e nos pontos de controle.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).

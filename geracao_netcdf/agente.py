@@ -501,6 +501,7 @@ class Tentativa:
     validacao: list[dict] = field(default_factory=list)
     stdout: str = ""
     stderr: str = ""
+    repete: int | None = None   # número da tentativa anterior com o mesmo código
 
 
 @dataclass
@@ -550,13 +551,40 @@ def _feedback(t: Tentativa, max_chars: int = 6000) -> str:
     return "\n".join(partes)[: max_chars * 2]
 
 
+AVISO_REPETICAO = ("ATENÇÃO: este código é igual ao da tentativa {k}, que já tinha falhado. "
+                   "Repetir a mesma resposta não resolve: leia o erro abaixo e mude a parte "
+                   "do código que o causa.\n\n")
+TEMPERATURA_AO_REPETIR = 0.7
+
+
+def _normalizar(codigo: str) -> str:
+    return "\n".join(linha.rstrip() for linha in codigo.strip().splitlines())
+
+
 def rodar_agente(t: Tarefa, cliente: ClienteLLM, pasta: str | Path,
-                 historico: str = "ultima", log=print) -> ResultadoAgente:
+                 historico: str = "ultima", log=print,
+                 anti_repeticao: bool = True) -> ResultadoAgente:
     """Roda o laço até o plug-in passar ou acabarem as iterações.
 
     historico="ultima" manda ao modelo só o pedido + a última tentativa e o
     retorno dela (contexto curto, bom para modelos pequenos); "completo"
-    manda a conversa inteira."""
+    manda a conversa inteira.
+
+    anti_repeticao: com decodificação gulosa, se o modelo devolve o mesmo código
+    de uma tentativa anterior, a entrada seguinte também se repete e o laço trava
+    (visto no benchmark com o Qwen2.5-Coder 7B e 14B). Quando isso acontece, o
+    retorno avisa da repetição e, se o cliente estiver sem temperatura, as
+    tentativas restantes passam a amostrar com TEMPERATURA_AO_REPETIR."""
+    temperatura_original = getattr(cliente, "temperatura", None)
+    try:
+        return _laco(t, cliente, pasta, historico, log, anti_repeticao)
+    finally:
+        if hasattr(cliente, "temperatura"):      # o cliente é reaproveitado no benchmark
+            cliente.temperatura = temperatura_original
+
+
+def _laco(t: Tarefa, cliente: ClienteLLM, pasta: str | Path, historico: str, log,
+          anti_repeticao: bool) -> ResultadoAgente:
     pasta = Path(pasta).resolve()
     pasta.mkdir(parents=True, exist_ok=True)
     esquema = carregar_esquema(t.esquema)
@@ -565,6 +593,7 @@ def rodar_agente(t: Tarefa, cliente: ClienteLLM, pasta: str | Path,
     conversa: list[dict] = [{"role": "system", "content": SISTEMA},
                             {"role": "user", "content": pedido}]
     tentativas: list[Tentativa] = []
+    vistos: dict[str, int] = {}                 # código normalizado -> 1ª tentativa
     final = ultimo = None
     for n in range(1, t.max_iteracoes + 1):
         t0 = time.time()
@@ -586,6 +615,8 @@ def rodar_agente(t: Tarefa, cliente: ClienteLLM, pasta: str | Path,
             plugin = pasta / f"plugin_{n}.py"
             plugin.write_text(codigo, encoding="utf-8")
             tent.plugin = str(plugin)
+            tent.repete = vistos.setdefault(_normalizar(codigo), n)
+            tent.repete = tent.repete if tent.repete != n else None
             tent.problemas = checar_codigo(codigo)
             if tent.problemas:
                 tent.etapa = "estatico"
@@ -628,12 +659,17 @@ def rodar_agente(t: Tarefa, cliente: ClienteLLM, pasta: str | Path,
         tentativas.append(tent)
         log(f"[{t.nome}] tentativa {n}: {tent.etapa}"
             + (f" ({len(tent.problemas)} problema(s))" if tent.problemas else "")
+            + (f", repete a {tent.repete}" if tent.repete else "")
             + f" | modelo {tent.duracao_llm_s:.1f} s, execução {tent.duracao_exec_s:.1f} s")
         if tent.etapa == "ok":
             final = pasta / "plugin_final.py"
             shutil.copyfile(tent.plugin, final)
             break
         retorno = _feedback(tent)
+        if anti_repeticao and tent.repete:
+            retorno = AVISO_REPETICAO.format(k=tent.repete) + retorno
+            if hasattr(cliente, "temperatura") and not cliente.temperatura:
+                cliente.temperatura = TEMPERATURA_AO_REPETIR
         (pasta / f"retorno_{n}.md").write_text(retorno, encoding="utf-8")
         if historico == "completo":
             conversa += [{"role": "assistant", "content": resposta},
@@ -663,6 +699,8 @@ def main() -> None:
     ap.add_argument("--saida", help="pasta do relatório (padrão: runs/agente/<tarefa>)")
     ap.add_argument("--max-iteracoes", type=int)
     ap.add_argument("--historico", choices=["ultima", "completo"], default="ultima")
+    ap.add_argument("--sem-anti-repeticao", action="store_true",
+                    help="não avisa nem muda a amostragem quando o modelo repete uma resposta")
     ap.add_argument("--temperatura", type=float, default=None)
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--4bit", dest="quatro_bits", action="store_true",
@@ -674,7 +712,8 @@ def main() -> None:
     cliente = criar_cliente(a.llm, temperatura=a.temperatura, max_tokens=a.max_tokens,
                             quantizar_4bit=a.quatro_bits)
     pasta = Path(a.saida or RAIZ / "runs" / "agente" / t.nome)
-    res = rodar_agente(t, cliente, pasta, historico=a.historico)
+    res = rodar_agente(t, cliente, pasta, historico=a.historico,
+                       anti_repeticao=not a.sem_anti_repeticao)
     if res.sucesso:
         print(f"OK em {res.iteracoes} tentativa(s): {res.plugin_final}")
         print("Para registrar o aparelho: copie o plug-in para "

@@ -143,7 +143,8 @@ def _cliente_roteiro(pasta: Path, variante: str) -> ClienteLLM:
 def rodar(llm: str, modo: str = "com_exemplo", variantes: list[str] | None = None,
           pasta: str | Path | None = None, max_iteracoes: int = 5, controle: bool = True,
           historico: str = "ultima", n_minutos: int = 2880, minutos_por_arquivo: int = 1440,
-          cliente: ClienteLLM | None = None, log=print, **kw_cliente) -> dict[str, Any]:
+          cliente: ClienteLLM | None = None, log=print, anti_repeticao: bool = True,
+          **kw_cliente) -> dict[str, Any]:
     if modo not in ("com_exemplo", "do_zero"):
         raise ValueError("modo deve ser com_exemplo ou do_zero")
     variantes = variantes or list(VARIANTES)
@@ -170,7 +171,8 @@ def rodar(llm: str, modo: str = "com_exemplo", variantes: list[str] | None = Non
             pontos_de_controle=pontos, max_iteracoes=max_iteracoes)
         cli = _cliente_roteiro(roteiro, v) if roteiro else cliente
         t0 = time.time()
-        res = rodar_agente(tarefa, cli, pasta / "agente" / v, historico=historico, log=log)
+        res = rodar_agente(tarefa, cli, pasta / "agente" / v, historico=historico, log=log,
+                           anti_repeticao=anti_repeticao)
         usado = res.plugin_final or res.ultimo_plugin_executado
         aval = avaliar(res.arquivos_finais, gab)
         linhas.append({
@@ -179,12 +181,14 @@ def rodar(llm: str, modo: str = "com_exemplo", variantes: list[str] | None = Non
             "variaveis": f"{aval['variaveis_identicas']}/{aval['variaveis_comparadas']}",
             "dias": f"{aval['dias_esperados'] - len(aval['faltando'])}/{aval['dias_esperados']}",
             "tempo_modelo_s": round(sum(t.duracao_llm_s for t in res.tentativas), 1),
+            "repeticoes": sum(1 for t in res.tentativas if t.repete),
             "tempo_total_s": round(time.time() - t0, 1), "avaliacao": aval,
             "plugin": usado})
         log(f"== {v}: {'CORRETO' if aval['correto'] else 'ERRADO'} "
             f"({linhas[-1]['variaveis']} variáveis, {res.iteracoes} tentativa(s))")
     n_ok = sum(x["correto"] for x in linhas)
     resumo = {"llm": llm, "modo": modo, "controle": controle, "historico": historico,
+              "anti_repeticao": anti_repeticao,
               "max_iteracoes": max_iteracoes, "variantes": len(linhas), "corretas": n_ok,
               "taxa_acerto": round(n_ok / len(linhas), 3) if linhas else 0.0,
               "acerto_na_1a": sum(x["correto"] and x["iteracoes"] == 1 for x in linhas),
@@ -201,13 +205,14 @@ def _markdown(r: dict[str, Any]) -> str:
               f"Corretas: **{r['corretas']}/{r['variantes']}** "
               f"({100 * r['taxa_acerto']:.0f}%), {r['acerto_na_1a']} na 1ª tentativa; "
               f"média de {r['media_iteracoes']} tentativa(s) (máx. {r['max_iteracoes']}). "
-              f"Pontos de controle: {'sim' if r['controle'] else 'não'}.", "",
+              f"Pontos de controle: {'sim' if r['controle'] else 'não'}. "
+              f"Anti-repetição: {'sim' if r.get('anti_repeticao') else 'não'}.", "",
               "| formato | correto | tentativas | etapa final | variáveis iguais | dias | "
-              "tempo do modelo (s) |", "|---|---|---|---|---|---|---|"]
+              "tempo do modelo (s) | respostas repetidas |", "|---|---|---|---|---|---|---|---|"]
     for x in r["linhas"]:
         linhas.append(f"| {x['variante']} | {'sim' if x['correto'] else 'não'} | "
                       f"{x['iteracoes']} | {x['etapa_final']} | {x['variaveis']} | "
-                      f"{x['dias']} | {x['tempo_modelo_s']} |")
+                      f"{x['dias']} | {x['tempo_modelo_s']} | {x.get('repeticoes', '—')} |")
     return "\n".join(linhas) + "\n"
 
 
@@ -222,13 +227,16 @@ def main() -> None:
     ap.add_argument("--sem-controle", action="store_true",
                     help="não dá os pontos de controle ao agente")
     ap.add_argument("--historico", choices=["ultima", "completo"], default="ultima")
+    ap.add_argument("--sem-anti-repeticao", action="store_true",
+                    help="não avisa nem muda a amostragem quando o modelo repete uma resposta")
     ap.add_argument("--minutos", type=int, default=2880, help="tamanho do dado sintético")
     ap.add_argument("--temperatura", type=float, default=None)
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--4bit", dest="quatro_bits", action="store_true")
     a = ap.parse_args()
     r = rodar(a.llm, a.modo, a.variantes, a.saida, a.max_iteracoes, not a.sem_controle,
-              a.historico, n_minutos=a.minutos, temperatura=a.temperatura,
+              a.historico, n_minutos=a.minutos, anti_repeticao=not a.sem_anti_repeticao,
+              temperatura=a.temperatura,
               max_tokens=a.max_tokens, quantizar_4bit=a.quatro_bits)
     print()
     print(_markdown(r))

@@ -42,7 +42,7 @@ def tabela(resumos: list[dict[str, Any]]) -> tuple[list[str], list[list[Any]]]:
             if x["variante"] not in variantes:
                 variantes.append(x["variante"])
     cab = ["modelo", "modo", "corretas", "na 1ª tentativa", "média de tentativas",
-           "tempo do modelo (min)", *variantes]
+           "respostas repetidas", "tempo do modelo (min)", *variantes]
     linhas = []
     for r in sorted(resumos, key=lambda r: (nome_do_modelo(r["llm"]), r["modo"])):
         por_variante = {x["variante"]: x for x in r["linhas"]}
@@ -52,8 +52,10 @@ def tabela(resumos: list[dict[str, Any]]) -> tuple[list[str], list[list[Any]]]:
             x = por_variante.get(v)
             celulas.append("—" if x is None else
                            f"{'sim' if x['correto'] else 'não'} ({x['iteracoes']})")
+        reps = [x["repeticoes"] for x in r["linhas"] if "repeticoes" in x]
         linhas.append([nome_do_modelo(r["llm"]), r["modo"], f"{r['corretas']}/{r['variantes']}",
-                       r["acerto_na_1a"], r["media_iteracoes"], round(minutos, 1), *celulas])
+                       r["acerto_na_1a"], r["media_iteracoes"],
+                       sum(reps) if reps else "—", round(minutos, 1), *celulas])
     return cab, linhas
 
 

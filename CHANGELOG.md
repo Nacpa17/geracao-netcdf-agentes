@@ -2,6 +2,22 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-11-28
+
+Correções a partir das primeiras rodadas com modelos de verdade (`docs/comparacao_modelos.md`).
+
+### Adicionado
+
+- Anti-repetição no agente: se o modelo devolve o mesmo código de uma tentativa anterior, o retorno avisa e as tentativas restantes passam a amostrar (temperatura 0,7). Nas rodadas de 28/11, 41 de 63 novas tentativas repetiam a anterior. `--sem-anti-repeticao` refaz o comportamento antigo.
+- O benchmark registra as respostas repetidas por formato, e `geracao_netcdf.comparar` mostra o total por rodada.
+- O notebook `comparacao_modelos.ipynb` imprime o resumo de cada rodada assim que ela termina (linha `RESUMO_JSON`) e traz os tempos medidos numa T4.
+- `scripts/resumos_da_saida_do_notebook.py`: recupera os resumos a partir da saída de texto do notebook, quando a sessão do Colab acaba antes.
+- Resultados das rodadas de 28/11/2026 em `benchmarks/results/2026-11-28_colab_t4/` e a análise em `docs/comparacao_modelos.md`.
+
+### Corrigido
+
+- O contrato do plug-in mostrado ao modelo anotava `list[pathlib.Path]` e `-> pandas.DataFrame` sem importar esses nomes. Quem copiava as assinaturas falhava com `NameError` ao importar o módulo: foi o erro das 35 tentativas do 7B no modo do zero. Agora o contrato traz os imports e usa `Path`, `pd` e `np`.
+
 ## [1.1.0] - 2026-11-28
 
 ### Adicionado

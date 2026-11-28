@@ -80,7 +80,8 @@ def test_tabela_comparativa(tmp_path):
     assert cab[:3] == ["modelo", "modo", "corretas"] and cab[-2:] == ["original", "iso_utc"]
     assert [l[1] for l in linhas] == ["com_exemplo", "do_zero"]          # ordenado por modo
     assert linhas[0][2] == "2/2" and linhas[1][2] == "1/2"
-    assert linhas[1][-1] == "não (5)" and linhas[0][5] == 1.0           # 2 × 30 s = 1 min
+    assert linhas[1][-1] == "não (5)" and linhas[0][6] == 1.0           # 2 × 30 s = 1 min
+    assert linhas[0][5] == "—"                       # resumo antigo, sem repetições
     md = markdown(cab, linhas)
     assert md.count("\n|") == 3 and "Qwen2.5-Coder-7B-Instruct" in md
 
@@ -107,3 +108,21 @@ def test_tipo_de_ponto_flutuante_por_gpu():
     assert tipo_de_ponto_flutuante(_TorchFalso((8, 9))) == "bf16"     # L4
     assert tipo_de_ponto_flutuante(_TorchFalso((7, 5))) == "fp16"     # T4
     assert tipo_de_ponto_flutuante(_TorchFalso(None)) == "auto"       # sem GPU
+
+
+def test_resumos_recuperados_da_saida_do_notebook(tmp_path):
+    pasta = RAIZ / "benchmarks/results/2026-11-28_colab_t4"
+    subprocess.run([sys.executable, "-I", str(RAIZ / "scripts/resumos_da_saida_do_notebook.py"),
+                    str(pasta / "saida_celula3.txt"), str(tmp_path),
+                    str(pasta / "plugins_md5.txt")], check=True, capture_output=True)
+    r = {p.parent.name.split("Coder-")[1]: json.loads(p.read_text(encoding="utf-8"))
+         for p in tmp_path.glob("*/resumo.json")}
+    assert (r["7B-Instruct_com_exemplo"]["corretas"], r["7B-Instruct_do_zero"]["corretas"]) == (1, 0)
+    assert r["7B-Instruct_do_zero"]["completa"] and not r["14B-Instruct_com_exemplo"]["completa"]
+    assert sum(x["repeticoes"] for x in r["7B-Instruct_do_zero"]["linhas"]) == 21
+    assert {x["variante"]: x["etapa_final"] for x in r["7B-Instruct_com_exemplo"]["linhas"]}[
+        "hora_local"] == "controle"
+    # o que está no repositório é o que o script gera
+    for p in tmp_path.glob("*/resumo.json"):
+        assert json.loads(p.read_text(encoding="utf-8")) == json.loads(
+            (pasta / p.parent.name / "resumo.json").read_text(encoding="utf-8"))
