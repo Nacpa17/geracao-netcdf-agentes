@@ -151,11 +151,20 @@ class ClienteAnthropic(ClienteLLM):
                        if b.get("type") == "text")
 
 
+def tipo_de_ponto_flutuante(torch):
+    """bf16 nas GPUs que o suportam de fato (A100, L4, H100: capacidade 8 ou mais), fp16
+    nas mais antigas (T4, V100), que só emulam o bf16 e ficam muito mais lentas com ele.
+    Sem GPU, devolve "auto" (o tipo gravado no modelo)."""
+    if not torch.cuda.is_available():
+        return "auto"
+    return torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16
+
+
 class ClienteTransformers(ClienteLLM):
     """Modelo local (Hugging Face). Carrega na primeira chamada.
 
     Numa A100, modelos de código de 7B-14B rodam em bf16; numa T4 use
-    quantizar_4bit=True (precisa de bitsandbytes)."""
+    quantizar_4bit=True (precisa de bitsandbytes), que calcula em fp16."""
 
     def __init__(self, modelo: str, max_new_tokens: int = 4096,
                  temperatura: float | None = None, quantizar_4bit: bool = False):
@@ -172,12 +181,13 @@ class ClienteTransformers(ClienteLLM):
         kwargs = {"device_map": "auto"}
         # transformers 5 trocou torch_dtype por dtype
         chave = "dtype" if int(transformers.__version__.split(".")[0]) >= 5 else "torch_dtype"
-        kwargs[chave] = "auto"
+        tipo = tipo_de_ponto_flutuante(torch)
+        kwargs[chave] = tipo
         if self.quantizar_4bit:
             from transformers import BitsAndBytesConfig
             kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                bnb_4bit_compute_dtype=torch.bfloat16)
+                bnb_4bit_compute_dtype=torch.bfloat16 if tipo == "auto" else tipo)
         self._tok = AutoTokenizer.from_pretrained(self.modelo)
         self._mod = AutoModelForCausalLM.from_pretrained(self.modelo, **kwargs)
         self._mod.eval()

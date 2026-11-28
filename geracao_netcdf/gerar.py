@@ -7,6 +7,9 @@ Uso:
     # um dia só (lê todos os arquivos, inclusive os vizinhos que cruzam a meia-noite)
     python -m geracao_netcdf.gerar --aparelho rd80 --entrada pasta --saida saida --dia 16/12/2024
 
+    # um dia só, lendo apenas os arquivos com a data (ou um dia vizinho) no nome
+    python -m geracao_netcdf.gerar --aparelho rd80 --entrada pasta --saida saida -p 16/12/2024
+
     # plug-in avulso (ex.: escrito pelo agente) com esquema/constantes próprios
     python -m geracao_netcdf.gerar --modulo plugin.py --esquema netCDF_info.json \\
         --constantes variables_info.json --entrada amostras --saida saida --validar
@@ -21,7 +24,7 @@ import hashlib
 import json
 import shlex
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -47,6 +50,17 @@ def listar_arquivos(entradas: list[str], extensao: str | None) -> list[Path]:
         else:
             raise FileNotFoundError(f"entrada não encontrada: {e}")
     return arquivos
+
+
+def selecionar_por_nome(arquivos: list[Path], dia: datetime) -> list[Path]:
+    """Arquivos cujo nome traz o dia anterior, o próprio dia ou o seguinte.
+
+    Equivale ao `-p` do JOSS_gen_netCDF.py: reconhece datas AAAAMMDD em qualquer
+    parte do nome e o padrão do DISDRODATA, RD-aammdd-hhmmss. Os vizinhos entram
+    porque um arquivo aberto na véspera pode ter dados que cruzam a meia-noite."""
+    vizinhos = [dia + timedelta(days=k) for k in (-1, 0, 1)]
+    marcas = [f"{d:%Y%m%d}" for d in vizinhos] + [f"RD-{d:%y%m%d}-" for d in vizinhos]
+    return [a for a in arquivos if any(m in a.name for m in marcas)]
 
 
 def _sha256(p: Path) -> str:
@@ -124,8 +138,13 @@ def main() -> None:
     ap.add_argument("--entrada", nargs="+", required=True,
                     help="arquivos ou pastas com os dados brutos")
     ap.add_argument("--saida", required=True, help="pasta dos NetCDFs")
-    ap.add_argument("--dia", action="append",
-                    help="dd/mm/aaaa (pode repetir); padrão: todos os dias com dado")
+    quais = ap.add_mutually_exclusive_group()
+    quais.add_argument("--dia", action="append",
+                       help="dd/mm/aaaa (pode repetir); padrão: todos os dias com dado")
+    quais.add_argument("-p", "--por-nome", metavar="DD/MM/AAAA",
+                       help="usa só os arquivos com o dia anterior, o próprio dia ou o "
+                            "seguinte no nome e gera só esse dia (como o -p do "
+                            "JOSS_gen_netCDF.py)")
     ap.add_argument("--validar", action="store_true",
                     help="valida cada arquivo gerado (código de saída 1 se houver erro)")
     a = ap.parse_args()
@@ -141,6 +160,13 @@ def main() -> None:
     const = carregar_constantes(const_p)
     arquivos = listar_arquivos(a.entrada, const.get("input_file_extension"))
     dias = [datetime.strptime(d, "%d/%m/%Y") for d in a.dia] if a.dia else None
+    if a.por_nome:
+        dia = datetime.strptime(a.por_nome, "%d/%m/%Y")
+        arquivos = selecionar_por_nome(arquivos, dia)
+        if not arquivos:
+            print(f"Nenhum arquivo com {dia:%d/%m/%Y} ou um dia vizinho no nome.")
+            sys.exit(2)
+        dias = [dia]
     linha = "python -m geracao_netcdf.gerar " + " ".join(shlex.quote(x) for x in sys.argv[1:])
     relatorios = gerar(plugin, arquivos, esquema, const, a.saida, dias, linha)
     if not relatorios:

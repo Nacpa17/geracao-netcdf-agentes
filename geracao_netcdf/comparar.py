@@ -1,0 +1,89 @@
+"""Junta rodadas do benchmark de geração (modelos e modos diferentes) numa tabela só.
+
+Uso:
+    python -m geracao_netcdf.comparar benchmarks/results/modelos_* --saida benchmarks/results/comparacao
+
+Lê o resumo.json de cada pasta e grava <saida>.md e <saida>.csv, com uma linha por
+rodada (modelo e modo) e uma coluna por formato de arquivo do benchmark.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+from typing import Any
+
+
+def carregar_resumos(caminhos: list[str | Path]) -> list[dict[str, Any]]:
+    """Lê os resumo.json das pastas (ou arquivos) indicados; ignora o que não tiver resumo."""
+    resumos = []
+    for c in caminhos:
+        arq = Path(c) / "resumo.json" if Path(c).is_dir() else Path(c)
+        if arq.name == "resumo.json" and arq.exists():
+            resumos.append(json.loads(arq.read_text(encoding="utf-8")))
+    return resumos
+
+
+def nome_do_modelo(llm: str) -> str:
+    """'hf:Qwen/Qwen2.5-Coder-7B-Instruct' -> 'Qwen2.5-Coder-7B-Instruct'."""
+    tipo, _, nome = llm.partition(":")
+    if tipo == "roteiro":
+        return "respostas gravadas"
+    return nome.split("@")[0].split("/")[-1] if nome else llm
+
+
+def tabela(resumos: list[dict[str, Any]]) -> tuple[list[str], list[list[Any]]]:
+    """Cabeçalho e linhas da comparação, ordenadas por modelo e modo."""
+    variantes: list[str] = []
+    for r in resumos:
+        for x in r["linhas"]:
+            if x["variante"] not in variantes:
+                variantes.append(x["variante"])
+    cab = ["modelo", "modo", "corretas", "na 1ª tentativa", "média de tentativas",
+           "tempo do modelo (min)", *variantes]
+    linhas = []
+    for r in sorted(resumos, key=lambda r: (nome_do_modelo(r["llm"]), r["modo"])):
+        por_variante = {x["variante"]: x for x in r["linhas"]}
+        minutos = sum(x.get("tempo_modelo_s", 0.0) for x in r["linhas"]) / 60
+        celulas = []
+        for v in variantes:
+            x = por_variante.get(v)
+            celulas.append("—" if x is None else
+                           f"{'sim' if x['correto'] else 'não'} ({x['iteracoes']})")
+        linhas.append([nome_do_modelo(r["llm"]), r["modo"], f"{r['corretas']}/{r['variantes']}",
+                       r["acerto_na_1a"], r["media_iteracoes"], round(minutos, 1), *celulas])
+    return cab, linhas
+
+
+def markdown(cab: list[str], linhas: list[list[Any]]) -> str:
+    texto = ["| " + " | ".join(cab) + " |", "|" + "---|" * len(cab)]
+    texto += ["| " + " | ".join(str(c) for c in linha) + " |" for linha in linhas]
+    nota = ("\nEm cada formato: se o NetCDF saiu igual ao gabarito e, entre parênteses, "
+            "quantas tentativas o agente usou.\n")
+    return "\n".join(texto) + "\n" + nota
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("pastas", nargs="+", help="pastas de rodadas do benchmark (com resumo.json)")
+    ap.add_argument("--saida", default="benchmarks/results/comparacao",
+                    help="prefixo dos arquivos de saída (.md e .csv)")
+    a = ap.parse_args()
+    resumos = carregar_resumos(a.pastas)
+    if not resumos:
+        ap.error("nenhum resumo.json encontrado nas pastas indicadas")
+    cab, linhas = tabela(resumos)
+    saida = Path(a.saida)
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    md = markdown(cab, linhas)
+    saida.with_suffix(".md").write_text(md, encoding="utf-8")
+    with saida.with_suffix(".csv").open("w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows([cab, *linhas])
+    print(md)
+
+
+if __name__ == "__main__":
+    main()

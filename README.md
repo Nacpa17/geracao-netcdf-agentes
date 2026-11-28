@@ -70,6 +70,8 @@ A documentação técnica completa está em [`docs/geracao_netcdf.md`](docs/gera
 
 Clique em **Abrir no Colab** (no topo desta página), escolha uma GPU (A100 ou L4) e use **Ambiente de execução → Executar tudo**. O notebook usa a pasta do projeto no seu Google Drive, se houver, ou baixa este repositório; roda os testes, converte os seus dados do RD-80 (se houver uma pasta `dados_rd80/`), confere o circuito do agente e roda o benchmark com um modelo de verdade (padrão: Qwen2.5-Coder-7B).
 
+Para comparar modelos, use o [`comparacao_modelos.ipynb`](https://colab.research.google.com/github/Nacpa17/geracao-netcdf-agentes/blob/main/notebooks/comparacao_modelos.ipynb): ele roda o benchmark com o Qwen2.5-Coder 7B e 14B nos dois modos e monta a tabela comparativa. Não usa o Drive e já pede a GPU T4, que é gratuita; com uma A100 termina bem antes.
+
 ### Local
 
 ```bash
@@ -87,6 +89,7 @@ Rode os comandos a partir da raiz do repositório.
 # converter: um NetCDF por dia com dado
 python -m geracao_netcdf.gerar --aparelho rd80 --entrada dados_rd80 --saida saida/rd80 --validar
 python -m geracao_netcdf.gerar --aparelho rd80 --entrada dados_rd80 --saida saida/rd80 --dia 16/12/2024
+python -m geracao_netcdf.gerar --aparelho rd80 --entrada dados_rd80 --saida saida/rd80 -p 16/12/2024   # só os arquivos com a data no nome
 
 # validar no padrão ARM 1.3 (código de saída 1 se houver erro)
 python -m geracao_netcdf.validador saida/rd80/*.nc --aparelho rd80 --padrao arm
@@ -98,6 +101,7 @@ python -m geracao_netcdf.molde --de-netcdf exemplo_arm.cdf --saida aparelhos_nov
 # agente e benchmark
 python -m geracao_netcdf.agente --tarefa aparelhos_novos/<nome>/tarefa.yaml --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct
 python -m geracao_netcdf.bench --llm roteiro:benchmarks/geracao/solucoes    # circuito: tem de dar 7/7
+python -m geracao_netcdf.comparar benchmarks/results/*/ --saida benchmarks/results/comparacao   # tabela de várias rodadas
 ```
 
 Modelos aceitos pelo agente (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<modelo>[@url]` (OpenAI e servidores compatíveis, como vLLM e Ollama), `anthropic:<modelo>` (com `ANTHROPIC_API_KEY`) e `roteiro:<pasta>` (respostas gravadas). O código que o modelo escreve é executado: rode o agente num ambiente descartável, como o Colab.
@@ -109,7 +113,7 @@ Modelos aceitos pelo agente (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<m
 | `-s` (todos os dados) | `--entrada <pasta>` |
 | `-s -d 16/12/2024` | `--entrada <pasta> --dia 16/12/2024` |
 | `-l` (lista em `files.txt`) | `--entrada arq1.txt arq2.txt ...` |
-| `-p 16/12/2024` (data no nome do arquivo) | ainda não tem |
+| `-p 16/12/2024` (data no nome do arquivo) | `--entrada <pasta> -p 16/12/2024` (lê os arquivos com o dia, a véspera ou o dia seguinte no nome e gera só o dia pedido) |
 
 ## Aparelho novo
 
@@ -135,6 +139,7 @@ geracao-netcdf-agentes/
 │   ├── molde.py                  esquema de um aparelho novo a partir da ARM
 │   ├── agente.py, llm.py         agente e clientes de modelos de linguagem
 │   ├── bench.py, sintetico.py    benchmark: 7 formatos de arquivo com gabarito
+│   ├── comparar.py               tabela comparativa de rodadas do benchmark
 │   ├── arm_services.py           cliente dos serviços oficiais da ARM (DOD)
 │   └── aparelhos/
 │       ├── rd80/                 plug-in, esquema e constantes do RD-80
@@ -142,7 +147,7 @@ geracao-netcdf-agentes/
 ├── aparelhos_novos/parsivel2/    tarefa do agente para o Parsivel² do ATTO
 ├── benchmarks/geracao/           respostas gravadas do benchmark
 ├── docs/geracao_netcdf.md        documentação técnica
-├── notebooks/IC_agente_colab.ipynb
+├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
 ├── scripts/                      limpeza do esquema do RD-80 e conferência do Parsivel²
 ├── tests/                        testes automáticos (rodam no GitHub Actions)
 ├── pyproject.toml
@@ -155,12 +160,12 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 
 ## Próximos passos
 
-- [ ] Rodar o agente com modelos de verdade (ex.: Qwen2.5-Coder 7B × 14B × um modelo por API), nos modos `com_exemplo` e `do_zero`, e montar a tabela comparativa.
+- [ ] Rodar o agente com modelos de verdade (ex.: Qwen2.5-Coder 7B × 14B × um modelo por API), nos modos `com_exemplo` e `do_zero`, e montar a tabela comparativa. O notebook [`comparacao_modelos.ipynb`](notebooks/comparacao_modelos.ipynb) e o `geracao_netcdf.comparar` já fazem isso.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Padrão ARM, decisões do grupo: `data_level` "b1" em vez de "ARM b1"; `doi` só o número, com `doi_url`; `title`; QC em inteiro de 32 bits; nome de `qc_number_detected_particles` e prefixo de `qc_calibration`; netCDF-3 ou NETCDF4_CLASSIC.
 - [ ] Esquema do RD-80: decidir se a trilha `observation_*` do RD80-Processing 3.1 volta, como variáveis opcionais.
 - [ ] Qualidade: detectar o botão TEST do processador (classe 7) e o ruído de vento; avaliar a correção de tempo morto.
-- [ ] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py`.
+- [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).
 
 ## Referências
 

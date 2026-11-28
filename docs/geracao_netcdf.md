@@ -63,7 +63,15 @@ criar `base_time`/`time_offset`/`time`/`qc_time`, trocar NaN pelo
 ```bash
 python -m geracao_netcdf.gerar --aparelho rd80 --entrada pasta_dos_txt --saida saida/rd80 --validar
 python -m geracao_netcdf.gerar --aparelho rd80 --entrada pasta_dos_txt --saida saida/rd80 --dia 16/12/2024
+python -m geracao_netcdf.gerar --aparelho rd80 --entrada pasta_dos_txt --saida saida/rd80 -p 16/12/2024
 ```
+
+`--dia` lê todos os arquivos da entrada e grava só o dia pedido. `-p`
+(`--por-nome`) faz como o `-p` do `JOSS_gen_netCDF.py`: antes de ler, fica só
+com os arquivos que têm no nome o dia pedido, a véspera ou o dia seguinte
+(AAAAMMDD em qualquer parte do nome, ou `RD-aammdd-` do DISDRODATA). Os
+vizinhos entram porque um arquivo aberto na véspera pode ter minutos depois
+da meia-noite.
 
 ### Conferência com o RD80-Processing 3.1 do grupo
 
@@ -266,7 +274,14 @@ descartável (o Colab serve).
 python -m geracao_netcdf.bench --llm roteiro:benchmarks/geracao/solucoes          # circuito: 7/7
 python -m geracao_netcdf.bench --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct --modo com_exemplo
 python -m geracao_netcdf.bench --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct --modo do_zero
+python -m geracao_netcdf.comparar benchmarks/results/*/ --saida benchmarks/results/comparacao
 ```
+
+Cada rodada grava `resumo.json` e `resumo.md` na sua pasta;
+`geracao_netcdf.comparar` junta várias rodadas numa tabela só (Markdown e
+CSV), com uma linha por modelo e modo e, em cada formato, se acertou e em
+quantas tentativas. O notebook `notebooks/comparacao_modelos.ipynb` faz a
+grade inteira no Colab (7B e 14B, os dois modos) e mostra a tabela.
 
 O mesmo dado sintético do RD-80 (chuva simulada por Marshall-Palmer +
 Poisson, com garoa, uma lacuna de 9 min e um registro repetido) é escrito
@@ -293,9 +308,10 @@ corrige. **Achado:** sem os pontos de controle, o arquivo 4 h deslocado
 (`tests/test_geracao_bench.py`). Ou seja, validar metadados não basta para
 validar o dado: o agente precisa de alguns valores conhecidos.
 
-**Falta:** rodar com modelos de verdade (notebook `notebooks/IC_agente_colab.ipynb`,
-pronto para "Executar tudo") e comparar modelos (ex.: Qwen2.5-Coder 7B × 14B
-× um modelo por API) e os dois modos.
+**Falta:** rodar com modelos de verdade (notebook `notebooks/comparacao_modelos.ipynb`,
+pronto para "Executar tudo" numa T4 gratuita) e comparar modelos (ex.:
+Qwen2.5-Coder 7B × 14B × um modelo por API) e os dois modos. Numa GPU sem bf16
+nativo, como a T4, o modelo carrega em fp16.
 
 ## 6. Próximos passos
 

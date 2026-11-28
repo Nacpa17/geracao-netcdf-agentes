@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geracao-netcdf"
-version = "1.0.0"
+version = "1.1.0"
 description = "Geração de NetCDF no padrão ARM/CF a partir de arquivos brutos de instrumentos, com agentes de modelos de linguagem."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -2,6 +2,18 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] - 2026-11-28
+
+### Adicionado
+
+- `gerar -p DD/MM/AAAA` (ou `--por-nome`): lê só os arquivos com o dia, a véspera ou o dia seguinte no nome e gera só o dia pedido, como o `-p` do `JOSS_gen_netCDF.py`. Reconhece datas AAAAMMDD e o padrão `RD-aammdd-` do DISDRODATA.
+- `geracao_netcdf.comparar`: junta os `resumo.json` de várias rodadas do benchmark numa tabela (Markdown e CSV), uma linha por modelo e modo.
+- Notebook `comparacao_modelos.ipynb`: roda o benchmark com o Qwen2.5-Coder 7B e 14B nos dois modos, numa GPU T4 gratuita do Colab, e monta a tabela. Não usa o Google Drive.
+
+### Alterado
+
+- Modelos locais carregam em fp16 nas GPUs sem suporte nativo a bf16 (T4, V100), inclusive em 4 bits; nas demais, continuam em bf16.
+
 ## [1.0.0] - 2026-11-23
 
 Primeira versão neste repositório. Antes, este código ficava junto com as fases anteriores da IC, no pacote `src.geracao`; aqui ele virou o pacote `geracao_netcdf`.
