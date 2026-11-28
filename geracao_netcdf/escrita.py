@@ -250,9 +250,14 @@ def escrever_netcdf(caminho: str | Path, esquema: Esquema,
                     v = nc.createVariable(nome, str, var.dims)
                     v[:] = arr.astype(object) if arr.ndim else np.array([str(arr)], dtype=object)[0]
                 else:
+                    # um bloco (chunk) por dia: com o padrão da biblioteca para a
+                    # dimensão ilimitada, o arquivo comprimido sai maior que o netCDF-3
+                    bloco = tuple(tamanhos[d] for d in var.dims) if comprimir and var.dims \
+                        else None
                     v = nc.createVariable(nome, np.dtype(var.tipo), var.dims,
-                                          zlib=comprimir, complevel=4,
-                                          fill_value=False)
+                                          zlib=comprimir and bool(var.dims), complevel=4,
+                                          shuffle=comprimir and bool(var.dims),
+                                          chunksizes=bloco, fill_value=False)
                     v[...] = arr
                 attrs = _atributos_variavel(nome, var, esquema, dia, passo_s, escritas)
                 for k, val in attrs.items():

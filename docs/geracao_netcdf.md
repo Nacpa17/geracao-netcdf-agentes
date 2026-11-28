@@ -145,6 +145,19 @@ bits e NetCDF4 (a ARM recomenda 32 bits, que permitiria netCDF-3), o nome
 `qc_number_detected_particles` (a variável de dado é `number_detected_drops`),
 e `title`/`doi_url` ausentes.
 
+As propostas para cada um, com as fontes, estão em
+[`decisoes_do_grupo.md`](decisoes_do_grupo.md). O esquema
+`aparelhos/rd80/netCDF_info_proposta_arm.json` aplica todas: com ele, os 4 dias
+passam no `--padrao arm` sem avisos e nenhum valor muda. Para isso o núcleo
+ganhou dois recursos de esquema: `netcdf_format` (formato de saída; a opção
+`--formato` do `gerar` tem prioridade) e `plugin_name` (renomeia uma variável
+sem mexer no plug-in).
+
+Cada variável comprimida é gravada num bloco (*chunk*) só por dia. Com o bloco
+padrão da biblioteca na dimensão ilimitada `time`, o arquivo comprimido saía
+maior que o netCDF-3 (372 a 425 KB × 362 KB); com um bloco por dia, fica entre
+104 e 152 KB.
+
 ## 2. O validador
 
 ```bash
@@ -319,10 +332,7 @@ nativo, como a T4, o modelo carrega em fp16.
 2. Parsivel² do ATTO: esquema, constantes e física prontos
    (`aparelhos_novos/parsivel2/`); falta **um arquivo bruto** do Parsivel²
    do ATTO (e o formato do logger) para o agente escrever o `ler`.
-3. Revisar com o grupo o esquema do RD-80 (26 variáveis): se a trilha de
-   auditoria temporal (`observation_*`) do RD80-Processing deve voltar, ela
-   entra como variáveis opcionais do esquema, sem mexer no núcleo.
-4. Itens em aberto do manual de gestão de dados que agora têm documentação
-   primária para decidir: detecção do teste do processador (classe 7) e de
-   ruído de vento, correção de tempo morto, `data_level`/`doi` no formato da
-   ARM e QC em 32 bits.
+3. Decisões do grupo, com propostas em [`decisoes_do_grupo.md`](decisoes_do_grupo.md):
+   os avisos do padrão ARM, a trilha de auditoria temporal (`observation_*`)
+   do RD80-Processing e os testes de qualidade (botão TEST na classe 7, ruído
+   de vento e tempo morto).

@@ -67,13 +67,35 @@ def _sha256(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+FORMATOS = ("NETCDF4", "NETCDF4_CLASSIC", "NETCDF3_64BIT_OFFSET")
+TIPOS_SO_NETCDF4 = {"int64", "uint8", "uint16", "uint32", "uint64", "str"}
+
+
+def conferir_formato(esquema: Esquema, formato: str) -> None:
+    """O modelo clássico (netCDF-3 e NETCDF4_CLASSIC) não tem int64, inteiros sem
+    sinal nem strings de tamanho variável: avisa antes de ler os dados."""
+    if formato not in FORMATOS:
+        raise ValueError(f"formato {formato!r} não suportado; use um de {', '.join(FORMATOS)}")
+    if formato == "NETCDF4":
+        return
+    ruins = sorted(f"{n} ({v.tipo})" for n, v in esquema.variaveis.items()
+                   if not v.opcional and v.tipo in TIPOS_SO_NETCDF4)
+    if ruins:
+        raise ValueError(f"o formato {formato} não aceita estes tipos: {', '.join(ruins)}; "
+                         "use um esquema com int32 (ex.: o netCDF_info_proposta_arm.json "
+                         "do RD-80)")
+
+
 def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
           saida: str | Path, dias: list | None = None,
-          linha_de_comando: str | None = None) -> list[dict]:
+          linha_de_comando: str | None = None, formato: str | None = None) -> list[dict]:
     """Roda o plug-in e grava um NetCDF por dia com dados. Devolve um
-    relatório por arquivo gerado."""
+    relatório por arquivo gerado. `formato`: o do esquema, se não for dado,
+    ou NETCDF4."""
     if not arquivos:
         raise ValueError("nenhum arquivo de entrada")
+    formato = formato or esquema.formato or "NETCDF4"
+    conferir_formato(esquema, formato)
     passo = int(const.get("integration_time", 60))
     obs = plugin.ler(list(arquivos), const)
     if not isinstance(obs, pd.DataFrame):
@@ -115,11 +137,15 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
         if not isinstance(calculadas, dict):
             raise TypeError("`calcular` deve devolver um dict {variavel: array}")
         variaveis.update(calculadas)
+        for nome_var, var in esquema.variaveis.items():   # renomeadas no esquema
+            origem = var.nome_no_plugin
+            if origem and nome_var not in variaveis and origem in variaveis:
+                variaveis[nome_var] = variaveis.pop(origem)
         dinamicos["history"] = (f"created {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC "
                                 f"by geracao_netcdf ({VERSAO})")
         nome = f"{datastream}.{dia:%Y%m%d}.000000.nc"
         rel = escrever_netcdf(Path(saida) / nome, esquema, dims, variaveis, dia,
-                              passo, dinamicos)
+                              passo, dinamicos, formato=formato)
         rel["dia"] = f"{dia:%Y-%m-%d}"
         rel["observacoes"] = int(grade.n_obs)
         rel["passos_com_dado"] = int(grade.presente.sum())
@@ -145,6 +171,8 @@ def main() -> None:
                        help="usa só os arquivos com o dia anterior, o próprio dia ou o "
                             "seguinte no nome e gera só esse dia (como o -p do "
                             "JOSS_gen_netCDF.py)")
+    ap.add_argument("--formato", choices=FORMATOS,
+                    help="formato do NetCDF (padrão: o do esquema, ou NETCDF4)")
     ap.add_argument("--validar", action="store_true",
                     help="valida cada arquivo gerado (código de saída 1 se houver erro)")
     a = ap.parse_args()
@@ -168,7 +196,12 @@ def main() -> None:
             sys.exit(2)
         dias = [dia]
     linha = "python -m geracao_netcdf.gerar " + " ".join(shlex.quote(x) for x in sys.argv[1:])
-    relatorios = gerar(plugin, arquivos, esquema, const, a.saida, dias, linha)
+    try:
+        conferir_formato(esquema, a.formato or esquema.formato or "NETCDF4")
+    except ValueError as e:
+        ap.error(str(e))
+    relatorios = gerar(plugin, arquivos, esquema, const, a.saida, dias, linha,
+                       formato=a.formato)
     if not relatorios:
         print("Nenhum arquivo gerado.")
         sys.exit(2)

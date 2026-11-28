@@ -27,14 +27,15 @@ Iniciação Científica · PIBIC INPE/CNPq · dados do ATTO (Amazon Tall Tower O
 
 ## Resultados
 
-Situação em 23/11/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/2024.
+Situação em 28/11/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/2024.
 
 | Verificação | Resultado |
 |---|---|
 | RD-80 × RD80-Processing 3.1 do grupo | 25 das 26 variáveis em comum idênticas em valor, tipo e forma; só `time_bounds` difere, de propósito (relativo a `time:units`, ARM 6.1.4 e CF 7.1) |
 | Tempo para os 4 dias | ~1 s (o RD80-Processing 3.1 leva ~30 s) |
 | Validador, esquema do grupo | aprovado, nota 100, nos 4 dias |
-| Validador, padrão ARM 1.3 | 0 erros; 11 avisos que dependem de decisões do grupo ([próximos passos](#próximos-passos)) |
+| Validador, padrão ARM 1.3 | 0 erros; 11 avisos que dependem de decisões do grupo. Com o esquema da [proposta para o grupo](docs/decisoes_do_grupo.md): 0 avisos, nota 100, sem mudar nenhum valor |
+| Tamanho do arquivo diário | 104 a 152 KB (netCDF-3: 362 KB; RD80-Processing 3.1, com a trilha: 592 a 714 KB) |
 | Física × fabricante | reproduz os valores impressos no guia do DISDRODATA 2.0 (apêndices 4.4 e 4.5) |
 | Parsivel² × arquivos da ARM (`sgpldE13.b1`) | densidade de gotas, conteúdo de água, refletividade e momentos com erro relativo ≤ 2 × 10⁻⁷; parâmetros da exponencial a ~0,2 % |
 | Agente com respostas gravadas | 7 de 7 formatos de arquivo, 6 na 1ª tentativa |
@@ -142,13 +143,16 @@ geracao-netcdf-agentes/
 │   ├── comparar.py               tabela comparativa de rodadas do benchmark
 │   ├── arm_services.py           cliente dos serviços oficiais da ARM (DOD)
 │   └── aparelhos/
-│       ├── rd80/                 plug-in, esquema e constantes do RD-80
+│       ├── rd80/                 plug-in, esquema e constantes do RD-80 (e o esquema
+│       │                         da proposta para o padrão ARM)
 │       └── parsivel2/            física do Parsivel²
 ├── aparelhos_novos/parsivel2/    tarefa do agente para o Parsivel² do ATTO
 ├── benchmarks/geracao/           respostas gravadas do benchmark
-├── docs/geracao_netcdf.md        documentação técnica
+├── docs/                         geracao_netcdf.md (documentação técnica) e
+│                                 decisoes_do_grupo.md (propostas para o grupo)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
-├── scripts/                      limpeza do esquema do RD-80 e conferência do Parsivel²
+├── scripts/                      esquemas do RD-80 (limpeza e proposta ARM) e conferência
+│                                 do Parsivel²
 ├── tests/                        testes automáticos (rodam no GitHub Actions)
 ├── pyproject.toml
 └── CHANGELOG.md
@@ -162,9 +166,7 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 
 - [ ] Rodar o agente com modelos de verdade (ex.: Qwen2.5-Coder 7B × 14B × um modelo por API), nos modos `com_exemplo` e `do_zero`, e montar a tabela comparativa. O notebook [`comparacao_modelos.ipynb`](notebooks/comparacao_modelos.ipynb) e o `geracao_netcdf.comparar` já fazem isso.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
-- [ ] Padrão ARM, decisões do grupo: `data_level` "b1" em vez de "ARM b1"; `doi` só o número, com `doi_url`; `title`; QC em inteiro de 32 bits; nome de `qc_number_detected_particles` e prefixo de `qc_calibration`; netCDF-3 ou NETCDF4_CLASSIC.
-- [ ] Esquema do RD-80: decidir se a trilha `observation_*` do RD80-Processing 3.1 volta, como variáveis opcionais.
-- [ ] Qualidade: detectar o botão TEST do processador (classe 7) e o ruído de vento; avaliar a correção de tempo morto.
+- [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).
 
 ## Referências

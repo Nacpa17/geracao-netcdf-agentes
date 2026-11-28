@@ -12,6 +12,12 @@ Convenções herdadas do RD80-Processing:
 - "Optional": false -> variável obrigatória; true -> NÃO deve ser gravada;
 - "value": "__AUTO__" (ou null) -> o código preenche; outro valor -> fixo.
 
+Extensões deste pacote (opcionais):
+- "plugin_name" numa variável: nome com que o plug-in a devolve, para renomear
+  uma variável no esquema sem mexer no plug-in;
+- "netcdf_format" no topo do arquivo: formato de saída (NETCDF4, NETCDF4_CLASSIC
+  ou NETCDF3_64BIT_OFFSET); sem ele, NETCDF4.
+
 Campos de catálogo (Name, Variable ID, Shortname, Description,
 Classification, Multivalue, Parent ID) servem ao banco de metadados do
 ATTO e não são gravados no NetCDF.
@@ -27,7 +33,7 @@ from typing import Any
 AUTO = "__AUTO__"
 CAMPOS_CATALOGO = {"Name", "Variable ID", "Shortname", "Description",
                    "Classification", "Multivalue", "Parent ID"}
-CAMPOS_ESQUEMA = {"Datatype", "Optional", "value", "dimensions"}
+CAMPOS_ESQUEMA = {"Datatype", "Optional", "value", "dimensions", "plugin_name"}
 # atributos com o MESMO tipo da variável (CF): convertidos na escrita
 ATRIBUTOS_TIPADOS = {"missing_value", "_FillValue", "valid_min", "valid_max",
                      "valid_range", "flag_masks", "flag_values"}
@@ -52,6 +58,7 @@ class Variavel:
     valor: Any = None                 # valor fixo do esquema (ex.: lat)
     opcional: bool = False
     id_catalogo: str | None = None
+    nome_no_plugin: str | None = None  # "plugin_name": como o plug-in devolve a variável
 
     @property
     def missing_value(self) -> Any:
@@ -65,6 +72,7 @@ class Esquema:
     globais: dict[str, Any]           # nome -> valor (None = preencher)
     globais_opcionais: set[str] = field(default_factory=set)
     origem: str | None = None
+    formato: str | None = None        # "netcdf_format" do esquema (None = NETCDF4)
 
     @property
     def obrigatorias(self) -> list[str]:
@@ -118,7 +126,8 @@ def carregar_esquema(caminho: str | Path) -> Esquema:
             atributos=_atributos(bloco, extras.get(nome, {})),
             valor=None if vazio(valor) else valor,
             opcional=bool(bloco.get("Optional", False)),
-            id_catalogo=str(vid) if vid is not None and str(vid).isdigit() else None)
+            id_catalogo=str(vid) if vid is not None and str(vid).isdigit() else None,
+            nome_no_plugin=bloco.get("plugin_name") or None)
     globais: dict[str, Any] = {}
     opcionais: set[str] = set()
     for nome, bloco in (dados.get("global attributes") or {}).items():
@@ -130,7 +139,8 @@ def carregar_esquema(caminho: str | Path) -> Esquema:
             valor = bloco
         globais[nome] = None if vazio(valor) else valor
     return Esquema(variaveis=variaveis, globais=globais,
-                   globais_opcionais=opcionais, origem=str(caminho))
+                   globais_opcionais=opcionais, origem=str(caminho),
+                   formato=dados.get("netcdf_format") or None)
 
 
 def carregar_constantes(caminho: str | Path) -> dict[str, Any]:
