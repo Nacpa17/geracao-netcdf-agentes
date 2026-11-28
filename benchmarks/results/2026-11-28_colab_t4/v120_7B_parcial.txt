@@ -1,0 +1,36 @@
+# Reexecução com a versão 1.2.0 (anti-repetição e contrato corrigido), 7B numa T4, 28/11/2026, 19:46-20:35.
+# Linhas copiadas do terminal do Colab (o log ficou no ambiente de execução, que acaba com a sessão).
+
+>> v1.2.0 7B do_zero (rodada interrompida às 20:00 para dar lugar ao modo com exemplo)
+[rd80_original] tentativa 1: execucao | modelo 192.6 s, execução 1.0 s
+[rd80_original] tentativa 2: execucao | modelo 108.8 s, execução 0.6 s
+[rd80_original] tentativa 3: execucao, repete a 2 | modelo 108.2 s, execução 0.6 s
+[rd80_original] tentativa 4: execucao, repete a 2 | modelo 109.9 s, execução 0.6 s
+[rd80_original] tentativa 5: execucao | modelo 108.7 s, execução 0.6 s
+== original: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_ponto_e_virgula] tentativa 1: execucao | modelo 82.4 s, execução 0.6 s
+# erro das tentativas 1 e 2 do original: ValueError: Missing column provided to 'parse_dates': 'Date, Time'
+
+>> v1.2.0 7B com_exemplo (ordem: iso_utc fim_do_intervalo cabecalho_longo hora_local colunas_trocadas ponto_e_virgula original)
+[rd80_iso_utc] tentativa 1: execucao | modelo 222.9 s, execução 0.9 s
+[rd80_iso_utc] tentativa 2: execucao | modelo 157.4 s, execução 0.6 s
+[rd80_iso_utc] tentativa 3: execucao | modelo 158.8 s, execução 0.6 s
+[rd80_iso_utc] tentativa 4: execucao | modelo 158.7 s, execução 0.9 s
+# iso_utc: erros alternados — 1 e 3: KeyError: 'timestamp'; 2 e 4: ValueError: time data "2024-12-15T13:53:00Z 60" doesn't match format "%Y-%m-%d %H:%M:%S"
+# md5 dos plugin_1..5: 001e 9694 f268 5c57 05d4 (nenhuma repetição exata)
+[rd80_iso_utc] tentativa 5: execucao | modelo 159.1 s, execução 0.7 s
+== iso_utc: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_fim_do_intervalo] tentativa 1: execucao | modelo 128.8 s, execução 0.7 s
+[rd80_fim_do_intervalo] tentativa 2: execucao | modelo 140.9 s, execução 0.8 s
+[rd80_fim_do_intervalo] tentativa 3: execucao | modelo 138.8 s, execução 0.8 s
+# fim_do_intervalo: 1 KeyError: 'date'; 2 NameError: name 'pi' is not defined; 3 NameError: name 'factorial' is not defined
+# md5 dos plugin_1..3: b364 9b52 84c2
+[rd80_fim_do_intervalo] tentativa 4: controle (6 problema(s)) | modelo 138.7 s
+[rd80_fim_do_intervalo] tentativa 5: controle (6 problema(s)), repete a 4 | modelo 140.8 s
+== fim_do_intervalo: ERRADO (27/78 variáveis, 5 tentativa(s))
+# fim_do_intervalo 4 e 5: rain_rate em 2024-12-15 18:01:00 UTC: esperado 8.0859, obtido 5.98298 (horário de fim não convertido para o início)
+[rd80_cabecalho_longo] tentativa 1: execucao | modelo 141.1 s, execução 0.7 s
+[rd80_cabecalho_longo] tentativa 2: execucao | modelo 159.3 s, execução 0.9 s
+[rd80_cabecalho_longo] tentativa 3: execucao | modelo 164.9 s, execução 1.0 s
+# cabecalho_longo: 1 e 2: ValueError: time data "# Instrumento: RD-80 Joss-Waldvogel s/n 0000" doesn't match...; 3: ValueError: Arquivo não contém linha com data e hora.
+# (rodada ainda em andamento às 20:35, quando estas linhas foram copiadas; a sessão gratuita acaba em seguida)

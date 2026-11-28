@@ -167,7 +167,8 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 ## Próximos passos
 
 - [x] Primeira rodada com modelos de verdade (Qwen2.5-Coder 7B e 14B numa T4, 28/11): resultados e defeitos encontrados em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
-- [ ] Refazer as rodadas com a versão 1.2.0 (anti-repetição e contrato corrigido), completar o 14B e incluir um modelo por API, com o notebook [`comparacao_modelos.ipynb`](notebooks/comparacao_modelos.ipynb).
+- [ ] Rodar a grade inteira com a versão 1.2.0 (anti-repetição e contrato corrigido; a reexecução parcial do 7B já está na análise), completar o 14B e incluir um modelo por API, com o notebook [`comparacao_modelos.ipynb`](notebooks/comparacao_modelos.ipynb).
+- [ ] Melhorar a anti-repetição: reconhecer também o erro repetido (o 7B passou a alternar entre dois erros) e subir a temperatura na segunda repetição.
 - [ ] Ponto de controle automático pela coluna `RI` do próprio aparelho, em todos os minutos com chuva: pega erros que passam no validador e nos pontos de controle.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).

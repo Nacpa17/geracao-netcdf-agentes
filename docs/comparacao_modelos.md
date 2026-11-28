@@ -7,7 +7,7 @@ Primeiras rodadas do benchmark de geração com modelos de linguagem de verdade,
 - Google Colab gratuito, GPU T4 (16 GB), notebook `comparacao_modelos.ipynb` da versão 1.1.0.
 - Qwen2.5-Coder 7B e 14B Instruct, em 4 bits (NF4, cálculo em fp16), com decodificação gulosa (sem temperatura).
 - Benchmark do RD-80: os mesmos 3 dias de dado sintético em 7 formatos de arquivo, com gabarito. Até 5 tentativas por formato, com os pontos de controle e só a última tentativa no histórico (o padrão).
-- A sessão gratuita acabou antes do 14B do zero, e o 14B com exemplo ainda estava rodando quando este documento foi escrito (4 dos 7 formatos).
+- O 14B com exemplo foi parado depois de 4 dos 7 formatos, e o 14B do zero não rodou: a sessão gratuita estava no fim, e o tempo restante foi usado para refazer o 7B com as correções (abaixo).
 
 ## Resultado
 
@@ -53,6 +53,23 @@ No `ponto_e_virgula`, o 7B passou no validador e nos pontos de controle, mas 22 
 
 **Proposta:** usar a coluna `RI` do próprio aparelho como ponto de controle automático em todos os minutos com chuva. A documentação do RD-80 já diz que `RI` deve bater com `rain_rate`, e isso não depende de gabarito.
 
+## Reexecução com a versão 1.2.0 (7B, parcial)
+
+Com as duas correções publicadas, o 14B antigo foi parado (rodava o agente com os defeitos, e a sessão gratuita estava no fim) e o 7B voltou a rodar até a sessão acabar. Linhas copiadas do terminal do Colab em [`v120_7B_parcial.txt`](../benchmarks/results/2026-11-28_colab_t4/v120_7B_parcial.txt).
+
+| modo | formato | versão 1.1.0 | versão 1.2.0 |
+|---|---|---|---|
+| do zero | `original` | errado: `NameError` em todas, tentativas 2 a 5 idênticas | errado: erros de leitura de verdade (`parse_dates` com colunas `Date, Time` que não existem); 2 repetições |
+| com exemplo | `iso_utc` | errado: tentativas 2 a 5 idênticas | errado: nenhuma repetição exata, mas alternou entre dois erros (`KeyError: 'timestamp'` e data lida como `"2024-12-15T13:53:00Z 60"`) |
+| com exemplo | `fim_do_intervalo` | errado: parou na execução (`np.math`), tentativas 4 e 5 idênticas à 3 | errado, mas foi mais longe: corrigiu a leitura e os imports, gerou os arquivos na 4ª tentativa e parou no ponto de controle (horário de fim não convertido para o início; 27 de 78 variáveis iguais) |
+| com exemplo | `cabecalho_longo` | errado: tentativas 3 a 5 idênticas à 2 | ainda errado na 3ª tentativa (não pulou as linhas de comentário do cabeçalho), quando a sessão acabou |
+
+**Leitura:**
+
+- A correção do contrato funcionou: o modo do zero agora mede a leitura do arquivo, não um erro de import.
+- A anti-repetição acabou com o laço travado, mas sozinha não transforma erro em acerto no 7B: ele passa a alternar entre dois erros, e a primeira repetição ainda gasta uma tentativa, porque a amostragem só começa depois dela.
+- Próximas melhorias do agente: (a) reconhecer também o **erro** repetido, não só o código, e mostrar ao modelo a tentativa anterior que deu o mesmo erro; (b) subir a temperatura para 1,0 na segunda repetição (com 0,7, o 7B repetiu o código mesmo amostrando); (c) dar mais tentativas aos modelos pequenos ou preferir o 14B.
+
 ## Tempo e memória numa T4
 
 | | 7B (4 bits) | 14B (4 bits) |
@@ -65,7 +82,7 @@ A sessão gratuita durou cerca de 4,5 horas: cabem os dois modos do 7B ou um mod
 
 ## Próximas rodadas
 
-1. Refazer com a versão 1.2.0 (anti-repetição e contrato corrigido): 7B nos dois modos numa sessão, o 14B com exemplo noutra e o 14B do zero noutra; ou as quatro juntas numa A100.
+1. Rodar a grade inteira com a versão 1.2.0: 7B nos dois modos numa sessão, o 14B com exemplo noutra e o 14B do zero noutra; ou as quatro juntas numa A100.
 2. Rodar `--sem-anti-repeticao` com o contrato já corrigido, para medir o efeito da anti-repetição sozinha.
 3. Incluir um modelo por API, como referência de teto.
 4. Implementar o controle automático pela coluna `RI`.

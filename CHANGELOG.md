@@ -12,7 +12,7 @@ Correções a partir das primeiras rodadas com modelos de verdade (`docs/compara
 - O benchmark registra as respostas repetidas por formato, e `geracao_netcdf.comparar` mostra o total por rodada.
 - O notebook `comparacao_modelos.ipynb` imprime o resumo de cada rodada assim que ela termina (linha `RESUMO_JSON`) e traz os tempos medidos numa T4.
 - `scripts/resumos_da_saida_do_notebook.py`: recupera os resumos a partir da saída de texto do notebook, quando a sessão do Colab acaba antes.
-- Resultados das rodadas de 28/11/2026 em `benchmarks/results/2026-11-28_colab_t4/` e a análise em `docs/comparacao_modelos.md`.
+- Resultados das rodadas de 28/11/2026 em `benchmarks/results/2026-11-28_colab_t4/`, com a reexecução parcial do 7B já com estas correções (`v120_7B_parcial.txt`), e a análise em `docs/comparacao_modelos.md`.
 
 ### Corrigido
 
