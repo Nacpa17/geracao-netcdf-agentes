@@ -2,6 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] - 2026-12-02
+
+### Adicionado
+
+- Scripts para rodar a comparação de modelos no SDumont2nd, do LNCC (GPUs H100), em `sdumont/`: preparação do ambiente e dos modelos no nó de login (os nós de computação não acessam a internet), teste de 20 min na fila de desenvolvimento, grade em *array* do Slurm (Qwen2.5-Coder 7B, 14B e 32B, nos dois modos, mais a ablação sem anti-repetição) e coleta dos resultados. Passo a passo em `sdumont/README.md`.
+
+### Alterado
+
+- `geracao_netcdf.comparar` marca as rodadas sem anti-repetição, para a ablação não se confundir com a rodada principal.
+
 ## [1.2.0] - 2026-11-28
 
 Correções a partir das primeiras rodadas com modelos de verdade (`docs/comparacao_modelos.md`).

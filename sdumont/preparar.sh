@@ -1,0 +1,85 @@
+#!/bin/bash
+# Prepara o SDumont2nd para o benchmark do agente. Rode no nó de login, dentro do repositório.
+#
+#   bash sdumont/preparar.sh ambiente      # ambiente conda com PyTorch e as bibliotecas (~10 min)
+#   bash sdumont/preparar.sh modelo 7B     # baixa um modelo (também 14B e 32B)
+#   bash sdumont/preparar.sh verificar     # filas, cota, ambiente e modelos baixados
+#   bash sdumont/preparar.sh resultados    # tabela comparativa e resumos da última grade
+#
+# Os nós de computação não acessam a internet: pacotes e modelos são baixados aqui, no
+# nó de login. Lá cada processo pode rodar no máximo 30 minutos, por isso cada modelo é
+# baixado num comando separado; se um download for interrompido, rode o mesmo comando de
+# novo, que ele continua de onde parou.
+
+set -o pipefail
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$RAIZ" || exit 1
+
+declare -A MODELOS=(
+    [7B]=Qwen/Qwen2.5-Coder-7B-Instruct     # ~15 GB
+    [14B]=Qwen/Qwen2.5-Coder-14B-Instruct   # ~30 GB
+    [32B]=Qwen/Qwen2.5-Coder-32B-Instruct   # ~66 GB
+)
+
+uso() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+case "${1:-}" in
+ambiente)
+    source sdumont/ambiente.sh
+    if [ ! -d "$AMBIENTE" ]; then
+        conda create -y --prefix "$AMBIENTE" python=3.12 || exit 1
+        source activate "$AMBIENTE"
+    fi
+    set -e
+    python -m pip install --upgrade pip
+    # Build do PyTorch para CUDA 12.6: roda com os drivers de CUDA 12 dos nós H100.
+    python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+    python -m pip install "transformers==5.20.2" "accelerate>=1.1" "huggingface_hub>=1.31" \
+        netCDF4 pandas numpy pyyaml requests pytest
+    python -c "import torch, transformers; print('Pronto: torch', torch.__version__, \
+'(CUDA', str(torch.version.cuda) + ') e transformers', transformers.__version__)"
+    ;;
+modelo)
+    [ -n "${2:-}" ] && [ -n "${MODELOS[$2]:-}" ] || { echo "Use: modelo 7B, modelo 14B ou modelo 32B"; exit 2; }
+    source sdumont/ambiente.sh
+    echo "Baixando ${MODELOS[$2]} para $HF_HOME (pode levar até ~20 min)"
+    hf download "${MODELOS[$2]}" --max-workers 8 && echo "Modelo ${MODELOS[$2]} pronto."
+    ;;
+verificar)
+    source sdumont/ambiente.sh
+    echo "== Filas que você pode usar (procure lncc-h100_shared e lncc-h100_dev)"
+    sacctmgr list user "$USER" -s format=partition%20,MaxJobs,MaxSubmit,MaxNodes,MaxCPUs,MaxWall
+    projeto="$(basename "$(dirname "$HOME")")"    # o HOME é /scratch/<projeto>/<login>
+    echo; echo "== Cota do projeto $projeto"
+    lfs quota -hg "$projeto" /scratch 2>/dev/null || echo "(não consegui ler a cota)"
+    echo; echo "== Ambiente"
+    python -c "import torch, transformers, netCDF4; print('torch', torch.__version__, \
+'| transformers', transformers.__version__, '| netCDF4', netCDF4.__version__)" \
+        || echo "Falta o ambiente: rode 'bash sdumont/preparar.sh ambiente'."
+    echo; echo "== Modelos baixados em $HF_HOME"
+    for t in 7B 14B 32B; do
+        d="$HF_HOME/hub/models--${MODELOS[$t]//\//--}"
+        if [ -d "$d" ]; then echo "$t: $(du -sh "$d" | cut -f1)"; else echo "$t: falta (bash sdumont/preparar.sh modelo $t)"; fi
+    done
+    echo; echo "== Repositório: $(git log --oneline -1)"
+    ;;
+resultados)
+    source sdumont/ambiente.sh
+    pasta="${2:-}"
+    if [ -z "$pasta" ]; then                       # a grade mais recente (o nome tem a data)
+        for d in benchmarks/results/sdumont_20*/; do [ -d "$d" ] && pasta="$d"; done
+    fi
+    [ -n "$pasta" ] || { echo "Nenhuma grade em benchmarks/results/sdumont_*"; exit 1; }
+    pasta="${pasta%/}/"
+    python -m geracao_netcdf.comparar "$pasta"*/ --saida "${pasta%/}/comparacao"
+    for r in "$pasta"*/resumo.json; do
+        echo "RESUMO_JSON $(basename "$(dirname "$r")") $(python -c 'import json, sys
+print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))' "$r")"
+    done
+    tar czf "$HOME/resultados_sdumont.tar.gz" "${pasta%/}"/comparacao.* "${pasta%/}"/*/resumo.* "${pasta%/}"/logs
+    echo; echo "Também em $HOME/resultados_sdumont.tar.gz (para baixar com scp)."
+    ;;
+*)
+    uso
+    ;;
+esac

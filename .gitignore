@@ -23,3 +23,7 @@ benchmarks/results/geracao_*/
 .vscode/
 .idea/
 .DS_Store
+
+# SDumont2nd: saída do teste e rodadas de teste
+geracao-netcdf-teste-*.out
+benchmarks/results/sdumont_teste/

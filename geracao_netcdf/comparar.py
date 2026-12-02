@@ -34,6 +34,12 @@ def nome_do_modelo(llm: str) -> str:
     return nome.split("@")[0].split("/")[-1] if nome else llm
 
 
+def rotulo_do_modo(r: dict[str, Any]) -> str:
+    """O modo, marcando as rodadas sem anti-repetição (as anteriores à versão 1.2.0 também
+    não tinham o campo, nem a anti-repetição)."""
+    return r["modo"] + ("" if r.get("anti_repeticao", False) else " (sem anti-repetição)")
+
+
 def tabela(resumos: list[dict[str, Any]]) -> tuple[list[str], list[list[Any]]]:
     """Cabeçalho e linhas da comparação, ordenadas por modelo e modo."""
     variantes: list[str] = []
@@ -44,7 +50,7 @@ def tabela(resumos: list[dict[str, Any]]) -> tuple[list[str], list[list[Any]]]:
     cab = ["modelo", "modo", "corretas", "na 1ª tentativa", "média de tentativas",
            "respostas repetidas", "tempo do modelo (min)", *variantes]
     linhas = []
-    for r in sorted(resumos, key=lambda r: (nome_do_modelo(r["llm"]), r["modo"])):
+    for r in sorted(resumos, key=lambda r: (nome_do_modelo(r["llm"]), rotulo_do_modo(r))):
         por_variante = {x["variante"]: x for x in r["linhas"]}
         minutos = sum(x.get("tempo_modelo_s", 0.0) for x in r["linhas"]) / 60
         celulas = []
@@ -53,7 +59,7 @@ def tabela(resumos: list[dict[str, Any]]) -> tuple[list[str], list[list[Any]]]:
             celulas.append("—" if x is None else
                            f"{'sim' if x['correto'] else 'não'} ({x['iteracoes']})")
         reps = [x["repeticoes"] for x in r["linhas"] if "repeticoes" in x]
-        linhas.append([nome_do_modelo(r["llm"]), r["modo"], f"{r['corretas']}/{r['variantes']}",
+        linhas.append([nome_do_modelo(r["llm"]), rotulo_do_modo(r), f"{r['corretas']}/{r['variantes']}",
                        r["acerto_na_1a"], r["media_iteracoes"],
                        sum(reps) if reps else "—", round(minutos, 1), *celulas])
     return cab, linhas

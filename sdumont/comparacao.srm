@@ -1,0 +1,53 @@
+#!/bin/bash
+#SBATCH -J geracao-netcdf
+#SBATCH -p lncc-h100_shared
+#SBATCH --nodes=1
+#SBATCH --gpus=1
+#SBATCH --time=03:00:00
+#SBATCH --no-requeue
+#
+# Uma rodada do benchmark por tarefa do array; o índice escolhe a linha de RODADAS.
+# Submeta com sdumont/submeter.sh, que pede 2 GPUs e mais tempo para o 32B.
+#
+# Para conferir o script sem GPU, LLM troca o modelo (ex.: LLM=roteiro:benchmarks/geracao/solucoes).
+
+RODADAS=(
+    "Qwen/Qwen2.5-Coder-7B-Instruct com_exemplo"                         # 0
+    "Qwen/Qwen2.5-Coder-7B-Instruct do_zero"                             # 1
+    "Qwen/Qwen2.5-Coder-14B-Instruct com_exemplo"                        # 2
+    "Qwen/Qwen2.5-Coder-14B-Instruct do_zero"                            # 3
+    "Qwen/Qwen2.5-Coder-32B-Instruct com_exemplo"                        # 4 (2 GPUs)
+    "Qwen/Qwen2.5-Coder-32B-Instruct do_zero"                            # 5 (2 GPUs)
+    "Qwen/Qwen2.5-Coder-7B-Instruct com_exemplo --sem-anti-repeticao"    # 6 (ablação)
+    "Qwen/Qwen2.5-Coder-7B-Instruct do_zero --sem-anti-repeticao"        # 7
+    "Qwen/Qwen2.5-Coder-14B-Instruct com_exemplo --sem-anti-repeticao"   # 8
+    "Qwen/Qwen2.5-Coder-14B-Instruct do_zero --sem-anti-repeticao"       # 9
+)
+
+cd "$SLURM_SUBMIT_DIR" || exit 1
+source sdumont/ambiente.sh
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1          # os nós não acessam a internet
+set -o pipefail
+
+i="${SLURM_ARRAY_TASK_ID:?submeta com --array (use sdumont/submeter.sh)}"
+read -r MODELO MODO EXTRA <<< "${RODADAS[$i]}"
+[ -n "$MODO" ] || { echo "Índice $i fora de RODADAS"; exit 2; }
+SAIDA_BASE="${SAIDA_BASE:-benchmarks/results/sdumont}"
+NOME="${MODELO##*/}_${MODO}${EXTRA:+_sem_anti}"
+
+echo "Rodada $i: $MODELO, $MODO ${EXTRA} | nó $SLURM_JOB_NODELIST | $(date)"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null
+# shellcheck disable=SC2086  # EXTRA é vazio ou uma opção só
+python -m geracao_netcdf.bench --llm "${LLM:-hf:$MODELO}" --modo "$MODO" --max-iteracoes 5 \
+    --saida "$SAIDA_BASE/$NOME" $EXTRA
+status=$?
+
+if [ -f "$SAIDA_BASE/$NOME/resumo.json" ]; then
+    echo "RESUMO_JSON $NOME $(python -c 'import json, sys
+print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))' \
+        "$SAIDA_BASE/$NOME/resumo.json")"
+fi
+# a tabela é refeita no fim de cada rodada, com todas as que já terminaram
+python -m geracao_netcdf.comparar "$SAIDA_BASE"/*/ --saida "$SAIDA_BASE/comparacao" >/dev/null 2>&1
+echo "Fim: $(date) (código $status)"
+exit $status

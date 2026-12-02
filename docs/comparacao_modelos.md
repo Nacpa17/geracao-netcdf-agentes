@@ -82,7 +82,7 @@ A sessão gratuita durou cerca de 4,5 horas: cabem os dois modos do 7B ou um mod
 
 ## Próximas rodadas
 
-1. Rodar a grade inteira com a versão 1.2.0: 7B nos dois modos numa sessão, o 14B com exemplo noutra e o 14B do zero noutra; ou as quatro juntas numa A100.
-2. Rodar `--sem-anti-repeticao` com o contrato já corrigido, para medir o efeito da anti-repetição sozinha.
+1. Rodar a grade inteira com a versão 1.2.0 no SDumont2nd, do LNCC (GPUs H100, sem 4 bits), incluindo o Qwen2.5-Coder 32B: scripts e passo a passo em [`sdumont/`](../sdumont/README.md).
+2. Rodar `--sem-anti-repeticao` com o contrato já corrigido, para medir o efeito da anti-repetição sozinha (já incluído na grade do SDumont2nd: `bash sdumont/submeter.sh ablacao`).
 3. Incluir um modelo por API, como referência de teto.
 4. Implementar o controle automático pela coluna `RI`.

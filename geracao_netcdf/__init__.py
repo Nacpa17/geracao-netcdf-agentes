@@ -25,5 +25,5 @@ Uso rápido (detalhes em docs/geracao_netcdf.md):
     python -m geracao_netcdf.bench --llm roteiro:benchmarks/geracao/solucoes
 """
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 VERSAO = f"geracao-{__version__}"   # vai para o atributo process_version dos NetCDFs

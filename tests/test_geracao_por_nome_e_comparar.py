@@ -56,11 +56,13 @@ def test_cli_dia_e_por_nome_sao_exclusivos(tmp_path):
     assert r.returncode == 2 and "not allowed" in r.stderr
 
 
-def _resumo(pasta: Path, llm: str, modo: str, resultados: dict[str, tuple[bool, int]]) -> Path:
+def _resumo(pasta: Path, llm: str, modo: str, resultados: dict[str, tuple[bool, int]],
+            anti_repeticao: bool = True) -> Path:
     linhas = [{"variante": v, "correto": ok, "iteracoes": it, "tempo_modelo_s": 30.0}
               for v, (ok, it) in resultados.items()]
     n_ok = sum(ok for ok, _ in resultados.values())
-    resumo = {"llm": llm, "modo": modo, "variantes": len(linhas), "corretas": n_ok,
+    resumo = {"llm": llm, "modo": modo, "anti_repeticao": anti_repeticao,
+              "variantes": len(linhas), "corretas": n_ok,
               "acerto_na_1a": sum(ok and it == 1 for ok, it in resultados.values()),
               "media_iteracoes": round(sum(it for _, it in resultados.values()) / len(linhas), 2),
               "linhas": linhas}
@@ -84,6 +86,10 @@ def test_tabela_comparativa(tmp_path):
     assert linhas[0][5] == "—"                       # resumo antigo, sem repetições
     md = markdown(cab, linhas)
     assert md.count("\n|") == 3 and "Qwen2.5-Coder-7B-Instruct" in md
+    c = _resumo(tmp_path / "c", "hf:Qwen/Qwen2.5-Coder-7B-Instruct", "do_zero",
+                {"original": (False, 5)}, anti_repeticao=False)
+    _, linhas = tabela(carregar_resumos([a, b, c]))
+    assert [l[1] for l in linhas] == ["com_exemplo", "do_zero", "do_zero (sem anti-repetição)"]
 
 
 def test_nome_do_modelo():

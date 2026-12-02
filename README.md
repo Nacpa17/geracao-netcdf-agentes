@@ -71,7 +71,9 @@ A documentação técnica completa está em [`docs/geracao_netcdf.md`](docs/gera
 
 Clique em **Abrir no Colab** (no topo desta página), escolha uma GPU (A100 ou L4) e use **Ambiente de execução → Executar tudo**. O notebook usa a pasta do projeto no seu Google Drive, se houver, ou baixa este repositório; roda os testes, converte os seus dados do RD-80 (se houver uma pasta `dados_rd80/`), confere o circuito do agente e roda o benchmark com um modelo de verdade (padrão: Qwen2.5-Coder-7B).
 
-Para comparar modelos, use o [`comparacao_modelos.ipynb`](https://colab.research.google.com/github/Nacpa17/geracao-netcdf-agentes/blob/main/notebooks/comparacao_modelos.ipynb): ele roda o benchmark com o Qwen2.5-Coder 7B e 14B nos dois modos e monta a tabela comparativa. Não usa o Drive e já pede a GPU T4, que é gratuita; com uma A100 termina bem antes.
+Para a comparação completa de modelos, o caminho é o supercomputador SDumont2nd, do LNCC (GPUs H100): [`sdumont/README.md`](sdumont/README.md) explica o acesso e traz os scripts de preparação, teste e submissão.
+
+Para comparar modelos no Colab, use o [`comparacao_modelos.ipynb`](https://colab.research.google.com/github/Nacpa17/geracao-netcdf-agentes/blob/main/notebooks/comparacao_modelos.ipynb): ele roda o benchmark com o Qwen2.5-Coder 7B e 14B nos dois modos e monta a tabela comparativa. Não usa o Drive e já pede a GPU T4, que é gratuita; com uma A100 termina bem antes.
 
 ### Local
 
@@ -153,6 +155,7 @@ geracao-netcdf-agentes/
 │                                 decisoes_do_grupo.md (propostas para o grupo) e
 │                                 comparacao_modelos.md (rodadas com modelos de verdade)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
+├── sdumont/                      scripts para rodar a comparação no SDumont2nd (LNCC)
 ├── scripts/                      esquemas do RD-80 (limpeza e proposta ARM), conferência
 │                                 do Parsivel² e recuperação de resumos do Colab
 ├── tests/                        testes automáticos (rodam no GitHub Actions)
@@ -167,7 +170,7 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 ## Próximos passos
 
 - [x] Primeira rodada com modelos de verdade (Qwen2.5-Coder 7B e 14B numa T4, 28/11): resultados e defeitos encontrados em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
-- [ ] Rodar a grade inteira com a versão 1.2.0 (anti-repetição e contrato corrigido; a reexecução parcial do 7B já está na análise), completar o 14B e incluir um modelo por API, com o notebook [`comparacao_modelos.ipynb`](notebooks/comparacao_modelos.ipynb).
+- [ ] Rodar a grade inteira com a versão 1.2.0 ou mais nova (7B, 14B e 32B, nos dois modos, e a ablação sem anti-repetição) no SDumont2nd, com os scripts de [`sdumont/`](sdumont/README.md).
 - [ ] Melhorar a anti-repetição: reconhecer também o erro repetido (o 7B passou a alternar entre dois erros) e subir a temperatura na segunda repetição.
 - [ ] Ponto de controle automático pela coluna `RI` do próprio aparelho, em todos os minutos com chuva: pega erros que passam no validador e nos pontos de controle.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
