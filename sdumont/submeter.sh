@@ -14,6 +14,8 @@ export SAIDA_BASE
 mkdir -p "$SAIDA_BASE/logs"
 opcoes=(--parsable -o "$SAIDA_BASE/logs/%x_%A_%a.out")
 [ -n "${CONTA:-}" ] && opcoes+=(--account="$CONTA")
+# DEPENDE=<job>: a grade espera esse job terminar bem (e é cancelada se ele falhar)
+[ -n "${DEPENDE:-}" ] && opcoes+=(--dependency="afterok:$DEPENDE" --kill-on-invalid-dep=yes)
 
 j1=$(sbatch "${opcoes[@]}" --array=0-3 --gpus=1 --time=03:00:00 sdumont/comparacao.srm)
 j2=$(sbatch "${opcoes[@]}" --array=4-5 --gpus=2 --time=06:00:00 sdumont/comparacao.srm)

@@ -23,6 +23,8 @@ Estes passos envolvem senhas, por isso só você pode fazê-los.
 
 ## 2. Preparar (uma vez, no nó de login)
 
+Atalho: `bash sdumont/preparar.sh tudo` faz os passos 2 a 4 em sequência. Ele submete a grade dependendo do teste: a grade só começa se o teste terminar bem e é cancelada se ele falhar. Passo a passo:
+
 ```bash
 git clone https://github.com/Nacpa17/geracao-netcdf-agentes.git
 cd geracao-netcdf-agentes

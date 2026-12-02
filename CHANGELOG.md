@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
-- Scripts para rodar a comparação de modelos no SDumont2nd, do LNCC (GPUs H100), em `sdumont/`: preparação do ambiente e dos modelos no nó de login (os nós de computação não acessam a internet), teste de 20 min na fila de desenvolvimento, grade em *array* do Slurm (Qwen2.5-Coder 7B, 14B e 32B, nos dois modos, mais a ablação sem anti-repetição) e coleta dos resultados. Passo a passo em `sdumont/README.md`.
+- Scripts para rodar a comparação de modelos no SDumont2nd, do LNCC (GPUs H100), em `sdumont/`: preparação do ambiente e dos modelos no nó de login (os nós de computação não acessam a internet), teste de 20 min na fila de desenvolvimento, grade em *array* do Slurm (Qwen2.5-Coder 7B, 14B e 32B, nos dois modos, mais a ablação sem anti-repetição) e coleta dos resultados. Passo a passo em `sdumont/README.md`. `bash sdumont/preparar.sh tudo` faz tudo em sequência e submete a grade dependendo do teste (`--dependency=afterok`), para ela só começar se o teste terminar bem.
 
 ### Alterado
 

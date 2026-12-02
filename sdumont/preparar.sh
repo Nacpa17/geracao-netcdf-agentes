@@ -5,6 +5,7 @@
 #   bash sdumont/preparar.sh modelo 7B     # baixa um modelo (também 14B e 32B)
 #   bash sdumont/preparar.sh verificar     # filas, cota, ambiente e modelos baixados
 #   bash sdumont/preparar.sh resultados    # tabela comparativa e resumos da última grade
+#   bash sdumont/preparar.sh tudo          # ambiente, modelos, teste e grade, em sequência
 #
 # Os nós de computação não acessam a internet: pacotes e modelos são baixados aqui, no
 # nó de login. Lá cada processo pode rodar no máximo 30 minutos, por isso cada modelo é
@@ -21,7 +22,7 @@ declare -A MODELOS=(
     [32B]=Qwen/Qwen2.5-Coder-32B-Instruct   # ~66 GB
 )
 
-uso() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+uso() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 case "${1:-}" in
 ambiente)
@@ -78,6 +79,23 @@ print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=Fa
     done
     tar czf "$HOME/resultados_sdumont.tar.gz" "${pasta%/}"/comparacao.* "${pasta%/}"/*/resumo.* "${pasta%/}"/logs
     echo; echo "Também em $HOME/resultados_sdumont.tar.gz (para baixar com scp)."
+    ;;
+tudo)
+    # Cada passo é um processo separado (o nó de login limita cada um a 30 min). A grade
+    # é submetida já dependendo do teste: só começa se o teste terminar bem.
+    script="$RAIZ/sdumont/preparar.sh"
+    bash "$script" ambiente || exit 1
+    for t in 7B 14B 32B; do
+        for vez in 1 2 3; do
+            bash "$script" modelo "$t" && break
+            echo "Download do $t interrompido; continuando (tentativa $((vez + 1)) de 3)."
+        done
+    done
+    bash "$script" verificar
+    teste=$(sbatch --parsable ${CONTA:+--account="$CONTA"} sdumont/teste.srm) || exit 1
+    echo; echo "Teste: job $teste (fila de desenvolvimento, até 20 min)."
+    echo "A grade só começa se o teste terminar bem; se ele falhar, a grade é cancelada."
+    DEPENDE="$teste" bash "$RAIZ/sdumont/submeter.sh" ablacao
     ;;
 *)
     uso
