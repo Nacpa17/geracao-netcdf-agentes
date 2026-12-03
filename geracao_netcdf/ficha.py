@@ -174,8 +174,7 @@ def normalizar(ficha: dict) -> dict:
     cols = L.get("colunas")
     if not isinstance(cols, dict):
         p.append("a leitura precisa de 'colunas' (coluna canônica -> nome no arquivo)")
-    elif "contagens" not in cols:
-        p.append("faltam as 'contagens' em colunas (ex.: \"n1..n20\" ou a lista de nomes)")
+    # as contagens só são obrigatórias para aparelho que conta gotas (confere o `ler`)
     if p:
         raise FichaInvalida(p)
     return f
@@ -319,14 +318,20 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
     for arquivo in map(Path, arquivos):
         df, nomes = tabela_bruta(L, arquivo)
         problemas = []
-        # contagens
-        cont = cols["contagens"]
-        lista = expandir_intervalo(cont) if isinstance(cont, str) else list(cont)
+        # contagens (só para aparelho que conta gotas por classe)
+        cont = cols.get("contagens")
+        if not rec.contagens:
+            lista = []
+        elif cont in (None, ""):
+            problemas.append("faltam as 'contagens' em colunas (ex.: \"n1..n20\" ou a lista de nomes)")
+            lista = []
+        else:
+            lista = expandir_intervalo(cont) if isinstance(cont, str) else list(cont)
         if lista is None:
             problemas.append(f"contagens {cont!r}: use uma lista de nomes ou um intervalo "
                              "como \"n01..n20\"")
             lista = []
-        elif len(lista) != len(rec.contagens):
+        elif rec.contagens and cont not in (None, "") and len(lista) != len(rec.contagens):
             problemas.append(f"contagens: {len(lista)} coluna(s), mas o aparelho tem "
                              f"{len(rec.contagens)} classes")
         mapa: dict[str, str] = {}

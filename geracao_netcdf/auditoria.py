@@ -214,25 +214,90 @@ def defasagem(a: pd.Series, b: pd.Series, max_min: int = 360) -> tuple[int, floa
     return melhor, corr_melhor, n_chuva
 
 
-def relogios(chuva_parsivel: pd.Series, chuva_rd80: pd.Series, periodo: str = "") -> Achado:
-    """Confere o relógio do Parsivel² contra o do RD-80 (o mesmo sítio): a
-    chuva tem de aparecer no mesmo minuto nos dois (horários de início, UTC)."""
-    lag, corr, n = defasagem(chuva_parsivel, chuva_rd80)
+def relogios(chuva_a: pd.Series, chuva_b: pd.Series, periodo: str = "", a: str = "parsivel2",
+             b: str = "rd80", tolerancia_min: int = 0) -> Achado:
+    """Confere o relógio de um aparelho contra o de outro do mesmo sítio: a chuva
+    tem de aparecer no mesmo minuto nos dois (horários de início, UTC).
+    `tolerancia_min`: atraso físico aceitável (o pluviômetro de báscula só
+    registra quando a báscula enche: 1 a 2 min)."""
+    lag, corr, n = defasagem(chuva_a, chuva_b)
+    par = f"{a}+{b}"
+    da, db = DE.get(a, f"do {a}"), DE.get(b, f"do {b}")
+    na, nb = EM.get(a, f"no {a}"), EM.get(b, f"no {b}")
     det = {"defasagem_min": lag, "correlacao": None if np.isnan(corr) else round(corr, 4),
-           "minutos_com_chuva_nos_dois": n}
+           "minutos_com_chuva_nos_dois": n, "tolerancia_min": tolerancia_min}
     if np.isnan(corr) or corr < 0.6:
-        return Achado("parsivel2+rd80", AVISO, "RELOGIO_SEM_CONFERENCIA",
-                      "pouca chuva em comum para conferir os relógios dos dois aparelhos", periodo, det)
-    if lag == 0:
-        return Achado("parsivel2+rd80", OK, "RELOGIO",
-                      f"relógios do Parsivel² e do RD-80 batem (correlação {corr:.3f} da chuva "
-                      "minuto a minuto)", periodo, det)
+        return Achado(par, AVISO, "RELOGIO_SEM_CONFERENCIA",
+                      f"pouca chuva em comum para conferir os relógios {da} e {db}", periodo, det)
+    if abs(lag) <= tolerancia_min:
+        folga = f", dentro do atraso aceitável de {tolerancia_min} min" if lag else ""
+        return Achado(par, OK, "RELOGIO",
+                      f"relógios {da} e {db} batem (defasagem {lag} min{folga}; correlação "
+                      f"{corr:.3f} da chuva minuto a minuto)", periodo, det)
     sentido = "mais tarde" if lag > 0 else "mais cedo"
     texto = f"{abs(lag)} min" if abs(lag) < 60 else f"{abs(lag) / 60:.1f} h"
-    return Achado("parsivel2+rd80", ALERTA, "RELOGIO",
-                  f"a chuva aparece {texto} {sentido} no Parsivel² do que no RD-80 (correlação "
+    return Achado(par, ALERTA, "RELOGIO",
+                  f"a chuva aparece {texto} {sentido} {na} do que {nb} (correlação "
                   f"{corr:.3f}): um dos relógios, ou a leitura do horário (fuso, início ou fim do "
                   "minuto), está errado", periodo, det)
+
+
+def faixas(aparelho: str, tabela_calculada: dict, ficha: dict, dia: str = "") -> list[Achado]:
+    """Aparelho descrito por ficha da física: valores fora da faixa válida
+    (muitos = unidade ou coluna trocada; poucos = picos) e sensor travado (o
+    mesmo valor o dia inteiro)."""
+    achados = []
+    for nome, v in ficha["variaveis"].items():
+        x = np.asarray(tabela_calculada.get(nome), dtype=float)
+        ok = np.isfinite(x)
+        if ok.sum() == 0:
+            continue
+        vmin, vmax = v.get("valid_min"), v.get("valid_max")
+        fora = np.zeros_like(ok)
+        with np.errstate(invalid="ignore"):
+            if vmin is not None:
+                fora |= ok & (x < vmin)
+            if vmax is not None:
+                fora |= ok & (x > vmax)
+        frac = fora.sum() / ok.sum()
+        if frac > 0.05:
+            achados.append(Achado(aparelho, ALERTA, "FORA_DA_FAIXA",
+                                  f"{nome}: {frac:.0%} dos valores fora de [{vmin}, {vmax}] {v['para']} "
+                                  f"(mediana {np.nanmedian(x[ok]):.4g}): unidade ou coluna trocada?",
+                                  dia, {"variavel": nome, "fracao": round(float(frac), 4)}))
+        elif fora.any():
+            achados.append(Achado(aparelho, AVISO, "PICO",
+                                  f"{nome}: {int(fora.sum())} valor(es) fora de [{vmin}, {vmax}] {v['para']}",
+                                  dia, {"variavel": nome, "minutos": int(fora.sum())}))
+        if "precip" not in nome and ok.sum() >= 60 and np.nanstd(x[ok]) == 0:
+            achados.append(Achado(aparelho, AVISO, "SENSOR_TRAVADO",
+                                  f"{nome}: o mesmo valor ({x[ok][0]:.4g} {v['para']}) o dia inteiro; "
+                                  "sensor travado?", dia, {"variavel": nome}))
+    if not achados:
+        achados.append(Achado(aparelho, OK, "FAIXAS", "todas as variáveis dentro da faixa válida", dia))
+    return achados
+
+
+def totais(dia: str, chuva_mm: dict[str, float]) -> list[Achado]:
+    """Chuva do dia em cada aparelho: um que fica muito abaixo dos outros (menos
+    de 30% da mediana, com a mediana acima de 1 mm) não viu a chuva que os outros
+    viram (entupido, parado, desconectado)."""
+    if len(chuva_mm) < 3:
+        return []
+    valores = {a: v for a, v in chuva_mm.items() if v is not None and np.isfinite(v)}
+    if len(valores) < 3:
+        return []
+    achados = []
+    for a, v in valores.items():
+        outros = [x for b, x in valores.items() if b != a]
+        med = float(np.median(outros))
+        if med > 1.0 and v < 0.3 * med:
+            resto = ", ".join(f"{NOME.get(b, b)} {x:.1f} mm" for b, x in valores.items() if b != a)
+            achados.append(Achado(a, AVISO, "CHUVA_DO_DIA",
+                                  f"registrou {v:.1f} mm, e os outros aparelhos {resto}: não viu a "
+                                  "chuva que os outros viram (entupido, parado?)", dia,
+                                  {"chuva_mm": {b: round(x, 2) for b, x in valores.items()}}))
+    return achados
 
 
 def atraso(aparelho: str, ultimo: pd.Timestamp | None, agora: pd.Timestamp,
@@ -252,7 +317,10 @@ def atraso(aparelho: str, ultimo: pd.Timestamp | None, agora: pd.Timestamp,
 # relatório
 # --------------------------------------------------------------------------
 
-NOME = {"parsivel2": "Parsivel²", "rd80": "RD-80", "parsivel2+rd80": "Parsivel² × RD-80"}
+DE = {"parsivel2": "do Parsivel²", "rd80": "do RD-80", "met_campina": "da estação meteorológica"}
+EM = {"parsivel2": "no Parsivel²", "rd80": "no RD-80", "met_campina": "na estação meteorológica"}
+NOME = {"parsivel2": "Parsivel²", "rd80": "RD-80", "met_campina": "estação meteorológica",
+        "parsivel2+rd80": "Parsivel² × RD-80", "met_campina+rd80": "estação meteorológica × RD-80"}
 
 
 def relatorio_md(achados: list[Achado], titulo: str) -> str:

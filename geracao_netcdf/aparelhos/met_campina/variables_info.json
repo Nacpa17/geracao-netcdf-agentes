@@ -1,0 +1,7 @@
+{
+  "_sobre": "Estação meteorológica do ATTO-Campina (Campbell CR800, arquivos TOA5 diários em EstacaoMet/ no FTP do LFA/USP). Relógio em UTC, marcando o FIM do minuto: a chuva do pluviômetro de báscula chega 1 min depois da do RD-80, o atraso de encher a báscula (19 a 21/01/2024), e não 4 h, como seria em hora local.",
+  "integration_time": 60,
+  "input_file_extension": ".dat",
+  "time_zone": "UTC",
+  "timestamp_reference": "end"
+}

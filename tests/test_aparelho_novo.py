@@ -1,0 +1,140 @@
+"""Ficha da física, estação meteorológica do ATTO e o agente de aparelho novo."""
+import json
+from pathlib import Path
+
+import netCDF4
+import pandas as pd
+import pytest
+
+from geracao_netcdf import aparelho_novo as AN, chat_dados as CD, fisica_ficha as FF
+from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar, listar
+from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
+from geracao_netcdf.gerar import gerar
+from geracao_netcdf.llm import ClienteRoteirizado
+from geracao_netcdf.validador import validar
+
+DADOS = Path(__file__).resolve().parent / "dados" / "atto"
+MET = DADOS / "DADOS_ATTO_2024_01_20_0001.dat"
+RD80 = DADOS / "RD-20240120-193000.trf"
+
+
+def chuva_rd80():
+    rd = carregar("rd80")
+    return rd.ler([RD80], carregar_constantes(caminho_do_aparelho("rd80") / "variables_info.json"))["RI"]
+
+
+def test_ficha_da_fisica_confere_tudo_de_uma_vez():
+    with pytest.raises(FF.FichaFisicaInvalida) as e:
+        FF.normalizar({"aparelho": "x", "variaveis": {
+            "p": {"coluna": "Pressao", "de": "mbar", "para": "psi", "long_name": "P"},
+            "r": {"coluna": "Chuva", "de": "mm", "para": "mm/hr", "long_name": "R"},
+            "t": {"de": "graus c", "para": "K", "long_name": "T", "valid_max": "50"}}})
+    texto = " | ".join(e.value.problemas)
+    assert "não sei converter 'hPa' em 'psi'" in texto           # mbar = hPa
+    assert "só com operacao 'taxa'" in texto
+    assert "falta 'coluna'" in texto and "valid_max deve ser um número" in texto
+    ok = FF.normalizar({"aparelho": "x", "variaveis": {
+        "t": {"coluna": "T", "de": "graus c", "para": "K", "long_name": "T"}}})
+    assert ok["variaveis"]["t"]["de"] == "degC"
+
+
+def test_estacao_meteorologica_registrada_e_netcdf_aprovado(tmp_path):
+    assert "met_campina" in listar()
+    pasta = caminho_do_aparelho("met_campina")
+    esq = carregar_esquema(pasta / "netCDF_info.json")
+    rel = gerar(carregar("met_campina"), [MET], esq, carregar_constantes(pasta / "variables_info.json"),
+                tmp_path, dias=["2024-01-20"])
+    nc = Path(rel[0]["arquivo"])
+    assert nc.name == "attmetCA.b1.20240120.000000.nc" and rel[0]["passos_com_dado"] == 40
+    assert validar(nc, esquema=esq, padrao="arm").nota == 100
+    with netCDF4.Dataset(nc) as ds:
+        # 19:53:00 no arquivo marca o fim do minuto que começou 19:52 (1,27 mm = 5 básculas de 0,254)
+        i = 19 * 60 + 52
+        assert float(ds["tbrg_precip_total"][i]) == pytest.approx(1.27)
+        assert float(ds["tbrg_precip_rate"][i]) == pytest.approx(76.2)
+        assert ds["atmos_pressure"].units == "kPa" and 100 < float(ds["atmos_pressure"][i]) < 101
+        assert ds.getncattr("serial_number").startswith("16840")
+
+
+def test_agente_de_aparelho_novo_sem_modelo(tmp_path):
+    rel = AN.rodar("met_teste", [MET], tmp_path, referencia=chuva_rd80(), log=lambda *a: None)
+    assert rel["aprovado"], rel["tentativas"]
+    pasta = Path(rel["aparelho"])
+    fisica = json.loads((pasta / "ficha_fisica.json").read_text(encoding="utf-8"))
+    v = fisica["variaveis"]
+    assert v["atmos_pressure"]["de"] == "hPa" and v["atmos_pressure"]["para"] == "kPa"
+    assert v["temp_mean"]["de"] == "degC"                            # "graus" numa coluna de temperatura
+    assert v["tbrg_precip_rate"]["operacao"] == "taxa" and fisica["chuva"] == "tbrg_precip_rate"
+    esq = json.loads((pasta / "netCDF_info.json").read_text(encoding="utf-8"))
+    assert esq["global attributes"]["datastream"]["value"] == "attmetteste" + "CA.b1"
+    # o relógio foi conferido contra o RD-80 (o pluviômetro chega 1 min depois)
+    assert any("relógios" in a for t in rel["tentativas"] for a in t["avisos"])
+    assert (tmp_path / "RELATORIO.md").read_text(encoding="utf-8").count("APROVADO") == 1
+
+
+def test_unidade_errada_reprovada_e_o_modelo_corrige(tmp_path):
+    leitura, cab, _ = AN.propor_leitura([MET], "met_teste")
+    fisica, _ = AN.propor_fisica("met_teste", cab)
+    errada = json.loads(json.dumps(fisica))
+    errada["variaveis"]["atmos_pressure"]["de"] = "kPa"             # 1002 kPa: fora da faixa
+    respostas = [f"```json\n{json.dumps({'leitura': leitura, 'fisica': errada})}\n```",
+                 f"Pressão em mbar:\n```json\n{json.dumps({'leitura': leitura, 'fisica': fisica})}\n```"]
+    cli = ClienteRoteirizado(respostas)
+    rel = AN.rodar("met_teste", [MET], tmp_path, descricao="pressão em mbar", cliente=cli,
+                   log=lambda *a: None)
+    assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["conferencia", "ok"]
+    assert "atmos_pressure" in rel["tentativas"][0]["problemas"][0]
+    assert "pressão em mbar" in cli.chamadas[0][0]["content"]          # a descrição foi ao modelo
+    assert "fora de [80" in cli.chamadas[1][-1]["content"]             # e o retorno da conferência
+
+
+def test_chat_sem_modelo_responde_da_tabela(tmp_path):
+    from geracao_netcdf import atto
+    import gzip, shutil
+    dados = tmp_path / "dados"
+    destino = dados / "Curadoria_Parsivel" / "2024" / "01" / "20" / "parsivel_20240120.txt"
+    destino.parent.mkdir(parents=True)
+    destino.write_bytes(gzip.decompress((DADOS / "parsivel_20240120_trecho.txt.gz").read_bytes()))
+    (dados / "JOSS" / "trf").mkdir(parents=True)
+    shutil.copy(RD80, dados / "JOSS" / "trf" / RD80.name)
+    (dados / "EstacaoMet").mkdir(parents=True)
+    shutil.copy(MET, dados / "EstacaoMet" / MET.name)
+    saida = tmp_path / "saida"
+    atto.processar(list(atto.APARELHOS), [pd.Timestamp("2024-01-20")], dados, saida, baixar=False,
+                   figuras=False, log=lambda *a: None)
+    ctx = CD.contexto(saida)
+    r = CD.responder("Quanto choveu em 20/01/2024?", ctx)
+    assert "RD-80: 3.1 mm" in r and "Parsivel²: 2.9 mm" in r          # o trecho de 19:30 a 20:09
+    assert "temperatura média" in CD.responder("qual a temperatura em 2024-01-20?", ctx)
+    assert "alerta" in CD.responder("algum alerta?", ctx)
+    cli = ClienteRoteirizado(["Choveu 3,2 mm no RD-80."])
+    assert CD.responder("e a chuva?", ctx, cli) == "Choveu 3,2 mm no RD-80."
+    sistema = cli.chamadas[0][0]["content"]
+    assert "chuva_mm" in sistema and "2024-01-20" in sistema          # a tabela vai junto
+
+
+def test_painel_abre(tmp_path):
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+    import sys
+    saida = tmp_path / "vazia"
+    saida.mkdir()
+    argv = sys.argv
+    sys.argv = ["painel_atto.py", "--saida", str(saida)]
+    try:
+        at = AppTest.from_file(str(Path(CD.__file__).with_name("painel_atto.py")), default_timeout=60).run()
+    finally:
+        sys.argv = argv
+    assert not at.exception
+
+
+def test_dados_de_treino_com_a_ficha_certa():
+    from geracao_netcdf import treino
+    exs = list(treino.exemplos(6, semente=1, n_minutos=120, log=lambda *a: None))
+    assert len(exs) == 6
+    for e in exs:
+        pedido, resposta = e["messages"][0]["content"], e["messages"][1]["content"]
+        assert "FICHA DE LEITURA" in pedido and resposta.startswith("```json")
+        ficha = json.loads(resposta.strip("`").removeprefix("json"))
+        assert ficha["leitura"]["tempo"]["fuso"] == ("UTC" if e["formato"]["iso"] else e["formato"]["fuso"])
+        assert ficha["leitura"]["tempo"]["marca"] == e["formato"]["marca"]

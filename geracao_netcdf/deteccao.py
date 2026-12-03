@@ -148,7 +148,9 @@ def mapear_colunas(nomes: list[str], rec: Receita) -> tuple[dict, list[str]]:
     numeradas.sort()
     por_numero = {i: n for i, n in numeradas}
     alvo = list(range(1, len(rec.contagens) + 1))
-    if all(i in por_numero for i in alvo):
+    if not rec.contagens:          # aparelho sem contagens por classe (estação, pluviômetro...)
+        pass
+    elif all(i in por_numero for i in alvo):
         lista = [por_numero[i] for i in alvo]
         faixa = f"{lista[0]}..{lista[-1]}"
         from geracao_netcdf.ficha import expandir_intervalo

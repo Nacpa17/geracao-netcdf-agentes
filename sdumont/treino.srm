@@ -1,0 +1,38 @@
+#!/bin/bash
+# Treino do modelo da ficha no SDumont2nd: gera os dados sintéticos (formatos
+# aleatórios com a ficha certa), ajusta um Qwen2.5-Coder com LoRA e avalia o modelo
+# ajustado nos 13 formatos do benchmark (7 + 6 novos), que ficaram fora do treino.
+# Submissão: bash sdumont/preparar.sh treino   (MODELO=Qwen/Qwen2.5-Coder-14B-Instruct para o 14B)
+#SBATCH -J geracao-treino
+#SBATCH -p lncc-h100_shared
+#SBATCH --nodes=1
+#SBATCH --gpus=1
+#SBATCH --time=06:00:00
+#SBATCH --no-requeue
+#SBATCH -o geracao-treino-%j.out
+
+cd "$SLURM_SUBMIT_DIR" || exit 1
+source sdumont/ambiente.sh
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+set -euo pipefail
+
+MODELO="${MODELO:-Qwen/Qwen2.5-Coder-7B-Instruct}"
+NOME="ficha-$(echo "${MODELO##*/}" | sed 's/Qwen2.5-Coder-//; s/-Instruct//' | tr 'A-Z' 'a-z')"
+SAIDA_BASE="${SAIDA_BASE:-benchmarks/results/sdumont_treino}"
+echo "Treino: $MODELO -> modelos/$NOME | nó ${SLURM_JOB_NODELIST:-?} | $(date)"
+python -c "import peft, torch, transformers; print('peft', peft.__version__, '| torch', torch.__version__, '| transformers', transformers.__version__)"
+
+[ -f treino/fichas.jsonl ] || python -m geracao_netcdf.treino --n "${N_EXEMPLOS:-2000}" --saida treino/fichas.jsonl
+python scripts/treinar_lora.py --dados treino/fichas.jsonl --modelo "$MODELO" --saida "modelos/$NOME" --fundir
+
+for conjunto in benchmark novos; do
+    for controle in com_controle sem_controle; do
+        extra=""
+        [ "$controle" = sem_controle ] && extra="--sem-controle"
+        # shellcheck disable=SC2086
+        python -m geracao_netcdf.bench --modo ficha --conjunto "$conjunto" --llm "hf:modelos/$NOME/fundido" \
+            --max-iteracoes 3 --saida "$SAIDA_BASE/${NOME}_${conjunto}_${controle}" $extra || true
+    done
+done
+python -m geracao_netcdf.comparar "$SAIDA_BASE"/*/ --saida "$SAIDA_BASE/comparacao" || true
+echo "Fim: $(date)"

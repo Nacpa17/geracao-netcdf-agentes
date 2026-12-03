@@ -23,6 +23,7 @@ from geracao_netcdf.validador import validar
 DADOS = Path(__file__).resolve().parent / "dados" / "atto"
 PARSIVEL = DADOS / "parsivel_20240120_trecho.txt.gz"
 RD80 = DADOS / "RD-20240120-193000.trf"
+MET = DADOS / "DADOS_ATTO_2024_01_20_0001.dat"
 
 
 def const(ap):
@@ -142,14 +143,22 @@ def test_comando_atto_sem_rede(tmp_path, capsys):
     destino.write_bytes(gzip.decompress(PARSIVEL.read_bytes()))
     (dados / "JOSS" / "trf").mkdir(parents=True)
     shutil.copy(RD80, dados / "JOSS" / "trf" / RD80.name)
+    (dados / "EstacaoMet").mkdir(parents=True)
+    shutil.copy(MET, dados / "EstacaoMet" / MET.name)
     saida = tmp_path / "netcdf_atto"
     cod = atto.main(["--de", "2024-01-20", "--dados", str(dados), "--saida", str(saida), "--sem-baixar"])
     assert cod == 0, capsys.readouterr().out
     assert (saida / "parsivel2" / "attldCA.b1.20240120.000000.nc").exists()
     assert (saida / "rd80" / "attrd80CA.b1.20240120.000000.nc").exists()
+    assert (saida / "met_campina" / "attmetCA.b1.20240120.000000.nc").exists()
+    assert (saida / "figuras" / "dia_20240120.png").stat().st_size > 10_000
     rel = json.loads((saida / "auditoria.json").read_text(encoding="utf-8"))
     por_codigo = {(a["aparelho"], a["codigo"]): a for a in rel["achados"]}
     assert por_codigo[("parsivel2+rd80", "RELOGIO")]["nivel"] == "ok"
+    # o pluviômetro de báscula registra 1 min depois: dentro da tolerância de 2 min
+    relogio_met = por_codigo[("met_campina+rd80", "RELOGIO")]
+    assert relogio_met["nivel"] == "ok" and relogio_met["detalhes"]["defasagem_min"] == 1
+    assert por_codigo[("met_campina", "FAIXAS")]["nivel"] == "ok"
     assert por_codigo[("parsivel2", "COERENCIA")]["nivel"] == "ok"
     assert por_codigo[("rd80", "COERENCIA")]["nivel"] == "ok"
     assert por_codigo[("parsivel2", "LACUNA")]["nivel"] == "aviso"     # só 21 minutos no trecho

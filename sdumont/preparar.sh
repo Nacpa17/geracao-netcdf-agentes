@@ -7,6 +7,7 @@
 #   bash sdumont/preparar.sh resultados    # tabela comparativa e resumos da última grade
 #   bash sdumont/preparar.sh tudo          # ambiente, modelos, teste e grade, em sequência
 #   bash sdumont/preparar.sh ficha         # grade da ficha (o modelo só confere a ficha)
+#   bash sdumont/preparar.sh treino        # ajusta o modelo da ficha (LoRA) e o avalia
 #   bash sdumont/preparar.sh reenviar 842015 4-5   # reenvia tarefas presas na fila
 #
 # Os nós de computação não acessam a internet: pacotes e modelos são baixados aqui, no
@@ -41,7 +42,7 @@ ambiente)
     # aprenderam (parse_dates com dicionário ou lista de listas), e isso derrubou 45% das
     # tentativas do modo do zero na grade de 02/12 (docs/comparacao_modelos.md).
     python -m pip install "transformers==5.20.2" "accelerate>=1.1" "huggingface_hub>=1.31" \
-        netCDF4 "pandas>=2.2,<3" numpy pyyaml requests pytest
+        netCDF4 "pandas>=2.2,<3" numpy pyyaml requests pytest "peft>=0.13"
     python -c "import torch, transformers, pandas, numpy; print('Pronto: torch', torch.__version__, \
 '(CUDA', str(torch.version.cuda) + '), transformers', transformers.__version__, \
 '| pandas', pandas.__version__, '| numpy', numpy.__version__)"
@@ -144,6 +145,18 @@ ficha)
         --time=02:00:00 sdumont/ficha.srm) || exit 1
     echo "Grade da ficha: 7B e 14B no job $a, 32B no job $b. Resultados em $pasta."
     echo "Acompanhe com: squeue -u $USER"
+    ;;
+treino)
+    # Ajuste fino do modelo da ficha (sdumont/treino.srm): dados sintéticos, LoRA e avaliação
+    # nos 13 formatos do benchmark. O ambiente precisa do peft: rode antes `preparar.sh ambiente`.
+    source sdumont/ambiente.sh
+    python -c "import peft" 2>/dev/null || { echo "Falta o peft no ambiente: bash sdumont/preparar.sh ambiente"; exit 1; }
+    pasta="benchmarks/results/sdumont_treino_$(date +%Y-%m-%d)"
+    mkdir -p "$pasta/logs"
+    comum=(--parsable -o "$pasta/logs/%x_%j.out" --mem-per-gpu="${MEM_POR_GPU:-64G}")
+    [ -n "${CONTA:-}" ] && comum+=(--account="$CONTA")
+    j=$(SAIDA_BASE="$pasta" sbatch "${comum[@]}" sdumont/treino.srm) || exit 1
+    echo "Treino no job $j (até 6 h). Resultados em $pasta; modelo em modelos/."
     ;;
 reenviar)
     # Tarefas presas na fila (ex.: o 32B, de 2 GPUs, parado com QOSMaxMemoryPerNode): cancela
