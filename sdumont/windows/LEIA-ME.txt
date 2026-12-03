@@ -33,4 +33,8 @@ DEPOIS, COM A VPN LIGADA:
    5-rodar-ficha.cmd submete as 12 rodadas (menos de 1 hora). Acompanhe pelo
    4-painel e baixe com o 3-baixar-resultados, como no passo 5.
 
+7. TREINO do modelo da ficha: 6-rodar-treino.cmd põe o peft no ambiente e submete o
+   job (dados de treino, ajuste do 7B com LoRA e avaliação nos 13 formatos; umas 2 a
+   3 horas). Acompanhe pelo 4-painel e baixe com o 3-baixar-resultados.
+
 Passo a passo completo: https://github.com/Nacpa17/geracao-netcdf-agentes/blob/main/sdumont/README.md

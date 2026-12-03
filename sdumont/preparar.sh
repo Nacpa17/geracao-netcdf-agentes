@@ -81,9 +81,10 @@ resultados)
     if [ -n "${2:-}" ]; then
         pastas=("${2%/}")
     else
-        # a grade mais recente de cada tipo (a pasta mexida por último): comparação e ficha
+        # a grade mais recente de cada tipo (a pasta mexida por último): comparação, ficha e treino
         for p in "$(ls -1dt benchmarks/results/sdumont_20*/ 2>/dev/null | head -n 1)" \
-                 "$(ls -1dt benchmarks/results/sdumont_ficha_*/ 2>/dev/null | head -n 1)"; do
+                 "$(ls -1dt benchmarks/results/sdumont_ficha_*/ 2>/dev/null | head -n 1)" \
+                 "$(ls -1dt benchmarks/results/sdumont_treino_*/ 2>/dev/null | head -n 1)"; do
             [ -n "$p" ] && pastas+=("${p%/}")
         done
     fi
@@ -111,6 +112,7 @@ print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=Fa
         incluir+=("$pasta"/comparacao.* "$pasta"/*/resumo.*)
         [ -d "$pasta/logs" ] && incluir+=("$pasta/logs")
     done
+    incluir+=(modelos/*/treino.log)      # a perda do treino, passo a passo (sem os pesos)
     tar czf "$HOME/resultados_sdumont.tar.gz" "${incluir[@]}" -T "$HOME/.tentativas.lst" || exit 1
     echo; echo "Também em $HOME/resultados_sdumont.tar.gz (para baixar com scp):"
     echo "resumos, comparação, logs e $(wc -l < "$HOME/.tentativas.lst") arquivos de tentativas, de: ${pastas[*]}"
