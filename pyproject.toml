@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geracao-netcdf"
-version = "1.5.0"
+version = "1.6.0"
 description = "Geração de NetCDF no padrão ARM/CF a partir de arquivos brutos de instrumentos, com agentes de modelos de linguagem."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,6 +27,10 @@ dependencies = [
 # Agente com modelo local (--llm hf:<modelo>); instale antes o PyTorch da sua máquina.
 llm = ["transformers>=4.40", "accelerate", "bitsandbytes"]
 dev = ["pytest>=8.0"]
+
+[project.scripts]
+# busca no FTP do LFA, gera os NetCDFs e audita (RD-80 e Parsivel² do ATTO-Campina)
+atto-campina = "geracao_netcdf.atto:main"
 
 [project.urls]
 Homepage = "https://github.com/Nacpa17/geracao-netcdf-agentes"
