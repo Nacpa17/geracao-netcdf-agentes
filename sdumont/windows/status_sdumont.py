@@ -136,6 +136,36 @@ def diagnostico(rods):
     }
 
 
+def treino(est):
+    """O treino do modelo da ficha (sdumont/treino.srm): o job, o log, a perda e a avaliação."""
+    pastas = [p for p in glob.glob(os.path.join(REPO, "benchmarks/results/sdumont_treino_*")) if os.path.isdir(p)]
+    prep = cauda(os.path.expanduser("~/treino_preparar.log"), 8)
+    if not pastas and not prep:
+        return None
+    pasta = max(pastas, key=os.path.getmtime) if pastas else None
+    js = sorted((j for j in est.values() if j["nome"] == "geracao-treino"), key=lambda j: int(j["job"]))
+    j = js[-1] if js else None
+    log = os.path.join(pasta, "logs", "geracao-treino_%s.out" % j["job"]) if j and pasta else ""
+    perdas = glob.glob(os.path.join(REPO, "modelos", "*", "treino.log"))
+    avaliacao = []
+    for r in sorted(glob.glob(os.path.join(pasta, "*", "resumo.json"))) if pasta else []:
+        try:
+            d = json.load(open(r, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        avaliacao.append({"rodada": os.path.basename(os.path.dirname(r)),
+                          "corretas": d.get("corretas"), "variantes": d.get("variantes")})
+    return {
+        "pasta": os.path.relpath(pasta, REPO) if pasta else None,
+        "job": j["job"] if j else None, "estado": j["estado"] if j else "NÃO SUBMETIDO",
+        "tempo": j["tempo"] if j else "", "no": j["no"] if j else "",
+        "motivo": j.get("motivo", "") if j else "", "codigo": j["codigo"] if j else "",
+        "preparacao": prep, "log": cauda(log, 25) if log else [],
+        "perda": cauda(max(perdas, key=os.path.getmtime), 6) if perdas else [],
+        "avaliacao": avaliacao,
+    }
+
+
 def main():
     # a grade mais recente (a pasta mexida por último): da comparação ou da ficha
     pastas = [p for p in glob.glob(os.path.join(REPO, "benchmarks/results/sdumont_20*"))
@@ -184,6 +214,7 @@ def main():
         "rodadas": rods,
         "comparacao": comparacao,
         "diagnostico": diagnostico(rods),
+        "treino": treino(est),
     }, ensure_ascii=False))
 
 

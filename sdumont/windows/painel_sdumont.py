@@ -189,7 +189,27 @@ def por_formato(rods: list[dict]) -> pd.DataFrame | None:
     return pd.DataFrame(cols) if cols else None
 
 
+def desenhar_treino(tr: dict) -> None:
+    """O treino do modelo da ficha: job, perda e a avaliação nos 13 formatos."""
+    st.subheader("Treino do modelo da ficha (LoRA)")
+    c = st.columns(3)
+    c[0].metric("Job", tr.get("job") or "—")
+    c[1].metric("Estado", (tr.get("estado") or "—").lower())
+    c[2].metric("Tempo", tr.get("tempo") or "—")
+    if tr.get("estado") == "PENDING" and tr.get("motivo"):
+        st.caption(f"Na fila: {tr['motivo']}")
+    if tr.get("avaliacao"):
+        st.dataframe(pd.DataFrame(tr["avaliacao"]), hide_index=True, width="stretch")
+    if tr.get("perda"):
+        st.code("\n".join(tr["perda"]))
+    with st.expander("Log do treino", expanded=tr.get("estado") == "RUNNING"):
+        st.code("\n".join(tr.get("log") or tr.get("preparacao") or []) or "(ainda sem log)")
+    st.divider()
+
+
 def desenhar(d: dict) -> None:
+    if d.get("treino"):
+        desenhar_treino(d["treino"])
     rods = d["rodadas"]
     n = {k: sum(f(r) for r in rods) for k, f in {
         "concluídas": lambda r: r["estado"] == "COMPLETED", "rodando": lambda r: r["estado"] == "RUNNING",
