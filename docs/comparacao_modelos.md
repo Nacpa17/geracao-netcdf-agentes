@@ -2,8 +2,27 @@
 
 Rodadas do benchmark de geração com modelos de linguagem de verdade e o que elas mostraram sobre o agente, da mais recente para a mais antiga:
 
+- [Ficha de leitura com os mesmos modelos (03/12/2026, tarde)](ficha.md#com-modelos-de-verdade-sdumont2nd-03122026): a abordagem nova, em outro documento
+- [Grade com o pandas 2 e o contrato corrigido (03/12/2026, manhã)](#grade-com-o-pandas-2-e-o-contrato-corrigido-03122026)
 - [Grade completa no SDumont2nd (02 e 03/12/2026)](#grade-completa-no-sdumont2nd-02-e-03122026)
 - [Primeiras rodadas no Colab (28/11/2026)](#primeiras-rodadas-no-colab-28112026)
+
+## Grade com o pandas 2 e o contrato corrigido (03/12/2026)
+
+A mesma grade, com a versão 1.4.0: pandas 2.3 no ambiente e o contrato pedindo que o módulo importe tudo o que usa, os dois defeitos que a grade de 02/12 mostrou. Dados em [`benchmarks/results/sdumont_2026-12-03/`](../benchmarks/results/sdumont_2026-12-03/), no mesmo formato da grade anterior.
+
+| Modelo | Com exemplo | Do zero | Tempo do modelo por rodada |
+|---|---|---|---|
+| Qwen2.5-Coder-7B | 1/7 | 0/7 | 9 a 10 min |
+| Qwen2.5-Coder-14B | 3/7 | 0/7 | 13 a 19 min |
+| Qwen2.5-Coder-32B | 2/7 | 0/7 | 37 min |
+
+Sem anti-repetição, os números foram os mesmos (a ablação não rodou o 32B). Corrigidos os dois defeitos, nada melhorou:
+
+- **Do zero (174 tentativas que falharam):** quase tudo é leitura. Nome de coluna adivinhado (`KeyError: 'Date'`, 27 vezes; `'Interval'`, 14), `parse_dates` com uma coluna que não existe (20), número de colunas errado (`Length mismatch`, 25+). As APIs removidas no pandas 3 sumiram como causa.
+- **Com exemplo (125):** a data no formato errado (14), número de colunas errado (14) e, mesmo com o aviso no contrato, `pi` e `factorial` sem import (18).
+
+Conclusão: o gargalo não era a versão do pandas nem o contrato. Escrever o leitor inteiro em código é o que falha, e cada tentativa reescreve a física que já estava validada. Isso levou à [ficha de leitura](ficha.md), em que o modelo só confere um JSON e a física fica fixa. Com os mesmos modelos, na mesma tarde, a ficha fez 7/7 no benchmark com o 14B e o 32B.
 
 ## Grade completa no SDumont2nd (02 e 03/12/2026)
 

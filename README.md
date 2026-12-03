@@ -40,9 +40,11 @@ Situação em 03/12/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 | Parsivel² × arquivos da ARM (`sgpldE13.b1`) | densidade de gotas, conteúdo de água, refletividade e momentos com erro relativo ≤ 2 × 10⁻⁷; parâmetros da exponencial a ~0,2 % |
 | Agente do plug-in (abordagem anterior), respostas gravadas | 7 de 7 formatos de arquivo, 6 na 1ª tentativa |
 | Agente do plug-in, modelos de verdade (Qwen2.5-Coder numa T4, 28/11) | 7B: 1/7 com exemplo e 0/7 do zero; 14B: 2 de 4 com exemplo (parcial). As rodadas mostraram dois defeitos do agente, corrigidos na versão 1.2.0 ([análise](docs/comparacao_modelos.md)) |
-| Agente do plug-in, modelos de verdade (Qwen2.5-Coder 7B, 14B e 32B no SDumont2nd, 02/12) | 3/7 com exemplo nos três tamanhos; 0/7 do zero, em boa parte porque o pandas 3 removeu o idioma de leitura de data que os modelos usam (45% das falhas do zero). A refazer com o pandas 2.2 ([análise](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026)) |
+| Agente do plug-in, modelos de verdade (Qwen2.5-Coder 7B, 14B e 32B no SDumont2nd, 02/12) | 3/7 com exemplo nos três tamanhos; 0/7 do zero, em boa parte porque o pandas 3 removeu o idioma de leitura de data que os modelos usam (45% das falhas do zero) ([análise](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026)) |
+| Agente do plug-in, refeito com o pandas 2 e o contrato corrigido (SDumont2nd, 03/12) | com exemplo: 7B 1/7, 14B 3/7, 32B 2/7; do zero: 0/7 nos três. Os erros são de leitura (colunas, data, fuso), não da versão do pandas ([análise](docs/comparacao_modelos.md#grade-com-o-pandas-2-e-o-contrato-corrigido-03122026)) |
 | **Ficha, só com os detectores** (versão 1.5.0) | 7 formatos do benchmark: **7/7** com pontos de controle, 6/7 sem |
 | **Ficha, 6 formatos novos** (detectores congelados antes de vê-los) | só os detectores: 3/6 com pontos de controle, e os outros 3 reprovados, nenhum entregue errado; 1/6 sem. Com a ficha certa: 6/6. O que falta é o que se pede ao modelo ([análise](docs/ficha.md#resultados)) |
+| **Ficha com modelos de verdade** (Qwen2.5-Coder no SDumont2nd, 03/12) | benchmark: **32B e 14B 7/7**, 7B 6/7, com ou sem pontos de controle; formatos novos: 32B 5/6, 14B 4/6, 7B 3/6. Com pontos de controle, nenhum NetCDF errado aprovado; ~2 min de modelo por rodada ([análise](docs/ficha.md#com-modelos-de-verdade-sdumont2nd-03122026)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
 
@@ -193,11 +195,12 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 
 - [x] Primeira rodada com modelos de verdade (Qwen2.5-Coder 7B e 14B numa T4, 28/11): resultados e defeitos encontrados em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
 - [x] Grade inteira no SDumont2nd (7B, 14B e 32B, nos dois modos, e a ablação sem anti-repetição), com os scripts de [`sdumont/`](sdumont/README.md): resultados e análise dos erros em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026).
-- [ ] Refazer a grade com o pandas 2.2 fixado (ou avisando no prompt a versão do pandas) e com o contrato pedindo todos os imports do módulo: os dois defeitos que a grade de 02/12 mostrou.
+- [x] Refazer a grade com o pandas 2 fixado e o contrato pedindo todos os imports (03/12): nada melhorou, o que levou à ficha.
 - [ ] Melhorar a anti-repetição: reconhecer também o erro repetido (o 7B passou a alternar entre dois erros) e subir a temperatura na segunda repetição.
 - [x] Coerência física pela coluna `RI` do próprio aparelho, em todos os minutos com chuva (versão 1.5.0, na conferência da ficha).
 - [x] Ficha de leitura no lugar do plug-in escrito pelo modelo, com conferência em camadas e o comando `geracao_netcdf.novo` (versão 1.5.0, [`docs/ficha.md`](docs/ficha.md)).
-- [ ] Grade da ficha no SDumont2nd: Qwen2.5-Coder 7B, 14B e 32B nos 13 formatos, com e sem pontos de controle (`bash sdumont/preparar.sh ficha`).
+- [x] Grade da ficha no SDumont2nd: Qwen2.5-Coder 7B, 14B e 32B nos 13 formatos, com e sem pontos de controle (03/12).
+- [ ] Ficha: mostrar ao modelo, no retorno, como a linha foi dividida (nenhum modelo acertou o arquivo por espaços sem cabeçalho).
 - [ ] Ficha com arquivos reais de outra estação ou de outro software, além dos formatos sintéticos.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).

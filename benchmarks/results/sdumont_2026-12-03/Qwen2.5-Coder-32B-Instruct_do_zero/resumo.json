@@ -1,0 +1,296 @@
+{
+  "llm": "hf:Qwen/Qwen2.5-Coder-32B-Instruct",
+  "modo": "do_zero",
+  "controle": true,
+  "historico": "ultima",
+  "anti_repeticao": true,
+  "max_iteracoes": 5,
+  "variantes": 7,
+  "corretas": 0,
+  "taxa_acerto": 0.0,
+  "acerto_na_1a": 0,
+  "media_iteracoes": 5.0,
+  "pasta": "/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-03/Qwen2.5-Coder-32B-Instruct_do_zero",
+  "linhas": [
+    {
+      "variante": "original",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 388.3,
+      "repeticoes": 1,
+      "tempo_total_s": 391.8,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "ponto_e_virgula",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "controle",
+      "variaveis": "30/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 300.2,
+      "repeticoes": 1,
+      "tempo_total_s": 304.4,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 30,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 48,
+        "diferentes": {
+          "attrd80CA.b1.20241215.000000.nc": {
+            "time_bounds": 157,
+            "num_drop": 2131,
+            "number_detected_drops": 607,
+            "qc_number_detected_particles": 450,
+            "diam_max": 161,
+            "diam_min": 161,
+            "num_drop_density": 11151,
+            "rain_rate": 607,
+            "radar_reflectivity": 161,
+            "liq_water": 607,
+            "energy_flux": 607,
+            "slope_parameter": 161,
+            "distribution_intercept": 161,
+            "sample_interval": 606,
+            "qc_sample_interval": 1439,
+            "qc_calibration": 833
+          },
+          "attrd80CA.b1.20241216.000000.nc": {
+            "time_bounds": 426,
+            "num_drop": 6918,
+            "number_detected_drops": 1431,
+            "qc_number_detected_particles": 1005,
+            "diam_max": 413,
+            "diam_min": 413,
+            "num_drop_density": 27090,
+            "rain_rate": 1431,
+            "radar_reflectivity": 437,
+            "liq_water": 1431,
+            "energy_flux": 1431,
+            "slope_parameter": 437,
+            "distribution_intercept": 437,
+            "sample_interval": 1431,
+            "qc_sample_interval": 1440,
+            "qc_calibration": 9
+          },
+          "attrd80CA.b1.20241217.000000.nc": {
+            "time_bounds": 350,
+            "num_drop": 5888,
+            "number_detected_drops": 833,
+            "qc_number_detected_particles": 484,
+            "diam_max": 276,
+            "diam_min": 276,
+            "num_drop_density": 15623,
+            "rain_rate": 833,
+            "radar_reflectivity": 352,
+            "liq_water": 833,
+            "energy_flux": 833,
+            "slope_parameter": 352,
+            "distribution_intercept": 352,
+            "sample_interval": 833,
+            "qc_sample_interval": 1440,
+            "qc_calibration": 607
+          }
+        }
+      },
+      "plugin": "/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-03/Qwen2.5-Coder-32B-Instruct_do_zero/agente/ponto_e_virgula/plugin_5.py"
+    },
+    {
+      "variante": "iso_utc",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 352.8,
+      "repeticoes": 1,
+      "tempo_total_s": 356.2,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "hora_local",
+      "agente_ok": true,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "ok",
+      "variaveis": "48/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 347.4,
+      "repeticoes": 0,
+      "tempo_total_s": 350.6,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 48,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 30,
+        "diferentes": {
+          "attrd80CA.b1.20241215.000000.nc": {
+            "diam_max": 17,
+            "diam_min": 17,
+            "num_drop_density": 9260,
+            "rain_rate": 463,
+            "radar_reflectivity": 17,
+            "liq_water": 463,
+            "energy_flux": 463,
+            "slope_parameter": 161,
+            "distribution_intercept": 161,
+            "qc_sample_interval": 833
+          },
+          "attrd80CA.b1.20241216.000000.nc": {
+            "diam_max": 31,
+            "diam_min": 31,
+            "num_drop_density": 20500,
+            "rain_rate": 1025,
+            "radar_reflectivity": 31,
+            "liq_water": 1025,
+            "energy_flux": 1025,
+            "slope_parameter": 437,
+            "distribution_intercept": 437,
+            "qc_sample_interval": 9
+          },
+          "attrd80CA.b1.20241217.000000.nc": {
+            "diam_max": 8,
+            "diam_min": 8,
+            "num_drop_density": 9780,
+            "rain_rate": 489,
+            "radar_reflectivity": 8,
+            "liq_water": 489,
+            "energy_flux": 489,
+            "slope_parameter": 352,
+            "distribution_intercept": 352,
+            "qc_sample_interval": 607
+          }
+        }
+      },
+      "plugin": "/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-03/Qwen2.5-Coder-32B-Instruct_do_zero/agente/hora_local/plugin_final.py"
+    },
+    {
+      "variante": "fim_do_intervalo",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 287.5,
+      "repeticoes": 1,
+      "tempo_total_s": 291.0,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "colunas_trocadas",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 297.6,
+      "repeticoes": 2,
+      "tempo_total_s": 301.8,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "cabecalho_longo",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 280.3,
+      "repeticoes": 0,
+      "tempo_total_s": 283.6,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    }
+  ]
+}

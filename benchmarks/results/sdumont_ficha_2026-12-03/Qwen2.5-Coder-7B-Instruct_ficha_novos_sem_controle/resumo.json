@@ -1,0 +1,424 @@
+{
+  "llm": "hf:Qwen/Qwen2.5-Coder-7B-Instruct",
+  "modo": "ficha",
+  "conjunto": "novos",
+  "controle": false,
+  "historico": "ultima",
+  "anti_repeticao": false,
+  "max_iteracoes": 3,
+  "variantes": 6,
+  "corretas": 2,
+  "taxa_acerto": 0.333,
+  "acerto_na_1a": 1,
+  "media_iteracoes": 2.17,
+  "pasta": "/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_ficha_2026-12-03/Qwen2.5-Coder-7B-Instruct_ficha_novos_sem_controle",
+  "linhas": [
+    {
+      "variante": "toa5_campbell",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 3,
+      "etapa_final": "leitura",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 20.9,
+      "repeticoes": 0,
+      "tempo_total_s": 20.9,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 3,
+          "tempo": {
+            "colunas": [
+              "TIMESTAMP"
+            ],
+            "formato": "%Y-%m-%d %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "fim"
+          },
+          "colunas": {
+            "contagens": "RD80_n(1)..RD80_n(20)",
+            "intervalo": "RD80_Interval",
+            "RI": "RD80_RI",
+            "RA": "RD80_RA",
+            "RAT": "RD80_RAT"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "espacos_sem_cabecalho",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 3,
+      "etapa_final": "leitura",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 11.0,
+      "repeticoes": 0,
+      "tempo_total_s": 11.1,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": "espacos",
+          "decimal": ".",
+          "linha_dos_nomes": null,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "c0",
+              "c1"
+            ],
+            "formato": "%Y/%m/%d %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "RI": "c21",
+            "RA": "c22",
+            "RAT": "c23"
+          },
+          "nomes": [
+            "c0",
+            "c1",
+            "n1",
+            "n2",
+            "n3",
+            "n4",
+            "n5",
+            "n6",
+            "n7",
+            "n8",
+            "n9",
+            "n10",
+            "n11",
+            "n12",
+            "n13",
+            "n14",
+            "n15",
+            "n16",
+            "n17",
+            "n18",
+            "n19",
+            "n20",
+            "RI",
+            "RA",
+            "RAT"
+          ]
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "epoca_unix",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 3,
+      "etapa_final": "leitura",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 6.3,
+      "repeticoes": 0,
+      "tempo_total_s": 6.4,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "epoch_s"
+            ],
+            "formato": "unix",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "c01..c20",
+            "Interval": "dt",
+            "rain_mm_h": "rain_mm_h",
+            "rain_mm": "rain_mm",
+            "rain_total_mm": "rain_total_mm",
+            "Status": "Status",
+            "RI": "rain_mm_h",
+            "RA": "rain_mm",
+            "RAT": "rain_total_mm"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "latin1_acentos",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 2.4,
+      "repeticoes": 0,
+      "tempo_total_s": 2.8,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "latin-1",
+          "comentario": null,
+          "separador": ";",
+          "decimal": ",",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "Data",
+              "Hora"
+            ],
+            "formato": "%d/%m/%Y %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "Classe 1..Classe 20",
+            "Interval": "Duração (s)",
+            "Status": "Estado",
+            "RI": "Intensidade (mm/h)",
+            "RA": "Chuva (mm)",
+            "RAT": "Acumulado (mm)"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "fim_hora_local",
+      "agente_ok": true,
+      "correto": false,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "30/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 2.1,
+      "repeticoes": 0,
+      "tempo_total_s": 2.6,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 30,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 48,
+        "diferentes": {
+          "attrd80CA.b1.20241215.000000.nc": {
+            "num_drop": 1888,
+            "number_detected_drops": 179,
+            "qc_number_detected_particles": 37,
+            "diam_max": 145,
+            "diam_min": 36,
+            "num_drop_density": 1888,
+            "rain_rate": 180,
+            "radar_reflectivity": 179,
+            "liq_water": 180,
+            "energy_flux": 180,
+            "slope_parameter": 179,
+            "distribution_intercept": 179,
+            "qc_time": 1,
+            "sample_interval": 1,
+            "qc_sample_interval": 1,
+            "qc_calibration": 1
+          },
+          "attrd80CA.b1.20241216.000000.nc": {
+            "num_drop": 6253,
+            "number_detected_drops": 470,
+            "qc_number_detected_particles": 66,
+            "diam_max": 362,
+            "diam_min": 63,
+            "num_drop_density": 6253,
+            "rain_rate": 470,
+            "radar_reflectivity": 468,
+            "liq_water": 470,
+            "energy_flux": 470,
+            "slope_parameter": 468,
+            "distribution_intercept": 468,
+            "qc_time": 5,
+            "sample_interval": 2,
+            "qc_sample_interval": 2,
+            "qc_calibration": 2
+          },
+          "attrd80CA.b1.20241217.000000.nc": {
+            "num_drop": 5392,
+            "number_detected_drops": 360,
+            "qc_number_detected_particles": 19,
+            "diam_max": 240,
+            "diam_min": 18,
+            "num_drop_density": 5392,
+            "rain_rate": 362,
+            "radar_reflectivity": 361,
+            "liq_water": 362,
+            "energy_flux": 362,
+            "slope_parameter": 361,
+            "distribution_intercept": 361,
+            "qc_time": 1,
+            "sample_interval": 1,
+            "qc_sample_interval": 1,
+            "qc_calibration": 1
+          }
+        }
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": "\t",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "datetime_local"
+            ],
+            "formato": "%d/%m/%Y %H:%M",
+            "fuso": "America/Manaus",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "Interval": "interval",
+            "RI": "ri",
+            "RA": "ra",
+            "RAT": "rat"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "brasilia_ingles",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 2,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 4.4,
+      "repeticoes": 0,
+      "tempo_total_s": 4.8,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "Date",
+              "Time"
+            ],
+            "formato": "%m/%d/%Y %H:%M:%S",
+            "fuso": "America/Sao_Paulo",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "N1..N20",
+            "Interval": "Interval",
+            "RI": "RainRate",
+            "RA": "RainAmount",
+            "RAT": "RainTotal"
+          }
+        }
+      },
+      "ajustes": []
+    }
+  ]
+}

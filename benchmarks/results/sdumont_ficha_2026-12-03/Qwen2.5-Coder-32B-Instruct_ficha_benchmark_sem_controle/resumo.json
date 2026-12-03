@@ -1,0 +1,386 @@
+{
+  "llm": "hf:Qwen/Qwen2.5-Coder-32B-Instruct",
+  "modo": "ficha",
+  "conjunto": "benchmark",
+  "controle": false,
+  "historico": "ultima",
+  "anti_repeticao": false,
+  "max_iteracoes": 3,
+  "variantes": 7,
+  "corretas": 7,
+  "taxa_acerto": 1.0,
+  "acerto_na_1a": 7,
+  "media_iteracoes": 1.0,
+  "pasta": "/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_ficha_2026-12-03/Qwen2.5-Coder-32B-Instruct_ficha_benchmark_sem_controle",
+  "linhas": [
+    {
+      "variante": "original",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 68.4,
+      "repeticoes": 0,
+      "tempo_total_s": 68.9,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": "\t",
+          "decimal": ",",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "YYYY-MM-DD",
+              "hh:mm:ss"
+            ],
+            "formato": "%Y-%m-%d %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "Interval": "Interval [s]",
+            "Status": "Status",
+            "RI": "RI [mm/h]",
+            "RA": "RA [mm]",
+            "RAT": "RAT [mm]"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "ponto_e_virgula",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 8.4,
+      "repeticoes": 0,
+      "tempo_total_s": 8.8,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ";",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "Date",
+              "Time"
+            ],
+            "formato": "%Y-%m-%d %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "Interval": "Interval",
+            "Status": "Status",
+            "RI": "RI",
+            "RA": "RA",
+            "RAT": "RAT"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "iso_utc",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 8.2,
+      "repeticoes": 0,
+      "tempo_total_s": 8.7,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "timestamp"
+            ],
+            "formato": "ISO8601",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n01..n20",
+            "Interval": "interval_s",
+            "Status": "status",
+            "RI": "ri_mm_h",
+            "RA": "ra_mm",
+            "RAT": "rat_mm"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "hora_local",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 9.1,
+      "repeticoes": 0,
+      "tempo_total_s": 9.9,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": "\t",
+          "decimal": ",",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "YYYY-MM-DD",
+              "hh:mm:ss"
+            ],
+            "formato": "%Y-%m-%d %H:%M:%S",
+            "fuso": "America/Manaus",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "Interval": "Interval [s]",
+            "Status": "Status",
+            "RI": "RI [mm/h]",
+            "RA": "RA [mm]",
+            "RAT": "RAT [mm]"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "fim_do_intervalo",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 8.2,
+      "repeticoes": 0,
+      "tempo_total_s": 8.6,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": "\t",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "date",
+              "time_end"
+            ],
+            "formato": "%Y-%m-%d %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "fim"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "Interval": "interval",
+            "RI": "ri",
+            "RA": "ra",
+            "RAT": "rat"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "colunas_trocadas",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 9.0,
+      "repeticoes": 0,
+      "tempo_total_s": 9.5,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": "\t",
+          "decimal": ",",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "YYYY-MM-DD",
+              "hh:mm:ss"
+            ],
+            "formato": "%Y-%m-%d %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "Interval": "Interval [s]",
+            "Status": "Status",
+            "RI": "RI [mm/h]",
+            "RA": "RA [mm]",
+            "RAT": "RAT [mm]"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "cabecalho_longo",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 8.3,
+      "repeticoes": 0,
+      "tempo_total_s": 8.7,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": "#",
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 1,
+          "tempo": {
+            "colunas": [
+              "data",
+              "hora"
+            ],
+            "formato": "%d/%m/%Y %H:%M",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "n1..n20",
+            "Interval": "intervalo",
+            "Status": "status",
+            "RI": "RI",
+            "RA": "RA",
+            "RAT": "RAT"
+          }
+        }
+      },
+      "ajustes": []
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+Rodada 9: Qwen/Qwen2.5-Coder-7B-Instruct, ficha, novos, sem_controle | nó sdumont2nd2040 | Thu Dec  3 12:21:20 -03 2026
+name, memory.total [MiB], driver_version
+NVIDIA H100 80GB HBM3, 81559 MiB, 595.58.03
+torch 2.14.1+cu126 | transformers 5.20.2 | pandas 2.3.3 | numpy 2.5.5
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: leitura (1 problema(s))
+[ficha] tentativa 2: leitura (1 problema(s))
+[ficha] tentativa 3: leitura (1 problema(s))
+== toa5_campbell: ERRADO (0/0 variáveis, 3 tentativa(s))
+[ficha] tentativa 1: leitura (1 problema(s))
+[ficha] tentativa 2: leitura (1 problema(s))
+[ficha] tentativa 3: leitura (1 problema(s))
+== espacos_sem_cabecalho: ERRADO (0/0 variáveis, 3 tentativa(s))
+[ficha] tentativa 1: leitura (2 problema(s))
+[ficha] tentativa 2: leitura (3 problema(s))
+[ficha] tentativa 3: leitura (3 problema(s))
+== epoca_unix: ERRADO (0/0 variáveis, 3 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== latin1_acentos: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (606/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (834/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_hora_local: ERRADO (30/78 variáveis, 1 tentativa(s))
+[ficha] tentativa 1: leitura (1 problema(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 2: ok
+== brasilia_ingles: CORRETO (78/78 variáveis, 2 tentativa(s))
+
+# Benchmark de geração — hf:Qwen/Qwen2.5-Coder-7B-Instruct (ficha)
+
+Corretas: **2/6** (33%), 1 na 1ª tentativa; média de 2.17 tentativa(s) (máx. 3). Pontos de controle: não. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| toa5_campbell | não | 3 | leitura | 0/0 | 0/3 | 20.9 | 0 |
+| espacos_sem_cabecalho | não | 3 | leitura | 0/0 | 0/3 | 11.0 | 0 |
+| epoca_unix | não | 3 | leitura | 0/0 | 0/3 | 6.3 | 0 |
+| latin1_acentos | sim | 1 | ok | 78/78 | 3/3 | 2.4 | 0 |
+| fim_hora_local | não | 1 | ok | 30/78 | 3/3 | 2.1 | 0 |
+| brasilia_ingles | sim | 2 | ok | 78/78 | 3/3 | 4.4 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_ficha_2026-12-03/Qwen2.5-Coder-7B-Instruct_ficha_novos_sem_controle
+RESUMO_JSON Qwen2.5-Coder-7B-Instruct_ficha_novos_sem_controle {"llm":"hf:Qwen/Qwen2.5-Coder-7B-Instruct","modo":"ficha","conjunto":"novos","controle":false,"historico":"ultima","anti_repeticao":false,"max_iteracoes":3,"variantes":6,"corretas":2,"taxa_acerto":0.333,"acerto_na_1a":1,"media_iteracoes":2.17,"pasta":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_ficha_2026-12-03/Qwen2.5-Coder-7B-Instruct_ficha_novos_sem_controle","linhas":[{"variante":"toa5_campbell","agente_ok":false,"correto":false,"iteracoes":3,"etapa_final":"leitura","variaveis":"0/0","dias":"0/3","tempo_modelo_s":20.9,"repeticoes":0,"tempo_total_s":20.9,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":",","decimal":".","linha_dos_nomes":0,"linhas_depois_dos_nomes":3,"tempo":{"colunas":["TIMESTAMP"],"formato":"%Y-%m-%d %H:%M:%S","fuso":"UTC","marca":"fim"},"colunas":{"contagens":"RD80_n(1)..RD80_n(20)","intervalo":"RD80_Interval","RI":"RD80_RI","RA":"RD80_RA","RAT":"RD80_RAT"}}},"ajustes":[]},{"variante":"espacos_sem_cabecalho","agente_ok":false,"correto":false,"iteracoes":3,"etapa_final":"leitura","variaveis":"0/0","dias":"0/3","tempo_modelo_s":11.0,"repeticoes":0,"tempo_total_s":11.1,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":"espacos","decimal":".","linha_dos_nomes":null,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["c0","c1"],"formato":"%Y/%m/%d %H:%M:%S","fuso":"UTC","marca":"inicio"},"colunas":{"contagens":"n1..n20","RI":"c21","RA":"c22","RAT":"c23"},"nomes":["c0","c1","n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","n11","n12","n13","n14","n15","n16","n17","n18","n19","n20","RI","RA","RAT"]}},"ajustes":[]},{"variante":"epoca_unix","agente_ok":false,"correto":false,"iteracoes":3,"etapa_final":"leitura","variaveis":"0/0","dias":"0/3","tempo_modelo_s":6.3,"repeticoes":0,"tempo_total_s":6.4,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":",","decimal":".","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["epoch_s"],"formato":"unix","fuso":"UTC","marca":"inicio"},"colunas":{"contagens":"c01..c20","Interval":"dt","rain_mm_h":"rain_mm_h","rain_mm":"rain_mm","rain_total_mm":"rain_total_mm","Status":"Status","RI":"rain_mm_h","RA":"rain_mm","RAT":"rain_total_mm"}}},"ajustes":[]},{"variante":"latin1_acentos","agente_ok":true,"correto":true,"iteracoes":1,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":2.4,"repeticoes":0,"tempo_total_s":2.8,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"latin-1","comentario":null,"separador":";","decimal":",","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["Data","Hora"],"formato":"%d/%m/%Y %H:%M:%S","fuso":"UTC","marca":"inicio"},"colunas":{"contagens":"Classe 1..Classe 20","Interval":"Duração (s)","Status":"Estado","RI":"Intensidade (mm/h)","RA":"Chuva (mm)","RAT":"Acumulado (mm)"}}},"ajustes":[]},{"variante":"fim_hora_local","agente_ok":true,"correto":false,"iteracoes":1,"etapa_final":"ok","variaveis":"30/78","dias":"3/3","tempo_modelo_s":2.1,"repeticoes":0,"tempo_total_s":2.6,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":30,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":48,"diferentes":{"attrd80CA.b1.20241215.000000.nc":{"num_drop":1888,"number_detected_drops":179,"qc_number_detected_particles":37,"diam_max":145,"diam_min":36,"num_drop_density":1888,"rain_rate":180,"radar_reflectivity":179,"liq_water":180,"energy_flux":180,"slope_parameter":179,"distribution_intercept":179,"qc_time":1,"sample_interval":1,"qc_sample_interval":1,"qc_calibration":1},"attrd80CA.b1.20241216.000000.nc":{"num_drop":6253,"number_detected_drops":470,"qc_number_detected_particles":66,"diam_max":362,"diam_min":63,"num_drop_density":6253,"rain_rate":470,"radar_reflectivity":468,"liq_water":470,"energy_flux":470,"slope_parameter":468,"distribution_intercept":468,"qc_time":5,"sample_interval":2,"qc_sample_interval":2,"qc_calibration":2},"attrd80CA.b1.20241217.000000.nc":{"num_drop":5392,"number_detected_drops":360,"qc_number_detected_particles":19,"diam_max":240,"diam_min":18,"num_drop_density":5392,"rain_rate":362,"radar_reflectivity":361,"liq_water":362,"energy_flux":362,"slope_parameter":361,"distribution_intercept":361,"qc_time":1,"sample_interval":1,"qc_sample_interval":1,"qc_calibration":1}}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":"\t","decimal":".","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["datetime_local"],"formato":"%d/%m/%Y %H:%M","fuso":"America/Manaus","marca":"inicio"},"colunas":{"contagens":"n1..n20","Interval":"interval","RI":"ri","RA":"ra","RAT":"rat"}}},"ajustes":[]},{"variante":"brasilia_ingles","agente_ok":true,"correto":true,"iteracoes":2,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":4.4,"repeticoes":0,"tempo_total_s":4.8,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":",","decimal":".","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["Date","Time"],"formato":"%m/%d/%Y %H:%M:%S","fuso":"America/Sao_Paulo","marca":"inicio"},"colunas":{"contagens":"N1..N20","Interval":"Interval","RI":"RainRate","RA":"RainAmount","RAT":"RainTotal"}}},"ajustes":[]}]}
+| modelo | modo | corretas | na 1ª tentativa | média de tentativas | respostas repetidas | tempo do modelo (min) | original | ponto_e_virgula | iso_utc | hora_local | fim_do_intervalo | colunas_trocadas | cabecalho_longo | toa5_campbell | espacos_sem_cabecalho | epoca_unix | latin1_acentos | fim_hora_local | brasilia_ingles |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-14B-Instruct | ficha (benchmark) | 7/7 | 7 | 1.0 | 0 | 1.5 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| Qwen2.5-Coder-14B-Instruct | ficha (benchmark, sem pontos de controle) | 7/7 | 7 | 1.0 | 0 | 0.8 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| Qwen2.5-Coder-7B-Instruct | ficha (benchmark) | 6/7 | 6 | 1.29 | 0 | 1.2 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | não (3) | — | — | — | — | — | — |
+| Qwen2.5-Coder-7B-Instruct | ficha (benchmark, sem pontos de controle) | 6/7 | 6 | 1.29 | 0 | 0.8 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | não (3) | — | — | — | — | — | — |
+| Qwen2.5-Coder-7B-Instruct | ficha (novos) | 3/6 | 2 | 2.17 | 0 | 1.6 | — | — | — | — | — | — | — | não (3) | não (3) | não (3) | sim (1) | sim (1) | sim (2) |
+| Qwen2.5-Coder-7B-Instruct | ficha (novos, sem pontos de controle) | 2/6 | 1 | 2.17 | 0 | 0.8 | — | — | — | — | — | — | — | não (3) | não (3) | não (3) | sim (1) | não (1) | sim (2) |
+
+Em cada formato: se o NetCDF saiu igual ao gabarito e, entre parênteses, quantas tentativas o agente usou.
+
+Fim: Thu Dec  3 12:22:16 -03 2026 (código 0)
