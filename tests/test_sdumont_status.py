@@ -67,7 +67,17 @@ def test_estado_completo(tmp_path, monkeypatch, capsys):
     squeue = ("841926_[2-3]|PENDING|(QOSMaxGRESPerUser)|geracao-netcdf\n"
               "841927_[4-5]|PENDING|(Priority)|geracao-netcdf\n"
               "841930_[7-8]|PENDING|(Dependency)|geracao-netcdf\n")   # só no squeue
-    monkeypatch.setattr(mod, "sh", lambda cmd: sacct if cmd.startswith("sacct") else squeue)
+    chamados = []
+
+    def falso(cmd):
+        chamados.append(cmd)
+        if cmd.startswith("sacct "):
+            return sacct
+        if cmd.startswith("squeue"):
+            return squeue
+        return "saída de " + cmd.split()[0]
+
+    monkeypatch.setattr(mod, "sh", falso)
     mod.main()
     d = json.loads(capsys.readouterr().out)
 
@@ -84,3 +94,6 @@ def test_estado_completo(tmp_path, monkeypatch, capsys):
     assert est[6]["estado"] == "FAILED"
     assert (est[7]["estado"], est[7]["motivo"], est[7]["job"]) == ("PENDING", "(Dependency)", "841930")
     assert est[9]["estado"] == "NÃO SUBMETIDA"
+    # diagnóstico da fila: o primeiro pendente é a tarefa 2 do 841926
+    assert "scontrol show job 841926_2" in chamados
+    assert d["diagnostico"]["job"] == "saída de scontrol" and d["diagnostico"]["qos"] == "saída de sacctmgr"

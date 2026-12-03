@@ -198,6 +198,15 @@ def desenhar(d: dict) -> None:
         if r.get("log"):
             with st.expander(f"Log da rodada {r['indice']}: {rotulo(r).replace(chr(92) + 'n', ' ')} ({r['estado'].lower()})"):
                 st.code("\n".join(r["log"]))
+    diag = d.get("diagnostico") or {}
+    if diag:
+        with st.expander("Por que as rodadas esperam na fila? (pedido do job, nós e limites)"):
+            for titulo, chave in (("Um job que espera (scontrol show job)", "job"),
+                                  ("Nós: nome | fila | memória (MB) | livre (MB) | GPUs | estado", "nos"),
+                                  ("Partição lncc-h100_shared", "particao"),
+                                  ("QOS: nome | máx. por nó | máx. por job | máx. por usuário | do grupo | tempo", "qos")):
+                st.caption(titulo)
+                st.code(diag.get(chave) or "(sem resposta)")
     st.caption(f"Dados do SDumont às {d['agora']} · pasta {d.get('pasta') or '—'}")
 
 

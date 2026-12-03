@@ -110,6 +110,20 @@ def progresso(log):
     return feitos, corretos, ultima
 
 
+def diagnostico(rods):
+    """Por que as rodadas esperam na fila: o que o job pede (memória, GPUs), a memória dos nós
+    e os limites da partição e das QOS. Só leitura; só roda quando há rodada esperando."""
+    pendentes = ["%s_%d" % (r["job"], r["indice"]) for r in rods if r.get("estado") == "PENDING" and r.get("job")]
+    if not pendentes:
+        return {}
+    return {
+        "job": sh("scontrol show job %s" % pendentes[0])[:3000],
+        "nos": sh("sinfo -p lncc-h100_shared,lncc-h100_dev -N -h -o '%N|%P|%m|%e|%G|%T'")[:4000],
+        "particao": sh("scontrol show partition lncc-h100_shared")[:2000],
+        "qos": sh("sacctmgr -n -P show qos format=name,maxtrespernode,maxtres,maxtrespu,grptres,maxwall")[:3000],
+    }
+
+
 def main():
     pastas = sorted(p for p in glob.glob(os.path.join(REPO, "benchmarks/results/sdumont_20*")) if os.path.isdir(p))
     pasta = pastas[-1] if pastas else None
@@ -151,6 +165,7 @@ def main():
         "teste": dict(teste or {}, ok=any("TESTE OK" in l for l in linhas_teste), ultimas=linhas_teste),
         "rodadas": rods,
         "comparacao": comparacao,
+        "diagnostico": diagnostico(rods),
     }, ensure_ascii=False))
 
 
