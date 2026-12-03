@@ -6,6 +6,7 @@
 #   bash sdumont/preparar.sh verificar     # filas, cota, ambiente e modelos baixados
 #   bash sdumont/preparar.sh resultados    # tabela comparativa e resumos da última grade
 #   bash sdumont/preparar.sh tudo          # ambiente, modelos, teste e grade, em sequência
+#   bash sdumont/preparar.sh reenviar 842015 4-5   # reenvia tarefas presas na fila
 #
 # Os nós de computação não acessam a internet: pacotes e modelos são baixados aqui, no
 # nó de login. Lá cada processo pode rodar no máximo 30 minutos, por isso cada modelo é
@@ -98,6 +99,44 @@ tudo)
     echo; echo "Teste: job $teste (fila de desenvolvimento, até 20 min)."
     echo "A grade só começa se o teste terminar bem; se ele falhar, a grade é cancelada."
     DEPENDE="$teste" bash "$RAIZ/sdumont/submeter.sh" ablacao
+    ;;
+reenviar)
+    # Tarefas presas na fila (ex.: o 32B, de 2 GPUs, parado com QOSMaxMemoryPerNode): cancela
+    # só essas tarefas e as submete de novo na mesma pasta de resultados, com memória
+    # explícita (MEM_POR_GPU, padrão 64G por GPU). As outras tarefas do job continuam.
+    job="${2:-}"; tarefas="${3:-}"
+    [[ "$job" =~ ^[0-9]+$ && "$tarefas" =~ ^[0-9,-]+$ ]] \
+        || { echo "Use: reenviar <job> <tarefas>, por exemplo: reenviar 842015 4-5"; exit 2; }
+    pasta=""
+    for d in benchmarks/results/sdumont_20*/; do [ -d "$d" ] && pasta="${d%/}"; done
+    [ -n "$pasta" ] || { echo "Nenhuma grade em benchmarks/results/sdumont_*"; exit 1; }
+    lista=()
+    IFS=, read -ra partes <<< "$tarefas"
+    for p in "${partes[@]}"; do
+        if [[ "$p" == *-* ]]; then
+            for ((k = ${p%-*}; k <= ${p#*-}; k++)); do lista+=("$k"); done
+        else
+            lista+=("$p")
+        fi
+    done
+    com32=0; outras=0
+    for k in "${lista[@]}"; do
+        if [ "$k" = 4 ] || [ "$k" = 5 ]; then com32=1; else outras=1; fi
+    done
+    [ "$com32$outras" = 11 ] && { echo "O 32B (tarefas 4 e 5) usa 2 GPUs: reenvie-o separado."; exit 2; }
+    if [ "$com32" = 1 ]; then gpus=2; tempo=06:00:00; else gpus=1; tempo=03:00:00; fi
+    mem="${MEM_POR_GPU:-64G}"
+    echo "== O que as tarefas pediam e por que esperavam"
+    scontrol show job "${job}_${lista[0]}" 2>/dev/null | grep -E "JobState|TRES=|MinMemory" | head -6
+    if [[ "$tarefas" =~ ^[0-9]+$ ]]; then alvo="${job}_${tarefas}"; else alvo="${job}_[${tarefas}]"; fi
+    scancel "$alvo" || exit 1
+    novo=$(SAIDA_BASE="$pasta" sbatch --parsable ${CONTA:+--account="$CONTA"} \
+        -o "$pasta/logs/%x_%A_%a.out" --array="$tarefas" --gpus="$gpus" --mem-per-gpu="$mem" \
+        --time="$tempo" sdumont/comparacao.srm) || exit 1
+    echo "Canceladas as tarefas $tarefas do job $job e reenviadas no job $novo"
+    echo "($gpus GPU(s) e $mem por GPU), com os resultados em $pasta."
+    sleep 5
+    squeue -j "$novo" -o '%i %T %R'
     ;;
 *)
     uso

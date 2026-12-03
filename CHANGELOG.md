@@ -7,6 +7,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Adicionado
 
 - Kit para Windows em `sdumont/windows/`: atalhos `.cmd` para preparar, acompanhar e baixar os resultados pelo SSH do Windows, e um painel local em Streamlit que acompanha preparação, teste e rodadas (estado no Slurm, motivo de espera, formatos concluídos, acertos e logs). O painel só lê, guarda a senha só na memória, não repete uma senha recusada e confere a chave do servidor.
+- `bash sdumont/preparar.sh reenviar <job> <tarefas>`: cancela só as tarefas indicadas e as submete de novo com memória explícita, na mesma pasta de resultados.
+
+### Alterado
+
+- `sdumont/submeter.sh` pede 64 GB de memória por GPU (`MEM_POR_GPU`). Sem memória explícita, o 32B (2 GPUs) ficou mais de uma hora na fila com `QOSMaxMemoryPerNode` enquanto as rodadas de 1 GPU passavam.
 
 ### Corrigido
 
