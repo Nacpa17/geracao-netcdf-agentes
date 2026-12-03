@@ -17,7 +17,7 @@ if errorlevel 1 (
 echo Conexao ok. Digite a sua senha do SDumont quando o SSH pedir (ela nao aparece na tela).
 echo Na primeira vez, o SSH pergunta se voce confia no servidor: digite yes e Enter.
 echo.
-ssh %LOGIN%@%HOST% "cd geracao-netcdf-agentes && bash sdumont/preparar.sh resultados"
+ssh %LOGIN%@%HOST% "cd geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh resultados"
 echo.
 echo Agora o download (a senha de novo):
 scp %LOGIN%@%HOST%:resultados_sdumont.tar.gz "%~dp0resultados_sdumont.tar.gz" || (pause & exit /b 1)
