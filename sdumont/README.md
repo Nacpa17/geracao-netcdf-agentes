@@ -37,6 +37,8 @@ bash sdumont/preparar.sh verificar     # filas, cota, ambiente e modelos
 
 Os três modelos ocupam cerca de 110 GB. O `verificar` mostra a cota do projeto e as filas a que você tem acesso; procure `lncc-h100_shared` e `lncc-h100_dev`.
 
+O ambiente fixa o **pandas 2**. O pandas 3 removeu o jeito de juntar data e hora na leitura que os modelos aprenderam (`parse_dates` com dicionário ou lista de listas), e na grade de 02/12 isso derrubou 45% das tentativas do modo do zero ([análise](../docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026)). Rodar `ambiente` de novo num ambiente que já existe só ajusta as versões, e o teste recusa um ambiente com o pandas 3.
+
 ## 3. Testar (até 20 min)
 
 ```bash

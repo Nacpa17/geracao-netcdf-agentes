@@ -36,10 +36,14 @@ ambiente)
     python -m pip install --upgrade pip
     # Build do PyTorch para CUDA 12.6: roda com os drivers de CUDA 12 dos nós H100.
     python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+    # pandas 2: o pandas 3 removeu o jeito de juntar data e hora na leitura que os modelos
+    # aprenderam (parse_dates com dicionário ou lista de listas), e isso derrubou 45% das
+    # tentativas do modo do zero na grade de 02/12 (docs/comparacao_modelos.md).
     python -m pip install "transformers==5.20.2" "accelerate>=1.1" "huggingface_hub>=1.31" \
-        netCDF4 pandas numpy pyyaml requests pytest
-    python -c "import torch, transformers; print('Pronto: torch', torch.__version__, \
-'(CUDA', str(torch.version.cuda) + ') e transformers', transformers.__version__)"
+        netCDF4 "pandas>=2.2,<3" numpy pyyaml requests pytest
+    python -c "import torch, transformers, pandas, numpy; print('Pronto: torch', torch.__version__, \
+'(CUDA', str(torch.version.cuda) + '), transformers', transformers.__version__, \
+'| pandas', pandas.__version__, '| numpy', numpy.__version__)"
     ;;
 modelo)
     [ -n "${2:-}" ] && [ -n "${MODELOS[$2]:-}" ] || { echo "Use: modelo 7B, modelo 14B ou modelo 32B"; exit 2; }
@@ -55,8 +59,9 @@ verificar)
     echo; echo "== Cota do projeto $projeto"
     lfs quota -hg "$projeto" /scratch 2>/dev/null || echo "(não consegui ler a cota)"
     echo; echo "== Ambiente"
-    python -c "import torch, transformers, netCDF4; print('torch', torch.__version__, \
-'| transformers', transformers.__version__, '| netCDF4', netCDF4.__version__)" \
+    python -c "import torch, transformers, netCDF4, pandas, numpy; print('torch', torch.__version__, \
+'| transformers', transformers.__version__, '| netCDF4', netCDF4.__version__, \
+'| pandas', pandas.__version__, '| numpy', numpy.__version__)" \
         || echo "Falta o ambiente: rode 'bash sdumont/preparar.sh ambiente'."
     echo; echo "== Modelos baixados em $HF_HOME"
     for t in 7B 14B 32B; do

@@ -17,6 +17,8 @@ if errorlevel 1 (
 echo Conexao ok. Digite a sua senha do SDumont quando o SSH pedir (ela nao aparece na tela).
 echo Na primeira vez, o SSH pergunta se voce confia no servidor: digite yes e Enter.
 echo.
+echo Quando estiver pronto para digitar a senha, aperte uma tecla.
+pause >nul
 ssh -t %LOGIN%@%HOST% "cd ~ && (test -d geracao-netcdf-agentes || git clone -q https://github.com/Nacpa17/geracao-netcdf-agentes.git) && cd geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && (setsid nohup bash sdumont/preparar.sh tudo > ~/preparar_tudo.log 2>&1 & echo $! > ~/preparar_tudo.pid) && sleep 2 && echo 'Rodando no SDumont. Pode fechar esta janela a qualquer momento: o processo continua la.' && tail --pid=$(cat ~/preparar_tudo.pid) -n +1 -f ~/preparar_tudo.log"
 echo.
 echo Fim. Para acompanhar depois, use 2-ver-andamento.cmd.

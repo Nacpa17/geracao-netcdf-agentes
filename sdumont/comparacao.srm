@@ -38,6 +38,8 @@ NOME="${MODELO##*/}_${MODO}${EXTRA:+_sem_anti}"
 echo "Rodada $i: $MODELO, $MODO ${EXTRA} | nó $SLURM_JOB_NODELIST | $(date)"
 rm -f "${SAIDA_BASE:?}/${NOME:?}/resumo.json"          # o resumo lido abaixo tem de ser desta rodada
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null
+python -c "import numpy, pandas, torch, transformers; print('torch', torch.__version__, \
+'| transformers', transformers.__version__, '| pandas', pandas.__version__, '| numpy', numpy.__version__)"
 # shellcheck disable=SC2086  # EXTRA é vazio ou uma opção só
 python -m geracao_netcdf.bench --llm "${LLM:-hf:$MODELO}" --modo "$MODO" --max-iteracoes 5 \
     --saida "$SAIDA_BASE/$NOME" $EXTRA

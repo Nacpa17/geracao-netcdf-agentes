@@ -20,6 +20,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+# Importe também tudo o mais que o módulo usar (math, datetime, re...): ele roda sozinho.
+# Se copiar algo de um exemplo, copie junto os imports de que esse trecho precisa.
 
 
 def ler(arquivos: list[Path], const: dict) -> pd.DataFrame:
