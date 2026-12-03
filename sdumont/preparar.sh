@@ -60,7 +60,9 @@ verificar)
     echo; echo "== Modelos baixados em $HF_HOME"
     for t in 7B 14B 32B; do
         d="$HF_HOME/hub/models--${MODELOS[$t]//\//--}"
-        if [ -d "$d" ]; then echo "$t: $(du -sh "$d" | cut -f1)"; else echo "$t: falta (bash sdumont/preparar.sh modelo $t)"; fi
+        # -L: o huggingface_hub 2 guarda os pesos num diretório de blobs compartilhado e
+        # deixa só links dentro da pasta do modelo
+        if [ -d "$d" ]; then echo "$t: $(du -shL "$d" | cut -f1)"; else echo "$t: falta (bash sdumont/preparar.sh modelo $t)"; fi
     done
     echo; echo "== Repositório: $(git log --oneline -1)"
     ;;
