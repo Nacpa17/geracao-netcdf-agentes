@@ -248,3 +248,13 @@ def test_contrato_copiado_ao_pe_da_letra_importa_e_roda():
     ns: dict = {}
     exec(compile(CONTRATO, "contrato", "exec"), ns)
     assert {"ler", "dimensoes", "calcular"} <= set(ns)
+
+
+def test_contrato_pede_os_imports_do_que_o_modulo_usar():
+    # na grade de 02/12/2026, 17 das 35 primeiras tentativas com exemplo copiaram
+    # factorial(6)/pi do exemplo sem o "from math import factorial, pi" (NameError):
+    # o cabeçalho do contrato parecia a lista completa de imports
+    from geracao_netcdf.aparelhos import CONTRATO
+    cabecalho = CONTRATO.split("def ler")[0]
+    assert "Importe também tudo o mais que o módulo usar" in cabecalho
+    assert "copie junto os imports" in cabecalho

@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.4.0] - 2026-12-03
 
 ### Adicionado
 
@@ -13,6 +13,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Alterado
 
+- O contrato do plug-in mostrado ao modelo pede que o módulo importe tudo o mais que usar e, se copiar algo de um exemplo, copie junto os imports. Na grade de 02/12, 17 das 35 primeiras tentativas com exemplo copiaram `factorial(6) / pi` do exemplo sem o `from math import factorial, pi` e quebraram com `NameError`: o cabeçalho do contrato parecia a lista completa de imports.
+- O ambiente do SDumont2nd fixa o pandas 2 (`pandas>=2.2,<3`). O pandas 3 removeu o jeito de juntar data e hora na leitura que os modelos aprenderam (`parse_dates` com dicionário ou lista de listas), e isso derrubou 45% das tentativas do modo do zero na grade de 02/12. O teste confere a versão, e o log de cada rodada passa a registrar as versões de torch, transformers, pandas e numpy.
 - `sdumont/submeter.sh` pede 64 GB de memória por GPU (`MEM_POR_GPU`). Sem memória explícita, o 32B (2 GPUs) ficou mais de uma hora na fila com `QOSMaxMemoryPerNode` enquanto as rodadas de 1 GPU passavam.
 
 ### Corrigido
