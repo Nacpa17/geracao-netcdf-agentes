@@ -37,6 +37,11 @@ ERROS = {"FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "PREEMP
 NOMES = {"com_exemplo": "com exemplo", "do_zero": "do zero"}
 
 
+def e_ficha(d: dict) -> bool:
+    """A grade da ficha (sdumont/ficha.srm) não tem teste: as rodadas são curtas."""
+    return d.get("grade") == "ficha"
+
+
 class SenhaRecusada(Exception):
     pass
 
@@ -64,14 +69,23 @@ def conectar(usuario: str, senha: str):
         t.close()
         raise SenhaRecusada(str(e)) from e
     t.set_keepalive(30)
+    enviar_script(t)
+    return t
+
+
+def enviar_script(t) -> None:
+    """Copia o status_sdumont.py daqui para o SDumont. Roda a cada atualização, para uma
+    versão nova do script valer sem reconectar (e sem digitar a senha de novo)."""
+    import paramiko
     sftp = paramiko.SFTPClient.from_transport(t)
     try:
-        sftp.mkdir(".painel_sdumont")
-    except OSError:
-        pass
-    sftp.put(str(SCRIPT), REMOTO)
-    sftp.close()
-    return t
+        try:
+            sftp.mkdir(".painel_sdumont")
+        except OSError:
+            pass
+        sftp.put(str(SCRIPT), REMOTO)
+    finally:
+        sftp.close()
 
 
 def rodar(t, comando: str) -> str:
@@ -103,6 +117,8 @@ def estado() -> dict:
     if t is None or not t.is_active():
         t = conectar(st.session_state.usuario, st.session_state.senha)
         st.session_state.transporte = t
+    else:
+        enviar_script(t)
     saida = rodar(t, COMANDO)
     linhas = [l for l in saida.splitlines() if l.startswith("{")]
     if not linhas:
@@ -133,15 +149,18 @@ def fluxo(d: dict) -> str:
               'node [shape=box, style="rounded,filled", fontname="Helvetica", fontcolor="white", fontsize=11];',
               'edge [color="#888888"];',
               f'prep [label="Preparação", fillcolor="{prep}"];',
-              f'teste [label="Teste\\njob {t.get("job", "?")}", fillcolor="{teste}"];',
-              f'comp [label="Comparação\\n{feitas}/{len(rods)} rodadas", fillcolor="{comp}"];',
-              'prep -> teste;']
+              f'comp [label="Comparação\\n{feitas}/{len(rods)} rodadas", fillcolor="{comp}"];']
+    origem = "prep"
+    if not e_ficha(d):
+        linhas += [f'teste [label="Teste\\njob {t.get("job", "?")}", fillcolor="{teste}"];',
+                   'prep -> teste;']
+        origem = "teste"
     for r in rods:
         detalhe = r["estado"].lower()
         if r.get("feitos"):
-            detalhe += f" · {r['feitos']}/7"
+            detalhe += f" · {r['feitos']}/{r.get('total', 7)}"
         linhas.append(f'r{r["indice"]} [label="{rotulo(r)}\\n{detalhe}", fillcolor="{cor(r["estado"])}"];')
-        linhas.append(f"teste -> r{r['indice']}; r{r['indice']} -> comp;")
+        linhas.append(f"{origem} -> r{r['indice']}; r{r['indice']} -> comp;")
     return "\n".join(linhas + ["}"])
 
 
@@ -152,7 +171,7 @@ def tabela(rods: list[dict]) -> pd.DataFrame:
         linhas.append({
             "#": r["indice"], "modelo": r["modelo"].replace("Qwen2.5-Coder-", "").replace("-Instruct", ""),
             "modo": NOMES.get(r["modo"], r["modo"]), "anti-repetição": "sim" if r["anti_repeticao"] else "não",
-            "estado": r["estado"], "formatos": f"{r.get('feitos', 0)}/7",
+            "estado": r["estado"], "formatos": f"{r.get('feitos', 0)}/{r.get('total', 7)}",
             "acertos": f"{res['corretas']}/{res['variantes']}" if res else str(r.get("corretos", 0)),
             "respostas repetidas": str(res["repeticoes"]) if res else "",
             "tempo": r["tempo"], "nó ou motivo": r["no"] if r["estado"] == "RUNNING" else r["motivo"] or r["no"],
@@ -177,7 +196,8 @@ def desenhar(d: dict) -> None:
         "na fila": lambda r: r["estado"] == "PENDING", "com erro": lambda r: r["estado"] in ERROS}.items()}
     c = st.columns(5)
     t = d["teste"]
-    c[0].metric("Teste", "passou" if t.get("ok") else t.get("estado", "—").lower())
+    c[0].metric("Teste", "não tem" if e_ficha(d) else
+                "passou" if t.get("ok") else t.get("estado", "—").lower())
     for col, (k, v) in zip(c[1:], n.items()):
         col.metric(k.capitalize(), f"{v} de {len(rods)}")
     st.graphviz_chart(fluxo(d), width="stretch")
@@ -190,8 +210,9 @@ def desenhar(d: dict) -> None:
     if d.get("comparacao"):
         with st.expander("Tabela comparativa (comparacao.md)", expanded=bool(fmt is not None)):
             st.markdown(d["comparacao"])
-    with st.expander(f"Log do teste (job {t.get('job', '?')})"):
-        st.code("\n".join(t.get("ultimas", [])) or "(ainda sem log)")
+    if not e_ficha(d):
+        with st.expander(f"Log do teste (job {t.get('job', '?')})"):
+            st.code("\n".join(t.get("ultimas", [])) or "(ainda sem log)")
     with st.expander("Log da preparação"):
         st.code("\n".join(d["preparacao"]["ultimas"]) or "(sem log)")
     for r in rods:
