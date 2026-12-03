@@ -40,6 +40,7 @@ Situação em 28/11/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 | Parsivel² × arquivos da ARM (`sgpldE13.b1`) | densidade de gotas, conteúdo de água, refletividade e momentos com erro relativo ≤ 2 × 10⁻⁷; parâmetros da exponencial a ~0,2 % |
 | Agente com respostas gravadas | 7 de 7 formatos de arquivo, 6 na 1ª tentativa |
 | Agente com modelos de verdade (Qwen2.5-Coder numa T4, 28/11) | 7B: 1/7 com exemplo e 0/7 do zero; 14B: 2 de 4 com exemplo (parcial). As rodadas mostraram dois defeitos do agente, corrigidos na versão 1.2.0 ([análise](docs/comparacao_modelos.md)) |
+| Agente com modelos de verdade (Qwen2.5-Coder 7B, 14B e 32B no SDumont2nd, 02/12) | 3/7 com exemplo nos três tamanhos; 0/7 do zero, em boa parte porque o pandas 3 removeu o idioma de leitura de data que os modelos usam (45% das falhas do zero). A refazer com o pandas 2.2 ([análise](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
 
@@ -171,7 +172,8 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 ## Próximos passos
 
 - [x] Primeira rodada com modelos de verdade (Qwen2.5-Coder 7B e 14B numa T4, 28/11): resultados e defeitos encontrados em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
-- [ ] Rodar a grade inteira com a versão 1.2.0 ou mais nova (7B, 14B e 32B, nos dois modos, e a ablação sem anti-repetição) no SDumont2nd, com os scripts de [`sdumont/`](sdumont/README.md).
+- [x] Grade inteira no SDumont2nd (7B, 14B e 32B, nos dois modos, e a ablação sem anti-repetição), com os scripts de [`sdumont/`](sdumont/README.md): resultados e análise dos erros em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026).
+- [ ] Refazer a grade com o pandas 2.2 fixado (ou avisando no prompt a versão do pandas) e com o contrato pedindo todos os imports do módulo: os dois defeitos que a grade de 02/12 mostrou.
 - [ ] Melhorar a anti-repetição: reconhecer também o erro repetido (o 7B passou a alternar entre dois erros) e subir a temperatura na segunda repetição.
 - [ ] Ponto de controle automático pela coluna `RI` do próprio aparelho, em todos os minutos com chuva: pega erros que passam no validador e nos pontos de controle.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.

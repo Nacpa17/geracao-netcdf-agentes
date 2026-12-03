@@ -1,0 +1,58 @@
+Rodada 2: Qwen/Qwen2.5-Coder-14B-Instruct, com_exemplo  | nó sdumont2nd2023 | Wed Dec  2 22:07:42 -03 2026
+name, memory.total [MiB], driver_version
+NVIDIA H100 80GB HBM3, 81559 MiB, 595.58.03
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[rd80_original] tentativa 1: execucao | modelo 89.7 s, execução 0.7 s
+[rd80_original] tentativa 2: ok | modelo 42.2 s, execução 0.8 s
+== original: CORRETO (78/78 variáveis, 2 tentativa(s))
+[rd80_ponto_e_virgula] tentativa 1: execucao | modelo 40.0 s, execução 0.6 s
+[rd80_ponto_e_virgula] tentativa 2: ok | modelo 41.1 s, execução 0.8 s
+== ponto_e_virgula: CORRETO (78/78 variáveis, 2 tentativa(s))
+[rd80_iso_utc] tentativa 1: execucao | modelo 32.7 s, execução 0.6 s
+[rd80_iso_utc] tentativa 2: execucao, repete a 1 | modelo 33.6 s, execução 0.6 s
+[rd80_iso_utc] tentativa 3: execucao | modelo 35.2 s, execução 0.6 s
+[rd80_iso_utc] tentativa 4: execucao, repete a 3 | modelo 35.1 s, execução 0.5 s
+[rd80_iso_utc] tentativa 5: execucao, repete a 3 | modelo 35.1 s, execução 0.6 s
+== iso_utc: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_hora_local] tentativa 1: execucao | modelo 40.4 s, execução 0.6 s
+[rd80_hora_local] tentativa 2: execucao | modelo 41.7 s, execução 0.6 s
+[rd80_hora_local] tentativa 3: ok | modelo 41.7 s, execução 0.8 s
+== hora_local: CORRETO (78/78 variáveis, 3 tentativa(s))
+[rd80_fim_do_intervalo] tentativa 1: execucao | modelo 42.0 s, execução 0.6 s
+[rd80_fim_do_intervalo] tentativa 2: execucao | modelo 43.3 s, execução 0.6 s
+[rd80_fim_do_intervalo] tentativa 3: execucao, repete a 2 | modelo 43.4 s, execução 0.6 s
+[rd80_fim_do_intervalo] tentativa 4: execucao | modelo 44.0 s, execução 0.6 s
+[rd80_fim_do_intervalo] tentativa 5: execucao, repete a 4 | modelo 43.9 s, execução 0.6 s
+== fim_do_intervalo: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_colunas_trocadas] tentativa 1: execucao | modelo 37.5 s, execução 0.6 s
+[rd80_colunas_trocadas] tentativa 2: execucao | modelo 38.6 s, execução 0.6 s
+[rd80_colunas_trocadas] tentativa 3: controle (6 problema(s)) | modelo 38.6 s, execução 0.8 s
+[rd80_colunas_trocadas] tentativa 4: controle (6 problema(s)), repete a 3 | modelo 38.7 s, execução 0.7 s
+[rd80_colunas_trocadas] tentativa 5: controle (6 problema(s)), repete a 3 | modelo 39.5 s, execução 0.8 s
+== colunas_trocadas: ERRADO (33/78 variáveis, 5 tentativa(s))
+[rd80_cabecalho_longo] tentativa 1: execucao | modelo 32.6 s, execução 0.5 s
+[rd80_cabecalho_longo] tentativa 2: execucao, repete a 1 | modelo 33.5 s, execução 0.6 s
+[rd80_cabecalho_longo] tentativa 3: execucao | modelo 35.0 s, execução 0.6 s
+[rd80_cabecalho_longo] tentativa 4: execucao | modelo 35.6 s, execução 0.6 s
+[rd80_cabecalho_longo] tentativa 5: execucao | modelo 36.3 s, execução 0.6 s
+== cabecalho_longo: ERRADO (0/0 variáveis, 5 tentativa(s))
+
+# Benchmark de geração — hf:Qwen/Qwen2.5-Coder-14B-Instruct (com_exemplo)
+
+Corretas: **3/7** (43%), 0 na 1ª tentativa; média de 3.86 tentativa(s) (máx. 5). Pontos de controle: sim. Anti-repetição: sim.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| original | sim | 2 | ok | 78/78 | 3/3 | 131.9 | 0 |
+| ponto_e_virgula | sim | 2 | ok | 78/78 | 3/3 | 81.1 | 0 |
+| iso_utc | não | 5 | execucao | 0/0 | 0/3 | 171.8 | 3 |
+| hora_local | sim | 3 | ok | 78/78 | 3/3 | 123.8 | 0 |
+| fim_do_intervalo | não | 5 | execucao | 0/0 | 0/3 | 216.5 | 2 |
+| colunas_trocadas | não | 5 | controle | 33/78 | 3/3 | 193.0 | 2 |
+| cabecalho_longo | não | 5 | execucao | 0/0 | 0/3 | 173.0 | 1 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-14B-Instruct_com_exemplo
+RESUMO_JSON Qwen2.5-Coder-14B-Instruct_com_exemplo {"llm":"hf:Qwen/Qwen2.5-Coder-14B-Instruct","modo":"com_exemplo","controle":true,"historico":"ultima","anti_repeticao":true,"max_iteracoes":5,"variantes":7,"corretas":3,"taxa_acerto":0.429,"acerto_na_1a":0,"media_iteracoes":3.86,"pasta":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-14B-Instruct_com_exemplo","linhas":[{"variante":"original","agente_ok":true,"correto":true,"iteracoes":2,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":131.9,"repeticoes":0,"tempo_total_s":133.6,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-14B-Instruct_com_exemplo/agente/original/plugin_final.py"},{"variante":"ponto_e_virgula","agente_ok":true,"correto":true,"iteracoes":2,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":81.1,"repeticoes":0,"tempo_total_s":82.6,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-14B-Instruct_com_exemplo/agente/ponto_e_virgula/plugin_final.py"},{"variante":"iso_utc","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":171.8,"repeticoes":3,"tempo_total_s":174.6,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"hora_local","agente_ok":true,"correto":true,"iteracoes":3,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":123.8,"repeticoes":0,"tempo_total_s":126.0,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-14B-Instruct_com_exemplo/agente/hora_local/plugin_final.py"},{"variante":"fim_do_intervalo","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":216.5,"repeticoes":2,"tempo_total_s":219.4,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"colunas_trocadas","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"controle","variaveis":"33/78","dias":"3/3","tempo_modelo_s":193.0,"repeticoes":2,"tempo_total_s":196.9,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":33,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":45,"diferentes":{"attrd80CA.b1.20241215.000000.nc":{"time_bounds":152,"num_drop":3655,"number_detected_drops":607,"qc_number_detected_particles":607,"diam_max":161,"diam_min":161,"num_drop_density":12140,"rain_rate":607,"radar_reflectivity":161,"liq_water":607,"energy_flux":607,"slope_parameter":161,"distribution_intercept":161,"sample_interval":607,"qc_sample_interval":607},"attrd80CA.b1.20241216.000000.nc":{"time_bounds":429,"num_drop":10226,"number_detected_drops":1431,"qc_number_detected_particles":1431,"diam_max":437,"diam_min":437,"num_drop_density":28620,"rain_rate":1431,"radar_reflectivity":437,"liq_water":1431,"energy_flux":1431,"slope_parameter":437,"distribution_intercept":437,"sample_interval":1431,"qc_sample_interval":1431},"attrd80CA.b1.20241217.000000.nc":{"time_bounds":348,"num_drop":7547,"number_detected_drops":833,"qc_number_detected_particles":833,"diam_max":352,"diam_min":352,"num_drop_density":16660,"rain_rate":833,"radar_reflectivity":352,"liq_water":833,"energy_flux":833,"slope_parameter":352,"distribution_intercept":352,"sample_interval":833,"qc_sample_interval":833}}},"plugin":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-14B-Instruct_com_exemplo/agente/colunas_trocadas/plugin_5.py"},{"variante":"cabecalho_longo","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":173.0,"repeticoes":1,"tempo_total_s":175.8,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null}]}
+Fim: Wed Dec  2 22:26:16 -03 2026 (código 0)

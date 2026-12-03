@@ -1,0 +1,298 @@
+rodada,modo,formato,tentativa,etapa,excecao,pandas3
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,1,execucao,"ValueError: time data ""data hora"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,2,execucao,"ValueError: time data ""data hora"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,3,execucao,"ValueError: time data "" "" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,4,execucao,"ValueError: time data "" "" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,5,execucao,ValueError: No objects to concatenate,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,3,controle,,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,4,controle,,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,5,controle,,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,1,execucao,KeyError: 'date',
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,2,execucao,"ValueError: time data ""date time_end"" doesn't match format ""%Y-%m-%d %H:%M:%S"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,3,execucao,"ValueError: time data ""date time_end"" doesn't match format ""%Y-%m-%d %H:%M:%S"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,4,execucao,KeyError: 'time_end',
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,5,execucao,KeyError: 'time_end',
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,hora_local,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,hora_local,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,iso_utc,1,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,iso_utc,2,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,iso_utc,3,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,iso_utc,4,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,iso_utc,5,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,original,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-14B-Instruct_com_exemplo,com_exemplo,ponto_e_virgula,1,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,1,execucao,"ValueError: time data ""data hora"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,2,execucao,"ValueError: time data ""data hora"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,3,execucao,"ValueError: time data ""data hora"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,4,execucao,"ValueError: time data ""data hora"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,5,execucao,"ValueError: time data ""data hora"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,3,controle,,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,4,controle,,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,5,controle,,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,1,execucao,KeyError: 'date',
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,2,execucao,"ValueError: time data ""date time_end"" doesn't match format ""%Y-%m-%d %H:%M:%S"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,3,execucao,"ValueError: time data ""date time_end"" doesn't match format ""%Y-%m-%d %H:%M:%S"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,4,execucao,"ValueError: time data ""date time_end"" doesn't match format ""%Y-%m-%d %H:%M:%S"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,5,execucao,"ValueError: time data ""date time_end"" doesn't match format ""%Y-%m-%d %H:%M:%S"". You might want to try:",
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,hora_local,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,1,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,2,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,3,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,4,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,5,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,original,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-14B-Instruct_com_exemplo_sem_anti,com_exemplo,ponto_e_virgula,1,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,cabecalho_longo,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,cabecalho_longo,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,cabecalho_longo,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,cabecalho_longo,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,cabecalho_longo,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,colunas_trocadas,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,colunas_trocadas,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,colunas_trocadas,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,colunas_trocadas,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,colunas_trocadas,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,fim_do_intervalo,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,fim_do_intervalo,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,fim_do_intervalo,3,execucao,"ValueError: Missing column provided to 'parse_dates': 'Date, Time'",
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,fim_do_intervalo,4,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,fim_do_intervalo,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,hora_local,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,hora_local,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,hora_local,3,execucao,"ValueError: Missing column provided to 'parse_dates': 'Date, Time'",
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,hora_local,4,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,hora_local,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,iso_utc,1,execucao,AttributeError: 'Grade' object has no attribute 'const',
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,iso_utc,2,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,iso_utc,3,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,iso_utc,4,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,iso_utc,5,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,original,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,original,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,original,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,original,4,execucao,"ValueError: Missing column provided to 'parse_dates': 'Date, Time'",
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,original,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,ponto_e_virgula,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,ponto_e_virgula,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,ponto_e_virgula,3,execucao,ValueError: Index datetime invalid,
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,ponto_e_virgula,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero,do_zero,ponto_e_virgula,5,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,3,execucao,"ValueError: Missing column provided to 'parse_dates': 'Date, Time'",
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,4,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,hora_local,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,hora_local,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,hora_local,3,execucao,"ValueError: Missing column provided to 'parse_dates': 'Date, Time'",
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,hora_local,4,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,hora_local,5,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,iso_utc,1,execucao,AttributeError: 'Grade' object has no attribute 'const',
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,iso_utc,2,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,iso_utc,3,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,iso_utc,4,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,iso_utc,5,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,original,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,original,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,original,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,original,4,execucao,"ValueError: Missing column provided to 'parse_dates': 'Date, Time'",
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,original,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,3,execucao,ValueError: Index datetime invalid,
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-14B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,5,execucao,ValueError: Index datetime invalid,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,1,execucao,"pandas.errors.ParserError: Error tokenizing data. C error: Expected 2 fields in line 7, saw 27",
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,2,controle,,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,3,controle,,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,4,controle,,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,5,controle,,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,1,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,2,execucao,KeyError: 'Interval',
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,3,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,4,execucao,KeyError: 'date',
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,5,execucao,ValueError: Arquivo /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-32B-Instruct_com_exemplo/dados/fim_do_intervalo/RD80_202412151353.tsv não contém as colunas 'date' e 'time_end'.,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,hora_local,1,execucao,AttributeError: 'DatetimeIndex' object has no attribute 'astimezone',
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,hora_local,2,execucao,AttributeError: module 'numpy' has no attribute 'math'. Did you mean: 'emath'?,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,hora_local,3,execucao,AttributeError: module 'numpy' has no attribute 'math'. Did you mean: 'emath'?,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,hora_local,4,controle,,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,hora_local,5,execucao,TypeError: Invalid type <class 'numpy.ndarray'>. Must be int or float.,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,iso_utc,1,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,iso_utc,2,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,iso_utc,3,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,iso_utc,4,execucao,AttributeError: 'DataFrame' object has no attribute 'str'. Did you mean: 'std'?,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,iso_utc,5,execucao,AttributeError: 'DataFrame' object has no attribute 'dtype'. Did you mean: 'dtypes'?,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,original,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-32B-Instruct_com_exemplo,com_exemplo,ponto_e_virgula,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,cabecalho_longo,1,execucao,TypeError: read_csv() got an unexpected keyword argument 'date_parser',date_parser ou infer_datetime_format
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,cabecalho_longo,2,execucao,TypeError: read_csv() got an unexpected keyword argument 'date_parser',date_parser ou infer_datetime_format
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,cabecalho_longo,3,execucao,TypeError: read_csv() got an unexpected keyword argument 'date_parser',date_parser ou infer_datetime_format
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,cabecalho_longo,4,execucao,TypeError: read_csv() got an unexpected keyword argument 'date_parser',date_parser ou infer_datetime_format
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,cabecalho_longo,5,execucao,TypeError: read_csv() got an unexpected keyword argument 'date_parser',date_parser ou infer_datetime_format
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,colunas_trocadas,1,estatico,,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,colunas_trocadas,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,colunas_trocadas,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,colunas_trocadas,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,colunas_trocadas,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,fim_do_intervalo,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,fim_do_intervalo,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,fim_do_intervalo,3,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,fim_do_intervalo,4,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,fim_do_intervalo,5,execucao,"ValueError: Missing column provided to 'parse_dates': 'Date, Time'",
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,hora_local,1,estatico,,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,hora_local,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,hora_local,3,execucao,KeyError: 'Date',
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,iso_utc,1,execucao,NameError: name 'i' is not defined. Did you mean: 'id'?,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,iso_utc,2,execucao,NameError: name 'col' is not defined,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,iso_utc,3,execucao,NameError: name 'i' is not defined. Did you mean: 'id'?,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,iso_utc,4,execucao,"KeyError: ""['n18', 'n19', 'n20'] not in index""",
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,iso_utc,5,execucao,"ValueError: operands could not be broadcast together with shapes (1440,20) (1440,) ()",
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,original,1,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,original,2,execucao,ValueError: Index datetime invalid,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,original,3,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,original,4,execucao,ValueError: Index datetime invalid,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,original,5,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,ponto_e_virgula,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,ponto_e_virgula,2,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,ponto_e_virgula,3,execucao,NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'?,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,ponto_e_virgula,4,execucao,NameError: name 'datetime' is not defined. Did you forget to import 'datetime'?,
+Qwen2.5-Coder-32B-Instruct_do_zero,do_zero,ponto_e_virgula,5,execucao,NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,1,execucao,"ValueError: time data ""# Instrumento: RD-80 Joss-Waldvogel s/n 0000"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,2,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,cabecalho_longo,3,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,3,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,4,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,colunas_trocadas,5,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,1,execucao,KeyError: 'date',
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,2,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,3,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,4,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,fim_do_intervalo,5,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,hora_local,1,execucao,"AttributeError: Can only use .str accessor with string values, not datetime64. Did you mean: 'std'?",
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,hora_local,2,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,hora_local,3,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,hora_local,4,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,hora_local,5,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,iso_utc,1,execucao,ValueError: Missing column provided to 'parse_dates': 'timestamp',
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,iso_utc,2,execucao,ValueError: Missing column provided to 'parse_dates': 'timestamp',
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,iso_utc,3,execucao,ValueError: Missing column provided to 'parse_dates': 'timestamp',
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,iso_utc,4,execucao,"KeyError: ""['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'] not in index""",
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,iso_utc,5,execucao,"ValueError: As seguintes colunas requeridas não foram encontradas em /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-7B-Instruct_com_exemplo/dados/iso_utc/disdro_20241215T1353Z.csv: ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9']",
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,original,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,original,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,ponto_e_virgula,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo,com_exemplo,ponto_e_virgula,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,1,execucao,"ValueError: time data ""# Instrumento: RD-80 Joss-Waldvogel s/n 0000"" doesn't match format ""%d/%m/%Y %H:%M"". You might want to try:",
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,2,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,cabecalho_longo,3,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,3,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,4,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,colunas_trocadas,5,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,1,execucao,KeyError: 'date',
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,2,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,3,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,4,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,fim_do_intervalo,5,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,hora_local,1,execucao,"AttributeError: Can only use .str accessor with string values, not datetime64. Did you mean: 'std'?",
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,hora_local,2,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,hora_local,3,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,hora_local,4,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,hora_local,5,controle,,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,1,execucao,ValueError: Missing column provided to 'parse_dates': 'timestamp',
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,2,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,3,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,4,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,iso_utc,5,execucao,pandas.errors.ParserError: Too many columns specified: expected 27 and found 26,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,original,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,original,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,ponto_e_virgula,1,execucao,NameError: name 'pi' is not defined. Did you mean: 'i'?,
+Qwen2.5-Coder-7B-Instruct_com_exemplo_sem_anti,com_exemplo,ponto_e_virgula,2,execucao,NameError: name 'factorial' is not defined,
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,cabecalho_longo,1,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,cabecalho_longo,2,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,cabecalho_longo,3,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,cabecalho_longo,4,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,cabecalho_longo,5,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,colunas_trocadas,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,colunas_trocadas,2,execucao,ValueError: unit must not be specified if the input contains a str,
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,colunas_trocadas,3,execucao,TypeError: unsupported operand type(s) for +: 'DatetimeArray' and 'str',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,colunas_trocadas,4,execucao,TypeError: unsupported operand type(s) for +: 'DatetimeArray' and 'str',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,colunas_trocadas,5,execucao,TypeError: unsupported operand type(s) for +: 'DatetimeArray' and 'str',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,fim_do_intervalo,1,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,fim_do_intervalo,2,execucao,TypeError: NDFrame.astype() got an unexpected keyword argument 'inplace',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,fim_do_intervalo,3,execucao,TypeError: Cannot cast DatetimeArray to dtype float64,
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,fim_do_intervalo,4,execucao,"KeyError: ""None of [Index(['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n11',\n       'n12', 'n13', 'n14', 'n15', 'n16', 'n17', 'n18', 'n19', 'n20'],\n      dtype='str')] are in the [columns]""",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,fim_do_intervalo,5,execucao,TypeError: Cannot cast DatetimeArray to dtype float64,
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,hora_local,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,hora_local,2,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,hora_local,3,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,hora_local,4,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,hora_local,5,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,iso_utc,1,execucao,"TypeError: Already tz-aware, use tz_convert to convert.",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,iso_utc,2,execucao,AttributeError: 'int' object has no attribute 'isdigit',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,iso_utc,3,execucao,AttributeError: 'int' object has no attribute 'isdigit',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,iso_utc,4,execucao,AttributeError: 'int' object has no attribute 'isdigit',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,iso_utc,5,execucao,TypeError: NDFrame.astype() got an unexpected keyword argument 'inplace',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,original,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,original,2,execucao,"ValueError: Length mismatch: Expected axis has 26 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,original,3,execucao,"ValueError: Length mismatch: Expected axis has 26 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,original,4,execucao,"ValueError: Arquivo /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-7B-Instruct_do_zero/dados/original/RD-241215-135300.txt: Número de colunas incompatível. Esperado 27, encontrado 26",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,original,5,execucao,"ValueError: Arquivo /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-02/Qwen2.5-Coder-7B-Instruct_do_zero/dados/original/RD-241215-135300.txt: Número de colunas incompatível. Esperado 27, encontrado 26",
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,ponto_e_virgula,1,execucao,TypeError: 'list' object is not callable,
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,ponto_e_virgula,2,execucao,AttributeError: 'Grade' object has no attribute 'values',
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,ponto_e_virgula,3,execucao,ValueError: All-NaN slice encountered,
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,ponto_e_virgula,4,execucao,ValueError: All-NaN slice encountered,
+Qwen2.5-Coder-7B-Instruct_do_zero,do_zero,ponto_e_virgula,5,execucao,ValueError: All-NaN slice encountered,
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,1,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,2,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,3,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,4,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,cabecalho_longo,5,execucao,"ValueError: 26 columns passed, passed data had 27 columns",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,2,execucao,ValueError: unit must not be specified if the input contains a str,
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,3,execucao,TypeError: unsupported operand type(s) for +: 'DatetimeArray' and 'str',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,4,execucao,TypeError: unsupported operand type(s) for +: 'DatetimeArray' and 'str',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,colunas_trocadas,5,execucao,TypeError: unsupported operand type(s) for +: 'DatetimeArray' and 'str',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,1,execucao,TypeError: Only booleans and lists are accepted for the 'parse_dates' parameter,parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,2,execucao,TypeError: NDFrame.astype() got an unexpected keyword argument 'inplace',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,3,execucao,TypeError: Cannot cast DatetimeArray to dtype float64,
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,4,execucao,"KeyError: ""None of [Index(['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n11',\n       'n12', 'n13', 'n14', 'n15', 'n16', 'n17', 'n18', 'n19', 'n20'],\n      dtype='str')] are in the [columns]""",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,fim_do_intervalo,5,execucao,"KeyError: ""None of [Index(['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n11',\n       'n12', 'n13', 'n14', 'n15', 'n16', 'n17', 'n18', 'n19', 'n20'],\n      dtype='str')] are in the [columns]""",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,hora_local,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,hora_local,2,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,hora_local,3,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,hora_local,4,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,hora_local,5,execucao,"ValueError: Length mismatch: Expected axis has 1 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,iso_utc,1,execucao,"TypeError: Already tz-aware, use tz_convert to convert.",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,iso_utc,2,execucao,AttributeError: 'int' object has no attribute 'isdigit',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,iso_utc,3,execucao,AttributeError: 'int' object has no attribute 'isdigit',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,iso_utc,4,execucao,AttributeError: 'int' object has no attribute 'isdigit',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,iso_utc,5,execucao,TypeError: NDFrame.astype() got an unexpected keyword argument 'inplace',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,original,1,execucao,"TypeError: list indices must be integers or slices, not list",parse_dates juntando colunas (dicionário ou lista de listas)
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,original,2,execucao,"ValueError: Length mismatch: Expected axis has 26 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,original,3,execucao,"ValueError: Length mismatch: Expected axis has 26 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,original,4,execucao,"ValueError: Length mismatch: Expected axis has 26 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,original,5,execucao,"ValueError: Length mismatch: Expected axis has 26 elements, new values have 27 elements",
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,1,execucao,TypeError: 'list' object is not callable,
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,2,execucao,AttributeError: 'Grade' object has no attribute 'values',
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,3,execucao,ValueError: All-NaN slice encountered,
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,4,execucao,ValueError: All-NaN slice encountered,
+Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti,do_zero,ponto_e_virgula,5,execucao,ValueError: All-NaN slice encountered,

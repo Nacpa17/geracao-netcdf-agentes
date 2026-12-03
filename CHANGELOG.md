@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Adicionado
 
 - Kit para Windows em `sdumont/windows/`: atalhos `.cmd` para preparar, acompanhar e baixar os resultados pelo SSH do Windows, e um painel local em Streamlit que acompanha preparação, teste e rodadas (estado no Slurm, motivo de espera, formatos concluídos, acertos e logs). O painel só lê, guarda a senha só na memória, não repete uma senha recusada e confere a chave do servidor.
+- Resultados da grade no SDumont2nd em `benchmarks/results/sdumont_2026-12-02/` (resumos, comparação, logs, tentativas do agente e classificação dos erros) e a análise em `docs/comparacao_modelos.md`.
+- `scripts/classificar_erros.py`: classifica as tentativas que falharam pelo erro devolvido ao modelo e marca as que vêm de APIs removidas no pandas 3.
 - `bash sdumont/preparar.sh reenviar <job> <tarefas>`: cancela só as tarefas indicadas e as submete de novo com memória explícita, na mesma pasta de resultados.
 
 ### Alterado
