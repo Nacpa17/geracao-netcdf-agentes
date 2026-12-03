@@ -80,8 +80,14 @@ resultados)
         echo "RESUMO_JSON $(basename "$(dirname "$r")") $(python -c 'import json, sys
 print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))' "$r")"
     done
-    tar czf "$HOME/resultados_sdumont.tar.gz" "${pasta%/}"/comparacao.* "${pasta%/}"/*/resumo.* "${pasta%/}"/logs
-    echo; echo "Também em $HOME/resultados_sdumont.tar.gz (para baixar com scp)."
+    # Junto vão as tentativas do agente, só os textos (pedido, resposta do modelo, plug-in
+    # gerado, retorno com o erro e relatório), sem os NetCDF gerados nem as cópias dos dados.
+    find "${pasta%/}" -path '*/agente/*' \( -name 'prompt.md' -o -name 'resposta_*.md' \
+        -o -name 'plugin_*.py' -o -name 'retorno_*.md' -o -name 'relatorio.json' \) > "$HOME/.tentativas.lst"
+    tar czf "$HOME/resultados_sdumont.tar.gz" "${pasta%/}"/comparacao.* "${pasta%/}"/*/resumo.* \
+        "${pasta%/}"/logs -T "$HOME/.tentativas.lst"
+    echo; echo "Também em $HOME/resultados_sdumont.tar.gz (para baixar com scp):"
+    echo "resumos, comparação, logs e $(wc -l < "$HOME/.tentativas.lst") arquivos de tentativas do agente."
     ;;
 tudo)
     # Cada passo é um processo separado (o nó de login limita cada um a 30 min). A grade
