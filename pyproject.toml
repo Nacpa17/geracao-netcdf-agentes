@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geracao-netcdf"
-version = "1.6.0"
+version = "1.7.0"
 description = "Geração de NetCDF no padrão ARM/CF a partir de arquivos brutos de instrumentos, com agentes de modelos de linguagem."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,16 +21,23 @@ dependencies = [
     "netCDF4>=1.6",
     "pyyaml>=6.0.1",
     "requests>=2.31",
+    "matplotlib>=3.7",
 ]
 
 [project.optional-dependencies]
 # Agente com modelo local (--llm hf:<modelo>); instale antes o PyTorch da sua máquina.
 llm = ["transformers>=4.40", "accelerate", "bitsandbytes"]
 dev = ["pytest>=8.0"]
+# painel com chat (atto-campina-painel)
+painel = ["streamlit>=1.30"]
+# ajuste fino do modelo da ficha (scripts/treinar_lora.py); instale antes o PyTorch da sua GPU
+treino = ["transformers>=4.45", "accelerate", "peft>=0.13"]
 
 [project.scripts]
 # busca no FTP do LFA, gera os NetCDFs e audita (RD-80 e Parsivel² do ATTO-Campina)
 atto-campina = "geracao_netcdf.atto:main"
+atto-campina-painel = "geracao_netcdf.painel_atto:main"
+aparelho-novo = "geracao_netcdf.aparelho_novo:main"
 
 [project.urls]
 Homepage = "https://github.com/Nacpa17/geracao-netcdf-agentes"

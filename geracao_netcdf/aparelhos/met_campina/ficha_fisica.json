@@ -1,0 +1,84 @@
+{
+  "aparelho": "met_campina",
+  "titulo": "Surface meteorological station (Campbell CR800) at ATTO-Campina",
+  "descricao": "One-minute air temperature, relative humidity, pressure, wind and tipping-bucket precipitation from the Campbell CR800 logger at the ATTO-Campina site, generated from the raw TOA5 files by geracao_netcdf.",
+  "globais": {
+    "datastream": "attmetCA.b1",
+    "platform_id": "met",
+    "site_id": "att",
+    "facility_id": "CA",
+    "location_description": "ATTO-Campina site, Amazonas, Brazil",
+    "sampling_interval": "1 minute",
+    "serial_number": "16840 (Campbell CR800 logger)"
+  },
+  "variaveis": {
+    "temp_mean": {
+      "coluna": "Temperatura",
+      "de": "degC",
+      "para": "degC",
+      "long_name": "Temperature mean",
+      "standard_name": "air_temperature",
+      "valid_min": -40,
+      "valid_max": 50
+    },
+    "rh_mean": {
+      "coluna": "Umidade",
+      "de": "%",
+      "para": "%",
+      "long_name": "Relative humidity mean",
+      "standard_name": "relative_humidity",
+      "valid_min": 0,
+      "valid_max": 104
+    },
+    "atmos_pressure": {
+      "coluna": "Pressao",
+      "de": "hPa",
+      "para": "kPa",
+      "long_name": "Atmospheric pressure",
+      "standard_name": "air_pressure",
+      "valid_min": 80,
+      "valid_max": 110,
+      "comment": "The logger records mbar (= hPa)."
+    },
+    "wspd_mean": {
+      "coluna": "Wind_Speed",
+      "de": "m/s",
+      "para": "m/s",
+      "long_name": "Wind speed mean",
+      "standard_name": "wind_speed",
+      "valid_min": 0,
+      "valid_max": 50,
+      "comment": "Campbell WindVector (WVc) output of the logger program."
+    },
+    "wdir_mean": {
+      "coluna": "Wind_Direction",
+      "de": "degree",
+      "para": "degree",
+      "long_name": "Wind direction mean",
+      "standard_name": "wind_from_direction",
+      "valid_min": 0,
+      "valid_max": 360,
+      "comment": "Campbell WindVector (WVc) output of the logger program."
+    },
+    "tbrg_precip_total": {
+      "coluna": "Chuva_Tot",
+      "de": "mm",
+      "para": "mm",
+      "long_name": "Tipping bucket rain gauge precipitation total over the interval",
+      "standard_name": "lwe_thickness_of_precipitation_amount",
+      "valid_min": 0,
+      "valid_max": 30
+    },
+    "tbrg_precip_rate": {
+      "coluna": "Chuva_Tot",
+      "de": "mm",
+      "para": "mm/hr",
+      "operacao": "taxa",
+      "long_name": "Tipping bucket rain gauge precipitation rate",
+      "standard_name": "lwe_precipitation_rate",
+      "valid_min": 0,
+      "valid_max": 1800
+    }
+  },
+  "chuva": "tbrg_precip_rate"
+}

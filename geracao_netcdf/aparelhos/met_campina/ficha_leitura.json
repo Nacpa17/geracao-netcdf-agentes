@@ -1,0 +1,27 @@
+{
+  "aparelho": "met_campina",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 1,
+    "linhas_depois_dos_nomes": 2,
+    "separador": ",",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "TIMESTAMP"
+      ],
+      "formato": "%Y-%m-%d %H:%M:%S",
+      "fuso": "UTC",
+      "marca": "fim"
+    },
+    "colunas": {
+      "Temperatura": "Temperatura",
+      "Umidade": "Umidade",
+      "Pressao": "Pressao",
+      "Wind_Speed": "Wind_Speed",
+      "Wind_Direction": "Wind_Direction",
+      "Chuva_Tot": "Chuva_Tot"
+    }
+  }
+}

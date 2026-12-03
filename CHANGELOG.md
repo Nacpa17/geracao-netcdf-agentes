@@ -2,6 +2,21 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] - 2026-12-03
+
+O resto do agente do ATTO-Campina pedido na reunião de 03/12: aviso por e-mail, figuras, painel com chat, a estação meteorológica, aparelho novo pelo agente e o treino do modelo. Detalhes em `docs/atto.md`.
+
+### Adicionado
+
+- Aviso por e-mail (`geracao_netcdf/aviso.py`, `atto-campina --avisar` e `--testar-email`): manda os alertas novos com o relatório; a configuração fica fora do repositório e a senha só numa variável de ambiente; o mesmo alerta não volta em menos de 24 h.
+- Figuras (`geracao_netcdf/figuras.py`): por dia (chuva dos aparelhos, distribuição de gotas no tempo, temperatura, umidade, pressão, vento) e do período (chuva por dia e acumulada, velocidade x tamanho das gotas do Parsivel² com a curva de Atlas).
+- Painel com chat (`atto-campina-painel`, extra `[painel]`): situação de cada aparelho, alertas, figuras, tabela diária, NetCDFs para baixar e um chat que responde da tabela e da auditoria, sem modelo ou com modelo em CPU (Ollama) ou por API.
+- Ficha da física (`geracao_netcdf/fisica_ficha.py`): aparelho de física simples descrito por um JSON (coluna, unidade de origem e de destino, operação, faixa válida), com o esquema ARM 1.3 gerado da ficha.
+- Estação meteorológica do ATTO (`aparelhos/met_campina/`), só com as duas fichas: NetCDF com nota 100; relógio conferido pela chuva do RD-80.
+- Aparelho novo pelo agente (`aparelho-novo`): propõe as fichas de leitura e da física (TOA5 reconhecido pelo cabeçalho), o modelo opcional as confere contra a descrição, e a conferência aprova ou devolve; aprovado, grava o aparelho pronto para registrar.
+- Auditoria: faixas válidas, sensor travado, chuva do dia de um aparelho contra os outros e relógio de qualquer aparelho contra o RD-80, com a tolerância do pluviômetro de báscula.
+- Treino (`geracao_netcdf/treino.py`, `scripts/treinar_lora.py`, `sdumont/treino.srm`, `preparar.sh treino`): formatos aleatórios com a ficha certa por construção, LoRA com a perda só na resposta, e avaliação nos 13 formatos do benchmark, que ficam fora do treino.
+
 ## [1.6.0] - 2026-12-03
 
 Primeira etapa do agente autônomo do ATTO-Campina pedido na reunião de 03/12: buscar o dado bruto, gerar o NetCDF, auditar e avisar. Detalhes em `docs/atto.md`.

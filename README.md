@@ -46,6 +46,7 @@ Situação em 03/12/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 | **Ficha, 6 formatos novos** (detectores congelados antes de vê-los) | só os detectores: 3/6 com pontos de controle, e os outros 3 reprovados, nenhum entregue errado; 1/6 sem. Com a ficha certa: 6/6. O que falta é o que se pede ao modelo ([análise](docs/ficha.md#resultados)) |
 | **Ficha com modelos de verdade** (Qwen2.5-Coder no SDumont2nd, 03/12) | benchmark: **32B e 14B 7/7**, 7B 6/7, com ou sem pontos de controle; formatos novos: 32B 5/6, 14B 4/6, 7B 3/6. Com pontos de controle, nenhum NetCDF errado aprovado; ~2 min de modelo por rodada ([análise](docs/ficha.md#com-modelos-de-verdade-sdumont2nd-03122026)) |
 | **ATTO-Campina, janeiro de 2024** (versão 1.6.0: coleta no FTP, NetCDF e auditoria) | 62 NetCDFs do RD-80 e do Parsivel², todos aprovados; coerência com o próprio aparelho nos 23 dias de chuva; relógios dos dois aparelhos batem (correlação 0,993). O Parsivel² virou aparelho registrado: telegrama lido e conferido, NetCDF com nota 100 no padrão ARM ([detalhes](docs/atto.md)) |
+| **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
 
@@ -96,9 +97,11 @@ Rode os comandos a partir da raiz do repositório.
 ## Uso
 
 ```bash
-# ATTO-Campina: busca o bruto no FTP do LFA/USP, gera os NetCDFs (RD-80 e Parsivel²) e audita (docs/atto.md)
+# ATTO-Campina: busca o bruto no FTP, gera os NetCDFs (RD-80, Parsivel², estação), audita, faz as figuras (docs/atto.md)
 atto-campina --de 2024-01-01 --ate 2024-01-31
-atto-campina --ontem                              # todo dia; código 1 quando há alerta
+atto-campina --ontem --avisar                     # todo dia; e-mail ao professor se houver alerta
+atto-campina-painel --saida netcdf_atto           # painel com figuras, dados e chat
+aparelho-novo --nome met_x --entrada DADOS_*.dat --saida novo   # aparelho novo por fichas, sem código
 
 # dar o aparelho e receber o NetCDF: ficha, conferência e entrega (docs/ficha.md)
 python -m geracao_netcdf.novo --aparelho rd80 --entrada dados/ --saida netcdf/ \
@@ -162,7 +165,11 @@ geracao-netcdf-agentes/
 │   ├── validador.py              esquema, pontos de controle e gabarito
 │   ├── padrao_arm.py             regras do ARM Data File Standards 1.3
 │   ├── molde.py                  esquema de um aparelho novo a partir da ARM
-│   ├── atto.py                   ATTO-Campina: coleta, NetCDF e auditoria (atto-campina)
+│   ├── atto.py                   ATTO-Campina: coleta, NetCDF, auditoria, figuras e aviso
+│   ├── aviso.py, figuras.py      e-mail de alerta; figuras do dia e do período
+│   ├── painel_atto.py            painel com chat (atto-campina-painel); chat_dados.py
+│   ├── aparelho_novo.py          aparelho novo por fichas (aparelho-novo); fisica_ficha.py
+│   ├── treino.py                 dados de treino sintéticos para o modelo da ficha
 │   ├── coleta.py, auditoria.py   espelho do FTP com manifesto; conferências e alertas
 │   ├── novo.py                   dar o aparelho e receber o NetCDF (ficha + conferência)
 │   ├── ficha.py, deteccao.py     ficha de leitura, leitor genérico e detectores
@@ -176,7 +183,8 @@ geracao-netcdf-agentes/
 │   └── aparelhos/
 │       ├── rd80/                 plug-in, esquema e constantes do RD-80 (e o esquema
 │       │                         da proposta para o padrão ARM)
-│       └── parsivel2/            Parsivel²: leitor do telegrama do ATTO, física, esquema
+│       ├── parsivel2/            Parsivel²: leitor do telegrama do ATTO, física, esquema
+│       └── met_campina/          estação meteorológica do ATTO: só fichas, sem código
 ├── aparelhos_novos/parsivel2/    tarefa do agente do plug-in (teste; o plug-in já existe)
 ├── benchmarks/geracao/           respostas gravadas: plug-ins e fichas certas dos 13 formatos
 ├── benchmarks/results/2026-11-28_colab_t4/   rodadas com modelos de verdade
@@ -210,9 +218,11 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [ ] Ficha: mostrar ao modelo, no retorno, como a linha foi dividida (nenhum modelo acertou o arquivo por espaços sem cabeçalho).
 - [ ] Ficha com arquivos reais de outra estação ou de outro software, além dos formatos sintéticos.
 - [x] ATTO-Campina: coleta no FTP com manifesto, NetCDF do RD-80 e do Parsivel² e auditoria com alertas (versão 1.6.0, [`docs/atto.md`](docs/atto.md)).
-- [ ] Aviso automático ao professor (e-mail, Telegram ou WhatsApp) e a máquina Linux que roda todo dia.
-- [ ] Figuras e painel com chat; os outros aparelhos do FTP (estação meteorológica, pluviômetro, ceilômetro...).
-- [ ] Aparelho novo pelo agente: ficha da física conferida com valores de referência; treino de um modelo pequeno para rodar sem GPU.
+- [x] Aviso por e-mail (versão 1.7.0); falta a conta de e-mail e a máquina Linux que roda todo dia.
+- [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
+- [ ] Os outros aparelhos do FTP (pluviômetro isolado, ceilômetro, GNSS, MRR...).
+- [x] Aparelho novo pelo agente para física simples: ficha da física conferida (versão 1.7.0).
+- [ ] Treino do modelo da ficha no SDumont2nd (`bash sdumont/preparar.sh treino`) e o modelo ajustado em CPU pelo Ollama.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).

@@ -158,6 +158,25 @@ def urls_rd80(dias, indice: list[Entrada]) -> list[tuple[str, str]]:
     return [(e.url, e.modificado) for _, e in sorted(por_nome.items())]
 
 
+_MET = re.compile(r"^DADOS_ATTO_(\d{4})_(\d\d)_(\d\d)_(\d{4})\.dat$")
+
+
+def urls_met(dias, indice: list[Entrada]) -> list[tuple[str, str]]:
+    """Arquivos diários do logger da estação (EstacaoMet/DADOS_ATTO_AAAA_MM_DD_hhmm.dat).
+    O dia D precisa também dos arquivos de D+1: o registro das 00:00 marca o fim
+    do último minuto de D. Um dia pode ter mais de um arquivo (logger reiniciado)."""
+    datas = {f"{d:%Y%m%d}" for dia in dias for d in (dia, dia + pd.Timedelta(days=1))}
+    alvos = []
+    for e in indice:
+        m = _MET.match(e.nome)
+        if m and "".join(m.groups()[:3]) in datas:
+            alvos.append((e.url, e.modificado))
+    return sorted(alvos)
+
+
+INDICES = {"rd80": "JOSS/trf/", "met_campina": "EstacaoMet/"}
+
+
 def coletar(aparelho: str, dias, espelho: Espelho, log=print,
             indice_rd80: list[Entrada] | None = None) -> list[Path]:
     """Baixa (ou reaproveita) os brutos do aparelho para os dias pedidos.
@@ -167,6 +186,8 @@ def coletar(aparelho: str, dias, espelho: Espelho, log=print,
     elif aparelho == "rd80":
         indice = indice_rd80 if indice_rd80 is not None else listar(f"{espelho.base}JOSS/trf/")
         alvos = urls_rd80(dias, indice)
+    elif aparelho == "met_campina":
+        alvos = urls_met(dias, listar(f"{espelho.base}EstacaoMet/"))
     else:
         raise ValueError(f"não sei onde está o bruto de {aparelho!r} no FTP")
     locais = []
@@ -183,7 +204,7 @@ def coletar(aparelho: str, dias, espelho: Espelho, log=print,
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--aparelho", required=True, choices=["parsivel2", "rd80"])
+    ap.add_argument("--aparelho", required=True, choices=["parsivel2", "rd80", "met_campina"])
     ap.add_argument("--de", required=True)
     ap.add_argument("--ate")
     ap.add_argument("--dados", default="dados_atto", help="pasta do espelho (padrão: dados_atto)")

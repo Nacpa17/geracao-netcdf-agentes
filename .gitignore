@@ -38,3 +38,6 @@ sdumont/windows/resultados_sdumont.tar.gz
 # dados brutos e saídas do ATTO (geracao_netcdf.atto): ficam fora do repositório
 dados_atto/
 netcdf_atto/
+# dados de treino e modelos ajustados (geracao_netcdf.treino, scripts/treinar_lora.py)
+treino/
+modelos/
