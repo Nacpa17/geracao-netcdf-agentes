@@ -80,16 +80,19 @@ def jobs():
             estado[(base, int(tarefa))] = dict(info, tarefa=int(tarefa))
         else:
             estado[(base, None)] = dict(info, tarefa=None)
-    for linha in sh("squeue -u %s -h -o '%%i|%%T|%%R'" % USUARIO).splitlines():
+    # o squeue também traz os jobs que esperam outro (Dependency): o sacct só lista um job
+    # depois que ele pode começar
+    for linha in sh("squeue -u %s -h -o '%%i|%%T|%%R|%%j'" % USUARIO).splitlines():
         c = linha.split("|")
-        if len(c) < 3:
+        if len(c) < 4:
             continue
         base, _, tarefa = c[0].partition("_")
         alvos = expandir(c[0]) if tarefa.startswith("[") else [int(tarefa) if tarefa.isdigit() else None]
         for t in alvos:
-            if (base, t) in estado:
-                estado[(base, t)]["motivo"] = c[2]
-                estado[(base, t)]["estado"] = c[1]
+            info = estado.setdefault((base, t), {"job": base, "nome": c[3], "tempo": "", "no": "",
+                                                 "inicio": "", "fim": "", "codigo": "", "tarefa": t})
+            info["motivo"] = c[2]
+            info["estado"] = c[1]
     return estado
 
 
