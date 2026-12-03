@@ -158,6 +158,7 @@ def main():
                   "tempo": j["tempo"] if j else "", "no": j["no"] if j else "",
                   "motivo": j.get("motivo", "") if j else "", "codigo": j["codigo"] if j else ""})
         nome = r.pop("nome")
+        r["total"] = 6 if "novos" in r["modo"] else 7      # formatos da rodada
         r["log"] = []
         if j and pasta:
             log = os.path.join(pasta, "logs", "%s_%s_%d.out" % (nome_job, j["job"], r["indice"]))
@@ -176,6 +177,7 @@ def main():
     prep = cauda(os.path.expanduser("~/preparar_tudo.log"), 10)
     print(json.dumps({
         "agora": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "grade": "ficha" if e_ficha else "comparacao",
         "pasta": os.path.relpath(pasta, REPO) if pasta else None,
         "preparacao": {"terminou": any("No fim:" in l for l in prep), "ultimas": prep},
         "teste": dict(teste or {}, ok=any("TESTE OK" in l for l in linhas_teste), ultimas=linhas_teste),

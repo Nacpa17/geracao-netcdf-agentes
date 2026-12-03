@@ -129,7 +129,9 @@ def test_grade_da_ficha(tmp_path, monkeypatch, capsys):
     mod.main()
     d = json.loads(capsys.readouterr().out)
     assert d["pasta"].endswith("sdumont_ficha_2026-12-03") and len(d["rodadas"]) == 12
+    assert d["grade"] == "ficha"
     est = {r["indice"]: r for r in d["rodadas"]}
     assert est[0]["modo"] == "ficha benchmark com controle" and est[0]["resumo"]["corretas"] == 7
     assert est[3]["estado"] == "RUNNING" and (est[3]["feitos"], est[3]["corretos"]) == (1, 1)
+    assert (est[0]["total"], est[3]["total"]) == (7, 6)          # benchmark: 7 formatos; novos: 6
     assert est[1]["estado"] == "NÃO SUBMETIDA"

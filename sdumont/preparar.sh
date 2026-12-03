@@ -75,27 +75,44 @@ verificar)
     ;;
 resultados)
     source sdumont/ambiente.sh
-    pasta="${2:-}"
-    if [ -z "$pasta" ]; then
-        # a grade mais recente, da comparação ou da ficha (a pasta mexida por último)
-        pasta="$(ls -1dt benchmarks/results/sdumont_20*/ benchmarks/results/sdumont_ficha_*/ \
-            2>/dev/null | head -n 1)"
+    shopt -s nullglob                    # um padrão sem arquivo some, em vez de ir literal
+    pastas=()
+    if [ -n "${2:-}" ]; then
+        pastas=("${2%/}")
+    else
+        # a grade mais recente de cada tipo (a pasta mexida por último): comparação e ficha
+        for p in "$(ls -1dt benchmarks/results/sdumont_20*/ 2>/dev/null | head -n 1)" \
+                 "$(ls -1dt benchmarks/results/sdumont_ficha_*/ 2>/dev/null | head -n 1)"; do
+            [ -n "$p" ] && pastas+=("${p%/}")
+        done
     fi
-    [ -n "$pasta" ] || { echo "Nenhuma grade em benchmarks/results/sdumont_*"; exit 1; }
-    pasta="${pasta%/}/"
-    python -m geracao_netcdf.comparar "$pasta"*/ --saida "${pasta%/}/comparacao"
-    for r in "$pasta"*/resumo.json; do
-        echo "RESUMO_JSON $(basename "$(dirname "$r")") $(python -c 'import json, sys
+    [ "${#pastas[@]}" -gt 0 ] || { echo "Nenhuma grade em benchmarks/results/sdumont_*"; exit 1; }
+    : > "$HOME/.tentativas.lst"
+    incluir=()
+    for pasta in "${pastas[@]}"; do
+        echo "== $pasta"
+        resumos=("$pasta"/*/resumo.json)
+        if [ "${#resumos[@]}" -gt 0 ]; then
+            python -m geracao_netcdf.comparar "${resumos[@]%/resumo.json}" --saida "$pasta/comparacao"
+        else
+            echo "(ainda sem rodadas concluídas)"
+        fi
+        for r in "${resumos[@]}"; do
+            echo "RESUMO_JSON $(basename "$(dirname "$r")") $(python -c 'import json, sys
 print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))' "$r")"
+        done
+        # Junto vão as tentativas, só os textos (pedido, resposta do modelo, plug-in ou ficha,
+        # retorno com o erro e relatório), sem os NetCDF gerados nem as cópias dos dados.
+        find "$pasta" -path '*/agente/*' \( -name 'prompt.md' -o -name 'pedido.md' \
+            -o -name 'resposta_*.md' -o -name 'plugin_*.py' -o -name 'ficha*.json' \
+            -o -name 'notas_detectores.txt' -o -name 'retorno_*.md' -o -name 'relatorio.json' \) \
+            >> "$HOME/.tentativas.lst"
+        incluir+=("$pasta"/comparacao.* "$pasta"/*/resumo.*)
+        [ -d "$pasta/logs" ] && incluir+=("$pasta/logs")
     done
-    # Junto vão as tentativas do agente, só os textos (pedido, resposta do modelo, plug-in
-    # gerado, retorno com o erro e relatório), sem os NetCDF gerados nem as cópias dos dados.
-    find "${pasta%/}" -path '*/agente/*' \( -name 'prompt.md' -o -name 'resposta_*.md' \
-        -o -name 'plugin_*.py' -o -name 'retorno_*.md' -o -name 'relatorio.json' \) > "$HOME/.tentativas.lst"
-    tar czf "$HOME/resultados_sdumont.tar.gz" "${pasta%/}"/comparacao.* "${pasta%/}"/*/resumo.* \
-        "${pasta%/}"/logs -T "$HOME/.tentativas.lst"
+    tar czf "$HOME/resultados_sdumont.tar.gz" "${incluir[@]}" -T "$HOME/.tentativas.lst" || exit 1
     echo; echo "Também em $HOME/resultados_sdumont.tar.gz (para baixar com scp):"
-    echo "resumos, comparação, logs e $(wc -l < "$HOME/.tentativas.lst") arquivos de tentativas do agente."
+    echo "resumos, comparação, logs e $(wc -l < "$HOME/.tentativas.lst") arquivos de tentativas, de: ${pastas[*]}"
     ;;
 tudo)
     # Cada passo é um processo separado (o nó de login limita cada um a 30 min). A grade
