@@ -1,0 +1,73 @@
+Rodada 11: Qwen/Qwen2.5-Coder-32B-Instruct, ficha, novos, sem_controle | nó sdumont2nd2041 | Thu Dec  3 12:42:39 -03 2026
+name, memory.total [MiB], driver_version
+NVIDIA H100 80GB HBM3, 81559 MiB, 595.58.03
+NVIDIA H100 80GB HBM3, 81559 MiB, 595.58.03
+torch 2.14.1+cu126 | transformers 5.20.2 | pandas 2.3.3 | numpy 2.5.5
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: leitura (2 problema(s))
+[ficha] tentativa 2: leitura (2 problema(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 3: ok
+== toa5_campbell: CORRETO (78/78 variáveis, 3 tentativa(s))
+[ficha] tentativa 1: leitura (6 problema(s))
+[ficha] tentativa 2: leitura (2 problema(s))
+[ficha] tentativa 3: leitura (2 problema(s))
+== espacos_sem_cabecalho: ERRADO (0/0 variáveis, 3 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== epoca_unix: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== latin1_acentos: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== brasilia_ingles: CORRETO (78/78 variáveis, 1 tentativa(s))
+
+# Benchmark de geração — hf:Qwen/Qwen2.5-Coder-32B-Instruct (ficha)
+
+Corretas: **5/6** (83%), 4 na 1ª tentativa; média de 1.67 tentativa(s) (máx. 3). Pontos de controle: não. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| toa5_campbell | sim | 3 | ok | 78/78 | 3/3 | 90.0 | 0 |
+| espacos_sem_cabecalho | não | 3 | leitura | 0/0 | 0/3 | 37.4 | 0 |
+| epoca_unix | sim | 1 | ok | 78/78 | 3/3 | 6.8 | 0 |
+| latin1_acentos | sim | 1 | ok | 78/78 | 3/3 | 8.1 | 0 |
+| fim_hora_local | sim | 1 | ok | 78/78 | 3/3 | 7.0 | 0 |
+| brasilia_ingles | sim | 1 | ok | 78/78 | 3/3 | 7.4 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_ficha_2026-12-03/Qwen2.5-Coder-32B-Instruct_ficha_novos_sem_controle
+RESUMO_JSON Qwen2.5-Coder-32B-Instruct_ficha_novos_sem_controle {"llm":"hf:Qwen/Qwen2.5-Coder-32B-Instruct","modo":"ficha","conjunto":"novos","controle":false,"historico":"ultima","anti_repeticao":false,"max_iteracoes":3,"variantes":6,"corretas":5,"taxa_acerto":0.833,"acerto_na_1a":4,"media_iteracoes":1.67,"pasta":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_ficha_2026-12-03/Qwen2.5-Coder-32B-Instruct_ficha_novos_sem_controle","linhas":[{"variante":"toa5_campbell","agente_ok":true,"correto":true,"iteracoes":3,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":90.0,"repeticoes":0,"tempo_total_s":90.4,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":",","decimal":".","linha_dos_nomes":1,"linhas_depois_dos_nomes":2,"tempo":{"colunas":["TIMESTAMP"],"formato":"ISO8601","fuso":"UTC","marca":"fim"},"colunas":{"Interval":"RD80_Interval","contagens":["RD80_n(1)","RD80_n(2)","RD80_n(3)","RD80_n(4)","RD80_n(5)","RD80_n(6)","RD80_n(7)","RD80_n(8)","RD80_n(9)","RD80_n(10)","RD80_n(11)","RD80_n(12)","RD80_n(13)","RD80_n(14)","RD80_n(15)","RD80_n(16)","RD80_n(17)","RD80_n(18)","RD80_n(19)","RD80_n(20)"],"RI":"RD80_RI","RA":"RD80_RA","RAT":"RD80_RAT"}}},"ajustes":[]},{"variante":"espacos_sem_cabecalho","agente_ok":false,"correto":false,"iteracoes":3,"etapa_final":"leitura","variaveis":"0/0","dias":"0/3","tempo_modelo_s":37.4,"repeticoes":0,"tempo_total_s":37.4,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":"espacos","decimal":".","linha_dos_nomes":null,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["data","hora"],"formato":"%Y/%m/%d %H:%M:%S","fuso":"UTC","marca":"inicio"},"colunas":{"contagens":"n1..n20","intervalo":"c2","RI":"RI","RA":"RA","RAT":"RAT","Interval":"intervalo"},"nomes":["data","hora","intervalo","n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","n11","n12","n13","n14","n15","n16","n17","n18","n19","n20","RI","RA","RAT"]}},"ajustes":[]},{"variante":"epoca_unix","agente_ok":true,"correto":true,"iteracoes":1,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":6.8,"repeticoes":0,"tempo_total_s":7.2,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":",","decimal":".","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["epoch_s"],"formato":"unix","fuso":"UTC","marca":"inicio"},"colunas":{"contagens":"c01..c20","Interval":"dt","Status":null,"RI":"rain_mm_h","RA":"rain_mm","RAT":"rain_total_mm"}}},"ajustes":[]},{"variante":"latin1_acentos","agente_ok":true,"correto":true,"iteracoes":1,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":8.1,"repeticoes":0,"tempo_total_s":8.5,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"latin-1","comentario":null,"separador":";","decimal":",","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["Data","Hora"],"formato":"%d/%m/%Y %H:%M:%S","fuso":"UTC","marca":"inicio"},"colunas":{"contagens":"Classe 1..Classe 20","Interval":"Duração (s)","Status":"Estado","RI":"Intensidade (mm/h)","RA":"Chuva (mm)","RAT":"Acumulado (mm)"}}},"ajustes":[]},{"variante":"fim_hora_local","agente_ok":true,"correto":true,"iteracoes":1,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":7.0,"repeticoes":0,"tempo_total_s":7.5,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":"\t","decimal":".","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["datetime_local"],"formato":"%d/%m/%Y %H:%M","fuso":"America/Manaus","marca":"fim"},"colunas":{"contagens":"n1..n20","Interval":"interval","RI":"ri","RA":"ra","RAT":"rat"}}},"ajustes":[]},{"variante":"brasilia_ingles","agente_ok":true,"correto":true,"iteracoes":1,"etapa_final":"ok","variaveis":"78/78","dias":"3/3","tempo_modelo_s":7.4,"repeticoes":0,"tempo_total_s":7.8,"avaliacao":{"correto":true,"dias_esperados":3,"faltando":[],"extras":[],"variaveis_identicas":78,"variaveis_comparadas":78,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null,"ficha":{"aparelho":"rd80","leitura":{"codificacao":"utf-8","comentario":null,"separador":",","decimal":".","linha_dos_nomes":0,"linhas_depois_dos_nomes":0,"tempo":{"colunas":["Date","Time"],"formato":"%m/%d/%Y %H:%M:%S","fuso":"America/Sao_Paulo","marca":"inicio"},"colunas":{"contagens":"N1..N20","Interval":"Interval","RI":"RainRate","RA":"RainAmount","RAT":"RainTotal"}}},"ajustes":[]}]}
+| modelo | modo | corretas | na 1ª tentativa | média de tentativas | respostas repetidas | tempo do modelo (min) | original | ponto_e_virgula | iso_utc | hora_local | fim_do_intervalo | colunas_trocadas | cabecalho_longo | toa5_campbell | espacos_sem_cabecalho | epoca_unix | latin1_acentos | fim_hora_local | brasilia_ingles |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-14B-Instruct | ficha (benchmark) | 7/7 | 7 | 1.0 | 0 | 1.5 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| Qwen2.5-Coder-14B-Instruct | ficha (benchmark, sem pontos de controle) | 7/7 | 7 | 1.0 | 0 | 0.8 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| Qwen2.5-Coder-14B-Instruct | ficha (novos) | 4/6 | 4 | 1.67 | 0 | 2.1 | — | — | — | — | — | — | — | não (3) | não (3) | sim (1) | sim (1) | sim (1) | sim (1) |
+| Qwen2.5-Coder-14B-Instruct | ficha (novos, sem pontos de controle) | 4/6 | 4 | 1.67 | 0 | 1.5 | — | — | — | — | — | — | — | não (3) | não (3) | sim (1) | sim (1) | sim (1) | sim (1) |
+| Qwen2.5-Coder-32B-Instruct | ficha (benchmark) | 7/7 | 7 | 1.0 | 0 | 1.6 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| Qwen2.5-Coder-32B-Instruct | ficha (benchmark, sem pontos de controle) | 7/7 | 7 | 1.0 | 0 | 2.0 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| Qwen2.5-Coder-32B-Instruct | ficha (novos) | 5/6 | 4 | 1.67 | 0 | 2.6 | — | — | — | — | — | — | — | sim (3) | não (3) | sim (1) | sim (1) | sim (1) | sim (1) |
+| Qwen2.5-Coder-32B-Instruct | ficha (novos, sem pontos de controle) | 5/6 | 4 | 1.67 | 0 | 2.6 | — | — | — | — | — | — | — | sim (3) | não (3) | sim (1) | sim (1) | sim (1) | sim (1) |
+| Qwen2.5-Coder-7B-Instruct | ficha (benchmark) | 6/7 | 6 | 1.29 | 0 | 1.2 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | não (3) | — | — | — | — | — | — |
+| Qwen2.5-Coder-7B-Instruct | ficha (benchmark, sem pontos de controle) | 6/7 | 6 | 1.29 | 0 | 0.8 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | não (3) | — | — | — | — | — | — |
+| Qwen2.5-Coder-7B-Instruct | ficha (novos) | 3/6 | 2 | 2.17 | 0 | 1.6 | — | — | — | — | — | — | — | não (3) | não (3) | não (3) | sim (1) | sim (1) | sim (2) |
+| Qwen2.5-Coder-7B-Instruct | ficha (novos, sem pontos de controle) | 2/6 | 1 | 2.17 | 0 | 0.8 | — | — | — | — | — | — | — | não (3) | não (3) | não (3) | sim (1) | não (1) | sim (2) |
+
+Em cada formato: se o NetCDF saiu igual ao gabarito e, entre parênteses, quantas tentativas o agente usou.
+
+Fim: Thu Dec  3 12:45:27 -03 2026 (código 0)

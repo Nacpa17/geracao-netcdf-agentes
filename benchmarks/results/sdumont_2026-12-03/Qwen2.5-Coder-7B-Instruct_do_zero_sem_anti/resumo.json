@@ -1,0 +1,212 @@
+{
+  "llm": "hf:Qwen/Qwen2.5-Coder-7B-Instruct",
+  "modo": "do_zero",
+  "controle": true,
+  "historico": "ultima",
+  "anti_repeticao": false,
+  "max_iteracoes": 5,
+  "variantes": 7,
+  "corretas": 0,
+  "taxa_acerto": 0.0,
+  "acerto_na_1a": 0,
+  "media_iteracoes": 5.0,
+  "pasta": "/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-03/Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti",
+  "linhas": [
+    {
+      "variante": "original",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 80.9,
+      "repeticoes": 0,
+      "tempo_total_s": 83.8,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "ponto_e_virgula",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 75.2,
+      "repeticoes": 3,
+      "tempo_total_s": 78.4,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "iso_utc",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 80.3,
+      "repeticoes": 2,
+      "tempo_total_s": 83.2,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "hora_local",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 106.7,
+      "repeticoes": 1,
+      "tempo_total_s": 109.5,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "fim_do_intervalo",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 69.3,
+      "repeticoes": 3,
+      "tempo_total_s": 72.2,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "colunas_trocadas",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 70.2,
+      "repeticoes": 2,
+      "tempo_total_s": 73.0,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    },
+    {
+      "variante": "cabecalho_longo",
+      "agente_ok": false,
+      "correto": false,
+      "iteracoes": 5,
+      "etapa_final": "execucao",
+      "variaveis": "0/0",
+      "dias": "0/3",
+      "tempo_modelo_s": 83.8,
+      "repeticoes": 3,
+      "tempo_total_s": 86.7,
+      "avaliacao": {
+        "correto": false,
+        "dias_esperados": 3,
+        "faltando": [
+          "attrd80CA.b1.20241215.000000.nc",
+          "attrd80CA.b1.20241216.000000.nc",
+          "attrd80CA.b1.20241217.000000.nc"
+        ],
+        "extras": [],
+        "variaveis_identicas": 0,
+        "variaveis_comparadas": 0,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null
+    }
+  ]
+}

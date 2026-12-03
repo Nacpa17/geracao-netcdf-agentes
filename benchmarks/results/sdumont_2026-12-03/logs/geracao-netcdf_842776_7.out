@@ -1,0 +1,67 @@
+Rodada 7: Qwen/Qwen2.5-Coder-7B-Instruct, do_zero --sem-anti-repeticao | nó sdumont2nd2022 | Thu Dec  3 11:15:28 -03 2026
+name, memory.total [MiB], driver_version
+NVIDIA H100 80GB HBM3, 81559 MiB, 595.58.03
+torch 2.14.1+cu126 | transformers 5.20.2 | pandas 2.3.3 | numpy 2.5.5
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[rd80_original] tentativa 1: execucao | modelo 28.2 s, execução 0.6 s
+[rd80_original] tentativa 2: execucao | modelo 13.1 s, execução 0.5 s
+[rd80_original] tentativa 3: execucao | modelo 13.1 s, execução 0.6 s
+[rd80_original] tentativa 4: execucao | modelo 13.1 s, execução 0.6 s
+[rd80_original] tentativa 5: execucao | modelo 13.4 s, execução 0.6 s
+== original: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_ponto_e_virgula] tentativa 1: execucao | modelo 15.1 s, execução 0.6 s
+[rd80_ponto_e_virgula] tentativa 2: execucao | modelo 15.0 s, execução 0.6 s
+[rd80_ponto_e_virgula] tentativa 3: execucao, repete a 2 | modelo 15.0 s, execução 0.7 s
+[rd80_ponto_e_virgula] tentativa 4: execucao, repete a 2 | modelo 15.0 s, execução 0.6 s
+[rd80_ponto_e_virgula] tentativa 5: execucao, repete a 2 | modelo 15.0 s, execução 0.6 s
+== ponto_e_virgula: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_iso_utc] tentativa 1: execucao | modelo 15.9 s, execução 0.6 s
+[rd80_iso_utc] tentativa 2: execucao | modelo 16.1 s, execução 0.6 s
+[rd80_iso_utc] tentativa 3: execucao | modelo 16.1 s, execução 0.6 s
+[rd80_iso_utc] tentativa 4: execucao, repete a 3 | modelo 16.1 s, execução 0.6 s
+[rd80_iso_utc] tentativa 5: execucao, repete a 3 | modelo 16.1 s, execução 0.6 s
+== iso_utc: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_hora_local] tentativa 1: execucao | modelo 21.2 s, execução 0.6 s
+[rd80_hora_local] tentativa 2: execucao | modelo 21.7 s, execução 0.6 s
+[rd80_hora_local] tentativa 3: execucao | modelo 21.3 s, execução 0.6 s
+[rd80_hora_local] tentativa 4: execucao | modelo 21.3 s, execução 0.6 s
+[rd80_hora_local] tentativa 5: execucao, repete a 3 | modelo 21.2 s, execução 0.5 s
+== hora_local: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_fim_do_intervalo] tentativa 1: execucao | modelo 13.9 s, execução 0.5 s
+[rd80_fim_do_intervalo] tentativa 2: execucao | modelo 13.9 s, execução 0.6 s
+[rd80_fim_do_intervalo] tentativa 3: execucao, repete a 2 | modelo 13.8 s, execução 0.5 s
+[rd80_fim_do_intervalo] tentativa 4: execucao, repete a 2 | modelo 13.9 s, execução 0.5 s
+[rd80_fim_do_intervalo] tentativa 5: execucao, repete a 2 | modelo 13.9 s, execução 0.6 s
+== fim_do_intervalo: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_colunas_trocadas] tentativa 1: execucao | modelo 14.0 s, execução 0.6 s
+[rd80_colunas_trocadas] tentativa 2: execucao | modelo 14.0 s, execução 0.6 s
+[rd80_colunas_trocadas] tentativa 3: execucao | modelo 14.0 s, execução 0.6 s
+[rd80_colunas_trocadas] tentativa 4: execucao, repete a 3 | modelo 14.1 s, execução 0.5 s
+[rd80_colunas_trocadas] tentativa 5: execucao, repete a 3 | modelo 14.0 s, execução 0.6 s
+== colunas_trocadas: ERRADO (0/0 variáveis, 5 tentativa(s))
+[rd80_cabecalho_longo] tentativa 1: execucao | modelo 16.7 s, execução 0.6 s
+[rd80_cabecalho_longo] tentativa 2: execucao | modelo 16.8 s, execução 0.6 s
+[rd80_cabecalho_longo] tentativa 3: execucao, repete a 2 | modelo 16.8 s, execução 0.6 s
+[rd80_cabecalho_longo] tentativa 4: execucao, repete a 2 | modelo 16.8 s, execução 0.6 s
+[rd80_cabecalho_longo] tentativa 5: execucao, repete a 2 | modelo 16.8 s, execução 0.5 s
+== cabecalho_longo: ERRADO (0/0 variáveis, 5 tentativa(s))
+
+# Benchmark de geração — hf:Qwen/Qwen2.5-Coder-7B-Instruct (do_zero)
+
+Corretas: **0/7** (0%), 0 na 1ª tentativa; média de 5.0 tentativa(s) (máx. 5). Pontos de controle: sim. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| original | não | 5 | execucao | 0/0 | 0/3 | 80.9 | 0 |
+| ponto_e_virgula | não | 5 | execucao | 0/0 | 0/3 | 75.2 | 3 |
+| iso_utc | não | 5 | execucao | 0/0 | 0/3 | 80.3 | 2 |
+| hora_local | não | 5 | execucao | 0/0 | 0/3 | 106.7 | 1 |
+| fim_do_intervalo | não | 5 | execucao | 0/0 | 0/3 | 69.3 | 3 |
+| colunas_trocadas | não | 5 | execucao | 0/0 | 0/3 | 70.2 | 2 |
+| cabecalho_longo | não | 5 | execucao | 0/0 | 0/3 | 83.8 | 3 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-03/Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti
+RESUMO_JSON Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti {"llm":"hf:Qwen/Qwen2.5-Coder-7B-Instruct","modo":"do_zero","controle":true,"historico":"ultima","anti_repeticao":false,"max_iteracoes":5,"variantes":7,"corretas":0,"taxa_acerto":0.0,"acerto_na_1a":0,"media_iteracoes":5.0,"pasta":"/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_2026-12-03/Qwen2.5-Coder-7B-Instruct_do_zero_sem_anti","linhas":[{"variante":"original","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":80.9,"repeticoes":0,"tempo_total_s":83.8,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"ponto_e_virgula","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":75.2,"repeticoes":3,"tempo_total_s":78.4,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"iso_utc","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":80.3,"repeticoes":2,"tempo_total_s":83.2,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"hora_local","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":106.7,"repeticoes":1,"tempo_total_s":109.5,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"fim_do_intervalo","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":69.3,"repeticoes":3,"tempo_total_s":72.2,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"colunas_trocadas","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":70.2,"repeticoes":2,"tempo_total_s":73.0,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null},{"variante":"cabecalho_longo","agente_ok":false,"correto":false,"iteracoes":5,"etapa_final":"execucao","variaveis":"0/0","dias":"0/3","tempo_modelo_s":83.8,"repeticoes":3,"tempo_total_s":86.7,"avaliacao":{"correto":false,"dias_esperados":3,"faltando":["attrd80CA.b1.20241215.000000.nc","attrd80CA.b1.20241216.000000.nc","attrd80CA.b1.20241217.000000.nc"],"extras":[],"variaveis_identicas":0,"variaveis_comparadas":0,"erros_esquema":0,"erros_referencia":0,"diferentes":{}},"plugin":null}]}
+Fim: Thu Dec  3 11:25:23 -03 2026 (código 0)

@@ -9,7 +9,7 @@ Na abordagem anterior, o modelo escrevia o plug-in inteiro (`ler`, `dimensoes`, 
 | Grade | Com exemplo | Do zero |
 |---|---|---|
 | 02/12 (v1.3.0; pandas 3) | 3/7 nos três tamanhos (7B, 14B, 32B) | 0/7 nos três |
-| 03/12 (v1.4.0; pandas 2 e contrato pedindo todos os imports) | 7B 1/7; 14B 3/7 | 0/7 |
+| 03/12 (v1.4.0; pandas 2 e contrato pedindo todos os imports) | 7B 1/7; 14B 3/7; 32B 2/7 | 0/7 nos três |
 
 Os erros não são de física nem de NetCDF: são de **leitura** (separador, decimal, data e hora, fuso, colunas) e de código (imports esquecidos, APIs que mudaram). E cada tentativa reescreve a física, que já estava validada.
 
@@ -100,7 +100,23 @@ O que isso mostra:
 - **O papel do modelo é estreito e claro**: nos formatos novos, falta ler estruturas que os detectores não conhecem (o cabeçalho do TOA5, a ausência de cabeçalho, a época Unix) e, sem pontos de controle, tirar o fuso da descrição. É exatamente o que a ficha pede ao modelo, em JSON, sem código.
 - **Sem pontos de controle, o tempo fica sem conferência**: dois formatos novos saem com o fuso errado e aprovados (com aviso). Por isso o comando pede os pontos de controle, e o relatório diz quando eles faltam.
 
-A grade da ficha com os Qwen2.5-Coder 7B, 14B e 32B no SDumont2nd (formatos do benchmark e novos, com e sem pontos de controle) está em [`sdumont/ficha.srm`](../sdumont/ficha.srm) (`bash sdumont/preparar.sh ficha`, ou o atalho `5-rodar-ficha.cmd` no Windows).
+### Com modelos de verdade (SDumont2nd, 03/12/2026)
+
+Qwen2.5-Coder 7B, 14B e 32B, até 3 tentativas por formato, na mesma tarde da última grade do agente do plug-in. Dados em [`benchmarks/results/sdumont_ficha_2026-12-03/`](../benchmarks/results/sdumont_ficha_2026-12-03/) (resumos, comparação, logs e, em `tentativas.tar.gz`, cada pedido, resposta, ficha e retorno). Script: [`sdumont/ficha.srm`](../sdumont/ficha.srm) (`bash sdumont/preparar.sh ficha`, ou o atalho `5-rodar-ficha.cmd` no Windows).
+
+| Ficha feita por | 7 formatos do benchmark, com / sem pontos de controle | 6 formatos novos, com / sem pontos de controle | Tempo do modelo por rodada |
+|---|---|---|---|
+| Qwen2.5-Coder-32B | **7/7 · 7/7** | **5/6 · 5/6** | 1,6 a 2,6 min |
+| Qwen2.5-Coder-14B | **7/7 · 7/7** | 4/6 · 4/6 | 0,8 a 2,1 min |
+| Qwen2.5-Coder-7B | 6/7 · 6/7 | 3/6 · 2/6 | 0,8 a 1,6 min |
+| Só os detectores | 7/7 · 6/7 | 3/6 · 1/6 | — |
+| Agente do plug-in, mesmos modelos (03/12, manhã) | melhor caso 3/7 com exemplo; 0/7 do zero | — | 9 a 38 min |
+
+- O 14B e o 32B acertam os 7 formatos do benchmark na 1ª tentativa, com ou sem pontos de controle: tiram da descrição o fuso de Manaus (`hora_local`) e o fim do intervalo. Escrevendo o plug-in, os mesmos modelos chegaram no máximo a 3/7, e só com exemplo.
+- Nos formatos novos, o modelo resolve o que os detectores não sabiam: a época Unix (14B e 32B) e o cabeçalho do TOA5 (32B, na 3ª tentativa, guiado pelo retorno da conferência).
+- Em 12 rodadas, um único NetCDF errado foi aprovado: o do 7B, sem pontos de controle, no `fim_hora_local` (acertou o fuso, mas deixou o horário no início do intervalo). Com pontos de controle, a conferência corrigiu o mesmo erro sozinha. Tudo o mais que os modelos erraram foi reprovado, sem entregar nada.
+- O 7B às vezes atrapalha: no `cabecalho_longo`, que os detectores acertam sozinhos, a correção dele quebrou a leitura (reprovada).
+- Nenhum modelo acertou as colunas por espaços sem cabeçalho: a ficha precisa da lista dos nomes na ordem, e o retorno da conferência ainda não mostra ao modelo como a linha foi dividida. É o próximo ponto a melhorar.
 
 Para reproduzir:
 
