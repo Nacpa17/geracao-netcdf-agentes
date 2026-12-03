@@ -2,6 +2,24 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.6.0] - 2026-12-03
+
+Primeira etapa do agente autônomo do ATTO-Campina pedido na reunião de 03/12: buscar o dado bruto, gerar o NetCDF, auditar e avisar. Detalhes em `docs/atto.md`.
+
+### Adicionado
+
+- `atto-campina` (`python -m geracao_netcdf.atto`): para cada aparelho e dia, baixa do FTP do LFA/USP o que falta, gera o NetCDF e audita; `--ontem` confere também se o dado continua chegando. Grava `auditoria.json` e `AUDITORIA.md` e sai com código 1 quando há alerta. Não usa GPU nem modelo.
+- `geracao_netcdf/coleta.py`: espelho do FTP com manifesto (URL, data no servidor, tamanho, SHA-256); um arquivo já baixado não é baixado de novo.
+- `geracao_netcdf/auditoria.py`: cobertura do dia, coerência com o que o próprio aparelho calcula (Parsivel²: intensidade, refletividade e número de partículas; RD-80: RI), status do sensor, número de série, validador, relógio de um aparelho contra o outro, dado que parou de chegar.
+- Parsivel² como aparelho registrado: leitor do telegrama do logger do ATTO (`aparelhos/parsivel2/telegrama.py`) e plug-in com a física da ARM. Ordem do espectro, fuso (UTC) e marca do horário (fim do minuto) conferidos com o dado real e com o RD-80 do mesmo sítio. Esquema no padrão ARM 1.3 (nota 100): `time_bounds`, redação 1.3 dos qc_*, NETCDF4_CLASSIC, número de série lido do telegrama.
+- No núcleo: o plug-in pode devolver atributos globais do dia (`globais`), como o número de série.
+
+### Resultados
+
+- Janeiro de 2024: 62 NetCDFs (RD-80 e Parsivel²), todos aprovados; coerência com o próprio aparelho nos 23 dias de chuva; relógios dos dois aparelhos batem (correlação 0,993).
+- O Parsivel² foi trocado entre 2024 (série 390637) e 2026 (452948).
+- Em 03/12/2026 o RD-80 estava sem arquivo novo no FTP desde as 08:00 UTC: o primeiro alerta de verdade.
+
 ## [1.5.0] - 2026-12-03
 
 Remodelagem: o modelo deixa de escrever código. Para um formato de arquivo novo, ele confere a **ficha de leitura** (JSON) proposta pelos detectores; um leitor genérico e a física já validada fazem o resto, e uma conferência em camadas decide se o NetCDF pode ser entregue. Detalhes e resultados em `docs/ficha.md`.

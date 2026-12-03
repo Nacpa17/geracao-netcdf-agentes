@@ -1,0 +1,157 @@
+"""ATTO-Campina: telegrama do Parsivel², coleta com manifesto, auditoria e o comando atto.
+
+Os trechos em tests/dados/atto são dado público do FTP do LFA/USP: 20/01/2024,
+19:40 a 20:00 (Parsivel², horário do sensor) e 19:30 a 20:09 (RD-80), com uma
+chuva forte às 19:51.
+"""
+import json
+import shutil
+from pathlib import Path
+
+import netCDF4
+import numpy as np
+import pandas as pd
+import pytest
+
+from geracao_netcdf import atto, auditoria as AU, coleta as C
+from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar
+from geracao_netcdf.aparelhos.parsivel2.telegrama import COLUNAS_ESPECTRO, ler_telegramas, registros
+from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
+from geracao_netcdf.gerar import gerar
+from geracao_netcdf.validador import validar
+
+DADOS = Path(__file__).resolve().parent / "dados" / "atto"
+PARSIVEL = DADOS / "parsivel_20240120_trecho.txt.gz"
+RD80 = DADOS / "RD-20240120-193000.trf"
+
+
+def const(ap):
+    return carregar_constantes(caminho_do_aparelho(ap) / "variables_info.json")
+
+
+def test_telegrama_ordem_do_espectro_e_horario():
+    assert len(list(registros(PARSIVEL))) == 21
+    tab, resumo = ler_telegramas([PARSIVEL])
+    assert resumo == {"registros": 21, "sem_horario": 0, "espectro_invalido": 0}
+    # o horário do sensor marca o FIM do minuto: 19:53:00 no telegrama = início 19:52
+    assert tab["precip_rate"].idxmax() == pd.Timestamp("2024-01-20 19:52:00")
+    assert tab.loc["2024-01-20 19:51:00", "precip_rate"] == 63.552         # 19:52:00 no telegrama
+    assert tab.index[0] == pd.Timestamp("2024-01-20 19:39:00")
+    c = tab[COLUNAS_ESPECTRO].to_numpy(float).reshape(-1, 32, 32)
+    assert (c.sum(axis=(1, 2)) == tab["number_detected_particles"]).all()      # campo 11 = soma do 93
+    # [velocidade][tamanho]: a velocidade média cresce com o tamanho da gota
+    k = const("parsivel2")
+    total = c.sum(axis=0)
+    n_d = total.sum(axis=0)
+    v_media = (total * np.asarray(k["raw_fall_velocity"])[:, None]).sum(axis=0) / np.maximum(n_d, 1)
+    cheias = v_media[n_d > 50]
+    assert len(cheias) >= 8 and np.all(np.diff(cheias) > 0)
+    assert set(tab["serial_number"]) == {390637.0}
+
+
+def test_netcdf_do_parsivel_passa_no_validador(tmp_path):
+    pasta = caminho_do_aparelho("parsivel2")
+    esq = carregar_esquema(pasta / "netCDF_info.json")
+    rel = gerar(carregar("parsivel2"), [PARSIVEL], esq, const("parsivel2"), tmp_path, dias=["2024-01-20"])
+    nc = Path(rel[0]["arquivo"])
+    assert nc.name == "attldCA.b1.20240120.000000.nc" and rel[0]["passos_com_dado"] == 21
+    r = validar(nc, esquema=esq, padrao="arm")
+    assert r.nota == 100, r.texto()
+    with netCDF4.Dataset(nc) as ds:
+        i = 19 * 60 + 51
+        assert ds["precip_rate"][i] == pytest.approx(63.552, abs=1e-3)
+        assert list(ds["time_bounds"][i]) == [i * 60.0, i * 60.0 + 60.0]
+        assert ds.getncattr("serial_number") == "390637"
+        assert "parsivel_20240120_trecho.txt.gz" in ds.getncattr("input_sha256")
+        assert ds["raw_spectrum"].dimensions == ("time", "raw_fall_velocity", "particle_size")
+        # refletividade da física da ARM perto da do próprio aparelho na chuva forte
+        assert abs(float(ds["equivalent_radar_reflectivity"][i]) -
+                   float(ds["equivalent_radar_reflectivity_ott"][i])) < 1.0
+
+
+def test_coerencia_pega_espectro_lido_na_ordem_errada():
+    tab, _ = ler_telegramas([PARSIVEL])
+    k = const("parsivel2")
+    certo = AU.coerencia_parsivel2(tab, k, "2024-01-20")
+    assert [a.nivel for a in certo] == ["ok"] and certo[0].codigo == "COERENCIA"
+    trocado = tab.copy()
+    c = trocado[COLUNAS_ESPECTRO].to_numpy(float).reshape(-1, 32, 32).transpose(0, 2, 1)
+    trocado[COLUNAS_ESPECTRO] = c.reshape(-1, 1024)
+    errado = AU.coerencia_parsivel2(trocado, k, "2024-01-20")
+    assert errado[0].nivel == "alerta" and errado[0].codigo == "COERENCIA"
+
+
+def test_relogios_do_parsivel_e_do_rd80():
+    tab, _ = ler_telegramas([PARSIVEL])
+    rd = carregar("rd80").ler([RD80], const("rd80"))
+    ok = AU.relogios(tab["precip_rate"], rd["RI"], "20/01/2024")
+    assert ok.nivel == "ok" and ok.detalhes["defasagem_min"] == 0
+    # o mesmo dado lido como se o horário marcasse o início do minuto: 1 min mais tarde
+    tab_ini, _ = ler_telegramas([PARSIVEL], marca="inicio")
+    errado = AU.relogios(tab_ini["precip_rate"], rd["RI"], "20/01/2024")
+    assert errado.nivel == "alerta" and errado.detalhes["defasagem_min"] == 1
+
+
+def test_estado_do_parsivel_avisa_troca_de_aparelho():
+    tab, _ = ler_telegramas([PARSIVEL])
+    assert AU.estado_parsivel2(tab, "390637") == []
+    troca = AU.estado_parsivel2(tab, "452948", "2024-01-20")
+    assert troca[0].codigo == "APARELHO_TROCADO" and troca[0].nivel == "alerta"
+
+
+def test_indice_do_ftp_e_espelho_com_manifesto(tmp_path):
+    html = ('<tr><td valign="top"><img src="/icons/back.gif" alt="[PARENTDIR]"></td><td>'
+            '<a href="/ftp/public/ATTO/Campina/">Parent Directory</a></td><td>&nbsp;</td>'
+            '<td align="right">  - </td><td>&nbsp;</td></tr>\n'
+            '<tr><td valign="top"><img src="/icons/unknown.gif" alt="[   ]"></td><td>'
+            '<a href="RD-20240120-164200.trf">RD-20240120-164200.trf</a></td>'
+            '<td align="right">2024-01-21 04:42  </td><td align="right">126K</td><td>&nbsp;</td></tr>\n'
+            '<tr><td valign="top"><img src="/icons/text.gif" alt="[TXT]"></td><td>'
+            '<a href="RD-20240120-164200.txt">RD-20240120-164200.txt</a></td>'
+            '<td align="right">2024-01-21 04:42  </td><td align="right">1.1K</td><td>&nbsp;</td></tr>\n')
+    ent = C.ler_indice(html, "https://exemplo/JOSS/trf/")
+    assert [(e.nome, e.modificado, e.tamanho) for e in ent] == [
+        ("RD-20240120-164200.trf", "2024-01-21 04:42", "126K"),
+        ("RD-20240120-164200.txt", "2024-01-21 04:42", "1.1K")]
+    # entre .trf e .txt com o mesmo nome, fica o .trf; entra o dia anterior (passa da meia-noite)
+    assert C.urls_rd80([pd.Timestamp("2024-01-21")], ent) == [
+        ("https://exemplo/JOSS/trf/RD-20240120-164200.trf", "2024-01-21 04:42")]
+    assert [u for u, _ in C.urls_parsivel2([pd.Timestamp("2024-01-20")], "https://x/")] == [
+        "https://x/Curadoria_Parsivel/2024/01/20/parsivel_20240120.txt",
+        "https://x/Curadoria_Parsivel/2024/01/21/parsivel_20240121.txt"]
+
+    servidor = tmp_path / "servidor"
+    (servidor / "JOSS" / "trf").mkdir(parents=True)
+    shutil.copy(RD80, servidor / "JOSS" / "trf" / RD80.name)
+    base = servidor.as_uri() + "/"
+    esp = C.Espelho(tmp_path / "espelho", base=base)
+    url = base + "JOSS/trf/" + RD80.name
+    local, novo = esp.baixar(url, "2024-01-21 04:42")
+    assert novo and local == tmp_path / "espelho" / "JOSS" / "trf" / RD80.name
+    assert esp.baixar(url, "2024-01-21 04:42") == (local, False)        # não baixa de novo
+    reg = json.loads((tmp_path / "espelho" / "manifesto.jsonl").read_text(encoding="utf-8"))
+    assert reg["sha256"] == C.sha256(RD80) and reg["url"] == url
+    assert C.Espelho(tmp_path / "espelho", base=base).registro(url)["bytes"] == RD80.stat().st_size
+
+
+def test_comando_atto_sem_rede(tmp_path, capsys):
+    dados = tmp_path / "dados_atto"
+    destino = dados / "Curadoria_Parsivel" / "2024" / "01" / "20" / "parsivel_20240120.txt"
+    destino.parent.mkdir(parents=True)
+    import gzip
+    destino.write_bytes(gzip.decompress(PARSIVEL.read_bytes()))
+    (dados / "JOSS" / "trf").mkdir(parents=True)
+    shutil.copy(RD80, dados / "JOSS" / "trf" / RD80.name)
+    saida = tmp_path / "netcdf_atto"
+    cod = atto.main(["--de", "2024-01-20", "--dados", str(dados), "--saida", str(saida), "--sem-baixar"])
+    assert cod == 0, capsys.readouterr().out
+    assert (saida / "parsivel2" / "attldCA.b1.20240120.000000.nc").exists()
+    assert (saida / "rd80" / "attrd80CA.b1.20240120.000000.nc").exists()
+    rel = json.loads((saida / "auditoria.json").read_text(encoding="utf-8"))
+    por_codigo = {(a["aparelho"], a["codigo"]): a for a in rel["achados"]}
+    assert por_codigo[("parsivel2+rd80", "RELOGIO")]["nivel"] == "ok"
+    assert por_codigo[("parsivel2", "COERENCIA")]["nivel"] == "ok"
+    assert por_codigo[("rd80", "COERENCIA")]["nivel"] == "ok"
+    assert por_codigo[("parsivel2", "LACUNA")]["nivel"] == "aviso"     # só 21 minutos no trecho
+    assert json.loads((saida / "estado.json").read_text())["serial_parsivel2"] == "390637"
+    assert "Nenhum alerta" in (saida / "AUDITORIA.md").read_text(encoding="utf-8")

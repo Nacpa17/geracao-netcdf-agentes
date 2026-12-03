@@ -97,8 +97,10 @@ def test_reprovado_nao_entrega_nada(prep, tmp_path):
 
 def test_problemas_na_chamada(prep, tmp_path, capsys):
     dados = prep["dados"]["original"]
-    assert novo.main(["--aparelho", "parsivel2", "--entrada", *dados, "--saida", str(tmp_path / "a")]) == 2
+    assert novo.main(["--aparelho", "pluviometro", "--entrada", *dados, "--saida", str(tmp_path / "a")]) == 2
     assert "física validada" in capsys.readouterr().err
+    assert novo.main(["--aparelho", "parsivel2", "--entrada", *dados, "--saida", str(tmp_path / "a")]) == 2
+    assert "geracao_netcdf.atto" in capsys.readouterr().err       # o Parsivel² tem leitor próprio
     cheia = tmp_path / "cheia"
     cheia.mkdir()
     (cheia / "outro.nc").write_text("x", encoding="utf-8")

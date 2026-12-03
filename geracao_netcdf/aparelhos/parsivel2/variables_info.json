@@ -1,6 +1,10 @@
 {
+  "_sobre": "Constantes do Parsivel² (OTT) do ATTO-Campina. Classes e velocidades da ARM (ld.b1). Relógio do telegrama: UTC, marcando o FIM do intervalo de amostragem (conferido em 20/01/2024 pela chuva do RD-80 do mesmo sítio: correlação 0,999 com 1 min de defasagem).",
   "input_file_extension": "",
   "integration_time": 60,
+  "time_zone": "UTC",
+  "timestamp_reference": "end",
+  "sensor_area": 0.0054,
   "particle_size": [
     0.062,
     0.187,

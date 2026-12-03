@@ -45,9 +45,9 @@ def test_momentos_e_exponencial_exata():
     assert np.isnan(vazio[0]).all() and np.isnan(vazio[1]).all()
 
 
-def test_ainda_nao_e_aparelho_registrado_e_molde_do_atto_existe():
-    assert "parsivel2" not in listar()        # falta o `ler` do formato do ATTO
-    pasta = ROOT / "aparelhos_novos" / "parsivel2"
+def test_aparelho_registrado_com_o_esquema_do_atto():
+    assert "parsivel2" in listar()            # leitor do telegrama do ATTO (dez/2026)
+    pasta = ROOT / "geracao_netcdf" / "aparelhos" / "parsivel2"
     esq = json.loads((pasta / "netCDF_info.json").read_text(encoding="utf-8"))
     v = esq["variables"]
     assert v["raw_spectrum"]["dimensions"] == ["time", "raw_fall_velocity", "particle_size"]
@@ -55,4 +55,4 @@ def test_ainda_nao_e_aparelho_registrado_e_molde_do_atto_existe():
     assert esq["global attributes"]["effective_measurement_area"]["value"] == "0.0054 m^2"
     const = json.loads((pasta / "variables_info.json").read_text(encoding="utf-8"))
     assert len(const["particle_size"]) == 32 and const["integration_time"] == 60
-    assert "documentacao" in (pasta / "tarefa.yaml").read_text(encoding="utf-8")
+    assert (const["time_zone"], const["timestamp_reference"]) == ("UTC", "end")

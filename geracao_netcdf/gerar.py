@@ -136,6 +136,9 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
         calculadas = plugin.calcular(grade, const)
         if not isinstance(calculadas, dict):
             raise TypeError("`calcular` deve devolver um dict {variavel: array}")
+        # opcional: atributos globais que dependem do dado do dia (ex.: o número
+        # de série que o próprio aparelho grava); só valem os que o esquema marca __AUTO__
+        globais_do_dia = plugin.globais(grade, const) if callable(getattr(plugin, "globais", None)) else {}
         variaveis.update(calculadas)
         for nome_var, var in esquema.variaveis.items():   # renomeadas no esquema
             origem = var.nome_no_plugin
@@ -145,7 +148,7 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
                                 f"by geracao_netcdf ({VERSAO})")
         nome = f"{datastream}.{dia:%Y%m%d}.000000.nc"
         rel = escrever_netcdf(Path(saida) / nome, esquema, dims, variaveis, dia,
-                              passo, dinamicos, formato=formato)
+                              passo, {**globais_do_dia, **dinamicos}, formato=formato)
         rel["dia"] = f"{dia:%Y-%m-%d}"
         rel["observacoes"] = int(grade.n_obs)
         rel["passos_com_dado"] = int(grade.presente.sum())

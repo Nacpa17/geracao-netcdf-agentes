@@ -98,8 +98,12 @@ def receita(nome: str, const: dict | None = None) -> Receita:
                        "(duração do intervalo, s), Status (texto), RI (intensidade de chuva "
                        "que o aparelho calcula, mm/h), RA (chuva no intervalo, mm) e RAT "
                        "(chuva acumulada, mm). A física usa as contagens e o Interval."))
+    if nome == "parsivel2":
+        raise FichaInvalida(["o Parsivel² grava um telegrama (um campo por linha), não uma tabela: "
+                             "ele tem leitor próprio, já com a física validada. Use "
+                             "python -m geracao_netcdf.atto (ou geracao_netcdf.gerar --aparelho parsivel2)"])
     raise FichaInvalida([f"não há física validada para o aparelho {nome!r} "
-                         "(conhecidos: rd80); um aparelho novo precisa da física aprovada antes"])
+                         "(conhecidos: rd80 e parsivel2); um aparelho novo precisa da física aprovada antes"])
 
 
 # --------------------------------------------------------------------------

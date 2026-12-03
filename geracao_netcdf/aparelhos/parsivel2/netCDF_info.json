@@ -4,9 +4,9 @@
     "global platform_id: 'ld' é o código da ARM para o Parsivel²; confirmar o nome no ATTO",
     "global datastream 'attldCA.b1', site_id 'att' e facility_id 'CA': confirmar",
     "variáveis lat/lon/alt: copiadas do RD-80 (mesmo sítio ATTO-Campina); confirmar a posição do Parsivel²",
-    "global doi e dod_version: TBD (não reaproveitar o DOI da ARM)",
     "global Conventions 'ARM-1.2' e data_level 'b1': decidir com o grupo (o RD-80 usa 'CF-1.8, ARM-1.2')",
-    "variáveis do telegrama (weather_code, mor_visibility, snow_depth_intensity, laserband_amplitude, sensor_temperature, heating_current, sensor_voltage...): marcar 'Optional': true as que o logger do ATTO não grava"
+    "variáveis do telegrama (weather_code, mor_visibility, snow_depth_intensity, laserband_amplitude, sensor_temperature, heating_current, sensor_voltage...): marcar 'Optional': true as que o logger do ATTO não grava",
+    "global doi, doi_url e dod_version: 'unknown' até o grupo definir (não reaproveitar os da ARM)"
   ],
   "global attributes": {
     "command_line": {
@@ -18,7 +18,7 @@
       "Optional": false
     },
     "dod_version": {
-      "value": "TBD",
+      "value": "unknown",
       "Optional": false
     },
     "Conventions": {
@@ -58,7 +58,7 @@
       "Optional": false
     },
     "doi": {
-      "value": "TBD",
+      "value": "unknown",
       "Optional": false
     },
     "datastream": {
@@ -68,12 +68,33 @@
     "history": {
       "value": "__AUTO__",
       "Optional": false
+    },
+    "title": {
+      "value": "Parsivel2 laser disdrometer (OTT) at ATTO-Campina: drop size distribution and precipitation",
+      "Optional": false
+    },
+    "description": {
+      "value": "One-minute drop size and fall velocity spectra and derived precipitation parameters from the OTT Parsivel2 at the ATTO-Campina site, generated from the raw logger telegram by geracao_netcdf with the ARM ld.b1 ingest physics.",
+      "Optional": false
+    },
+    "serial_number": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "averaging_interval": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "doi_url": {
+      "value": "unknown",
+      "Optional": false
     }
   },
   "dimensions": {
     "time": "arquivo diário: o núcleo cria",
     "particle_size": 32,
-    "raw_fall_velocity": 32
+    "raw_fall_velocity": 32,
+    "bound": 2
   },
   "variables": {
     "base_time": {
@@ -105,7 +126,19 @@
       "value": "__AUTO__",
       "long_name": "Time offset from midnight",
       "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
-      "standard_name": "time"
+      "standard_name": "time",
+      "bounds": "time_bounds"
+    },
+    "time_bounds": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time",
+        "bound"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Start and end of each sampling interval",
+      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). The Parsivel2 telegram stamps the END of each sampling interval; start = sensor time - sample interval, end = sensor time. Time steps without observation carry the nominal step [time, time + step]; see qc_time."
     },
     "precip_rate": {
       "Datatype": "float32",
@@ -129,16 +162,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: Precipitation intensity",
+      "long_name": "Quality check results on variable: Precipitation intensity",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "weather_code": {
       "Datatype": "int16",
@@ -161,16 +195,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: SYNOP WaWa Table 4680",
+      "long_name": "Quality check results on variable: SYNOP WaWa Table 4680",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "equivalent_radar_reflectivity_ott": {
       "Datatype": "float32",
@@ -193,16 +228,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: Radar reflectivity from the manufacturer's software",
+      "long_name": "Quality check results on variable: Radar reflectivity from the manufacturer's software",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "number_detected_particles": {
       "Datatype": "int32",
@@ -225,16 +261,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: Number of particles detected",
+      "long_name": "Quality check results on variable: Number of particles detected",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "mor_visibility": {
       "Datatype": "int32",
@@ -258,16 +295,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: Meteorological optical range visibility",
+      "long_name": "Quality check results on variable: Meteorological optical range visibility",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "snow_depth_intensity": {
       "Datatype": "float32",
@@ -291,16 +329,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: New snow height",
+      "long_name": "Quality check results on variable: New snow height",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "laserband_amplitude": {
       "Datatype": "int32",
@@ -323,16 +362,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: Laserband amplitude",
+      "long_name": "Quality check results on variable: Laserband amplitude",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "sensor_temperature": {
       "Datatype": "int16",
@@ -368,16 +408,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: Heating current",
+      "long_name": "Quality check results on variable: Heating current",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "sensor_voltage": {
       "Datatype": "float32",
@@ -400,16 +441,17 @@
       ],
       "Optional": false,
       "value": "__AUTO__",
-      "long_name": "Quality check results on field: Sensor voltage",
+      "long_name": "Quality check results on variable: Sensor voltage",
       "units": "1",
-      "description": "This field contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
       "flag_method": "bit",
       "bit_1_description": "Value is equal to missing_value.",
       "bit_1_assessment": "Bad",
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "standard_name": "quality_flag"
     },
     "particle_size": {
       "Datatype": "float32",
@@ -666,5 +708,6 @@
       "units": "m",
       "standard_name": "altitude"
     }
-  }
+  },
+  "netcdf_format": "NETCDF4_CLASSIC"
 }
