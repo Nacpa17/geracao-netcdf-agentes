@@ -124,6 +124,14 @@ reenviar)
         if [ "$k" = 4 ] || [ "$k" = 5 ]; then com32=1; else outras=1; fi
     done
     [ "$com32$outras" = 11 ] && { echo "O 32B (tarefas 4 e 5) usa 2 GPUs: reenvie-o separado."; exit 2; }
+    for k in "${lista[@]}"; do      # nunca reenvia o que já rodou: sobrescreveria o resultado
+        est=$(sacct -j "${job}_${k}" -X -n -P -o State 2>/dev/null | head -1)
+        case "$est" in
+            COMPLETED*|RUNNING*|COMPLETING*)
+                echo "A tarefa $k do job $job está $est; não reenvio (sobrescreveria o resultado)."
+                exit 2 ;;
+        esac
+    done
     if [ "$com32" = 1 ]; then gpus=2; tempo=06:00:00; else gpus=1; tempo=03:00:00; fi
     mem="${MEM_POR_GPU:-64G}"
     echo "== O que as tarefas pediam e por que esperavam"
