@@ -1,6 +1,6 @@
 # Geração de NetCDF com agentes
 
-**Do arquivo bruto do instrumento ao NetCDF no padrão ARM/CF, com um agente que escreve o leitor de cada aparelho novo.**
+**Do arquivo bruto do instrumento ao NetCDF no padrão ARM/CF: você dá os arquivos do aparelho e uma descrição, e recebe o NetCDF conferido.**
 
 [![testes](https://github.com/Nacpa17/geracao-netcdf-agentes/actions/workflows/testes.yml/badge.svg)](https://github.com/Nacpa17/geracao-netcdf-agentes/actions/workflows/testes.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -8,9 +8,9 @@
 
 Iniciação Científica · PIBIC INPE/CNPq · dados do ATTO (Amazon Tall Tower Observatory)
 
-> **Da consulta do dado à geração dele.** Nas fases anteriores da IC, um modelo de linguagem aprendeu a consultar os metadados ambientais da ARM ([repositório](https://github.com/Nacpa17/assistente-metadados-ambientais)). Aqui, esses metadados viram o molde para gerar o arquivo do zero: um núcleo comum grava o NetCDF diário a partir do esquema de metadados do grupo, e um agente escreve o código de leitura de um aparelho ou formato novo, corrigindo até o validador aprovar.
+> **Da consulta do dado à geração dele.** Nas fases anteriores da IC, um modelo de linguagem aprendeu a consultar os metadados ambientais da ARM ([repositório](https://github.com/Nacpa17/assistente-metadados-ambientais)). Aqui, esses metadados viram o molde para gerar o arquivo do zero: um núcleo comum grava o NetCDF diário a partir do esquema de metadados do grupo; para um formato de arquivo novo, um agente preenche a ficha de leitura (sem escrever código), e uma conferência em camadas decide se o NetCDF pode ser entregue.
 
-**English summary.** This repository turns raw instrument files into daily NetCDF files that follow the ARM Data File Standards 1.3 and the CF conventions. A shared core writes the file from a metadata schema; each instrument contributes a small plug-in; and an LLM agent writes the plug-in for a new instrument or file format, iterating against an automatic validator until the output is correct. The RD-80 impact disdrometer at ATTO is complete and matches the group's existing processing; the Parsivel² optical disdrometer is next.
+**English summary.** This repository turns raw instrument files into daily NetCDF files that follow the ARM Data File Standards 1.3 and the CF conventions. A shared core writes the file from a metadata schema, and each instrument type contributes validated physics. For a new file format, detectors and an LLM fill in a JSON reading card (the model writes no code); a generic reader applies it, and a layered check (physical coherence with the instrument's own rain rate, schema validator, known control values that also fix time zone and start/end-of-interval errors) decides whether the NetCDF is delivered. The RD-80 impact disdrometer at ATTO is complete and matches the group's existing processing; the Parsivel² optical disdrometer is next.
 
 ## Sumário
 
@@ -27,7 +27,7 @@ Iniciação Científica · PIBIC INPE/CNPq · dados do ATTO (Amazon Tall Tower O
 
 ## Resultados
 
-Situação em 28/11/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/2024.
+Situação em 03/12/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/2024 e os formatos sintéticos do benchmark.
 
 | Verificação | Resultado |
 |---|---|
@@ -38,9 +38,11 @@ Situação em 28/11/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 | Tamanho do arquivo diário | 104 a 152 KB (netCDF-3: 362 KB; RD80-Processing 3.1, com a trilha: 592 a 714 KB) |
 | Física × fabricante | reproduz os valores impressos no guia do DISDRODATA 2.0 (apêndices 4.4 e 4.5) |
 | Parsivel² × arquivos da ARM (`sgpldE13.b1`) | densidade de gotas, conteúdo de água, refletividade e momentos com erro relativo ≤ 2 × 10⁻⁷; parâmetros da exponencial a ~0,2 % |
-| Agente com respostas gravadas | 7 de 7 formatos de arquivo, 6 na 1ª tentativa |
-| Agente com modelos de verdade (Qwen2.5-Coder numa T4, 28/11) | 7B: 1/7 com exemplo e 0/7 do zero; 14B: 2 de 4 com exemplo (parcial). As rodadas mostraram dois defeitos do agente, corrigidos na versão 1.2.0 ([análise](docs/comparacao_modelos.md)) |
-| Agente com modelos de verdade (Qwen2.5-Coder 7B, 14B e 32B no SDumont2nd, 02/12) | 3/7 com exemplo nos três tamanhos; 0/7 do zero, em boa parte porque o pandas 3 removeu o idioma de leitura de data que os modelos usam (45% das falhas do zero). A refazer com o pandas 2.2 ([análise](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026)) |
+| Agente do plug-in (abordagem anterior), respostas gravadas | 7 de 7 formatos de arquivo, 6 na 1ª tentativa |
+| Agente do plug-in, modelos de verdade (Qwen2.5-Coder numa T4, 28/11) | 7B: 1/7 com exemplo e 0/7 do zero; 14B: 2 de 4 com exemplo (parcial). As rodadas mostraram dois defeitos do agente, corrigidos na versão 1.2.0 ([análise](docs/comparacao_modelos.md)) |
+| Agente do plug-in, modelos de verdade (Qwen2.5-Coder 7B, 14B e 32B no SDumont2nd, 02/12) | 3/7 com exemplo nos três tamanhos; 0/7 do zero, em boa parte porque o pandas 3 removeu o idioma de leitura de data que os modelos usam (45% das falhas do zero). A refazer com o pandas 2.2 ([análise](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026)) |
+| **Ficha, só com os detectores** (versão 1.5.0) | 7 formatos do benchmark: **7/7** com pontos de controle, 6/7 sem |
+| **Ficha, 6 formatos novos** (detectores congelados antes de vê-los) | só os detectores: 3/6 com pontos de controle, e os outros 3 reprovados, nenhum entregue errado; 1/6 sem. Com a ficha certa: 6/6. O que falta é o que se pede ao modelo ([análise](docs/ficha.md#resultados)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
 
@@ -48,21 +50,22 @@ Situação em 28/11/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 
 ```mermaid
 flowchart LR
-    A["NetCDF ou DOD da ARM"] -->|molde| B["Esquema + constantes<br/>netCDF_info.json · variables_info.json"]
-    C["Arquivos brutos<br/>+ descrição do formato"] --> D{{"Agente<br/>(modelo de linguagem)"}}
-    B --> D
-    D -->|escreve| E["Plug-in<br/>ler · dimensoes · calcular"]
-    E --> F["Núcleo<br/>grade UTC · qc_time · escrita CF/ARM"]
-    F --> G["NetCDF diário"]
-    G --> H["Validador<br/>esquema · ARM 1.3 · pontos de controle"]
-    H -->|1º erro, nova tentativa| D
-    H -->|aprovado| I["Aparelho registrado"]
+    A["Arquivos brutos<br/>+ descrição"] --> B["Detectores<br/>propõem a ficha"]
+    B --> M{{"Modelo de linguagem<br/>confere a ficha (JSON, sem código)"}}
+    M --> L["Leitor genérico<br/>+ física validada do aparelho"]
+    L --> F["Núcleo<br/>grade UTC · qc_time · escrita CF/ARM"]
+    F --> H["Conferência<br/>prévia · coerência física · validador · pontos de controle"]
+    H -->|falhou: o que corrigir| M
+    H -->|aprovado| I["NetCDFs + ficha.json + relatório"]
 ```
 
 1. **Núcleo**: monta a grade diária em UTC no passo nominal, cria `base_time`, `time_offset`, `time`, `time_bounds` e `qc_time`, e grava o NetCDF com os metadados do esquema, no mesmo formato do `input/support/netCDF_info.json` do RD80-Processing.
-2. **Plug-in por aparelho**: só três funções: `ler` (arquivo bruto → tabela), `dimensoes` e `calcular` (a física).
-3. **Validador**: confere o esquema, o padrão ARM 1.3, os pontos de controle e, se houver, um gabarito. Nota = 100 − 15 × erros − 3 × avisos.
-4. **Agente**: recebe a descrição do formato e de 1 a 3 amostras, escreve o plug-in e recebe de volta o primeiro erro, até passar ou acabarem as tentativas. O código gerado passa por uma checagem estática e roda num subprocesso com tempo limite.
+2. **Física por aparelho**: `dimensoes` e `calcular`, escritas e conferidas uma vez contra o manual (RD-80 pronto; Parsivel² com a física pronta, falta a leitura).
+3. **Ficha de leitura**: um JSON que diz como os arquivos estão gravados (separador, decimal, cabeçalho, colunas de data e hora, fuso, início ou fim do intervalo, nomes das colunas). Detectores propõem a ficha; um modelo de linguagem a confere contra a descrição de quem conhece o aparelho; um leitor genérico a aplica. O modelo não escreve nem executa código.
+4. **Conferência**: prévia da tabela, coerência física com o que o próprio aparelho grava (no RD-80, a chuva calculada das contagens contra a coluna RI), validador do esquema e pontos de controle, que também corrigem sozinhos fuso e início/fim. Nada é entregue sem passar por todas as que houver.
+5. **Validador**: confere o esquema, o padrão ARM 1.3, os pontos de controle e, se houver, um gabarito. Nota = 100 − 15 × erros − 3 × avisos.
+
+Detalhes, resultados e limites da ficha em [`docs/ficha.md`](docs/ficha.md). A abordagem anterior, em que o agente escrevia o plug-in inteiro (`ler`, `dimensoes`, `calcular`) e corrigia até o validador aprovar, continua em `geracao_netcdf.agente`; as rodadas com modelos de verdade estão em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
 
 A documentação técnica completa está em [`docs/geracao_netcdf.md`](docs/geracao_netcdf.md).
 
@@ -90,7 +93,14 @@ Rode os comandos a partir da raiz do repositório.
 ## Uso
 
 ```bash
-# converter: um NetCDF por dia com dado
+# dar o aparelho e receber o NetCDF: ficha, conferência e entrega (docs/ficha.md)
+python -m geracao_netcdf.novo --aparelho rd80 --entrada dados/ --saida netcdf/ \
+    --descricao "relógio em hora de Manaus; horário no fim do minuto" --controle pontos.csv \
+    --llm hf:Qwen/Qwen2.5-Coder-14B-Instruct        # sem --llm: só os detectores
+python -m geracao_netcdf.novo --aparelho rd80 --entrada dados_janeiro/ --saida netcdf_janeiro/ \
+    --ficha netcdf/ficha.json                         # próximos arquivos, com a ficha aprovada
+
+# converter com o plug-in registrado: um NetCDF por dia com dado
 python -m geracao_netcdf.gerar --aparelho rd80 --entrada dados_rd80 --saida saida/rd80 --validar
 python -m geracao_netcdf.gerar --aparelho rd80 --entrada dados_rd80 --saida saida/rd80 --dia 16/12/2024
 python -m geracao_netcdf.gerar --aparelho rd80 --entrada dados_rd80 --saida saida/rd80 -p 16/12/2024   # só os arquivos com a data no nome
@@ -105,10 +115,11 @@ python -m geracao_netcdf.molde --de-netcdf exemplo_arm.cdf --saida aparelhos_nov
 # agente e benchmark
 python -m geracao_netcdf.agente --tarefa aparelhos_novos/<nome>/tarefa.yaml --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct
 python -m geracao_netcdf.bench --llm roteiro:benchmarks/geracao/solucoes    # circuito: tem de dar 7/7
+python -m geracao_netcdf.bench --modo ficha_sem_modelo --conjunto novos       # ficha só com os detectores, formatos novos
 python -m geracao_netcdf.comparar benchmarks/results/*/ --saida benchmarks/results/comparacao   # tabela de várias rodadas
 ```
 
-Modelos aceitos pelo agente (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<modelo>[@url]` (OpenAI e servidores compatíveis, como vLLM e Ollama), `anthropic:<modelo>` (com `ANTHROPIC_API_KEY`) e `roteiro:<pasta>` (respostas gravadas). O código que o modelo escreve é executado: rode o agente num ambiente descartável, como o Colab.
+Modelos aceitos (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<modelo>[@url]` (OpenAI e servidores compatíveis, como vLLM e Ollama), `anthropic:<modelo>` (com `ANTHROPIC_API_KEY`) e `roteiro:<pasta>` (respostas gravadas). Na ficha (`geracao_netcdf.novo`), o modelo só devolve JSON. No agente do plug-in (`geracao_netcdf.agente`), o código que o modelo escreve é executado: rode-o num ambiente descartável, como o Colab.
 
 **Equivalência com o `JOSS_gen_netCDF.py` do grupo**
 
@@ -121,14 +132,17 @@ Modelos aceitos pelo agente (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<m
 
 ## Aparelho novo
 
-1. **Material**: 1 a 3 arquivos brutos, a descrição do formato (separador, decimal, fuso, horário de início ou de fim), o manual com as fórmulas e 2 a 6 valores conhecidos para os pontos de controle.
-2. **Molde**: gere o esquema a partir de um NetCDF ou do DOD da ARM do mesmo tipo de aparelho e revise a lista `_revisar`.
-3. **Tarefa**: preencha `aparelhos_novos/<nome>/tarefa.yaml` e ponha as amostras em `amostras/`.
-4. **Agente**: rode com um modelo local ou por API.
-5. **Conferência**: valide com `--padrao arm`, leia o plug-in aprovado e compare a física com o manual.
-6. **Registro**: promova o plug-in para `geracao_netcdf/aparelhos/<nome>/`, com `DOCUMENTACAO.md` e um teste.
+**Outro arquivo ou formato de um tipo de aparelho que já tem física validada (hoje, o RD-80):** basta o `geracao_netcdf.novo`, com os arquivos, uma descrição (separador, fuso, horário de início ou de fim, o que souber) e 2 ou 3 valores conhecidos para os pontos de controle. Se a conferência aprovar, a `ficha.json` serve para todos os arquivos seguintes daquele aparelho.
 
-O Parsivel² do ATTO já tem esquema, constantes e tarefa em [`aparelhos_novos/parsivel2/`](aparelhos_novos/parsivel2/); falta a amostra bruta.
+**Tipo de aparelho novo:** a física vem antes, porque é ela que garante os números.
+
+1. **Material**: 1 a 3 arquivos brutos, a descrição do formato, o manual com as fórmulas e 2 a 6 valores conhecidos para os pontos de controle.
+2. **Molde**: gere o esquema a partir de um NetCDF ou do DOD da ARM do mesmo tipo de aparelho e revise a lista `_revisar`.
+3. **Física**: escreva `dimensoes` e `calcular` e confira contra os exemplos do manual ou contra arquivos da ARM (como foi feito com o RD-80 e o Parsivel²).
+4. **Receita da ficha**: registre em `geracao_netcdf/ficha.py` as colunas canônicas do aparelho e, se ele grava alguma grandeza calculada por ele mesmo, a coerência física em `conferencia.py`.
+5. **Registro**: esquema, constantes, física, `DOCUMENTACAO.md` e um teste em `geracao_netcdf/aparelhos/<nome>/`. Daí em diante, os formatos de arquivo desse aparelho entram pelo `geracao_netcdf.novo`.
+
+O Parsivel² do ATTO já tem esquema, constantes e física; falta a amostra bruta do logger para a receita de leitura. A tarefa da abordagem anterior está em [`aparelhos_novos/parsivel2/`](aparelhos_novos/parsivel2/).
 
 ## Estrutura do repositório
 
@@ -141,8 +155,13 @@ geracao-netcdf-agentes/
 │   ├── validador.py              esquema, pontos de controle e gabarito
 │   ├── padrao_arm.py             regras do ARM Data File Standards 1.3
 │   ├── molde.py                  esquema de um aparelho novo a partir da ARM
-│   ├── agente.py, llm.py         agente e clientes de modelos de linguagem
+│   ├── novo.py                   dar o aparelho e receber o NetCDF (ficha + conferência)
+│   ├── ficha.py, deteccao.py     ficha de leitura, leitor genérico e detectores
+│   ├── conferencia.py            prévia, coerência física, validador e pontos de controle
+│   ├── agente_ficha.py           o modelo confere a ficha (só JSON)
+│   ├── agente.py, llm.py         agente do plug-in e clientes de modelos de linguagem
 │   ├── bench.py, sintetico.py    benchmark: 7 formatos de arquivo com gabarito
+│   ├── sintetico_novos.py        6 formatos novos, fora do desenvolvimento dos detectores
 │   ├── comparar.py               tabela comparativa de rodadas do benchmark
 │   ├── arm_services.py           cliente dos serviços oficiais da ARM (DOD)
 │   └── aparelhos/
@@ -150,11 +169,12 @@ geracao-netcdf-agentes/
 │       │                         da proposta para o padrão ARM)
 │       └── parsivel2/            física do Parsivel²
 ├── aparelhos_novos/parsivel2/    tarefa do agente para o Parsivel² do ATTO
-├── benchmarks/geracao/           respostas gravadas do benchmark
+├── benchmarks/geracao/           respostas gravadas: plug-ins e fichas certas dos 13 formatos
 ├── benchmarks/results/2026-11-28_colab_t4/   rodadas com modelos de verdade
-├── docs/                         geracao_netcdf.md (documentação técnica),
-│                                 decisoes_do_grupo.md (propostas para o grupo) e
-│                                 comparacao_modelos.md (rodadas com modelos de verdade)
+├── docs/                         geracao_netcdf.md (documentação técnica), ficha.md
+│                                 (ficha e conferência), decisoes_do_grupo.md (propostas
+│                                 para o grupo) e comparacao_modelos.md (rodadas com
+│                                 modelos de verdade)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
 ├── sdumont/                      scripts para rodar a comparação no SDumont2nd (LNCC)
 │   └── windows/                  atalhos do Windows e painel local de acompanhamento
@@ -175,7 +195,10 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Grade inteira no SDumont2nd (7B, 14B e 32B, nos dois modos, e a ablação sem anti-repetição), com os scripts de [`sdumont/`](sdumont/README.md): resultados e análise dos erros em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026).
 - [ ] Refazer a grade com o pandas 2.2 fixado (ou avisando no prompt a versão do pandas) e com o contrato pedindo todos os imports do módulo: os dois defeitos que a grade de 02/12 mostrou.
 - [ ] Melhorar a anti-repetição: reconhecer também o erro repetido (o 7B passou a alternar entre dois erros) e subir a temperatura na segunda repetição.
-- [ ] Ponto de controle automático pela coluna `RI` do próprio aparelho, em todos os minutos com chuva: pega erros que passam no validador e nos pontos de controle.
+- [x] Coerência física pela coluna `RI` do próprio aparelho, em todos os minutos com chuva (versão 1.5.0, na conferência da ficha).
+- [x] Ficha de leitura no lugar do plug-in escrito pelo modelo, com conferência em camadas e o comando `geracao_netcdf.novo` (versão 1.5.0, [`docs/ficha.md`](docs/ficha.md)).
+- [ ] Grade da ficha no SDumont2nd: Qwen2.5-Coder 7B, 14B e 32B nos 13 formatos, com e sem pontos de controle (`bash sdumont/preparar.sh ficha`).
+- [ ] Ficha com arquivos reais de outra estação ou de outro software, além dos formatos sintéticos.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).

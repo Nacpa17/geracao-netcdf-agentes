@@ -15,6 +15,13 @@ NetCDF com os metadados certos. Este repositório transforma isso em três peça
    escreve o plug-in de um formato/aparelho novo e só para quando o arquivo
    gerado está certo.
 
+> **Versão 1.5.0.** O item 3 mudou: o modelo não escreve mais o plug-in. Para um
+> formato de arquivo novo, ele confere uma *ficha de leitura* em JSON proposta por
+> detectores; um leitor genérico e a física já validada do aparelho fazem o resto,
+> e uma conferência em camadas decide se o NetCDF é entregue. Ver
+> [`ficha.md`](ficha.md) e o comando `python -m geracao_netcdf.novo`. Este documento
+> continua valendo para o núcleo, o esquema, o validador e o agente do plug-in.
+
 Os metadados que o projeto aprendeu a consultar nas fases anteriores da IC
 ([repositório](https://github.com/Nacpa17/assistente-metadados-ambientais)),
 DODs e arquivos da ARM, entram como **molde do esquema** de um aparelho novo.

@@ -29,4 +29,8 @@ DEPOIS, COM A VPN LIGADA:
    resultados ficam na pasta "resultados", aqui ao lado, para registrar no
    repositório (benchmarks/results/sdumont_<data>).
 
+6. Grade da FICHA (a abordagem nova, em que o modelo só confere a ficha de leitura):
+   5-rodar-ficha.cmd submete as 12 rodadas (menos de 1 hora). Acompanhe pelo
+   4-painel e baixe com o 3-baixar-resultados, como no passo 5.
+
 Passo a passo completo: https://github.com/Nacpa17/geracao-netcdf-agentes/blob/main/sdumont/README.md

@@ -6,6 +6,7 @@
 #   bash sdumont/preparar.sh verificar     # filas, cota, ambiente e modelos baixados
 #   bash sdumont/preparar.sh resultados    # tabela comparativa e resumos da última grade
 #   bash sdumont/preparar.sh tudo          # ambiente, modelos, teste e grade, em sequência
+#   bash sdumont/preparar.sh ficha         # grade da ficha (o modelo só confere a ficha)
 #   bash sdumont/preparar.sh reenviar 842015 4-5   # reenvia tarefas presas na fila
 #
 # Os nós de computação não acessam a internet: pacotes e modelos são baixados aqui, no
@@ -75,8 +76,10 @@ verificar)
 resultados)
     source sdumont/ambiente.sh
     pasta="${2:-}"
-    if [ -z "$pasta" ]; then                       # a grade mais recente (o nome tem a data)
-        for d in benchmarks/results/sdumont_20*/; do [ -d "$d" ] && pasta="$d"; done
+    if [ -z "$pasta" ]; then
+        # a grade mais recente, da comparação ou da ficha (a pasta mexida por último)
+        pasta="$(ls -1dt benchmarks/results/sdumont_20*/ benchmarks/results/sdumont_ficha_*/ \
+            2>/dev/null | head -n 1)"
     fi
     [ -n "$pasta" ] || { echo "Nenhuma grade em benchmarks/results/sdumont_*"; exit 1; }
     pasta="${pasta%/}/"
@@ -110,6 +113,20 @@ tudo)
     echo; echo "Teste: job $teste (fila de desenvolvimento, até 20 min)."
     echo "A grade só começa se o teste terminar bem; se ele falhar, a grade é cancelada."
     DEPENDE="$teste" bash "$RAIZ/sdumont/submeter.sh" ablacao
+    ;;
+ficha)
+    # Grade da ficha: 7B e 14B com 1 GPU, 32B com 2 (ver sdumont/ficha.srm). Não depende
+    # de teste: as rodadas são curtas e cada uma mostra na hora se o ambiente funciona.
+    pasta="benchmarks/results/sdumont_ficha_$(date +%Y-%m-%d)"
+    mkdir -p "$pasta/logs"
+    comum=(--parsable -o "$pasta/logs/%x_%A_%a.out" --mem-per-gpu="${MEM_POR_GPU:-64G}")
+    [ -n "${CONTA:-}" ] && comum+=(--account="$CONTA")
+    a=$(SAIDA_BASE="$pasta" sbatch "${comum[@]}" --array=0,1,3,4,6,7,9,10 --gpus=1 \
+        --time=01:00:00 sdumont/ficha.srm) || exit 1
+    b=$(SAIDA_BASE="$pasta" sbatch "${comum[@]}" --array=2,5,8,11 --gpus=2 \
+        --time=02:00:00 sdumont/ficha.srm) || exit 1
+    echo "Grade da ficha: 7B e 14B no job $a, 32B no job $b. Resultados em $pasta."
+    echo "Acompanhe com: squeue -u $USER"
     ;;
 reenviar)
     # Tarefas presas na fila (ex.: o 32B, de 2 GPUs, parado com QOSMaxMemoryPerNode): cancela

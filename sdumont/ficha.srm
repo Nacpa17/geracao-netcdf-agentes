@@ -1,0 +1,61 @@
+#!/bin/bash
+# Grade da FICHA no SDumont2nd: o modelo só confere a ficha de leitura (JSON) proposta
+# pelos detectores; leitor genérico e física validada fazem o resto. Cada tarefa do
+# array é um modelo num conjunto de formatos, com ou sem pontos de controle.
+# Submissão: bash sdumont/preparar.sh ficha (a 32B vai em outro array, com 2 GPUs).
+#SBATCH -J geracao-ficha
+#SBATCH -p lncc-h100_shared
+#SBATCH --nodes=1
+#SBATCH --gpus=1
+#SBATCH --time=01:00:00
+#SBATCH --no-requeue
+#SBATCH -o geracao-ficha-%A_%a.out
+
+cd "$SLURM_SUBMIT_DIR" || exit 1
+source sdumont/ambiente.sh
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+set -o pipefail
+
+SAIDA_BASE="${SAIDA_BASE:-benchmarks/results/sdumont_ficha}"
+# índice = modelo (0 7B, 1 14B, 2 32B) + 3 x combinação; a 32B são as 2, 5, 8 e 11
+RODADAS=(
+    "Qwen/Qwen2.5-Coder-7B-Instruct benchmark com_controle"     #0
+    "Qwen/Qwen2.5-Coder-14B-Instruct benchmark com_controle"    #1
+    "Qwen/Qwen2.5-Coder-32B-Instruct benchmark com_controle"    #2
+    "Qwen/Qwen2.5-Coder-7B-Instruct novos com_controle"         #3
+    "Qwen/Qwen2.5-Coder-14B-Instruct novos com_controle"        #4
+    "Qwen/Qwen2.5-Coder-32B-Instruct novos com_controle"        #5
+    "Qwen/Qwen2.5-Coder-7B-Instruct benchmark sem_controle"     #6
+    "Qwen/Qwen2.5-Coder-14B-Instruct benchmark sem_controle"    #7
+    "Qwen/Qwen2.5-Coder-32B-Instruct benchmark sem_controle"    #8
+    "Qwen/Qwen2.5-Coder-7B-Instruct novos sem_controle"         #9
+    "Qwen/Qwen2.5-Coder-14B-Instruct novos sem_controle"        #10
+    "Qwen/Qwen2.5-Coder-32B-Instruct novos sem_controle"        #11
+)
+i="${SLURM_ARRAY_TASK_ID:-0}"
+read -r MODELO CONJUNTO CONTROLE <<< "${RODADAS[$i]}"
+NOME="${MODELO##*/}_ficha_${CONJUNTO}_${CONTROLE}"
+EXTRA=""
+[ "$CONTROLE" = "sem_controle" ] && EXTRA="--sem-controle"
+
+echo "Rodada $i: $MODELO, ficha, $CONJUNTO, $CONTROLE | nó ${SLURM_JOB_NODELIST:-?} | $(date)"
+rm -f "${SAIDA_BASE:?}/${NOME:?}/resumo.json"          # o resumo lido abaixo tem de ser desta rodada
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null
+python -c "import numpy, pandas, torch, transformers; print('torch', torch.__version__, \
+'| transformers', transformers.__version__, '| pandas', pandas.__version__, '| numpy', numpy.__version__)"
+
+# $EXTRA sem aspas de propósito: vazio ou uma opção
+# shellcheck disable=SC2086
+python -m geracao_netcdf.bench --modo ficha --conjunto "$CONJUNTO" --llm "${LLM:-hf:$MODELO}" \
+    --max-iteracoes 3 --saida "$SAIDA_BASE/$NOME" $EXTRA
+status=$?
+
+if [ -f "$SAIDA_BASE/$NOME/resumo.json" ]; then
+    echo "RESUMO_JSON $NOME $(python -c 'import json, sys
+print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))' \
+        "$SAIDA_BASE/$NOME/resumo.json")"
+    status=0                         # a rodada terminou; os acertos estão no resumo
+fi
+python -m geracao_netcdf.comparar "$SAIDA_BASE"/*/ --saida "$SAIDA_BASE/comparacao" || true
+echo "Fim: $(date) (código $status)"
+exit "$status"

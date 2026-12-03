@@ -1,0 +1,28 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "separador": "\t",
+    "decimal": ",",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "tempo": {
+      "colunas": [
+        "YYYY-MM-DD",
+        "hh:mm:ss"
+      ],
+      "formato": "%Y-%m-%d %H:%M:%S",
+      "fuso": "America/Manaus",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "Interval [s]",
+      "Status": "Status",
+      "contagens": "n1..n20",
+      "RI": "RI [mm/h]",
+      "RA": "RA [mm]",
+      "RAT": "RAT [mm]"
+    }
+  }
+}

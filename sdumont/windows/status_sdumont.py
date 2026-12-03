@@ -31,17 +31,29 @@ def cauda(caminho, n=15):
         return []
 
 
-def rodadas():
-    """Linhas do array RODADAS de sdumont/comparacao.srm: índice -> (modelo, modo, anti)."""
+def rodadas(srm="comparacao.srm"):
+    """Linhas do array RODADAS do script da grade: índice -> modelo, modo e o nome da pasta
+    de resultados. Entende a grade da comparação (sdumont/comparacao.srm) e a da ficha
+    (sdumont/ficha.srm)."""
     lista = []
     try:
-        texto = open(os.path.join(REPO, "sdumont", "comparacao.srm"), encoding="utf-8").read()
+        texto = open(os.path.join(REPO, "sdumont", srm), encoding="utf-8").read()
     except OSError:
         return lista
     bloco = texto.split("RODADAS=(", 1)[-1].split("\n)", 1)[0]
+    if srm == "ficha.srm":
+        for m in re.finditer(r'"(\S+) (benchmark|novos) (com_controle|sem_controle)"', bloco):
+            modelo = m.group(1).split("/")[-1]
+            lista.append({"indice": len(lista), "modelo": modelo,
+                          "modo": "ficha %s %s" % (m.group(2), m.group(3).replace("_", " ")),
+                          "anti_repeticao": True,
+                          "nome": "%s_ficha_%s_%s" % (modelo, m.group(2), m.group(3))})
+        return lista
     for m in re.finditer(r'"(\S+) (\w+)( --sem-anti-repeticao)?"', bloco):
-        lista.append({"indice": len(lista), "modelo": m.group(1).split("/")[-1],
-                      "modo": m.group(2), "anti_repeticao": not m.group(3)})
+        modelo = m.group(1).split("/")[-1]
+        lista.append({"indice": len(lista), "modelo": modelo, "modo": m.group(2),
+                      "anti_repeticao": not m.group(3),
+                      "nome": "%s_%s%s" % (modelo, m.group(2), "" if not m.group(3) else "_sem_anti")})
     return lista
 
 
@@ -125,26 +137,30 @@ def diagnostico(rods):
 
 
 def main():
-    pastas = sorted(p for p in glob.glob(os.path.join(REPO, "benchmarks/results/sdumont_20*")) if os.path.isdir(p))
-    pasta = pastas[-1] if pastas else None
+    # a grade mais recente (a pasta mexida por último): da comparação ou da ficha
+    pastas = [p for p in glob.glob(os.path.join(REPO, "benchmarks/results/sdumont_20*"))
+              + glob.glob(os.path.join(REPO, "benchmarks/results/sdumont_ficha_*")) if os.path.isdir(p)]
+    pasta = max(pastas, key=os.path.getmtime) if pastas else None
+    e_ficha = bool(pasta) and os.path.basename(pasta).startswith("sdumont_ficha_")
+    nome_job = "geracao-ficha" if e_ficha else "geracao-netcdf"
     est = jobs()
-    grade = [j for j in est.values() if j["nome"] == "geracao-netcdf"]
+    grade = [j for j in est.values() if j["nome"] == nome_job]
     testes = sorted((j for j in est.values() if j["nome"] == "geracao-netcdf-teste"), key=lambda j: j["job"])
     teste = testes[-1] if testes else None
     log_teste = os.path.join(REPO, "geracao-netcdf-teste-%s.out" % teste["job"]) if teste else ""
     linhas_teste = cauda(log_teste, 30)
 
-    rods = rodadas()
+    rods = rodadas("ficha.srm" if e_ficha else "comparacao.srm")
     for r in rods:
         cand = [j for j in grade if j["tarefa"] == r["indice"]]
         j = sorted(cand, key=lambda x: x["job"])[-1] if cand else None
         r.update({"job": j["job"] if j else None, "estado": j["estado"] if j else "NÃO SUBMETIDA",
                   "tempo": j["tempo"] if j else "", "no": j["no"] if j else "",
                   "motivo": j.get("motivo", "") if j else "", "codigo": j["codigo"] if j else ""})
-        nome = "%s_%s%s" % (r["modelo"], r["modo"], "" if r["anti_repeticao"] else "_sem_anti")
+        nome = r.pop("nome")
         r["log"] = []
         if j and pasta:
-            log = os.path.join(pasta, "logs", "geracao-netcdf_%s_%d.out" % (j["job"], r["indice"]))
+            log = os.path.join(pasta, "logs", "%s_%s_%d.out" % (nome_job, j["job"], r["indice"]))
             r["feitos"], r["corretos"], r["ultima"] = progresso(log)
             r["log"] = cauda(log, 25)
         resumo = os.path.join(pasta, nome, "resumo.json") if pasta else ""

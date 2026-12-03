@@ -1,0 +1,26 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": "\t",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "datetime_local"
+      ],
+      "formato": "%d/%m/%Y %H:%M",
+      "fuso": "America/Manaus",
+      "marca": "fim"
+    },
+    "colunas": {
+      "Interval": "interval",
+      "contagens": "n1..n20",
+      "RI": "ri",
+      "RA": "ra",
+      "RAT": "rat"
+    }
+  }
+}

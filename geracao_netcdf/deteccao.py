@@ -1,0 +1,264 @@
+"""Detectores: propõem a ficha de leitura olhando só para os arquivos, sem modelo.
+
+Acham o que o próprio arquivo mostra (comentários, separador, linha dos nomes,
+linha de unidades, decimal, colunas e formato de data e hora, nomes das colunas) e
+anotam, em `notas`, o que ficou só suposto (fuso e início/fim do intervalo, quando o
+arquivo não diz). O modelo lê a descrição e corrige o que os detectores não têm como
+saber; a verificação confere tudo nos dados.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import Counter
+from pathlib import Path
+
+import pandas as pd
+
+from geracao_netcdf.ficha import Receita, _linhas_uteis, _texto
+
+COMENTARIOS = ("#", "%", "//", "!")
+CANDIDATOS_SEP = {"\t": "\t", ";": ";", ",": ",", "|": "|"}
+FORMATOS_DATA = ["%Y-%m-%d", "%d/%m/%Y", "%d.%m.%Y", "%Y/%m/%d", "%d-%m-%Y", "%m/%d/%Y", "%Y%m%d"]
+FORMATOS_HORA = ["%H:%M:%S", "%H:%M", "%H%M%S", "%H%M"]
+ISO = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$")
+
+# nomes como aparecem nos arquivos, já normalizados (ver _chave)
+SINONIMOS = {
+    "Interval": ["interval", "intervalo", "integration", "integracao", "duration", "duracao", "dt"],
+    "Status": ["status", "estado", "flag"],
+    "RI": ["ri", "rainintensity", "intensidade", "intensidadedechuva", "rainrate"],
+    "RA": ["ra", "rainamount", "chuva", "precipitacao"],
+    "RAT": ["rat", "rainamounttotal", "chuvaacumulada", "acumulada", "total"],
+}
+
+
+def _sem_acento(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def _chave(nome: str) -> str:
+    """'Interval [s]' -> 'interval'; 'ri_mm_h' -> 'ri'; 'Intensidade (mm/h)' -> 'intensidade'."""
+    s = _sem_acento(nome).lower()
+    s = re.sub(r"[\[\(].*?[\]\)]", "", s)
+    s = re.sub(r"_(s|seg|mm|mm_h|mmh|mm_hr|h)$", "", s.strip())
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def _campos(linha: str, sep: str) -> list[str]:
+    return re.split(r"\s+", linha.strip()) if sep == r"\s+" else linha.split(sep)
+
+
+def detectar_separador(linhas: list[str]) -> tuple[str, str]:
+    """Separador mais consistente: o mesmo número de campos na maioria das linhas,
+    com mais campos. Devolve (nome na ficha, expressão)."""
+    amostra = linhas[:40]
+    melhor = None
+    for nome, sep in CANDIDATOS_SEP.items():
+        contagens = [len(l.split(sep)) for l in amostra]
+        moda, vezes = Counter(contagens).most_common(1)[0]
+        if moda >= 2 and vezes >= 0.8 * len(amostra):
+            if melhor is None or moda > melhor[2]:
+                melhor = (nome, sep, moda)
+    if melhor:
+        return melhor[0], melhor[1]
+    return "espacos", r"\s+"
+
+
+def _parece_numero(campo: str) -> bool:
+    return bool(re.fullmatch(r"\s*[-+]?\d+([.,]\d+)?([eE][-+]?\d+)?\s*", campo))
+
+
+def _tem_letra(campo: str) -> bool:
+    return bool(re.search(r"[A-Za-zÀ-ÿ]", campo))
+
+
+def _parece_dado(campos: list[str]) -> bool:
+    """Linha de dados: maioria dos campos é número, data ou hora."""
+    cheios = [c for c in campos if c.strip()]
+    if not cheios:
+        return False
+    bons = sum(_parece_numero(c) or bool(re.fullmatch(r"\s*[\d/.:\-T Z+]+\s*", c)) for c in cheios)
+    return bons >= 0.7 * len(cheios)
+
+
+def detectar_decimal(linhas_dados: list[list[str]]) -> str:
+    virgula = ponto = 0
+    for campos in linhas_dados[:40]:
+        for c in campos:
+            c = c.strip()
+            if re.fullmatch(r"[-+]?\d+,\d+", c):
+                virgula += 1
+            elif re.fullmatch(r"[-+]?\d+\.\d+", c):
+                ponto += 1
+    return "," if virgula > ponto else "."
+
+
+def _formato_que_le(valores: list[str], formatos: list[str]) -> str | None:
+    for fmt in formatos:
+        try:
+            pd.to_datetime(pd.Series(valores), format=fmt)
+            return fmt
+        except (ValueError, TypeError):
+            continue
+    return None
+
+
+def detectar_tempo(nomes: list[str], linhas_dados: list[list[str]]) -> tuple[dict | None, list[str]]:
+    """Coluna(s) e formato de data e hora."""
+    notas = []
+    amostra = linhas_dados[:30]
+    colunas = {n: [l[i].strip() for l in amostra if i < len(l)] for i, n in enumerate(nomes)}
+    for n, vals in colunas.items():                       # ISO 8601 numa coluna só
+        if vals and all(ISO.match(v) for v in vals):
+            return {"colunas": [n], "formato": "ISO8601"}, notas
+    datas = [(n, _formato_que_le(v, FORMATOS_DATA)) for n, v in colunas.items()
+             if v and not all(_parece_numero(x) and len(x) < 6 for x in v)]
+    datas = [(n, f) for n, f in datas if f]
+    horas = [(n, _formato_que_le(v, FORMATOS_HORA)) for n, v in colunas.items()
+             if v and all(":" in x for x in v)]
+    horas = [(n, f) for n, f in horas if f]
+    if datas and horas:
+        (nd, fd), (nh, fh) = datas[0], horas[0]
+        if fd in ("%d/%m/%Y", "%m/%d/%Y"):
+            dias = [int(v.split("/")[0]) for v in colunas[nd] if v.count("/") == 2]
+            meses = [int(v.split("/")[1]) for v in colunas[nd] if v.count("/") == 2]
+            if all(d <= 12 for d in dias) and all(m <= 12 for m in meses):
+                notas.append(f"data {nd!r}: dd/mm ou mm/dd não dá para decidir pelas amostras; "
+                             "suposto dd/mm/aaaa")
+        return {"colunas": [nd, nh], "formato": f"{fd} {fh}"}, notas
+    for n, vals in colunas.items():                       # data e hora juntas, sem ISO
+        f = _formato_que_le(vals, [f"{d} {h}" for d in FORMATOS_DATA for h in FORMATOS_HORA])
+        if vals and f:
+            return {"colunas": [n], "formato": f}, notas
+    notas.append("não achei colunas de data e hora")
+    return None, notas
+
+
+def mapear_colunas(nomes: list[str], rec: Receita) -> tuple[dict, list[str]]:
+    """Coluna canônica -> coluna do arquivo, pelos nomes."""
+    notas, mapa = [], {}
+    chaves = {n: _chave(n) for n in nomes}
+    # contagens: n1..n20, n01..n20, bin1.., classe1.. (o número diz a classe)
+    numeradas = []
+    for n, k in chaves.items():
+        m = re.fullmatch(r"(n|c|bin|classe|class|cl|d)0*(\d+)", k)
+        if m:
+            numeradas.append((int(m.group(2)), n))
+    numeradas.sort()
+    por_numero = {i: n for i, n in numeradas}
+    alvo = list(range(1, len(rec.contagens) + 1))
+    if all(i in por_numero for i in alvo):
+        lista = [por_numero[i] for i in alvo]
+        faixa = f"{lista[0]}..{lista[-1]}"
+        from geracao_netcdf.ficha import expandir_intervalo
+        mapa["contagens"] = faixa if expandir_intervalo(faixa) == lista else lista
+    else:
+        notas.append(f"não achei as {len(rec.contagens)} colunas de contagem pelos nomes")
+    usadas = set(mapa.get("contagens") if isinstance(mapa.get("contagens"), list)
+                 else (expandir_lista(mapa.get("contagens"))))
+    for canon, sinonimos in SINONIMOS.items():
+        if canon not in rec.canonicas:
+            continue
+        achados = [n for n, k in chaves.items() if k in sinonimos and n not in usadas]
+        if len(achados) == 1:
+            mapa[canon] = achados[0]
+        elif len(achados) > 1:
+            notas.append(f"{canon}: mais de uma coluna possível {achados}; usei {achados[0]!r}")
+            mapa[canon] = achados[0]
+    return mapa, notas
+
+
+def expandir_lista(faixa) -> list[str]:
+    from geracao_netcdf.ficha import expandir_intervalo
+    if not faixa:
+        return []
+    return expandir_intervalo(faixa) or []
+
+
+def pistas_de_tempo(comentarios: list[str], nomes_tempo: list[str],
+                    formato: str | None) -> tuple[str | None, str | None, list[str]]:
+    """Fuso e início/fim que o próprio arquivo diz (comentários, nome da coluna, 'Z')."""
+    fuso = marca = None
+    notas = []
+    texto = _sem_acento(" ".join(comentarios)).lower()
+    if formato == "ISO8601":
+        fuso = "UTC"
+    m = re.search(r"\b([A-Z][a-z]+/[A-Z][A-Za-z_]+)\b", " ".join(comentarios))
+    if m:
+        fuso = m.group(1)
+    elif re.search(r"(fuso|time ?zone|timezone|hora)[^\n]{0,30}\butc\b", texto) or \
+            re.search(r"\butc\b", texto):
+        fuso = fuso or "UTC"
+    if re.search(r"\b(inicio|start|begin)\b", texto):
+        marca = "inicio"
+    if re.search(r"\b(fim|final|end)\b do intervalo|end of (the )?interval", texto):
+        marca = "fim"
+    nomes = " ".join(_sem_acento(n).lower() for n in nomes_tempo)
+    if re.search(r"(end|fim|final)", nomes):
+        marca = "fim"
+        notas.append(f"a coluna de tempo {nomes_tempo} sugere o FIM do intervalo")
+    elif re.search(r"(start|inicio|begin)", nomes):
+        marca = "inicio"
+    return fuso, marca, notas
+
+
+def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
+    """Ficha proposta só pelos arquivos, e as notas do que ficou suposto."""
+    notas: list[str] = []
+    primeiro = Path(arquivos[0])
+    bruto = _texto(primeiro, "utf-8")
+    todas = [l for l in bruto.splitlines() if l.strip()]
+    comentario = next((p for p in COMENTARIOS if todas and todas[0].lstrip().startswith(p)), None)
+    comentarios = [l for l in todas if comentario and l.lstrip().startswith(comentario)]
+    linhas = _linhas_uteis(bruto, comentario)
+    nome_sep, sep = detectar_separador(linhas)
+    campos = [_campos(l, sep) for l in linhas[:60]]
+    # linha dos nomes: a primeira com letras na maioria dos campos, antes do primeiro dado
+    linha_dos_nomes = None
+    for i, c in enumerate(campos[:10]):
+        if _parece_dado(c):
+            break
+        if sum(_tem_letra(x) for x in c) >= 0.5 * len(c):
+            linha_dos_nomes = i
+            break
+    if linha_dos_nomes is None:
+        notas.append("o arquivo não parece ter linha de nomes; a ficha precisa da lista 'nomes'")
+        nomes = [f"c{i}" for i in range(len(campos[0]))]
+        inicio = 0
+    else:
+        nomes = [x.strip().strip('"').strip("'").strip() for x in campos[linha_dos_nomes]]
+        inicio = linha_dos_nomes + 1
+    depois = 0
+    while inicio + depois < len(campos) and not _parece_dado(campos[inicio + depois]):
+        depois += 1
+    if depois:
+        notas.append(f"{depois} linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)")
+    dados = campos[inicio + depois:]
+    decimal = detectar_decimal(dados) if nome_sep != "," else "."
+    tempo, n_tempo = detectar_tempo(nomes, dados)
+    notas += n_tempo
+    mapa, n_mapa = mapear_colunas(nomes, rec)
+    notas += n_mapa
+    fuso, marca, n_pistas = pistas_de_tempo(comentarios, (tempo or {}).get("colunas", []),
+                                            (tempo or {}).get("formato"))
+    notas += n_pistas
+    if fuso is None:
+        notas.append("fuso: o arquivo não diz; suposto UTC (confira na descrição)")
+    if marca is None:
+        notas.append("início ou fim do intervalo: o arquivo não diz; suposto início "
+                     "(confira na descrição)")
+    leitura = {
+        "codificacao": "utf-8",
+        "comentario": comentario,
+        "separador": nome_sep,
+        "decimal": decimal,
+        "linha_dos_nomes": linha_dos_nomes,
+        "linhas_depois_dos_nomes": depois,
+        "tempo": {**(tempo or {"colunas": [], "formato": ""}),
+                  "fuso": fuso or "UTC", "marca": marca or "inicio"},
+        "colunas": mapa,
+    }
+    if linha_dos_nomes is None:
+        leitura["nomes"] = nomes
+    return {"aparelho": rec.nome, "leitura": leitura}, notas
