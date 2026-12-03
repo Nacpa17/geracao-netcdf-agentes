@@ -128,13 +128,15 @@ reenviar)
     mem="${MEM_POR_GPU:-64G}"
     echo "== O que as tarefas pediam e por que esperavam"
     scontrol show job "${job}_${lista[0]}" 2>/dev/null | grep -E "JobState|TRES=|MinMemory" | head -6
-    if [[ "$tarefas" =~ ^[0-9]+$ ]]; then alvo="${job}_${tarefas}"; else alvo="${job}_[${tarefas}]"; fi
-    scancel "$alvo" || exit 1
+    # Primeiro submete as novas; as antigas só são canceladas se a submissão der certo.
     novo=$(SAIDA_BASE="$pasta" sbatch --parsable ${CONTA:+--account="$CONTA"} \
         -o "$pasta/logs/%x_%A_%a.out" --array="$tarefas" --gpus="$gpus" --mem-per-gpu="$mem" \
-        --time="$tempo" sdumont/comparacao.srm) || exit 1
-    echo "Canceladas as tarefas $tarefas do job $job e reenviadas no job $novo"
-    echo "($gpus GPU(s) e $mem por GPU), com os resultados em $pasta."
+        --time="$tempo" sdumont/comparacao.srm) \
+        || { echo "O sbatch recusou o reenvio (mensagem acima). Nada foi cancelado."; exit 1; }
+    if [[ "$tarefas" =~ ^[0-9]+$ ]]; then alvo="${job}_${tarefas}"; else alvo="${job}_[${tarefas}]"; fi
+    scancel "$alvo" || echo "Atenção: não consegui cancelar $alvo; cancele com: scancel '$alvo'"
+    echo "Reenviadas as tarefas $tarefas no job $novo ($gpus GPU(s) e $mem por GPU), com os"
+    echo "resultados em $pasta; as tarefas $tarefas do job $job foram canceladas."
     sleep 5
     squeue -j "$novo" -o '%i %T %R'
     ;;
