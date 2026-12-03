@@ -17,6 +17,8 @@ if errorlevel 1 (
 echo Conexao ok. Digite a sua senha do SDumont quando o SSH pedir (ela nao aparece na tela).
 echo Na primeira vez, o SSH pergunta se voce confia no servidor: digite yes e Enter.
 echo.
+echo Quando estiver pronto para digitar a senha (ela e pedida duas vezes), aperte uma tecla.
+pause >nul
 ssh %LOGIN%@%HOST% "cd geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh resultados"
 if errorlevel 1 goto falhou
 echo.
