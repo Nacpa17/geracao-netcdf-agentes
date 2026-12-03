@@ -83,7 +83,7 @@ A pasta [`windows/`](windows/) tem os mesmos passos em atalhos de dois cliques, 
 
 | atalho | o que faz |
 |---|---|
-| `1-preparar-e-rodar.cmd` | clona ou atualiza o repositório no SDumont e roda `preparar.sh tudo` em segundo plano (rode uma vez) |
+| `1-preparar-e-rodar.cmd` | clona o repositório no SDumont (ou o deixa igual ao do GitHub) e roda `preparar.sh tudo` em segundo plano |
 | `2-ver-andamento.cmd` | final do registro da preparação, `squeue` e quantas rodadas já terminaram |
 | `3-baixar-resultados.cmd` | `preparar.sh resultados`, baixa `resultados_sdumont.tar.gz` e o extrai em `resultados/` |
 | `4-painel.cmd` | abre o painel local no navegador |

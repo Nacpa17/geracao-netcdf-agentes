@@ -24,5 +24,5 @@ scp %LOGIN%@%HOST%:resultados_sdumont.tar.gz "%~dp0resultados_sdumont.tar.gz" ||
 if not exist "%~dp0resultados" mkdir "%~dp0resultados"
 tar -xzf "%~dp0resultados_sdumont.tar.gz" -C "%~dp0resultados"
 echo.
-echo Pronto: os resultados estao na pasta "resultados", ao lado deste arquivo. Avise o Claude no chat.
+echo Pronto: os resultados estao na pasta "resultados", ao lado deste arquivo.
 pause
