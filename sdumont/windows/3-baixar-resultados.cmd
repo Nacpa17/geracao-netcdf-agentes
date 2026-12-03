@@ -18,6 +18,7 @@ echo Conexao ok. Digite a sua senha do SDumont quando o SSH pedir (ela nao apare
 echo Na primeira vez, o SSH pergunta se voce confia no servidor: digite yes e Enter.
 echo.
 ssh %LOGIN%@%HOST% "cd geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh resultados"
+if errorlevel 1 goto falhou
 echo.
 echo Agora o download (a senha de novo):
 scp %LOGIN%@%HOST%:resultados_sdumont.tar.gz "%~dp0resultados_sdumont.tar.gz" || (pause & exit /b 1)
@@ -26,3 +27,12 @@ tar -xzf "%~dp0resultados_sdumont.tar.gz" -C "%~dp0resultados"
 echo.
 echo Pronto: os resultados estao na pasta "resultados", ao lado deste arquivo.
 pause
+exit /b
+
+:falhou
+echo.
+echo A primeira parte (empacotar os resultados no SDumont) falhou: talvez a senha nao foi
+echo digitada a tempo (o servidor desiste em uns 2 minutos) ou foi recusada.
+echo Nada foi baixado. Rode este arquivo de novo.
+pause
+exit /b 1
