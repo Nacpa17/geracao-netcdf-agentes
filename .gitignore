@@ -27,3 +27,10 @@ benchmarks/results/geracao_*/
 # SDumont2nd: saída do teste e rodadas de teste
 geracao-netcdf-teste-*.out
 benchmarks/results/sdumont_teste/
+
+# SDumont2nd pelo Windows: registro e estado do painel, resultados baixados
+sdumont/windows/painel.log
+sdumont/windows/estado_sdumont.json
+sdumont/windows/estado_sdumont.tmp
+sdumont/windows/resultados/
+sdumont/windows/resultados_sdumont.tar.gz

@@ -156,6 +156,7 @@ geracao-netcdf-agentes/
 │                                 comparacao_modelos.md (rodadas com modelos de verdade)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
 ├── sdumont/                      scripts para rodar a comparação no SDumont2nd (LNCC)
+│   └── windows/                  atalhos do Windows e painel local de acompanhamento
 ├── scripts/                      esquemas do RD-80 (limpeza e proposta ARM), conferência
 │                                 do Parsivel² e recuperação de resumos do Colab
 ├── tests/                        testes automáticos (rodam no GitHub Actions)

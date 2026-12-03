@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Estado da comparação de modelos no SDumont2nd, em JSON (só leitura).
+
+O painel local (painel_sdumont.py) copia este arquivo para o SDumont e o roda pelo SSH a
+cada atualização. Usa só a biblioteca padrão do Python 3 do sistema (não precisa do conda).
+"""
+import glob
+import json
+import os
+import re
+import subprocess
+import time
+
+REPO = os.path.expanduser("~/geracao-netcdf-agentes")
+USUARIO = os.environ.get("USER", "")
+
+
+def sh(cmd):
+    try:
+        return subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              universal_newlines=True, timeout=60).stdout
+    except Exception:
+        return ""
+
+
+def cauda(caminho, n=15):
+    try:
+        with open(caminho, encoding="utf-8", errors="replace") as f:
+            return [l.rstrip("\n") for l in f.readlines()[-n:]]
+    except OSError:
+        return []
+
+
+def rodadas():
+    """Linhas do array RODADAS de sdumont/comparacao.srm: índice -> (modelo, modo, anti)."""
+    lista = []
+    try:
+        texto = open(os.path.join(REPO, "sdumont", "comparacao.srm"), encoding="utf-8").read()
+    except OSError:
+        return lista
+    bloco = texto.split("RODADAS=(", 1)[-1].split("\n)", 1)[0]
+    for m in re.finditer(r'"(\S+) (\w+)( --sem-anti-repeticao)?"', bloco):
+        lista.append({"indice": len(lista), "modelo": m.group(1).split("/")[-1],
+                      "modo": m.group(2), "anti_repeticao": not m.group(3)})
+    return lista
+
+
+def expandir(ids):
+    """'841926_[0-3,6]' -> [0, 1, 2, 3, 6]"""
+    m = re.search(r"\[([^\]]+)\]", ids)
+    if not m:
+        return []
+    saida = []
+    for parte in m.group(1).split("%")[0].split(","):
+        if "-" in parte:
+            a, b = parte.split("-")
+            saida += list(range(int(a), int(b) + 1))
+        elif parte.isdigit():
+            saida.append(int(parte))
+    return saida
+
+
+def jobs():
+    """Estado de cada job e tarefa (sacct) e o motivo de espera dos pendentes (squeue)."""
+    estado = {}
+    saida = sh("sacct -u %s -S now-4days -X -P -n --format=JobID,JobName%%40,State,Elapsed,"
+               "NodeList,Start,End,ExitCode" % USUARIO)
+    for linha in saida.splitlines():
+        c = linha.split("|")
+        if len(c) < 8:
+            continue
+        jid, nome, st, tempo, no, ini, fim, cod = c[:8]
+        base, _, tarefa = jid.partition("_")
+        info = {"job": base, "nome": nome, "estado": st.split()[0], "tempo": tempo, "no": no,
+                "inicio": ini, "fim": fim, "codigo": cod}
+        if tarefa.startswith("["):
+            for t in expandir(jid):
+                estado[(base, t)] = dict(info, tarefa=t)
+        elif tarefa.isdigit():
+            estado[(base, int(tarefa))] = dict(info, tarefa=int(tarefa))
+        else:
+            estado[(base, None)] = dict(info, tarefa=None)
+    for linha in sh("squeue -u %s -h -o '%%i|%%T|%%R'" % USUARIO).splitlines():
+        c = linha.split("|")
+        if len(c) < 3:
+            continue
+        base, _, tarefa = c[0].partition("_")
+        alvos = expandir(c[0]) if tarefa.startswith("[") else [int(tarefa) if tarefa.isdigit() else None]
+        for t in alvos:
+            if (base, t) in estado:
+                estado[(base, t)]["motivo"] = c[2]
+                estado[(base, t)]["estado"] = c[1]
+    return estado
+
+
+def progresso(log):
+    """Formatos concluídos, acertos e a última linha útil do log de uma rodada."""
+    feitos = corretos = 0
+    ultima = ""
+    for l in cauda(log, 400):
+        if l.startswith("== "):
+            feitos += 1
+            corretos += "CORRETO" in l
+            ultima = l
+        elif l.startswith("[rd80_") or l.startswith("Rodada ") or "Error" in l or "Traceback" in l:
+            ultima = l
+    return feitos, corretos, ultima
+
+
+def main():
+    pastas = sorted(p for p in glob.glob(os.path.join(REPO, "benchmarks/results/sdumont_20*")) if os.path.isdir(p))
+    pasta = pastas[-1] if pastas else None
+    est = jobs()
+    grade = [j for j in est.values() if j["nome"] == "geracao-netcdf"]
+    testes = sorted((j for j in est.values() if j["nome"] == "geracao-netcdf-teste"), key=lambda j: j["job"])
+    teste = testes[-1] if testes else None
+    log_teste = os.path.join(REPO, "geracao-netcdf-teste-%s.out" % teste["job"]) if teste else ""
+    linhas_teste = cauda(log_teste, 20)
+
+    rods = rodadas()
+    for r in rods:
+        cand = [j for j in grade if j["tarefa"] == r["indice"]]
+        j = sorted(cand, key=lambda x: x["job"])[-1] if cand else None
+        r.update({"job": j["job"] if j else None, "estado": j["estado"] if j else "NÃO SUBMETIDA",
+                  "tempo": j["tempo"] if j else "", "no": j["no"] if j else "",
+                  "motivo": j.get("motivo", "") if j else "", "codigo": j["codigo"] if j else ""})
+        nome = "%s_%s%s" % (r["modelo"], r["modo"], "" if r["anti_repeticao"] else "_sem_anti")
+        r["log"] = []
+        if j and pasta:
+            log = os.path.join(pasta, "logs", "geracao-netcdf_%s_%d.out" % (j["job"], r["indice"]))
+            r["feitos"], r["corretos"], r["ultima"] = progresso(log)
+            r["log"] = cauda(log, 25)
+        resumo = os.path.join(pasta, nome, "resumo.json") if pasta else ""
+        if resumo and os.path.exists(resumo):
+            d = json.load(open(resumo, encoding="utf-8"))
+            r["resumo"] = {k: d.get(k) for k in ("corretas", "variantes", "acerto_na_1a", "media_iteracoes")}
+            r["resumo"]["repeticoes"] = sum(x.get("repeticoes", 0) for x in d.get("linhas", []))
+            r["resumo"]["formatos"] = {x["variante"]: [x["correto"], x["iteracoes"]] for x in d.get("linhas", [])}
+
+    comparacao = ""
+    if pasta and os.path.exists(os.path.join(pasta, "comparacao.md")):
+        comparacao = open(os.path.join(pasta, "comparacao.md"), encoding="utf-8").read()
+    prep = cauda(os.path.expanduser("~/preparar_tudo.log"), 10)
+    print(json.dumps({
+        "agora": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "pasta": os.path.relpath(pasta, REPO) if pasta else None,
+        "preparacao": {"terminou": any("No fim:" in l for l in prep), "ultimas": prep},
+        "teste": dict(teste or {}, ok=any("TESTE OK" in l for l in linhas_teste), ultimas=linhas_teste),
+        "rodadas": rods,
+        "comparacao": comparacao,
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

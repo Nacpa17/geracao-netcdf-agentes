@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Kit para Windows em `sdumont/windows/`: atalhos `.cmd` para preparar, acompanhar e baixar os resultados pelo SSH do Windows, e um painel local em Streamlit que acompanha preparação, teste e rodadas (estado no Slurm, motivo de espera, formatos concluídos, acertos e logs). O painel só lê, guarda a senha só na memória, não repete uma senha recusada e confere a chave do servidor.
+
 ## [1.3.0] - 2026-12-02
 
 ### Adicionado

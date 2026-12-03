@@ -77,6 +77,26 @@ scp <seu.login>@login.sdumont2nd.lncc.br:resultados_sdumont.tar.gz .
 
 Mande esse arquivo (ou cole a saída do comando) para registrar no repositório.
 
+## Pelo Windows: atalhos e painel
+
+A pasta [`windows/`](windows/) tem os mesmos passos em atalhos de dois cliques, para quem usa o SSH do próprio Windows. Copie a pasta para o computador, ligue a VPN e siga o `LEIA-ME.txt`:
+
+| atalho | o que faz |
+|---|---|
+| `1-preparar-e-rodar.cmd` | clona ou atualiza o repositório no SDumont e roda `preparar.sh tudo` em segundo plano (rode uma vez) |
+| `2-ver-andamento.cmd` | final do registro da preparação, `squeue` e quantas rodadas já terminaram |
+| `3-baixar-resultados.cmd` | `preparar.sh resultados`, baixa `resultados_sdumont.tar.gz` e o extrai em `resultados/` |
+| `4-painel.cmd` | abre o painel local no navegador |
+
+O painel (`painel_sdumont.py`, em Streamlit) mostra o fluxo preparação → teste → rodadas → comparação, com o estado de cada tarefa do Slurm, o motivo de espera na fila, os formatos já concluídos, os acertos por formato e os logs, e se atualiza sozinho. Na primeira vez o `4-painel.cmd` instala o Streamlit e o paramiko (precisa do Python 3 no Windows) e deixa o registro em `painel.log`.
+
+Como ele lida com o acesso:
+
+- A senha é digitada no próprio painel e fica só na memória dele. Uma senha recusada não é tentada de novo, porque 5 erros bloqueiam a conta.
+- Só aceita o servidor com a impressão digital ED25519 do `login.sdumont2nd.lncc.br` (a mesma que o SSH mostra na primeira conexão).
+- Só lê: a cada atualização copia `status_sdumont.py` para `~/.painel_sdumont/` e o roda (`sacct`, `squeue`, logs e `resumo.json`), sem submeter nem cancelar nada.
+- O último estado lido fica em `estado_sdumont.json`, ao lado do painel, sem a senha.
+
 ## Problemas comuns
 
 - **`Job violates accounting/QOS policy`**: informe o projeto, com `CONTA=<projeto> bash sdumont/submeter.sh` e `sbatch --account=<projeto> sdumont/teste.srm`.

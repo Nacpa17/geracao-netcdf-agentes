@@ -1,0 +1,3 @@
+# atalhos do Windows: guardar com CRLF, sem conversão (o cmd.exe se perde com LF)
+sdumont/windows/*.cmd -text
+sdumont/windows/*.txt -text

@@ -1,0 +1,32 @@
+﻿Rodar a comparação de modelos da IC no SDumont2nd (LNCC)
+
+ANTES, UMA VEZ SÓ (pedem senha ou captcha, por isso só você faz):
+
+1. Senha: abra https://novasenhasdumont.lncc.br, informe eduardo.souza, resolva o captcha,
+   clique em Enviar e siga o e-mail. Depois de criar a senha, espere 5 minutos.
+   Atenção: 5 senhas erradas bloqueiam a conta.
+
+2. VPN do LNCC: instale o cliente conforme o manual que veio no e-mail
+   (VPN_Instalacao_WINDOWS_SD) e conecte com eduardo.souza e a senha do passo 1.
+   Se o cliente não funcionar no Windows 11, escreva para helpdesk-sdumont@lncc.br
+   informando o login e o projeto (cptec).
+
+DEPOIS, COM A VPN LIGADA:
+
+3. Dê dois cliques em 1-preparar-e-rodar.cmd e digite a sua senha do SDumont quando
+   o SSH pedir (na primeira vez ele pergunta se você confia no servidor: digite yes).
+   No SDumont ele instala o ambiente, baixa os modelos (~110 GB, uns 30 a
+   60 min), roda um teste de 20 min e deixa a comparação na fila. A janela pode ser
+   fechada a qualquer momento: o processo continua lá. Rode só uma vez.
+
+4. Para acompanhar: 4-painel.cmd abre um painel no navegador (fluxo, rodadas, logs e
+   resultados, atualizando sozinho). Digite a senha no painel uma vez, com a VPN ligada.
+   Na primeira vez ele instala o Streamlit (1 a 3 min). Se não abrir, veja painel.log aqui.
+   O último estado lido fica em estado_sdumont.json (sem a senha).
+   Sem painel: 2-ver-andamento.cmd
+
+5. Quando as rodadas terminarem (algumas horas): 3-baixar-resultados.cmd. Os
+   resultados ficam na pasta "resultados", aqui ao lado, para registrar no
+   repositório (benchmarks/results/sdumont_<data>).
+
+Passo a passo completo: https://github.com/Nacpa17/geracao-netcdf-agentes/blob/main/sdumont/README.md
