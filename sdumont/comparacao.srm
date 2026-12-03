@@ -36,6 +36,7 @@ SAIDA_BASE="${SAIDA_BASE:-benchmarks/results/sdumont}"
 NOME="${MODELO##*/}_${MODO}${EXTRA:+_sem_anti}"
 
 echo "Rodada $i: $MODELO, $MODO ${EXTRA} | nó $SLURM_JOB_NODELIST | $(date)"
+rm -f "${SAIDA_BASE:?}/${NOME:?}/resumo.json"          # o resumo lido abaixo tem de ser desta rodada
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null
 # shellcheck disable=SC2086  # EXTRA é vazio ou uma opção só
 python -m geracao_netcdf.bench --llm "${LLM:-hf:$MODELO}" --modo "$MODO" --max-iteracoes 5 \
@@ -46,6 +47,9 @@ if [ -f "$SAIDA_BASE/$NOME/resumo.json" ]; then
     echo "RESUMO_JSON $NOME $(python -c 'import json, sys
 print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))' \
         "$SAIDA_BASE/$NOME/resumo.json")"
+    # A rodada terminou e os acertos estão no resumo. O bench sai com 1 quando erra algum
+    # formato; isso não é falha do job (senão toda rodada imperfeita apareceria como erro).
+    status=0
 fi
 # a tabela é refeita no fim de cada rodada, com todas as que já terminaram
 python -m geracao_netcdf.comparar "$SAIDA_BASE"/*/ --saida "$SAIDA_BASE/comparacao" >/dev/null 2>&1

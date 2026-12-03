@@ -8,6 +8,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 - Kit para Windows em `sdumont/windows/`: atalhos `.cmd` para preparar, acompanhar e baixar os resultados pelo SSH do Windows, e um painel local em Streamlit que acompanha preparação, teste e rodadas (estado no Slurm, motivo de espera, formatos concluídos, acertos e logs). O painel só lê, guarda a senha só na memória, não repete uma senha recusada e confere a chave do servidor.
 
+### Corrigido
+
+- O teste do SDumont2nd (`sdumont/teste.srm`) exigia que o 7B acertasse o formato na rodada curta de 2 tentativas. Como o benchmark sai com código 1 quando o modelo erra, o primeiro teste (job 841925) falhou e a grade, que dependia dele, nem começou. Agora o teste só exige que o modelo carregue e responda, e mostra o fim do erro quando ele erra.
+- Na grade (`sdumont/comparacao.srm`), uma rodada que chega ao fim termina como concluída mesmo errando algum formato; antes toda rodada imperfeita apareceria como falha no Slurm.
+
 ## [1.3.0] - 2026-12-02
 
 ### Adicionado

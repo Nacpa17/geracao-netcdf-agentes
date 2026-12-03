@@ -45,7 +45,7 @@ squeue -u $USER                        # espere o job sair da lista
 tail geracao-netcdf-teste-*.out        # tem de terminar em "TESTE OK"
 ```
 
-O teste confere a GPU, roda os testes automáticos, o circuito do agente com as respostas gravadas e o 7B numa rodada curta.
+O teste confere a GPU, roda os testes automáticos, o circuito do agente com as respostas gravadas e o 7B numa rodada curta. Nessa rodada o 7B não precisa acertar, só carregar na GPU e responder: com 2 tentativas ele pode errar, e medir isso é o papel da grade. Quando erra, o log mostra o fim do erro, para conferir que veio do código gerado e não do ambiente.
 
 ## 4. Rodar a grade
 
@@ -61,7 +61,7 @@ squeue -u $USER
 | 4 e 5 | Qwen2.5-Coder-32B | com exemplo / do zero | 2 |
 | 6 a 9 | 7B e 14B sem anti-repetição (ablação) | os dois modos | 1 |
 
-Cada rodada é uma tarefa de um *array* do Slurm. O limite dos projetos premium é o equivalente a 2 nós ao mesmo tempo (8 GPUs); o que passar disso espera na fila. O log de cada rodada fica em `benchmarks/results/sdumont_<data>/logs/`.
+Cada rodada é uma tarefa de um *array* do Slurm. Uma tarefa termina como `COMPLETED` quando a rodada chega ao fim, acertando ou não (os acertos ficam no `resumo.json`); `FAILED` quer dizer que o benchmark quebrou. O limite dos projetos premium é o equivalente a 2 nós ao mesmo tempo (8 GPUs); o que passar disso espera na fila. O log de cada rodada fica em `benchmarks/results/sdumont_<data>/logs/`.
 
 ## 5. Resultados
 

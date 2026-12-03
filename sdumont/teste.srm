@@ -17,6 +17,7 @@ source sdumont/ambiente.sh
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1          # os nós não acessam a internet
 set -eo pipefail
 SAIDA=benchmarks/results/sdumont_teste
+rm -rf "${SAIDA:?}"                                     # nada de um teste anterior
 
 echo "Nó: $SLURM_JOB_NODELIST"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
@@ -28,6 +29,29 @@ print("multiplicação na GPU ok:", round(float((x @ x).float().abs().mean()), 2
 EOF
 python -m pytest -q
 python -m geracao_netcdf.bench --llm roteiro:benchmarks/geracao/solucoes --saida "$SAIDA/roteiro"
+# Rodada curta do 7B: confere o circuito com o modelo de verdade (carrega na GPU, responde
+# e o plug-in roda). Acertar não é exigido: com 2 tentativas o 7B pode errar, e medir isso
+# é o papel da grade. O bench sai com 1 quando erra algum formato, daí o "|| true"; se o
+# modelo não carregar ou não responder, a conferência logo abaixo falha.
 python -m geracao_netcdf.bench --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct --modo com_exemplo \
-    --variantes original --max-iteracoes 2 --saida "$SAIDA/qwen7b_curto"
+    --variantes original --max-iteracoes 2 --saida "$SAIDA/qwen7b_curto" || true
+python - "$SAIDA/qwen7b_curto" <<'PY'
+import json, re, sys
+from pathlib import Path
+pasta = Path(sys.argv[1])
+r = json.loads((pasta / "resumo.json").read_text(encoding="utf-8"))
+tempo = sum(x["tempo_modelo_s"] for x in r["linhas"])
+assert tempo > 0, "o modelo não respondeu"
+print(f"7B, rodada curta: {r['corretas']}/{r['variantes']} correta(s), {tempo:.0f} s de modelo")
+for x in r["linhas"]:
+    print(f"  {x['variante']}: {'correto' if x['correto'] else 'errado'}, etapa final "
+          f"{x['etapa_final']}, {x['iteracoes']} tentativa(s)")
+    retorno = pasta / "agente" / x["variante"] / f"retorno_{x['iteracoes']}.md"
+    if not x["correto"] and retorno.exists():   # o motivo, para ver que o erro é do modelo
+        texto = retorno.read_text(encoding="utf-8")
+        blocos = re.findall(r"```text\n(.*?)```", texto, re.S)
+        linhas = blocos[0].strip().splitlines() if blocos else texto.strip().splitlines()[1:]
+        for linha in linhas[-3:]:
+            print("    " + linha[:150])
+PY
 echo "TESTE OK"

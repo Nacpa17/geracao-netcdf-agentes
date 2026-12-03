@@ -115,7 +115,7 @@ def main():
     testes = sorted((j for j in est.values() if j["nome"] == "geracao-netcdf-teste"), key=lambda j: j["job"])
     teste = testes[-1] if testes else None
     log_teste = os.path.join(REPO, "geracao-netcdf-teste-%s.out" % teste["job"]) if teste else ""
-    linhas_teste = cauda(log_teste, 20)
+    linhas_teste = cauda(log_teste, 30)
 
     rods = rodadas()
     for r in rods:
