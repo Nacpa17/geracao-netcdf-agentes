@@ -1,0 +1,120 @@
+# Ficha do aparelho: dar o aparelho e receber o NetCDF
+
+Versão 1.5.0, 03/12/2026.
+
+## Por que mudar
+
+Na abordagem anterior, o modelo escrevia o plug-in inteiro (`ler`, `dimensoes`, `calcular`) e o agente corrigia até o validador aprovar. As grades no SDumont2nd mostraram que isso não basta para o objetivo da IC, que é dar o aparelho e receber o NetCDF certo:
+
+| Grade | Com exemplo | Do zero |
+|---|---|---|
+| 02/12 (v1.3.0; pandas 3) | 3/7 nos três tamanhos (7B, 14B, 32B) | 0/7 nos três |
+| 03/12 (v1.4.0; pandas 2 e contrato pedindo todos os imports) | 7B 1/7; 14B 3/7 | 0/7 |
+
+Os erros não são de física nem de NetCDF: são de **leitura** (separador, decimal, data e hora, fuso, colunas) e de código (imports esquecidos, APIs que mudaram). E cada tentativa reescreve a física, que já estava validada.
+
+## A ideia
+
+O modelo deixa de escrever código. O que muda de um arquivo para outro do mesmo aparelho cabe numa **ficha de leitura** em JSON:
+
+```json
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8", "comentario": "#", "separador": ",", "decimal": ".",
+    "linha_dos_nomes": 0, "linhas_depois_dos_nomes": 1,
+    "tempo": {"colunas": ["data", "hora"], "formato": "%d/%m/%Y %H:%M",
+              "fuso": "UTC", "marca": "inicio"},
+    "colunas": {"Interval": "intervalo", "Status": "status", "contagens": "n1..n20",
+                "RI": "RI", "RA": "RA", "RAT": "RAT"}
+  }
+}
+```
+
+Os campos estão documentados no início de [`geracao_netcdf/ficha.py`](../geracao_netcdf/ficha.py). O fluxo:
+
+```mermaid
+flowchart TD
+    A["Arquivos brutos"] --> B["Detectores<br/>propõem a ficha e anotam o que supuseram"]
+    D["Descrição da pessoa"] --> M{{"Modelo de linguagem<br/>confere a ficha (só JSON)"}}
+    B --> M
+    M --> L["Leitor genérico<br/>(escrito e testado uma vez)"]
+    B -->|sem modelo| L
+    L --> P["Prévia: passo de tempo, datas, contagens"]
+    P --> Q["Coerência física<br/>RD-80: chuva das contagens × coluna RI"]
+    Q --> N["Física validada + núcleo → NetCDF"]
+    N --> V["Validador do esquema"]
+    V --> C["Pontos de controle<br/>deslocamento → corrige fuso ou início/fim"]
+    C -->|falhou| M
+    C -->|aprovado| E["NetCDFs + ficha.json + RELATORIO.md"]
+```
+
+1. **Detectores** ([`deteccao.py`](../geracao_netcdf/deteccao.py)): separador, decimal, cabeçalho, colunas de tempo e formato, colunas do aparelho por nome. O que o arquivo não diz (o fuso; se o horário marca o início ou o fim do intervalo) vai como nota.
+2. **Modelo** ([`agente_ficha.py`](../geracao_netcdf/agente_ficha.py)): recebe a ficha proposta, as notas, a descrição e uma amostra, e devolve a ficha corrigida em JSON. Nenhum código escrito por modelo é executado.
+3. **Leitor genérico** ([`ficha.py`](../geracao_netcdf/ficha.py)): aplica a ficha e devolve a tabela canônica do aparelho, com o tempo em UTC no início do intervalo. Uma ficha inválida volta com todos os problemas de uma vez, em português, prontos para o modelo ou para a pessoa corrigir.
+4. **Conferência** ([`conferencia.py`](../geracao_netcdf/conferencia.py)), em camadas, e nada é entregue sem passar por todas as que houver:
+   - prévia da tabela (passo de tempo, datas plausíveis, contagens inteiras e não negativas, intervalo de integração);
+   - coerência física com o que o próprio aparelho grava. No RD-80, a taxa de chuva calculada das contagens, R = (π/6)·3,6×10⁻³/(A·Δt)·Σ nᵢ·Dᵢ³, tem de bater com a coluna RI (mediana da razão a até 5% e correlação ≥ 0,98). Isso pega coluna trocada ou contagens deslocadas sem precisar de gabarito;
+   - NetCDF gerado pelo núcleo, com a física já validada, e conferido pelo validador do esquema;
+   - pontos de controle. Se o valor esperado aparece deslocado de horas inteiras, a ficha ganha o fuso (ex.: `Etc/GMT+4`); se aparece deslocado de um intervalo, troca início por fim. Depois confere tudo de novo.
+5. **Reuso**: a ficha aprovada (`ficha.json`) serve para os próximos arquivos do mesmo aparelho, sem modelo e sem detectores, passando pela mesma conferência.
+
+## Uso
+
+```bash
+python -m geracao_netcdf.novo --aparelho rd80 --entrada dados/ --saida netcdf/ \
+    --descricao "Arquivos do datalogger da torre; relógio em hora de Manaus; horário no fim do minuto" \
+    --controle pontos.csv --llm hf:Qwen/Qwen2.5-Coder-32B-Instruct
+
+# próximos arquivos do mesmo aparelho, com a ficha aprovada (sem modelo)
+python -m geracao_netcdf.novo --aparelho rd80 --entrada dados_janeiro/ --saida netcdf_janeiro/ \
+    --ficha netcdf/ficha.json --controle pontos_janeiro.csv
+```
+
+Sem `--llm`, só os detectores fazem a ficha. Os pontos de controle vão num CSV (vírgula ou ponto e vírgula) ou num YAML:
+
+```
+tempo;variavel;valor
+2024-12-16 06:59:00;rain_rate;45,689
+2024-12-17 02:18:00;rain_rate;84,9788
+```
+
+(São dois dos pontos de controle do benchmark.) O tempo é em UTC, no início do intervalo; `variavel` é o nome no NetCDF; `tolerancia` e `tolerancia_rel` são opcionais. Dois ou três minutos de chuva forte bastam. **Sem pontos de controle, o fuso e o início/fim do intervalo não são conferidos nos dados**: vêm só da ficha, e o relatório avisa.
+
+Na saída ficam os NetCDFs, a `ficha.json`, o `RELATORIO.md` (o que foi suposto, ajustado, conferido e avisado) e a pasta `conferencia/`, com a ficha proposta, as notas dos detectores e, se houve modelo, o pedido, as respostas e os retornos. Reprovado, nenhum NetCDF é entregue, e o relatório diz como corrigir. Códigos de saída: 0 aprovado, 1 reprovado, 2 problema na chamada.
+
+## Resultados
+
+Os 7 formatos do benchmark serviram para escrever os detectores. Para medir se a ideia generaliza, 6 formatos novos foram escritos depois ([`sintetico_novos.py`](../geracao_netcdf/sintetico_novos.py)), com os mesmos dados e o mesmo gabarito, e os detectores foram congelados antes de rodá-los: TOA5 do Campbell (4 linhas de cabeçalho, horário no fim do minuto), colunas alinhadas por espaços sem cabeçalho, época Unix, Latin-1 com nomes acentuados, hora local de Manaus no fim do intervalo e um arquivo em inglês com data americana na hora de Brasília.
+
+| Ficha feita por | Pontos de controle | 7 formatos do benchmark | 6 formatos novos |
+|---|---|---|---|
+| Só os detectores | sim | **7/7** | **3/6**; os outros 3 reprovados, nenhum errado aprovado |
+| Só os detectores | não | 6/7 | 1/6; 2 aprovados errados (fuso), com o aviso de que o fuso não foi conferido |
+| A ficha certa (o que um modelo teria de responder) | sim ou não | 7/7 | 6/6 |
+
+O que isso mostra:
+
+- **A ficha basta**: os 13 formatos cabem nela, e o leitor genérico os lê exatamente como o gabarito.
+- **A conferência segura**: com pontos de controle, o que ela aprova está certo, inclusive nos formatos novos (há teste para isso). O que os detectores não entendem é reprovado, não entregue errado.
+- **O papel do modelo é estreito e claro**: nos formatos novos, falta ler estruturas que os detectores não conhecem (o cabeçalho do TOA5, a ausência de cabeçalho, a época Unix) e, sem pontos de controle, tirar o fuso da descrição. É exatamente o que a ficha pede ao modelo, em JSON, sem código.
+- **Sem pontos de controle, o tempo fica sem conferência**: dois formatos novos saem com o fuso errado e aprovados (com aviso). Por isso o comando pede os pontos de controle, e o relatório diz quando eles faltam.
+
+A grade da ficha com os Qwen2.5-Coder 7B, 14B e 32B no SDumont2nd (formatos do benchmark e novos, com e sem pontos de controle) está em [`sdumont/ficha.srm`](../sdumont/ficha.srm) (`bash sdumont/preparar.sh ficha`, ou o atalho `5-rodar-ficha.cmd` no Windows).
+
+Para reproduzir:
+
+```bash
+python -m geracao_netcdf.bench --modo ficha_sem_modelo                       # 7/7
+python -m geracao_netcdf.bench --modo ficha_sem_modelo --conjunto novos      # 3/6
+python -m geracao_netcdf.bench --modo ficha --conjunto novos \
+    --llm roteiro:benchmarks/geracao/fichas_novos --sem-controle             # 6/6
+python -m geracao_netcdf.bench --modo ficha --conjunto novos --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct
+```
+
+## Limites
+
+- **Só o RD-80 tem física validada.** Um tipo de aparelho novo precisa das dimensões e dos cálculos escritos e conferidos contra o manual antes (a física do Parsivel² já está em `aparelhos/parsivel2/fisica.py`; falta a receita de leitura, que depende das amostras brutas do logger do ATTO). O comando recusa um aparelho sem física, com uma mensagem clara.
+- Os detectores cobrem arquivos de texto em tabela. Formatos binários ou com vários registros por linha (como o telegrama do Parsivel²) vão precisar de um campo novo na ficha.
+- A coerência física existe para o RD-80 (coluna RI). Num aparelho sem uma grandeza calculada pelo próprio instrumento, essa camada não existe e os pontos de controle pesam mais.
+- Os formatos novos foram escritos depois dos detectores, mas ainda são sintéticos: o teste decisivo é com arquivos reais de outra estação.

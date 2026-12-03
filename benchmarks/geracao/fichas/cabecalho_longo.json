@@ -1,0 +1,28 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "separador": ",",
+    "decimal": ".",
+    "comentario": "#",
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 1,
+    "tempo": {
+      "colunas": [
+        "data",
+        "hora"
+      ],
+      "formato": "%d/%m/%Y %H:%M",
+      "fuso": "UTC",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "intervalo",
+      "Status": "status",
+      "contagens": "n1..n20",
+      "RI": "RI",
+      "RA": "RA",
+      "RAT": "RAT"
+    }
+  }
+}

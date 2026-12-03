@@ -1,0 +1,27 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": ",",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "Date",
+        "Time"
+      ],
+      "formato": "%m/%d/%Y %H:%M:%S",
+      "fuso": "America/Sao_Paulo",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "Interval",
+      "contagens": "N1..N20",
+      "RI": "RainRate",
+      "RA": "RainAmount",
+      "RAT": "RainTotal"
+    }
+  }
+}

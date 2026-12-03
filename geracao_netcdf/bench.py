@@ -39,8 +39,9 @@ from geracao_netcdf.aparelhos import carregar
 from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
 from geracao_netcdf.gerar import gerar
 from geracao_netcdf.llm import ClienteLLM, ClienteRoteirizado, criar_cliente
-from geracao_netcdf.sintetico import (PASTA_RD80, VARIANTES, constantes_da_variante,
+from geracao_netcdf.sintetico import (PASTA_RD80, VARIANTES, constantes_da_variante, constantes_rd80,
                                    escrever_variante, simular_minutos)
+from geracao_netcdf.sintetico_novos import VARIANTES_NOVAS, escrever_variante_nova
 from geracao_netcdf.validador import validar
 
 ESQUEMA_RD80 = PASTA_RD80 / "netCDF_info.json"
@@ -60,6 +61,14 @@ def preparar(pasta: Path, n_minutos: int = 2880, minutos_por_arquivo: int = 1440
         arquivos = escrever_variante(nome, df, pasta / "dados" / nome, minutos_por_arquivo)
         dados[nome] = [str(a) for a in arquivos]
         constantes[nome] = str(constantes_da_variante(nome, pasta / "constantes" / f"{nome}.json"))
+    for nome, var in VARIANTES_NOVAS.items():        # formatos que os detectores não viram
+        arquivos = escrever_variante_nova(nome, df, pasta / "dados" / nome, minutos_por_arquivo)
+        dados[nome] = [str(a) for a in arquivos]
+        const = constantes_rd80()
+        const["input_file_extension"] = var.extensao
+        destino = pasta / "constantes" / f"{nome}.json"
+        destino.write_text(json.dumps(const, ensure_ascii=False, indent=2), encoding="utf-8")
+        constantes[nome] = str(destino)
     gab = pasta / "gabarito"
     gerar(carregar("rd80"), [Path(a) for a in dados["original"]],
           carregar_esquema(ESQUEMA_RD80), carregar_constantes(constantes["original"]),
@@ -131,6 +140,77 @@ def avaliar(arquivos: list[str], gabarito: Path) -> dict[str, Any]:
             "erros_referencia": erros_ref, "diferentes": diferentes}
 
 
+MODOS = ("com_exemplo", "do_zero", "ficha", "ficha_sem_modelo")
+
+
+def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_iteracoes: int,
+                 controle: bool, n_minutos: int, minutos_por_arquivo: int,
+                 cliente: ClienteLLM | None, log, conjunto: str = "benchmark",
+                 **kw_cliente) -> dict[str, Any]:
+    """Modos da ficha: o modelo (ou ninguém, em ficha_sem_modelo) confere a ficha
+    proposta pelos detectores; leitor genérico e física validada fazem o resto."""
+    from geracao_netcdf import agente_ficha
+    from geracao_netcdf import ficha as F
+
+    todas = {**VARIANTES, **VARIANTES_NOVAS}
+    variantes = variantes or list(VARIANTES_NOVAS if conjunto == "novos" else VARIANTES)
+    desconhecidas = [v for v in variantes if v not in todas]
+    if desconhecidas:
+        raise ValueError(f"variantes desconhecidas: {desconhecidas}; existem {list(todas)}")
+    pasta = Path(pasta or RAIZ / "benchmarks" / "results"
+                 / f"geracao_{modo}_{datetime.now():%Y%m%d_%H%M%S}").resolve()
+    prep = preparar(pasta, n_minutos=n_minutos, minutos_por_arquivo=minutos_por_arquivo)
+    gab = Path(prep["gabarito"])
+    pontos = [PontoControle(**p) for p in prep["pontos_de_controle"]] if controle else []
+    roteiro = Path(llm.partition(":")[2]) if llm.startswith("roteiro:") else None
+    if modo == "ficha" and cliente is None and roteiro is None:
+        cliente = criar_cliente(llm, **kw_cliente)
+    esquema = carregar_esquema(ESQUEMA_RD80)
+    linhas = []
+    for v in variantes:
+        const = carregar_constantes(prep["constantes"][v])
+        rec = F.receita("rd80", const)
+        cli = None
+        if modo == "ficha":
+            gravada = roteiro / f"{v}.json" if roteiro else None
+            if gravada and gravada.exists():           # ficha gravada como resposta (testes)
+                texto = gravada.read_text(encoding="utf-8")
+                cli = ClienteRoteirizado(lambda m, t=texto: f"```json\n{t}\n```")
+            else:
+                cli = _cliente_roteiro(roteiro, v) if roteiro else cliente
+        t0 = time.time()
+        res = agente_ficha.rodar(
+            [Path(a) for a in prep["dados"][v]], rec, esquema, const, pasta / "agente" / v,
+            descricao=("Disdrômetro Joss-Waldvogel RD-80 (20 classes), integração de 60 s. "
+                       "Formato dos arquivos: " + todas[v].descricao),
+            cliente=cli, pontos=pontos, max_iteracoes=max_iteracoes, log=log)
+        aval = avaliar(res.arquivos_finais, gab)
+        linhas.append({
+            "variante": v, "agente_ok": res.sucesso, "correto": aval["correto"],
+            "iteracoes": res.iteracoes, "etapa_final": res.etapa_final,
+            "variaveis": f"{aval['variaveis_identicas']}/{aval['variaveis_comparadas']}",
+            "dias": f"{aval['dias_esperados'] - len(aval['faltando'])}/{aval['dias_esperados']}",
+            "tempo_modelo_s": round(sum(t.duracao_llm_s for t in res.tentativas), 1),
+            "repeticoes": 0, "tempo_total_s": round(time.time() - t0, 1), "avaliacao": aval,
+            "plugin": None, "ficha": res.ficha,
+            "ajustes": [a for t in res.tentativas for a in t.ajustes]})
+        log(f"== {v}: {'CORRETO' if aval['correto'] else 'ERRADO'} "
+            f"({linhas[-1]['variaveis']} variáveis, {res.iteracoes} tentativa(s))")
+    n_ok = sum(x["correto"] for x in linhas)
+    resumo = {"llm": llm if modo == "ficha" else "nenhum", "modo": modo, "conjunto": conjunto,
+              "controle": controle,
+              "historico": "ultima", "anti_repeticao": False, "max_iteracoes": max_iteracoes,
+              "variantes": len(linhas), "corretas": n_ok,
+              "taxa_acerto": round(n_ok / len(linhas), 3) if linhas else 0.0,
+              "acerto_na_1a": sum(x["correto"] and x["iteracoes"] == 1 for x in linhas),
+              "media_iteracoes": round(float(np.mean([x["iteracoes"] for x in linhas])), 2),
+              "pasta": str(pasta), "linhas": linhas}
+    (pasta / "resumo.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=2,
+                                                  default=str), encoding="utf-8")
+    (pasta / "resumo.md").write_text(_markdown(resumo), encoding="utf-8")
+    return resumo
+
+
 def _cliente_roteiro(pasta: Path, variante: str) -> ClienteLLM:
     sub, arq = pasta / variante, pasta / f"{variante}.py"
     if sub.is_dir():
@@ -144,9 +224,14 @@ def rodar(llm: str, modo: str = "com_exemplo", variantes: list[str] | None = Non
           pasta: str | Path | None = None, max_iteracoes: int = 5, controle: bool = True,
           historico: str = "ultima", n_minutos: int = 2880, minutos_por_arquivo: int = 1440,
           cliente: ClienteLLM | None = None, log=print, anti_repeticao: bool = True,
-          **kw_cliente) -> dict[str, Any]:
-    if modo not in ("com_exemplo", "do_zero"):
-        raise ValueError("modo deve ser com_exemplo ou do_zero")
+          conjunto: str = "benchmark", **kw_cliente) -> dict[str, Any]:
+    if modo not in MODOS:
+        raise ValueError(f"modo deve ser um de {MODOS}")
+    if modo.startswith("ficha"):
+        return _rodar_ficha(llm, modo, variantes, pasta, max_iteracoes, controle, n_minutos,
+                            minutos_por_arquivo, cliente, log, conjunto=conjunto, **kw_cliente)
+    if conjunto != "benchmark":
+        raise ValueError("os formatos novos só rodam nos modos da ficha")
     variantes = variantes or list(VARIANTES)
     desconhecidas = [v for v in variantes if v not in VARIANTES]
     if desconhecidas:
@@ -219,9 +304,12 @@ def _markdown(r: dict[str, Any]) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--llm", required=True)
-    ap.add_argument("--modo", choices=["com_exemplo", "do_zero"], default="com_exemplo")
+    ap.add_argument("--llm", default="nenhum",
+                    help="obrigatório, menos no modo ficha_sem_modelo")
+    ap.add_argument("--modo", choices=list(MODOS), default="com_exemplo")
     ap.add_argument("--variantes", nargs="+", help=f"padrão: todas ({', '.join(VARIANTES)})")
+    ap.add_argument("--conjunto", choices=["benchmark", "novos"], default="benchmark",
+                    help="novos: formatos que os detectores não viram (só nos modos da ficha)")
     ap.add_argument("--saida")
     ap.add_argument("--max-iteracoes", type=int, default=5)
     ap.add_argument("--sem-controle", action="store_true",
@@ -234,9 +322,11 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--4bit", dest="quatro_bits", action="store_true")
     a = ap.parse_args()
+    if a.modo != "ficha_sem_modelo" and a.llm == "nenhum":
+        ap.error("informe o --llm (só o modo ficha_sem_modelo roda sem modelo)")
     r = rodar(a.llm, a.modo, a.variantes, a.saida, a.max_iteracoes, not a.sem_controle,
               a.historico, n_minutos=a.minutos, anti_repeticao=not a.sem_anti_repeticao,
-              temperatura=a.temperatura,
+              temperatura=a.temperatura, conjunto=a.conjunto,
               max_tokens=a.max_tokens, quantizar_4bit=a.quatro_bits)
     print()
     print(_markdown(r))

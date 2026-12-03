@@ -1,0 +1,28 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "latin-1",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": ";",
+    "decimal": ",",
+    "tempo": {
+      "colunas": [
+        "Data",
+        "Hora"
+      ],
+      "formato": "%d/%m/%Y %H:%M:%S",
+      "fuso": "UTC",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "Duração (s)",
+      "Status": "Estado",
+      "contagens": "Classe 1..Classe 20",
+      "RI": "Intensidade (mm/h)",
+      "RA": "Chuva (mm)",
+      "RAT": "Acumulado (mm)"
+    }
+  }
+}

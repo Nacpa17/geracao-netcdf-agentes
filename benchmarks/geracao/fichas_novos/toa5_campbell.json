@@ -1,0 +1,47 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 1,
+    "linhas_depois_dos_nomes": 2,
+    "separador": ",",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "TIMESTAMP"
+      ],
+      "formato": "%Y-%m-%d %H:%M:%S",
+      "fuso": "UTC",
+      "marca": "fim"
+    },
+    "colunas": {
+      "Interval": "RD80_Interval",
+      "contagens": [
+        "RD80_n(1)",
+        "RD80_n(2)",
+        "RD80_n(3)",
+        "RD80_n(4)",
+        "RD80_n(5)",
+        "RD80_n(6)",
+        "RD80_n(7)",
+        "RD80_n(8)",
+        "RD80_n(9)",
+        "RD80_n(10)",
+        "RD80_n(11)",
+        "RD80_n(12)",
+        "RD80_n(13)",
+        "RD80_n(14)",
+        "RD80_n(15)",
+        "RD80_n(16)",
+        "RD80_n(17)",
+        "RD80_n(18)",
+        "RD80_n(19)",
+        "RD80_n(20)"
+      ],
+      "RI": "RD80_RI",
+      "RA": "RD80_RA",
+      "RAT": "RD80_RAT"
+    }
+  }
+}

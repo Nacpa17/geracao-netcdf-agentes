@@ -2,6 +2,26 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.0] - 2026-12-03
+
+Remodelagem: o modelo deixa de escrever código. Para um formato de arquivo novo, ele confere a **ficha de leitura** (JSON) proposta pelos detectores; um leitor genérico e a física já validada fazem o resto, e uma conferência em camadas decide se o NetCDF pode ser entregue. Detalhes e resultados em `docs/ficha.md`.
+
+### Adicionado
+
+- `python -m geracao_netcdf.novo`: dar o aparelho (arquivos, descrição e, de preferência, pontos de controle) e receber os NetCDFs, a ficha aprovada e um `RELATORIO.md`. Reprovado, nenhum NetCDF é entregue e o relatório diz como corrigir; com `--ficha`, uma ficha aprovada é usada de novo, sem modelo. Recusa com mensagem clara um aparelho sem física validada.
+- `geracao_netcdf/ficha.py`: a ficha (separador, decimal, cabeçalho, colunas de data e hora, formato, fuso, início ou fim do intervalo, colunas do aparelho) e o leitor genérico, que devolve a tabela canônica com o tempo em UTC. Uma ficha inválida volta com todos os problemas de uma vez.
+- `geracao_netcdf/deteccao.py`: detectores que propõem a ficha e anotam o que o arquivo não diz (fuso, início ou fim).
+- `geracao_netcdf/conferencia.py`: prévia da tabela, coerência física (no RD-80, a chuva calculada das contagens contra a coluna RI do aparelho), validador e pontos de controle. Um deslocamento de horas inteiras nos pontos de controle vira fuso, e um de um intervalo troca início por fim, sem modelo.
+- `geracao_netcdf/agente_ficha.py`: o modelo recebe a ficha proposta, as notas dos detectores, a descrição e uma amostra, e responde só com a ficha em JSON; cada falha volta com o que corrigir.
+- Modos `ficha` e `ficha_sem_modelo` no benchmark, e `--conjunto novos`: 6 formatos escritos depois dos detectores, que foram congelados antes de vê-los (TOA5 do Campbell, colunas por espaços sem cabeçalho, época Unix, Latin-1 com acentos, hora de Manaus no fim do intervalo, data americana na hora de Brasília). As fichas certas dos 13 formatos estão em `benchmarks/geracao/fichas*/`.
+- Grade da ficha no SDumont2nd (`sdumont/ficha.srm`, `bash sdumont/preparar.sh ficha`, atalho `5-rodar-ficha.cmd`); o painel acompanha a grade mais recente, da comparação ou da ficha.
+
+### Resultados
+
+- Só os detectores, 7 formatos do benchmark: 7/7 com pontos de controle; 6/7 sem.
+- Só os detectores, 6 formatos novos: 3/6 com pontos de controle, e os 3 restantes reprovados (nenhum entregue errado); 1/6 sem.
+- Com a ficha certa: 7/7 e 6/6, com e sem pontos de controle. A ficha basta; o que falta nos formatos novos é o que se pede ao modelo.
+
 ## [1.4.0] - 2026-12-03
 
 ### Adicionado

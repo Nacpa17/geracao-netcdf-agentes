@@ -97,3 +97,39 @@ def test_estado_completo(tmp_path, monkeypatch, capsys):
     # diagnóstico da fila: o primeiro pendente é a tarefa 2 do 841926
     assert "scontrol show job 841926_2" in chamados
     assert d["diagnostico"]["job"] == "saída de scontrol" and d["diagnostico"]["qos"] == "saída de sacctmgr"
+
+
+def test_grade_da_ficha(tmp_path, monkeypatch, capsys):
+    # a pasta da ficha é a mais recente: o painel passa a mostrar as 12 rodadas da ficha
+    mod = carregar()
+    repo = tmp_path / "repo"
+    (repo / "sdumont").mkdir(parents=True)
+    for srm in ("comparacao.srm", "ficha.srm"):
+        shutil.copy(RAIZ / "sdumont" / srm, repo / "sdumont" / srm)
+    antiga = repo / "benchmarks/results/sdumont_2026-12-02"
+    antiga.mkdir(parents=True)
+    pasta = repo / "benchmarks/results/sdumont_ficha_2026-12-03"
+    (pasta / "logs").mkdir(parents=True)
+    (pasta / "logs/geracao-ficha_900001_3.out").write_text(
+        "Rodada 3\n== toa5_campbell: CORRETO (78/78 variáveis, 2 tentativa(s))\n", encoding="utf-8")
+    (pasta / "Qwen2.5-Coder-7B-Instruct_ficha_benchmark_com_controle").mkdir()
+    (pasta / "Qwen2.5-Coder-7B-Instruct_ficha_benchmark_com_controle/resumo.json").write_text(json.dumps({
+        "corretas": 7, "variantes": 7, "acerto_na_1a": 6, "media_iteracoes": 1.1,
+        "linhas": [{"variante": "original", "correto": True, "iteracoes": 1}]}), encoding="utf-8")
+    import os
+    os.utime(antiga, (1, 1))                     # a da ficha é a mexida por último
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    mod.REPO = str(repo)
+    sacct = "\n".join(["900001_0|geracao-ficha|COMPLETED|00:05:00|gpu01|ini|fim|0:0",
+                       "900001_3|geracao-ficha|RUNNING|00:01:00|gpu02|ini|Unknown|0:0",
+                       "841926_0|geracao-netcdf|COMPLETED|01:00:00|gpu03|ini|fim|0:0"])
+    monkeypatch.setattr(mod, "sh", lambda cmd: sacct if cmd.startswith("sacct ") else "")
+    mod.main()
+    d = json.loads(capsys.readouterr().out)
+    assert d["pasta"].endswith("sdumont_ficha_2026-12-03") and len(d["rodadas"]) == 12
+    est = {r["indice"]: r for r in d["rodadas"]}
+    assert est[0]["modo"] == "ficha benchmark com controle" and est[0]["resumo"]["corretas"] == 7
+    assert est[3]["estado"] == "RUNNING" and (est[3]["feitos"], est[3]["corretos"]) == (1, 1)
+    assert est[1]["estado"] == "NÃO SUBMETIDA"

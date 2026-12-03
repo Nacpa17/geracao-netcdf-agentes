@@ -37,6 +37,11 @@ def nome_do_modelo(llm: str) -> str:
 def rotulo_do_modo(r: dict[str, Any]) -> str:
     """O modo, marcando as rodadas sem anti-repetição (as anteriores à versão 1.2.0 também
     não tinham o campo, nem a anti-repetição)."""
+    if str(r["modo"]).startswith("ficha"):        # ficha: não tem anti-repetição
+        partes = [r.get("conjunto", "benchmark")]
+        if not r.get("controle", True):
+            partes.append("sem pontos de controle")
+        return f"{r['modo']} ({', '.join(partes)})"
     return r["modo"] + ("" if r.get("anti_repeticao", False) else " (sem anti-repetição)")
 
 
