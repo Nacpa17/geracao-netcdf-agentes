@@ -12,7 +12,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 SAIDA_BASE="benchmarks/results/sdumont_$(date +%Y-%m-%d)"
 export SAIDA_BASE
 mkdir -p "$SAIDA_BASE/logs"
-opcoes=(--parsable -o "$SAIDA_BASE/logs/%x_%A_%a.out")
+# Memória explícita por GPU: com a memória padrão da fila, o 32B (2 GPUs) ficou parado com
+# QOSMaxMemoryPerNode enquanto as rodadas de 1 GPU passavam. 64 GB por GPU sobram para os
+# três modelos (os pesos vão para a GPU).
+opcoes=(--parsable -o "$SAIDA_BASE/logs/%x_%A_%a.out" --mem-per-gpu="${MEM_POR_GPU:-64G}")
 [ -n "${CONTA:-}" ] && opcoes+=(--account="$CONTA")
 # DEPENDE=<job>: a grade espera esse job terminar bem (e é cancelada se ele falhar)
 [ -n "${DEPENDE:-}" ] && opcoes+=(--dependency="afterok:$DEPENDE" --kill-on-invalid-dep=yes)
