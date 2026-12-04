@@ -15,14 +15,15 @@ if errorlevel 1 (
   pause & exit /b 1
 )
 echo Conexao ok. Este atalho faz o TREINO do modelo da ficha no SDumont:
-echo   1. atualiza o codigo e poe o peft no ambiente, de 1 a 3 minutos;
+echo   1. atualiza o codigo e confere o peft no ambiente;
 echo   2. submete o job: gera os dados de treino, ajusta o 7B com LoRA e avalia o modelo
 echo      ajustado nos 13 formatos do benchmark. Leva umas 2 a 3 horas, no maximo 6.
-echo Quando aparecer "Treino no job", pode fechar esta janela: o job continua la.
+echo   3. mostra o comeco do job, por uns 2 minutos, para ver se ele arrancou bem.
+echo Depois disso pode fechar esta janela: o job continua la.
 echo Para acompanhar: 4-painel. Para baixar no fim: 3-baixar-resultados.
 echo.
 echo Quando estiver pronto para digitar a senha, aperte uma tecla.
 pause >nul
-ssh -t %LOGIN%@%HOST% "cd ~/geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && (setsid nohup bash -c 'bash sdumont/preparar.sh ambiente && bash sdumont/preparar.sh treino' > ~/treino_preparar.log 2>&1 & echo $! > ~/treino_preparar.pid) && sleep 2 && tail --pid=$(cat ~/treino_preparar.pid) -n +1 -f ~/treino_preparar.log"
+ssh -t %LOGIN%@%HOST% "cd ~/geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && (setsid nohup bash sdumont/preparar.sh treino > ~/treino_preparar.log 2>&1 & echo $! > ~/treino_preparar.pid) && sleep 2 && tail --pid=$(cat ~/treino_preparar.pid) -n +1 -f ~/treino_preparar.log"
 echo.
 pause

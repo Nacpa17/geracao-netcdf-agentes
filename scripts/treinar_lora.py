@@ -57,8 +57,11 @@ def main(argv=None) -> int:
     random.shuffle(exemplos)
     n_val = max(1, int(len(exemplos) * a.validacao))
     val, trein = exemplos[:n_val], exemplos[n_val:]
+    import transformers
+
     tok = AutoTokenizer.from_pretrained(a.modelo)
-    modelo = AutoModelForCausalLM.from_pretrained(a.modelo, torch_dtype=torch.bfloat16, device_map="auto")
+    chave = "dtype" if int(transformers.__version__.split(".")[0]) >= 5 else "torch_dtype"
+    modelo = AutoModelForCausalLM.from_pretrained(a.modelo, device_map="auto", **{chave: torch.bfloat16})
     modelo.gradient_checkpointing_enable()
     modelo.enable_input_require_grads()
     modelo = get_peft_model(modelo, LoraConfig(

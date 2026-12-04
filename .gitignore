@@ -41,3 +41,4 @@ netcdf_atto/
 # dados de treino e modelos ajustados (geracao_netcdf.treino, scripts/treinar_lora.py)
 treino/
 modelos/
+.pacotes/

@@ -150,15 +150,39 @@ ficha)
     ;;
 treino)
     # Ajuste fino do modelo da ficha (sdumont/treino.srm): dados sintéticos, LoRA e avaliação
-    # nos 13 formatos do benchmark. O ambiente precisa do peft: rode antes `preparar.sh ambiente`.
+    # nos 13 formatos do benchmark. Precisa do peft no ambiente (instala, se faltar).
     source sdumont/ambiente.sh
-    python -c "import peft" 2>/dev/null || { echo "Falta o peft no ambiente: bash sdumont/preparar.sh ambiente"; exit 1; }
+    if ! python -c "import peft" 2>/dev/null; then
+        echo "Falta o peft no ambiente; instalando com: bash sdumont/preparar.sh ambiente"
+        bash "$RAIZ/sdumont/preparar.sh" ambiente || exit 1
+    fi
+    # Uma cópia do peft numa pasta do repositório, que fica no /scratch e aparece na hora nos nós
+    # de computação: o job 844474 não achou o peft instalado minutos antes no ambiente, no /prj.
+    v=$(python -c "import peft; print(peft.__version__)") || exit 1
+    python -m pip install -q --no-deps --upgrade --target .pacotes "peft==$v" || exit 1
+    echo "peft $v também em $RAIZ/.pacotes"
     pasta="benchmarks/results/sdumont_treino_$(date +%Y-%m-%d)"
     mkdir -p "$pasta/logs"
     comum=(--parsable -o "$pasta/logs/%x_%j.out" --mem-per-gpu="${MEM_POR_GPU:-64G}")
     [ -n "${CONTA:-}" ] && comum+=(--account="$CONTA")
     j=$(SAIDA_BASE="$pasta" sbatch "${comum[@]}" sdumont/treino.srm) || exit 1
     echo "Treino no job $j (até 6 h). Resultados em $pasta; modelo em modelos/."
+    # Mostra o começo do job: uma falha de ambiente aparece nos primeiros minutos.
+    echo "Esperando o job começar (até 10 min) para mostrar o início do log..."
+    est=""
+    for _ in $(seq 60); do
+        est=$(squeue -h -j "$j" -o %T 2>/dev/null)
+        if [ "$est" = RUNNING ] || [ -z "$est" ]; then break; fi
+        sleep 10
+    done
+    if [ -n "$est" ] && [ "$est" != RUNNING ]; then
+        echo "O job $j ainda está na fila ($est). Acompanhe pelo painel."
+    else
+        sleep 5
+        timeout 150 tail -n +1 -f "$pasta/logs/geracao-treino_$j.out"
+        echo; echo "== Estado do job $j: $(sacct -j "$j" -X -n -o State 2>/dev/null | head -1)"
+        echo "O job continua no SDumont; acompanhe pelo painel."
+    fi
     ;;
 reenviar)
     # Tarefas presas na fila (ex.: o 32B, de 2 GPUs, parado com QOSMaxMemoryPerNode): cancela
