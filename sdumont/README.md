@@ -99,6 +99,10 @@ Como ele lida com o acesso:
 - Só lê: a cada atualização copia `status_sdumont.py` para `~/.painel_sdumont/` e o roda (`sacct`, `squeue`, logs e `resumo.json`), sem submeter nem cancelar nada.
 - O último estado lido fica em `estado_sdumont.json`, ao lado do painel, sem a senha.
 
+## Treino do modelo da ficha
+
+`bash sdumont/preparar.sh treino` (ou o atalho `6-rodar-treino.cmd`) confere o ambiente e o modelo, submete o `sdumont/treino.srm` e mostra o começo do job. O job gera 2000 exemplos de treino, ajusta o 7B com LoRA (`MODELO=...` troca o modelo), grava o modelo fundido em `modelos/ficha-7b/` e roda a avaliação nos 13 formatos, com e sem pontos de controle. Em 09/12/2026 levou 45 minutos numa H100. O `preparar.sh resultados` (`3-baixar-resultados.cmd`) traz a avaliação e a perda passo a passo, sem os pesos do modelo.
+
 ## Problemas comuns
 
 - **`Job violates accounting/QOS policy`**: informe o projeto, com `CONTA=<projeto> bash sdumont/submeter.sh` e `sbatch --account=<projeto> sdumont/teste.srm`.

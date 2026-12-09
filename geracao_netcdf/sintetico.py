@@ -118,7 +118,7 @@ def _original(df, pasta, n, deslocamento=pd.Timedelta(0), nome_arq="RD-{t:%y%m%d
 
 
 def _hora_local(df, pasta, n):
-    return _original(df, pasta, n, deslocamento=pd.Timedelta(hours=-4))
+    return _original(df, pasta, n, deslocamento=pd.Timedelta(-4, unit="h"))
 
 
 def _ponto_e_virgula(df, pasta, n):
@@ -153,7 +153,7 @@ def _fim_do_intervalo(df, pasta, n):
     for bloco in _blocos(df, n):
         linhas = [cab]
         for t, r in bloco.iterrows():
-            fim = t + pd.Timedelta(seconds=int(r["Interval"]))
+            fim = t + pd.Timedelta(int(r["Interval"]), unit="s")
             linhas.append("\t".join([f"{fim:%Y-%m-%d}", f"{fim:%H:%M:%S}",
                                      str(int(r["Interval"])), *_contagens(r),
                                      *(_num(r[c], 4, False) for c in ("RI", "RA", "RAT"))]))

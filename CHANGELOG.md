@@ -2,6 +2,21 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.1] - 2026-12-09
+
+O treino do modelo da ficha rodou no SDumont2nd: o 7B treinado chega ao nível do 14B. Detalhes em `docs/ficha.md`.
+
+### Adicionado
+
+- Resultado do treino (`benchmarks/results/sdumont_treino_2026-12-09/`): o 7B ajustado com LoRA acerta 7/7 no benchmark e 4/6 nos formatos novos, tudo na 1ª tentativa e sem entregar NetCDF errado, com ou sem pontos de controle (o 7B sem treino: 6/7 e 3/6, e um NetCDF errado entregue sem pontos de controle).
+- Atalho `6-rodar-treino.cmd` no kit do Windows; o painel e o `preparar.sh resultados` acompanham o treino.
+
+### Corrigido
+
+- SDumont2nd: os jobs do treino rodavam com o Python do anaconda, sem o ambiente. O job herdava do nó de login o `CONDA_PREFIX` do ambiente já ativado, e com ele o conda do nó só "reativava", sem pôr o ambiente na frente do PATH. O `sdumont/ambiente.sh` apaga esse estado num job e garante o Python do ambiente; o `preparar.sh treino` submete sem o conda ativado.
+- `pd.Timedelta(minutes=...)` e afins viraram `pd.Timedelta(n, unit=...)`: com o numpy 2.5 e o pandas 2.3 do SDumont2nd, a forma com palavra-chave avisa que vai deixar de funcionar (milhares de linhas no log do treino).
+- Kit do Windows: cada atalho pede a senha uma vez só e para com um aviso se ela for recusada (5 senhas erradas bloqueiam a conta).
+
 ## [1.7.0] - 2026-12-03
 
 O resto do agente do ATTO-Campina pedido na reunião de 03/12: aviso por e-mail, figuras, painel com chat, a estação meteorológica, aparelho novo pelo agente e o treino do modelo. Detalhes em `docs/atto.md`.

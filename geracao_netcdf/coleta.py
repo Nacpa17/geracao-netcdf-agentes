@@ -135,7 +135,7 @@ def urls_parsivel2(dias, base: str = BASE) -> list[tuple[str, str]]:
     """Arquivos diários da curadoria (o telegrama separado por dia). O dia D
     precisa também do arquivo de D+1: o registro das 00:00 marca o fim do
     último minuto de D."""
-    alvo = sorted({d for dia in dias for d in (dia, dia + pd.Timedelta(days=1))})
+    alvo = sorted({d for dia in dias for d in (dia, dia + pd.Timedelta(1, unit="D"))})
     return [(f"{base}Curadoria_Parsivel/{d:%Y/%m/%d}/parsivel_{d:%Y%m%d}.txt", "") for d in alvo]
 
 
@@ -147,7 +147,7 @@ def urls_rd80(dias, indice: list[Entrada]) -> list[tuple[str, str]]:
     com nome do dia e do dia anterior (um arquivo pode passar da meia-noite).
     Quando há .trf e .txt com o mesmo nome, fica o .trf (o .txt é o que ainda
     está sendo gravado)."""
-    datas = {f"{d:%Y%m%d}" for dia in dias for d in (dia - pd.Timedelta(days=1), dia)}
+    datas = {f"{d:%Y%m%d}" for dia in dias for d in (dia - pd.Timedelta(1, unit="D"), dia)}
     por_nome: dict[str, Entrada] = {}
     for e in indice:
         m = _RD.match(e.nome)
@@ -165,7 +165,7 @@ def urls_met(dias, indice: list[Entrada]) -> list[tuple[str, str]]:
     """Arquivos diários do logger da estação (EstacaoMet/DADOS_ATTO_AAAA_MM_DD_hhmm.dat).
     O dia D precisa também dos arquivos de D+1: o registro das 00:00 marca o fim
     do último minuto de D. Um dia pode ter mais de um arquivo (logger reiniciado)."""
-    datas = {f"{d:%Y%m%d}" for dia in dias for d in (dia, dia + pd.Timedelta(days=1))}
+    datas = {f"{d:%Y%m%d}" for dia in dias for d in (dia, dia + pd.Timedelta(1, unit="D"))}
     alvos = []
     for e in indice:
         m = _MET.match(e.nome)

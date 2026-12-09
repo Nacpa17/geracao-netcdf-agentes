@@ -85,7 +85,7 @@ def para_utc(indice: pd.Index) -> pd.DatetimeIndex:
 
 def nominal(indice: pd.DatetimeIndex, passo_s: int) -> pd.DatetimeIndex:
     """Passo mais próximo; empate exato de meio passo vai para frente."""
-    passo = pd.Timedelta(seconds=passo_s)
+    passo = pd.Timedelta(passo_s, unit="s")
     return (indice + passo / 2).floor(f"{passo_s}s")
 
 
@@ -131,7 +131,7 @@ def montar_grade(obs: pd.DataFrame, dia, passo_s: int) -> Grade:
         dia = dia.tz_convert("UTC").tz_localize(None)
     n = 86400 // passo_s
     tempos = pd.date_range(dia, periods=n, freq=f"{passo_s}s")
-    do_dia = obs[(obs["_nominal"] >= dia) & (obs["_nominal"] < dia + pd.Timedelta(days=1))]
+    do_dia = obs[(obs["_nominal"] >= dia) & (obs["_nominal"] < dia + pd.Timedelta(1, unit="D"))]
     posicao = ((do_dia["_nominal"] - dia).dt.total_seconds() // passo_s).astype(int).to_numpy()
 
     qc = np.full(n, BIT_SEM_OBS, dtype=np.int64)

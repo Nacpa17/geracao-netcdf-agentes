@@ -99,7 +99,7 @@ def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
             ax2 = ax.twinx()
             ax2.plot(d["tempo"], d["wspd_mean"], color="#9467bd", lw=0.8)
             ax2.set_ylabel("vento (m/s)", color="#9467bd")
-    eixos[-1].set_xlim(dia_, dia_ + pd.Timedelta(days=1))
+    eixos[-1].set_xlim(dia_, dia_ + pd.Timedelta(1, unit="D"))
     eixos[-1].set_xlabel("hora (UTC)")
     destino = saida / "figuras" / f"dia_{dia_:%Y%m%d}.png"
     destino.parent.mkdir(parents=True, exist_ok=True)

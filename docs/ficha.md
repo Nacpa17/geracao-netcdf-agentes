@@ -128,6 +128,25 @@ python -m geracao_netcdf.bench --modo ficha --conjunto novos \
 python -m geracao_netcdf.bench --modo ficha --conjunto novos --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct
 ```
 
+### O 7B treinado (SDumont2nd, 09/12/2026)
+
+O Qwen2.5-Coder-7B ajustado com LoRA em 2000 formatos aleatórios de arquivo do RD-80, cada um com a ficha certa por construção ([`geracao_netcdf/treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm), `bash sdumont/preparar.sh treino` ou o atalho `6-rodar-treino.cmd`). Os 13 formatos da avaliação ficam fora do treino. Dados em [`benchmarks/results/sdumont_treino_2026-12-09/`](../benchmarks/results/sdumont_treino_2026-12-09/): resumos, a comparação com os modelos sem treino, a perda passo a passo (`treino.log`), logs e tentativas.
+
+| Ficha feita por | 7 formatos do benchmark, com / sem pontos de controle | 6 formatos novos, com / sem pontos de controle | NetCDF errado entregue | Tempo do modelo por rodada |
+|---|---|---|---|---|
+| Qwen2.5-Coder-32B | 7/7 · 7/7 | **5/6 · 5/6** | nenhum | 1,6 a 2,6 min |
+| Qwen2.5-Coder-14B | 7/7 · 7/7 | 4/6 · 4/6 | nenhum | 0,8 a 2,1 min |
+| **7B treinado** | **7/7 · 7/7** | 4/6 · 4/6 | **nenhum** | **0,6 a 0,9 min** |
+| Qwen2.5-Coder-7B, sem treino | 6/7 · 6/7 | 3/6 · 2/6 | 1, sem pontos de controle | 0,8 a 1,6 min |
+
+- **O treino levou o 7B ao nível do 14B**, com metade do tamanho. Tudo o que acerta, acerta na 1ª tentativa, e ele não entregou nenhum NetCDF errado, com ou sem pontos de controle. Passou a acertar o `cabecalho_longo`, a época Unix e, sem pontos de controle, o `fim_hora_local`, que o 7B sem treino errava.
+- **Os dois formatos que ele erra são os que o gerador de treino não tem:** o TOA5, com os nomes na 2ª linha, e as colunas separadas por espaços sem cabeçalho. No gerador, os nomes ficam sempre na 1ª linha depois dos comentários (`linha_dos_nomes` 0, às vezes seguida de uma linha de traços), e o separador é sempre vírgula, ponto e vírgula, tab ou barra. Nos dois formatos, a conferência reprovou e nada foi entregue.
+- **Ele quase não aproveita o retorno da conferência.** No TOA5, o retorno dizia que o cabeçalho tinha 8 colunas e os dados 26 e pedia para conferir a `linha_dos_nomes`; ele respondeu com `linha_dos_nomes` 0 nas 3 tentativas, o único valor que viu no treino. O 32B leu esse cabeçalho certo já na 1ª tentativa. O treino só tinha exemplos de 1ª tentativa.
+- **Custo:** 475 passos (2 épocas de 1900 exemplos) em 37 minutos numa H100; o job inteiro, com a geração dos dados e as 4 rodadas de avaliação, em 45 minutos. A perda de validação já estava no mínimo (0,0012) no passo 100, então uma época, ou menos exemplos, bastaria.
+- **Próximos passos:** pôr no treino exemplos de correção (ficha errada e retorno da conferência, seguidos da ficha certa) e mais variedade no gerador (espaços, nomes fora da 1ª linha, cabeçalho de várias linhas). Com isso o TOA5 e os espaços deixam de ser formatos nunca vistos, e a avaliação precisa de formatos novos para continuar honesta. E, para rodar sem GPU, levar o modelo ajustado (`modelos/ficha-7b/fundido`, 15 GB, no SDumont2nd) para o Ollama, quantizado.
+
+As três primeiras tentativas do treino (jobs 844474, 844851 e 864714) caíram em segundos, antes de treinar: o job herdava o ambiente conda ativado no nó de login e rodava com o Python do anaconda ([`sdumont/README.md`](../sdumont/README.md)).
+
 ## Limites
 
 - **Só o RD-80 tem física validada.** Um tipo de aparelho novo precisa das dimensões e dos cálculos escritos e conferidos contra o manual antes (a física do Parsivel² já está em `aparelhos/parsivel2/fisica.py`; falta a receita de leitura, que depende das amostras brutas do logger do ATTO). O comando recusa um aparelho sem física, com uma mensagem clara.

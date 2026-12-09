@@ -40,7 +40,7 @@ HORAS = ["%H:%M:%S", "%H:%M"]
 
 
 def _tabela(rng, n_minutos: int) -> pd.DataFrame:
-    inicio = pd.Timestamp("2023-01-01") + pd.Timedelta(minutes=int(rng.integers(0, 600 * 1440)))
+    inicio = pd.Timestamp("2023-01-01") + pd.Timedelta(int(rng.integers(0, 600 * 1440)), unit="min")
     return simular_minutos(f"{inicio:%Y-%m-%d %H:%M:00}", n_minutos=n_minutos,
                            semente=int(rng.integers(1, 1_000_000)))
 
@@ -74,7 +74,7 @@ def escrever(df: pd.DataFrame, pasta: Path, fmt: dict, nome: str = "dados.txt") 
     if fmt["sem_interval"]:
         outros.pop("Interval")
     fuso, fuso_pt, fuso_en = fmt["fuso"]
-    tempos = df.index + (pd.Timedelta(seconds=60) if fmt["marca"] == "fim" else pd.Timedelta(0))
+    tempos = df.index + (pd.Timedelta(60, unit="s") if fmt["marca"] == "fim" else pd.Timedelta(0))
     tempos = tempos.tz_localize("UTC").tz_convert(fuso).tz_localize(None) if fuso != "UTC" else tempos
     if fmt["iso"]:
         col_t, fmt_t, valores_t = ["time_utc"], "ISO8601", [[f"{t:%Y-%m-%dT%H:%M:%S}Z"] for t in tempos]

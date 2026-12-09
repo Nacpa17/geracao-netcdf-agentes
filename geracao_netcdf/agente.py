@@ -440,7 +440,7 @@ def conferir_pontos(arquivos: list[str], pontos: list[PontoControle]) -> list[st
             continue
         msg = (f"{c.variavel} em {quando:%Y-%m-%d %H:%M:%S} UTC: esperado {c.valor}, "
                f"obtido {'ausente' if not np.isfinite(obtido) else f'{obtido:.6g}'}")
-        janela = s[(s.index >= quando - pd.Timedelta(days=1)) & (s.index <= quando + pd.Timedelta(days=1))]
+        janela = s[(s.index >= quando - pd.Timedelta(1, unit="D")) & (s.index <= quando + pd.Timedelta(1, unit="D"))]
         perto = janela[np.isfinite(janela) & (np.abs(janela - c.valor) <= tol)]
         if len(perto):
             desloc = sorted(perto.index - quando, key=abs)[0]

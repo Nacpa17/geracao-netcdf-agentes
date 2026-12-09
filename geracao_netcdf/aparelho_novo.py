@@ -174,7 +174,7 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
         res.update(etapa="leitura", problemas=["nenhuma linha de dado lida"])
         return res
     idx = tabela.index
-    if idx.min() < pd.Timestamp("2000-01-01") or idx.max() > pd.Timestamp.now() + pd.Timedelta(days=2):
+    if idx.min() < pd.Timestamp("2000-01-01") or idx.max() > pd.Timestamp.now() + pd.Timedelta(2, unit="D"):
         res["problemas"].append(f"datas fora do plausível ({idx.min()} a {idx.max()}): formato da data?")
     passos = pd.Series(idx).diff().dt.total_seconds().dropna()
     if len(passos) and passos.mode().iloc[0] != const["integration_time"]:
