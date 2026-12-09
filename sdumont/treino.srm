@@ -20,16 +20,17 @@ MODELO="${MODELO:-Qwen/Qwen2.5-Coder-7B-Instruct}"
 NOME="ficha-$(echo "${MODELO##*/}" | sed 's/Qwen2.5-Coder-//; s/-Instruct//' | tr 'A-Z' 'a-z')"
 SAIDA_BASE="${SAIDA_BASE:-benchmarks/results/sdumont_treino}"
 echo "Treino: $MODELO -> modelos/$NOME | nó ${SLURM_JOB_NODELIST:-?} | $(date)"
-# O peft vai também numa pasta do repositório, no /scratch (preparar.sh treino): o job 844474
-# não achou o peft instalado minutos antes no ambiente, no /prj, e caiu em 41 s.
+# Cópia do peft numa pasta do repositório (preparar.sh treino), por garantia.
 [ -d .pacotes ] && export PYTHONPATH="$PWD/.pacotes${PYTHONPATH:+:$PYTHONPATH}"
 python -c "import sys; print('python', sys.executable)"
-echo "HOME=$HOME | ambiente=${AMBIENTE:-?} | PYTHONPATH=${PYTHONPATH:-}"
-for vez in 1 2 3 4 5 6; do
-    python -c "import peft" 2>/dev/null && break
-    echo "O peft ainda não aparece neste nó (tentativa $vez de 6); espero 30 s."
-    sleep 30
-done
+echo "HOME=$HOME | ambiente=${AMBIENTE:-?} | HF_HOME=${HF_HOME:-?}"
+# Sem o ambiente o job cai aqui, em segundos, dizendo por quê (jobs 844474 e 844851).
+if ! python -c "import torch, transformers" 2>/dev/null; then
+    echo "ERRO: este Python não tem torch e transformers; o ambiente não está visível neste nó."
+    ls -ld "$HOME" "${AMBIENTE:-/nao/definido}" 2>&1 || true
+    exit 1
+fi
+[ -d "$HF_HOME/hub/models--${MODELO//\//--}" ] || { echo "ERRO: o modelo $MODELO não está em $HF_HOME neste nó."; exit 1; }
 python -c "import peft, torch, transformers; print('peft', peft.__version__, peft.__file__, '| torch', torch.__version__, '| transformers', transformers.__version__)"
 
 [ -f treino/fichas.jsonl ] || python -m geracao_netcdf.treino --n "${N_EXEMPLOS:-2000}" --saida treino/fichas.jsonl

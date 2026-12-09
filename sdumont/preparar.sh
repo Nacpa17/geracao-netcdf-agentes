@@ -156,8 +156,25 @@ treino)
         echo "Falta o peft no ambiente; instalando com: bash sdumont/preparar.sh ambiente"
         bash "$RAIZ/sdumont/preparar.sh" ambiente || exit 1
     fi
-    # Uma cópia do peft numa pasta do repositório, que fica no /scratch e aparece na hora nos nós
-    # de computação: o job 844474 não achou o peft instalado minutos antes no ambiente, no /prj.
+    # Os nós de computação não acham mais o /prj (jobs 844474 e 844851): o ambiente e o modelo
+    # precisam estar onde o ambiente.sh os procura nos nós, ao lado do repositório, no /scratch.
+    # Se o HOME leva ao /scratch (o normal no SDumont2nd), já estão lá; se não, são copiados.
+    base="$(dirname "$(pwd -P)")"
+    modelo="${MODELO:-Qwen/Qwen2.5-Coder-7B-Instruct}"
+    dmod="hub/models--${modelo//\//--}"
+    echo "HOME=$HOME, de verdade $(readlink -f "$HOME") | repositório: $(pwd -P)"
+    echo "ambiente: $(readlink -f "$AMBIENTE") | modelo: $(readlink -f "$HF_HOME/$dmod")"
+    if [ ! -d "$base/conda-env/geracao-netcdf" ]; then
+        echo "Copiando o ambiente para $base/conda-env/geracao-netcdf, onde os nós o enxergam..."
+        mkdir -p "$base/conda-env" && cp -a "$(readlink -f "$AMBIENTE")" "$base/conda-env/geracao-netcdf" || exit 1
+    fi
+    if [ ! -d "$base/.cache/huggingface/$dmod" ]; then
+        [ -d "$HF_HOME/$dmod" ] || { echo "Falta o modelo: bash sdumont/preparar.sh modelo 7B"; exit 1; }
+        echo "Copiando o modelo $modelo para $base/.cache/huggingface, onde os nós o enxergam..."
+        mkdir -p "$base/.cache/huggingface/hub" && cp -a "$(readlink -f "$HF_HOME/$dmod")" "$base/.cache/huggingface/hub/" || exit 1
+    fi
+    echo "Nos nós: ambiente em $base/conda-env/geracao-netcdf, modelos em $base/.cache/huggingface"
+    # Uma cópia do peft numa pasta do repositório, por garantia.
     v=$(python -c "import peft; print(peft.__version__)") || exit 1
     python -m pip install -q --no-deps --upgrade --target .pacotes "peft==$v" || exit 1
     echo "peft $v também em $RAIZ/.pacotes"
