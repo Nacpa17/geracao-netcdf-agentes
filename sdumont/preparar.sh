@@ -8,6 +8,7 @@
 #   bash sdumont/preparar.sh tudo          # ambiente, modelos, teste e grade, em sequência
 #   bash sdumont/preparar.sh ficha         # grade da ficha (o modelo só confere a ficha)
 #   bash sdumont/preparar.sh treino        # ajusta o modelo da ficha (LoRA) e o avalia
+#   bash sdumont/preparar.sh cpu           # avalia o modelo treinado só na CPU, sem GPU
 #   bash sdumont/preparar.sh reenviar 842015 4-5   # reenvia tarefas presas na fila
 #
 # Os nós de computação não acessam a internet: pacotes e modelos são baixados aqui, no
@@ -25,7 +26,27 @@ declare -A MODELOS=(
     [32B]=Qwen/Qwen2.5-Coder-32B-Instruct   # ~66 GB
 )
 
-uso() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+uso() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+# Mostra o começo de um job (até ~10 min na fila e 2,5 min de log): uma falha de ambiente
+# aparece nos primeiros minutos, ainda com a janela aberta.
+mostrar_inicio() {
+    local j="$1" log="$2" est=""
+    echo "Esperando o job começar (até 10 min) para mostrar o início do log..."
+    for _ in $(seq 60); do
+        est=$(squeue -h -j "$j" -o %T 2>/dev/null)
+        if [ "$est" = RUNNING ] || [ -z "$est" ]; then break; fi
+        sleep 10
+    done
+    if [ -n "$est" ] && [ "$est" != RUNNING ]; then
+        echo "O job $j ainda está na fila ($est). Acompanhe pelo painel."
+    else
+        sleep 5
+        timeout 150 tail -n +1 -f "$log"
+        echo; echo "== Estado do job $j: $(sacct -j "$j" -X -n -o State 2>/dev/null | head -1)"
+        echo "O job continua no SDumont; acompanhe pelo painel."
+    fi
+}
 
 case "${1:-}" in
 ambiente)
@@ -81,10 +102,11 @@ resultados)
     if [ -n "${2:-}" ]; then
         pastas=("${2%/}")
     else
-        # a grade mais recente de cada tipo (a pasta mexida por último): comparação, ficha e treino
+        # a grade mais recente de cada tipo (a pasta mexida por último): comparação, ficha, treino e CPU
         for p in "$(ls -1dt benchmarks/results/sdumont_20*/ 2>/dev/null | head -n 1)" \
                  "$(ls -1dt benchmarks/results/sdumont_ficha_*/ 2>/dev/null | head -n 1)" \
-                 "$(ls -1dt benchmarks/results/sdumont_treino_*/ 2>/dev/null | head -n 1)"; do
+                 "$(ls -1dt benchmarks/results/sdumont_treino_*/ 2>/dev/null | head -n 1)" \
+                 "$(ls -1dt benchmarks/results/sdumont_cpu_*/ 2>/dev/null | head -n 1)"; do
             [ -n "$p" ] && pastas+=("${p%/}")
         done
     fi
@@ -186,22 +208,21 @@ treino)
     j=$(env -u CONDA_PREFIX -u CONDA_SHLVL -u CONDA_DEFAULT_ENV -u CONDA_PROMPT_MODIFIER \
         SAIDA_BASE="$pasta" sbatch "${comum[@]}" sdumont/treino.srm) || exit 1
     echo "Treino no job $j (até 6 h). Resultados em $pasta; modelo em modelos/."
-    # Mostra o começo do job: uma falha de ambiente aparece nos primeiros minutos.
-    echo "Esperando o job começar (até 10 min) para mostrar o início do log..."
-    est=""
-    for _ in $(seq 60); do
-        est=$(squeue -h -j "$j" -o %T 2>/dev/null)
-        if [ "$est" = RUNNING ] || [ -z "$est" ]; then break; fi
-        sleep 10
-    done
-    if [ -n "$est" ] && [ "$est" != RUNNING ]; then
-        echo "O job $j ainda está na fila ($est). Acompanhe pelo painel."
-    else
-        sleep 5
-        timeout 150 tail -n +1 -f "$pasta/logs/geracao-treino_$j.out"
-        echo; echo "== Estado do job $j: $(sacct -j "$j" -X -n -o State 2>/dev/null | head -1)"
-        echo "O job continua no SDumont; acompanhe pelo painel."
-    fi
+    mostrar_inicio "$j" "$pasta/logs/geracao-treino_$j.out"
+    ;;
+
+cpu)
+    # O 7B treinado sem GPU (sdumont/cpu.srm): a avaliação nos 13 formatos com o modelo só na CPU.
+    modelo_cpu="${PASTA_MODELO:-modelos/ficha-7b/fundido}"
+    [ -d "$modelo_cpu" ] || { echo "Falta $modelo_cpu: rode o treino antes (bash sdumont/preparar.sh treino)"; exit 1; }
+    pasta="benchmarks/results/sdumont_cpu_$(date +%Y-%m-%d)"
+    mkdir -p "$pasta/logs"
+    comum=(--parsable -o "$pasta/logs/%x_%j.out" --mem-per-gpu="${MEM_POR_GPU:-64G}")
+    [ -n "${CONTA:-}" ] && comum+=(--account="$CONTA")
+    j=$(env -u CONDA_PREFIX -u CONDA_SHLVL -u CONDA_DEFAULT_ENV -u CONDA_PROMPT_MODIFIER \
+        SAIDA_BASE="$pasta" sbatch "${comum[@]}" sdumont/cpu.srm) || exit 1
+    echo "Teste sem GPU no job $j (até 4 h). Resultados em $pasta."
+    mostrar_inicio "$j" "$pasta/logs/geracao-cpu_$j.out"
     ;;
 reenviar)
     # Tarefas presas na fila (ex.: o 32B, de 2 GPUs, parado com QOSMaxMemoryPerNode): cancela
