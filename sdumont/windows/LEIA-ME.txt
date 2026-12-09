@@ -38,4 +38,8 @@ DEPOIS, COM A VPN LIGADA:
    job (dados de treino, ajuste do 7B com LoRA e avaliação nos 13 formatos; umas 2 a
    3 horas). Acompanhe pelo 4-painel e baixe com o 3-baixar-resultados.
 
+8. SEM GPU: 7-testar-sem-gpu.cmd roda a avaliação com o 7B treinado só no processador
+   (a placa de vídeo do nó fica escondida), para medir se ele funciona sem GPU e em
+   quanto tempo. Baixe com o 3-baixar-resultados.
+
 Passo a passo completo: https://github.com/Nacpa17/geracao-netcdf-agentes/blob/main/sdumont/README.md

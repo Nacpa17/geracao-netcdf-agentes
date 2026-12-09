@@ -103,6 +103,8 @@ Como ele lida com o acesso:
 
 `bash sdumont/preparar.sh treino` (ou o atalho `6-rodar-treino.cmd`) confere o ambiente e o modelo, submete o `sdumont/treino.srm` e mostra o começo do job. O job gera 2000 exemplos de treino, ajusta o 7B com LoRA (`MODELO=...` troca o modelo), grava o modelo fundido em `modelos/ficha-7b/` e roda a avaliação nos 13 formatos, com e sem pontos de controle. Em 09/12/2026 levou 45 minutos numa H100. O `preparar.sh resultados` (`3-baixar-resultados.cmd`) traz a avaliação e a perda passo a passo, sem os pesos do modelo.
 
+`bash sdumont/preparar.sh cpu` (ou `7-testar-sem-gpu.cmd`) roda a mesma avaliação com o modelo treinado só na CPU: o job esconde a GPU do nó (`CUDA_VISIBLE_DEVICES` vazio) e usa 16 threads (`THREADS=8` imita um PC comum). Só usa o que se instala com pip, sem ferramenta externa, e mede se o modelo funciona sem placa de vídeo e em quanto tempo. A CPU dos nós do SDumont2nd é de servidor, então num PC comum o tempo deve ser maior.
+
 ## Problemas comuns
 
 - **`Job violates accounting/QOS policy`**: informe o projeto, com `CONTA=<projeto> bash sdumont/submeter.sh` e `sbatch --account=<projeto> sdumont/teste.srm`.

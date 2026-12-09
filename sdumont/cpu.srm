@@ -1,0 +1,43 @@
+#!/bin/bash
+# O 7B treinado sem GPU: a avaliação nos 13 formatos com o modelo só na CPU (a GPU do nó fica
+# escondida), para medir se ele funciona, e em quanto tempo, numa máquina sem placa de vídeo.
+# Usa só o que se instala com pip (torch para CPU e transformers): nada de ferramenta externa.
+# Submissão: bash sdumont/preparar.sh cpu      (THREADS=8 imita um PC comum; padrão 16)
+#SBATCH -J geracao-cpu
+#SBATCH -p lncc-h100_shared
+#SBATCH --nodes=1
+#SBATCH --gpus=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=04:00:00
+#SBATCH --no-requeue
+#SBATCH -o geracao-cpu-%j.out
+
+cd "$SLURM_SUBMIT_DIR" || exit 1
+source sdumont/ambiente.sh
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+set -euo pipefail
+
+export CUDA_VISIBLE_DEVICES=""                       # o modelo roda só na CPU
+THREADS="${THREADS:-16}"
+export OMP_NUM_THREADS="$THREADS" MKL_NUM_THREADS="$THREADS"
+PASTA_MODELO="${PASTA_MODELO:-modelos/ficha-7b/fundido}"
+NOME="$(basename "$(dirname "$PASTA_MODELO")")-cpu"
+
+echo "Sem GPU: $PASTA_MODELO | nó $(hostname) | $(date)"
+echo "CPU: $(lscpu | sed -n 's/^Model name: *//p' | head -1) | $(nproc) núcleos para o job, $THREADS threads"
+python -c "import sys; print('python', sys.executable)"
+if ! python -c "import torch, transformers" 2>/dev/null; then
+    echo "ERRO: este Python não tem torch e transformers; o ambiente não está visível neste nó."
+    exit 1
+fi
+python -c "import torch, transformers; print('torch', torch.__version__, '| GPU visível:', torch.cuda.is_available(), '| threads', torch.get_num_threads(), '| transformers', transformers.__version__)"
+[ -d "$PASTA_MODELO" ] || { echo "ERRO: falta $PASTA_MODELO; rode o treino antes (bash sdumont/preparar.sh treino)."; exit 1; }
+
+for conjunto in novos benchmark; do
+    inicio=$(date +%s)
+    python -m geracao_netcdf.bench --modo ficha --conjunto "$conjunto" --llm "hf:$PASTA_MODELO" \
+        --max-iteracoes 3 --saida "$SAIDA_BASE/${NOME}_${conjunto}_com_controle" || true
+    echo "== $conjunto: $(( ($(date +%s) - inicio) / 60 )) min na CPU, com a carga do modelo"
+done
+python -m geracao_netcdf.comparar "$SAIDA_BASE"/*/ --saida "$SAIDA_BASE/comparacao" || true
+echo "Fim: $(date)"
