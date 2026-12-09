@@ -1,6 +1,6 @@
 # ATTO-Campina: o agente que busca, processa, audita e avisa
 
-Versão 1.7.0, 03/12/2026.
+Versão 1.7.1, 09/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -21,7 +21,7 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 | Figuras | [`figuras.py`](../geracao_netcdf/figuras.py) | pronto |
 | Painel com chat | `atto-campina-painel` ([`painel_atto.py`](../geracao_netcdf/painel_atto.py), [`chat_dados.py`](../geracao_netcdf/chat_dados.py)) | pronto; chat sem modelo ou com modelo em CPU ou por API |
 | Aparelho novo, criando o código | `aparelho-novo` ([`aparelho_novo.py`](../geracao_netcdf/aparelho_novo.py), [`fisica_ficha.py`](../geracao_netcdf/fisica_ficha.py)) | pronto para aparelhos de física simples (estação, pluviômetro...); a estação meteorológica do ATTO foi criada assim |
-| Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | scripts prontos e testados num modelo minúsculo; falta rodar no SDumont2nd |
+| Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | treinado no SDumont2nd em 09/12/2026: o 7B chegou ao nível do 14B; falta levá-lo ao Ollama, para rodar sem GPU |
 
 ## Instalar e rodar
 
@@ -143,7 +143,7 @@ O chat responde a partir da tabela diária e da auditoria, e diz quando a respos
 3. **No SDumont2nd:** `bash sdumont/preparar.sh ambiente` (agora com o `peft`) e depois `bash sdumont/preparar.sh treino`. O job gera os dados, ajusta o 7B (ou o modelo de `MODELO=...`) e roda o benchmark da ficha com o modelo ajustado nos 13 formatos, com e sem pontos de controle.
 4. **Sem GPU depois:** converta o modelo fundido para GGUF com o llama.cpp (`convert_hf_to_gguf.py` e quantização Q4_K_M) e sirva pelo Ollama. O agente e o chat o usam como `openai:<nome>@http://localhost:11434/v1`.
 
-Ainda não se sabe se o treino melhora o 7B o bastante para dispensar o 32B: é a pergunta desta etapa da IC.
+Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos formatos novos, tudo na 1ª tentativa e sem entregar NetCDF errado, com ou sem pontos de controle. É o nível do 14B, com metade do tamanho; o 32B segue melhor nos formatos novos (5/6). O job inteiro levou 45 minutos numa H100. Detalhes e próximos passos em [`docs/ficha.md`](ficha.md).
 
 ## Resultados
 
@@ -155,5 +155,5 @@ Ainda não se sabe se o treino melhora o 7B o bastante para dispensar o 32B: é 
 
 - **E-mail:** a conta que vai mandar os e-mails e o endereço do professor.
 - **Máquina:** o computador Linux que vai rodar o `atto-campina --ontem --avisar` todo dia e o painel.
-- **Treino:** rodar o job no SDumont2nd (precisa da senha).
+- **Modelo treinado sem GPU:** baixar o 7B ajustado do SDumont2nd e quantizá-lo para o Ollama.
 - **Outros aparelhos do FTP:** o pluviômetro isolado, o ceilômetro, o GNSS, o MRR. Os de física simples entram pelo `aparelho-novo`; os outros precisam da física conferida antes.

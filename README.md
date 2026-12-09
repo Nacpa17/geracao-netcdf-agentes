@@ -46,6 +46,7 @@ Situação em 03/12/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 | **Ficha, 6 formatos novos** (detectores congelados antes de vê-los) | só os detectores: 3/6 com pontos de controle, e os outros 3 reprovados, nenhum entregue errado; 1/6 sem. Com a ficha certa: 6/6. O que falta é o que se pede ao modelo ([análise](docs/ficha.md#resultados)) |
 | **Ficha com modelos de verdade** (Qwen2.5-Coder no SDumont2nd, 03/12) | benchmark: **32B e 14B 7/7**, 7B 6/7, com ou sem pontos de controle; formatos novos: 32B 5/6, 14B 4/6, 7B 3/6. Com pontos de controle, nenhum NetCDF errado aprovado; ~2 min de modelo por rodada ([análise](docs/ficha.md#com-modelos-de-verdade-sdumont2nd-03122026)) |
 | **ATTO-Campina, janeiro de 2024** (versão 1.6.0: coleta no FTP, NetCDF e auditoria) | 62 NetCDFs do RD-80 e do Parsivel², todos aprovados; coerência com o próprio aparelho nos 23 dias de chuva; relógios dos dois aparelhos batem (correlação 0,993). O Parsivel² virou aparelho registrado: telegrama lido e conferido, NetCDF com nota 100 no padrão ARM ([detalhes](docs/atto.md)) |
+| **7B treinado com LoRA** (SDumont2nd, 09/12/2026) | 7/7 no benchmark e 4/6 nos formatos novos, tudo na 1ª tentativa e sem NetCDF errado, com ou sem pontos de controle: o nível do 14B com metade do tamanho; o 32B segue melhor nos novos, com 5/6 ([detalhes](docs/ficha.md)) |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
@@ -222,7 +223,8 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
 - [ ] Os outros aparelhos do FTP (pluviômetro isolado, ceilômetro, GNSS, MRR...).
 - [x] Aparelho novo pelo agente para física simples: ficha da física conferida (versão 1.7.0).
-- [ ] Treino do modelo da ficha no SDumont2nd (`bash sdumont/preparar.sh treino`) e o modelo ajustado em CPU pelo Ollama.
+- [x] Treino do modelo da ficha no SDumont2nd (09/12/2026): o 7B treinado chega ao nível do 14B.
+- [ ] O 7B treinado em CPU, pelo Ollama; exemplos de correção no treino e formatos novos para a avaliação.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).

@@ -67,10 +67,10 @@ def brutos_do_dia(aparelho: str, dia: pd.Timestamp, espelho: C.Espelho, indices:
         alvos = C.urls_met([dia], indices["met_campina"])
     else:                               # sem rede: o que já está no espelho
         if aparelho == "rd80":
-            return [p for d in (dia - pd.Timedelta(days=1), dia)
+            return [p for d in (dia - pd.Timedelta(1, unit="D"), dia)
                     for p in sorted((espelho.raiz / "JOSS" / "trf").glob(f"RD-{d:%Y%m%d}-*.trf"))]
         if aparelho == "met_campina":
-            return [p for d in (dia, dia + pd.Timedelta(days=1))
+            return [p for d in (dia, dia + pd.Timedelta(1, unit="D"))
                     for p in sorted((espelho.raiz / "EstacaoMet").glob(f"DADOS_ATTO_{d:%Y_%m_%d}_*.dat"))]
         return []
     locais = []
@@ -144,7 +144,7 @@ def processar(aparelhos, dias, dados: str | Path, saida: str | Path, baixar: boo
                 achados.append(AU.Achado(ap, AU.ALERTA, "LEITURA",
                                          f"{type(e).__name__}: {e}", d))
                 continue
-            do_dia = tabela[(tabela.index >= dia) & (tabela.index < dia + pd.Timedelta(days=1))]
+            do_dia = tabela[(tabela.index >= dia) & (tabela.index < dia + pd.Timedelta(1, unit="D"))]
             # o NetCDF sai da mesma tabela (lida uma vez); os SHA-256 são dos brutos
             lido = SimpleNamespace(ler=lambda _a, _c, t=tabela: t, dimensoes=plugin.dimensoes,
                                    calcular=plugin.calcular, globais=getattr(plugin, "globais", None))
@@ -168,7 +168,7 @@ def processar(aparelhos, dias, dados: str | Path, saida: str | Path, baixar: boo
         d = f"{dia:%Y-%m-%d}"
         por_aparelho = {}
         for ap in aparelhos:
-            partes = [s_[(s_.index >= dia) & (s_.index < dia + pd.Timedelta(days=1))] for s_ in series.get(ap, [])]
+            partes = [s_[(s_.index >= dia) & (s_.index < dia + pd.Timedelta(1, unit="D"))] for s_ in series.get(ap, [])]
             partes = [x for x in partes if len(x)]
             if partes:
                 por_aparelho[ap] = float(pd.concat(partes).sum()) / 60.0
@@ -253,7 +253,7 @@ def main(argv=None) -> int:
             return 2
     if a.ontem:
         hoje = pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None).normalize()
-        dias = [hoje - pd.Timedelta(days=1)]
+        dias = [hoje - pd.Timedelta(1, unit="D")]
     else:
         try:
             dias = C.dias_entre(a.de, a.ate or a.de)

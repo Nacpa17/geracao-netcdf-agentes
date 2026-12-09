@@ -156,7 +156,7 @@ def conferir_controle(arquivos: list[str], pontos: list) -> tuple[list[str], pd.
             obtido = obtido.iloc[0]
         if np.isfinite(obtido) and abs(obtido - c.valor) <= tol:
             continue
-        janela = s[(s.index >= quando - pd.Timedelta(days=1)) & (s.index <= quando + pd.Timedelta(days=1))]
+        janela = s[(s.index >= quando - pd.Timedelta(1, unit="D")) & (s.index <= quando + pd.Timedelta(1, unit="D"))]
         perto = janela[np.isfinite(janela) & (np.abs(janela - c.valor) <= tol)]
         msg = (f"{c.variavel} em {quando} UTC: esperado {c.valor}, obtido "
                f"{'ausente' if not np.isfinite(obtido) else f'{obtido:.6g}'}")

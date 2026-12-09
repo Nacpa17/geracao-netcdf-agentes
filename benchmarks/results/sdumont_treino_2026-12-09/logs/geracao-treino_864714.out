@@ -1,0 +1,6 @@
+Treino: Qwen/Qwen2.5-Coder-7B-Instruct -> modelos/ficha-7b | nó sdumont2nd2024 | Wed Dec  9 13:19:10 -03 2026
+python /scratch/app/anaconda3/2024.10/bin/python
+HOME=/prj/cptec/eduardo.souza | ambiente=/prj/cptec/eduardo.souza/conda-env/geracao-netcdf | HF_HOME=/prj/cptec/eduardo.souza/.cache/huggingface
+ERRO: este Python não tem torch e transformers; o ambiente não está visível neste nó.
+drwxr-xr-x  8 eduardo.souza cptec 4096 Dec  3 20:21 /prj/cptec/eduardo.souza
+drwxrwx--- 12 eduardo.souza cptec 4096 Dec  2 20:50 /prj/cptec/eduardo.souza/conda-env/geracao-netcdf

@@ -120,7 +120,7 @@ def ler_telegramas(arquivos, marca: str = "fim") -> tuple[pd.DataFrame, dict]:
             vd = _vetor(r.get("91"), N_CLASSES)
             dt = valores["sample_interval"]
             if marca == "fim":       # o horário marca o fim: o início é um intervalo antes
-                inicio = fim - pd.Timedelta(seconds=dt if np.isfinite(dt) and dt > 0 else 60)
+                inicio = fim - pd.Timedelta(dt if np.isfinite(dt) and dt > 0 else 60, unit="s")
             else:
                 inicio = fim
             tempos.append(inicio)

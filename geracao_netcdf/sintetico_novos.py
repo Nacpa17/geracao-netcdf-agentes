@@ -45,7 +45,7 @@ def _toa5(df, pasta, n):
         linhas = ['"TOA5","ATTO_TORRE","CR1000","12345","CR1000.Std.32","CPU:rd80.CR1",'
                   '"5678","Tabela1min"', q(nomes), q(unidades), q(proc)]
         for j, (t, r) in enumerate(bloco.iterrows()):
-            fim = t + pd.Timedelta(seconds=int(r["Interval"]))
+            fim = t + pd.Timedelta(int(r["Interval"]), unit="s")
             linhas.append(",".join([f'"{fim:%Y-%m-%d %H:%M:%S}"', str(k * n + j),
                                     str(int(r["Interval"])), *_cont(r),
                                     *(_num(r[c], 4, False) for c in ("RI", "RA", "RAT"))]))
@@ -106,10 +106,10 @@ def _fim_local(df, pasta, n):
     for bloco in _blocos(df, n):
         linhas = [cab]
         for t, r in bloco.iterrows():
-            fim = t + pd.Timedelta(seconds=int(r["Interval"])) - pd.Timedelta(hours=4)
+            fim = t + pd.Timedelta(int(r["Interval"]), unit="s") - pd.Timedelta(4, unit="h")
             linhas.append("\t".join([f"{fim:%d/%m/%Y %H:%M}", str(int(r["Interval"])), *_cont(r),
                                      *(_num(r[c], 4, False) for c in ("RI", "RA", "RAT"))]))
-        t0 = bloco.index[0] - pd.Timedelta(hours=4)
+        t0 = bloco.index[0] - pd.Timedelta(4, unit="h")
         arquivos.append(_gravar(pasta / f"local_{t0:%Y%m%d_%H%M}.tsv", linhas))
     return arquivos
 
@@ -121,10 +121,10 @@ def _brasilia(df, pasta, n):
     for bloco in _blocos(df, n):
         linhas = [cab]
         for t, r in bloco.iterrows():
-            loc = t - pd.Timedelta(hours=3)
+            loc = t - pd.Timedelta(3, unit="h")
             linhas.append(",".join([f"{loc:%m/%d/%Y}", f"{loc:%H:%M:%S}", str(int(r["Interval"])),
                                     *_cont(r), *(_num(r[c], 4, False) for c in ("RI", "RA", "RAT"))]))
-        t0 = bloco.index[0] - pd.Timedelta(hours=3)
+        t0 = bloco.index[0] - pd.Timedelta(3, unit="h")
         arquivos.append(_gravar(pasta / f"export_{t0:%Y%m%d_%H%M%S}.csv", linhas))
     return arquivos
 

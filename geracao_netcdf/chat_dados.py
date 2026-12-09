@@ -75,7 +75,7 @@ def _data(pergunta: str, dias: list[pd.Timestamp]) -> pd.Timestamp | None:
         ano = ano + 2000 if ano < 100 else ano
         return pd.Timestamp(ano, int(m.group(2)), int(m.group(1)))
     if dias and "anteontem" in p:
-        return dias[-1] - pd.Timedelta(days=1)
+        return dias[-1] - pd.Timedelta(1, unit="D")
     if dias and ("ontem" in p or "último dia" in p or "ultimo dia" in p):
         return dias[-1]
     return None

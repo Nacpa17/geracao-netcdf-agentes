@@ -1,0 +1,246 @@
+Treino: Qwen/Qwen2.5-Coder-7B-Instruct -> modelos/ficha-7b | nó sdumont2nd2019 | Wed Dec  9 13:26:36 -03 2026
+python /prj/cptec/eduardo.souza/conda-env/geracao-netcdf/bin/python
+HOME=/prj/cptec/eduardo.souza | ambiente=/prj/cptec/eduardo.souza/conda-env/geracao-netcdf | CONDA_PREFIX=/prj/cptec/eduardo.souza/conda-env/geracao-netcdf | HF_HOME=/prj/cptec/eduardo.souza/.cache/huggingface
+peft 0.22.0 /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/.pacotes/peft/__init__.py | torch 2.14.1+cu126 | transformers 5.20.2
+[treino] 2000 exemplo(s); 0 formato(s) descartado(s) na conferência
+2000 exemplos em treino/fichas.jsonl
+trainable params: 40,370,176 || all params: 7,655,986,688 || trainable%: 0.5273
+1900 exemplos de treino, 100 de validação, 475 passos
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+passo 20/475 perda 0.0357 (111 s)
+passo 40/475 perda 0.0038 (203 s)
+passo 60/475 perda 0.0020 (294 s)
+passo 80/475 perda 0.0019 (386 s)
+passo 100/475 perda 0.0019 (476 s) | validação 0.0012
+passo 120/475 perda 0.0015 (584 s)
+passo 140/475 perda 0.0013 (675 s)
+passo 160/475 perda 0.0016 (766 s)
+passo 180/475 perda 0.0016 (857 s)
+passo 200/475 perda 0.0016 (948 s) | validação 0.0012
+passo 220/475 perda 0.0016 (1056 s)
+passo 240/475 perda 0.0011 (1147 s)
+passo 260/475 perda 0.0013 (1238 s)
+passo 280/475 perda 0.0014 (1329 s)
+passo 300/475 perda 0.0014 (1420 s) | validação 0.0012
+passo 320/475 perda 0.0014 (1528 s)
+passo 340/475 perda 0.0013 (1618 s)
+passo 360/475 perda 0.0012 (1709 s)
+passo 380/475 perda 0.0016 (1800 s)
+passo 400/475 perda 0.0017 (1891 s) | validação 0.0012
+passo 420/475 perda 0.0015 (1999 s)
+passo 440/475 perda 0.0011 (2089 s)
+passo 460/475 perda 0.0012 (2181 s)
+passo 475/475 perda 0.0011 (2249 s) | validação 0.0012
+/scratch/cptec/eduardo.souza/geracao-netcdf-agentes/.pacotes/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen2.5-Coder-7B-Instruct - will assume that the vocabulary was not modified.
+  warnings.warn(
+Pronto: modelos/ficha-7b
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== original: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== ponto_e_virgula: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== iso_utc: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_do_intervalo: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== colunas_trocadas: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== cabecalho_longo: CORRETO (78/78 variáveis, 1 tentativa(s))
+
+# Benchmark de geração — hf:modelos/ficha-7b/fundido (ficha)
+
+Corretas: **7/7** (100%), 7 na 1ª tentativa; média de 1.0 tentativa(s) (máx. 3). Pontos de controle: sim. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| original | sim | 1 | ok | 78/78 | 3/3 | 20.9 | 0 |
+| ponto_e_virgula | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+| iso_utc | sim | 1 | ok | 78/78 | 3/3 | 3.4 | 0 |
+| hora_local | sim | 1 | ok | 78/78 | 3/3 | 3.5 | 0 |
+| fim_do_intervalo | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+| colunas_trocadas | sim | 1 | ok | 78/78 | 3/3 | 3.5 | 0 |
+| cabecalho_longo | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_treino_2026-12-09/ficha-7b_benchmark_com_controle
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== original: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== ponto_e_virgula: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== iso_utc: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_do_intervalo: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== colunas_trocadas: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== cabecalho_longo: CORRETO (78/78 variáveis, 1 tentativa(s))
+
+# Benchmark de geração — hf:modelos/ficha-7b/fundido (ficha)
+
+Corretas: **7/7** (100%), 7 na 1ª tentativa; média de 1.0 tentativa(s) (máx. 3). Pontos de controle: não. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| original | sim | 1 | ok | 78/78 | 3/3 | 18.2 | 0 |
+| ponto_e_virgula | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+| iso_utc | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+| hora_local | sim | 1 | ok | 78/78 | 3/3 | 3.5 | 0 |
+| fim_do_intervalo | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+| colunas_trocadas | sim | 1 | ok | 78/78 | 3/3 | 3.5 | 0 |
+| cabecalho_longo | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_treino_2026-12-09/ficha-7b_benchmark_sem_controle
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: leitura (1 problema(s))
+[ficha] tentativa 2: leitura (1 problema(s))
+[ficha] tentativa 3: leitura (1 problema(s))
+== toa5_campbell: ERRADO (0/0 variáveis, 3 tentativa(s))
+[ficha] tentativa 1: leitura (3 problema(s))
+[ficha] tentativa 2: leitura (3 problema(s))
+[ficha] tentativa 3: leitura (3 problema(s))
+== espacos_sem_cabecalho: ERRADO (0/0 variáveis, 3 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== epoca_unix: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== latin1_acentos: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== brasilia_ingles: CORRETO (78/78 variáveis, 1 tentativa(s))
+
+# Benchmark de geração — hf:modelos/ficha-7b/fundido (ficha)
+
+Corretas: **4/6** (67%), 4 na 1ª tentativa; média de 1.67 tentativa(s) (máx. 3). Pontos de controle: sim. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| toa5_campbell | não | 3 | leitura | 0/0 | 0/3 | 27.4 | 0 |
+| espacos_sem_cabecalho | não | 3 | leitura | 0/0 | 0/3 | 15.1 | 0 |
+| epoca_unix | sim | 1 | ok | 78/78 | 3/3 | 3.2 | 0 |
+| latin1_acentos | sim | 1 | ok | 78/78 | 3/3 | 3.9 | 0 |
+| fim_hora_local | sim | 1 | ok | 78/78 | 3/3 | 3.2 | 0 |
+| brasilia_ingles | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_treino_2026-12-09/ficha-7b_novos_com_controle
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: leitura (1 problema(s))
+[ficha] tentativa 2: leitura (1 problema(s))
+[ficha] tentativa 3: leitura (1 problema(s))
+== toa5_campbell: ERRADO (0/0 variáveis, 3 tentativa(s))
+[ficha] tentativa 1: leitura (3 problema(s))
+[ficha] tentativa 2: leitura (3 problema(s))
+[ficha] tentativa 3: leitura (3 problema(s))
+== espacos_sem_cabecalho: ERRADO (0/0 variáveis, 3 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== epoca_unix: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== latin1_acentos: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== brasilia_ingles: CORRETO (78/78 variáveis, 1 tentativa(s))
+
+# Benchmark de geração — hf:modelos/ficha-7b/fundido (ficha)
+
+Corretas: **4/6** (67%), 4 na 1ª tentativa; média de 1.67 tentativa(s) (máx. 3). Pontos de controle: não. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| toa5_campbell | não | 3 | leitura | 0/0 | 0/3 | 27.3 | 0 |
+| espacos_sem_cabecalho | não | 3 | leitura | 0/0 | 0/3 | 15.4 | 0 |
+| epoca_unix | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+| latin1_acentos | sim | 1 | ok | 78/78 | 3/3 | 4.0 | 0 |
+| fim_hora_local | sim | 1 | ok | 78/78 | 3/3 | 3.3 | 0 |
+| brasilia_ingles | sim | 1 | ok | 78/78 | 3/3 | 3.4 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_treino_2026-12-09/ficha-7b_novos_sem_controle
+| modelo | modo | corretas | na 1ª tentativa | média de tentativas | respostas repetidas | tempo do modelo (min) | original | ponto_e_virgula | iso_utc | hora_local | fim_do_intervalo | colunas_trocadas | cabecalho_longo | toa5_campbell | espacos_sem_cabecalho | epoca_unix | latin1_acentos | fim_hora_local | brasilia_ingles |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fundido | ficha (benchmark) | 7/7 | 7 | 1.0 | 0 | 0.7 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| fundido | ficha (benchmark, sem pontos de controle) | 7/7 | 7 | 1.0 | 0 | 0.6 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| fundido | ficha (novos) | 4/6 | 4 | 1.67 | 0 | 0.9 | — | — | — | — | — | — | — | não (3) | não (3) | sim (1) | sim (1) | sim (1) | sim (1) |
+| fundido | ficha (novos, sem pontos de controle) | 4/6 | 4 | 1.67 | 0 | 0.9 | — | — | — | — | — | — | — | não (3) | não (3) | sim (1) | sim (1) | sim (1) | sim (1) |
+
+Em cada formato: se o NetCDF saiu igual ao gabarito e, entre parênteses, quantas tentativas o agente usou.
+
+Fim: Wed Dec  9 14:11:12 -03 2026

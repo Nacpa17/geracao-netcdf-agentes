@@ -128,7 +128,7 @@ def _maior_chuva(arquivo):
         nc.set_auto_mask(False)
         rr = np.asarray(nc["rain_rate"][:], dtype=float)
         i = int(np.argmax(rr))
-        return pd.Timestamp("2024-12-15") + pd.Timedelta(seconds=float(nc["time"][i])), rr[i]
+        return pd.Timestamp("2024-12-15") + pd.Timedelta(float(nc["time"][i]), unit="s"), rr[i]
 
 
 def test_pontos_de_controle(rd80_netcdf):
@@ -138,7 +138,7 @@ def test_pontos_de_controle(rd80_netcdf):
     assert conferir_pontos(arquivos, [certo]) == []
     utc = PontoControle(f"{quando:%Y-%m-%dT%H:%M:%S}Z", "rain_rate", round(valor, 4))
     assert conferir_pontos(arquivos, [utc]) == []
-    deslocado = PontoControle(f"{quando + pd.Timedelta(hours=4):%Y-%m-%d %H:%M:%S}",
+    deslocado = PontoControle(f"{quando + pd.Timedelta(4, unit='h'):%Y-%m-%d %H:%M:%S}",
                               "rain_rate", round(valor, 4))
     falhas = conferir_pontos(arquivos, [deslocado])
     assert "4 h antes" in falhas[0] and falhas[-1].startswith("Resumo")
@@ -187,7 +187,7 @@ def test_laco_historico_completo_e_validacao(rd80_brutos, tmp_path):
 
 def test_pontos_de_controle_reprovam_horario_errado(rd80_brutos, rd80_netcdf, tmp_path):
     quando, valor = _maior_chuva(rd80_netcdf[0])
-    ponto = PontoControle(f"{quando + pd.Timedelta(hours=4):%Y-%m-%d %H:%M:%S}",
+    ponto = PontoControle(f"{quando + pd.Timedelta(4, unit='h'):%Y-%m-%d %H:%M:%S}",
                           "rain_rate", round(valor, 4))
     cli = ClienteRoteirizado([_bloco(CERTO)])
     res = rodar_agente(_tarefa(rd80_brutos, pontos_de_controle=[ponto], max_iteracoes=1),
