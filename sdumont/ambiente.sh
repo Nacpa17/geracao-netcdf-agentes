@@ -5,11 +5,9 @@
 # AMBIENTE e HF_HOME podem ser trocados antes, se quiser outro lugar.
 
 # No SDumont2nd o HOME de verdade fica no Lustre, em /scratch/<projeto>/<login>; o /prj/<projeto>/<login>
-# que aparece no HOME leva até lá. Desde a noite de 03/12/2026 os nós de computação não acham mais
-# o /prj (os jobs 844474 e 844851 rodaram com o Python do anaconda, sem o ambiente). Quando o HOME
-# não serve, o ambiente e os modelos são procurados no $SCRATCH ou ao lado do repositório, pelo
-# caminho físico, que os nós enxergam. Num job, um AMBIENTE ou HF_HOME herdado do nó de login que
-# não exista no nó também é refeito assim.
+# do HOME leva até lá. Se o HOME não servir (sem conda-env), o ambiente e os modelos são procurados no
+# $SCRATCH ou ao lado do repositório, pelo caminho físico. Num job, um AMBIENTE ou HF_HOME herdado do
+# nó de login que não exista no nó também é refeito assim.
 _raiz_fisica="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 _base="$HOME"
 if [ ! -d "$_base/conda-env" ]; then
@@ -32,5 +30,17 @@ fi
 
 module load anaconda3/2024.10
 if [ -d "$AMBIENTE" ]; then
+    # Num job, o sbatch traz do nó de login o CONDA_PREFIX e o CONDA_SHLVL de um ambiente já ativado.
+    # Com eles o conda só "reativa" e deixa o PATH como está, e o "module load" acima já pôs o Python
+    # do anaconda na frente: os jobs 844474, 844851 e 864714 do treino rodaram com esse Python, sem
+    # torch, transformers nem peft. As grades não pegavam isso porque eram submetidas sem ativar o
+    # ambiente antes.
+    if [ -n "${SLURM_JOB_ID:-}" ]; then
+        unset CONDA_SHLVL CONDA_PREFIX CONDA_DEFAULT_ENV CONDA_PROMPT_MODIFIER
+    fi
     source activate "$AMBIENTE"
+    # Garantia: o Python do ambiente na frente do PATH.
+    if [ "$(command -v python)" != "$AMBIENTE/bin/python" ]; then
+        export PATH="$AMBIENTE/bin:$PATH" CONDA_PREFIX="$AMBIENTE"
+    fi
 fi
