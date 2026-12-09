@@ -4,8 +4,23 @@
 #
 # AMBIENTE e HF_HOME podem ser trocados antes, se quiser outro lugar.
 
-AMBIENTE="${AMBIENTE:-$HOME/conda-env/geracao-netcdf}"
-export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+# No SDumont2nd o HOME de verdade fica no Lustre, em /scratch/<projeto>/<login>; o /prj/<projeto>/<login>
+# que aparece no HOME leva até lá. Desde a noite de 03/12/2026 os nós de computação não acham mais
+# o /prj (os jobs 844474 e 844851 rodaram com o Python do anaconda, sem o ambiente). Quando o HOME
+# não serve, o ambiente e os modelos são procurados no $SCRATCH ou ao lado do repositório, pelo
+# caminho físico, que os nós enxergam. Num job, um AMBIENTE ou HF_HOME herdado do nó de login que
+# não exista no nó também é refeito assim.
+_raiz_fisica="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+_base="$HOME"
+if [ ! -d "$_base/conda-env" ]; then
+    if [ -n "${SCRATCH:-}" ] && [ -d "$SCRATCH/conda-env" ]; then _base="$SCRATCH"; else _base="$(dirname "$_raiz_fisica")"; fi
+fi
+if [ -z "${AMBIENTE:-}" ] || { [ -n "${SLURM_JOB_ID:-}" ] && [ ! -d "$AMBIENTE" ]; }; then
+    AMBIENTE="$_base/conda-env/geracao-netcdf"
+fi
+if [ -z "${HF_HOME:-}" ] || { [ -n "${SLURM_JOB_ID:-}" ] && [ ! -d "$HF_HOME" ]; }; then
+    export HF_HOME="$_base/.cache/huggingface"
+fi
 export PYTHONUNBUFFERED=1 TQDM_DISABLE=1 HF_HUB_DISABLE_PROGRESS_BARS=1
 
 # Em shell não interativo o comando "module" às vezes não vem definido.
