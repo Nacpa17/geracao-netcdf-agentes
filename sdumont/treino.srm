@@ -23,8 +23,8 @@ echo "Treino: $MODELO -> modelos/$NOME | nó ${SLURM_JOB_NODELIST:-?} | $(date)"
 # Cópia do peft numa pasta do repositório (preparar.sh treino), por garantia.
 [ -d .pacotes ] && export PYTHONPATH="$PWD/.pacotes${PYTHONPATH:+:$PYTHONPATH}"
 python -c "import sys; print('python', sys.executable)"
-echo "HOME=$HOME | ambiente=${AMBIENTE:-?} | HF_HOME=${HF_HOME:-?}"
-# Sem o ambiente o job cai aqui, em segundos, dizendo por quê (jobs 844474 e 844851).
+echo "HOME=$HOME | ambiente=${AMBIENTE:-?} | CONDA_PREFIX=${CONDA_PREFIX:-?} | HF_HOME=${HF_HOME:-?}"
+# Sem o ambiente o job cai aqui, em segundos, dizendo por quê (jobs 844474, 844851 e 864714).
 if ! python -c "import torch, transformers" 2>/dev/null; then
     echo "ERRO: este Python não tem torch e transformers; o ambiente não está visível neste nó."
     ls -ld "$HOME" "${AMBIENTE:-/nao/definido}" 2>&1 || true

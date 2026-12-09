@@ -156,9 +156,9 @@ treino)
         echo "Falta o peft no ambiente; instalando com: bash sdumont/preparar.sh ambiente"
         bash "$RAIZ/sdumont/preparar.sh" ambiente || exit 1
     fi
-    # Os nós de computação não acham mais o /prj (jobs 844474 e 844851): o ambiente e o modelo
-    # precisam estar onde o ambiente.sh os procura nos nós, ao lado do repositório, no /scratch.
-    # Se o HOME leva ao /scratch (o normal no SDumont2nd), já estão lá; se não, são copiados.
+    # Onde o ambiente e o modelo estão de verdade. O normal no SDumont2nd é o HOME levar ao /scratch,
+    # onde já estão; se estiverem em outro sistema de arquivos, são copiados para o /scratch, ao lado
+    # do repositório, onde o ambiente.sh os procura quando o HOME não serve.
     base="$(dirname "$(pwd -P)")"
     modelo="${MODELO:-Qwen/Qwen2.5-Coder-7B-Instruct}"
     dmod="hub/models--${modelo//\//--}"
@@ -182,7 +182,9 @@ treino)
     mkdir -p "$pasta/logs"
     comum=(--parsable -o "$pasta/logs/%x_%j.out" --mem-per-gpu="${MEM_POR_GPU:-64G}")
     [ -n "${CONTA:-}" ] && comum+=(--account="$CONTA")
-    j=$(SAIDA_BASE="$pasta" sbatch "${comum[@]}" sdumont/treino.srm) || exit 1
+    # Sem o conda ativado aqui: herdado pelo job, ele impedia a ativação no nó (ver ambiente.sh).
+    j=$(env -u CONDA_PREFIX -u CONDA_SHLVL -u CONDA_DEFAULT_ENV -u CONDA_PROMPT_MODIFIER \
+        SAIDA_BASE="$pasta" sbatch "${comum[@]}" sdumont/treino.srm) || exit 1
     echo "Treino no job $j (até 6 h). Resultados em $pasta; modelo em modelos/."
     # Mostra o começo do job: uma falha de ambiente aparece nos primeiros minutos.
     echo "Esperando o job começar (até 10 min) para mostrar o início do log..."

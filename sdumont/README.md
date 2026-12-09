@@ -7,7 +7,7 @@ Regras do cluster que definiram estes scripts (do [manual do SDumont2nd](https:/
 - Os nós de computação não acessam a internet. Por isso os pacotes e os modelos são baixados antes, no nó de login.
 - No nó de login não se roda aplicação, e nenhum processo pode passar de 30 minutos. Lá só instalamos pacotes e baixamos os modelos, um de cada vez.
 - Filas usadas: `lncc-h100_dev` (teste, até 20 min) e `lncc-h100_shared` (até 2 GPUs por job e 24 h). É obrigatório informar `--time` e o número de GPUs, e os scripts já fazem isso.
-- O HOME fica no Lustre (`/scratch/<projeto>/<login>`) e **não tem backup**. No nó de login ele aparece como `/prj/<projeto>/<login>`, caminho que os nós de computação deixaram de achar na noite de 03/12/2026; por isso o `sdumont/ambiente.sh` procura o ambiente e os modelos pelo caminho no `/scratch` quando o HOME não serve.
+- O HOME fica no Lustre (`/scratch/<projeto>/<login>`) e **não tem backup**; no nó de login ele aparece como `/prj/<projeto>/<login>`, caminho que leva até lá. Não ative o ambiente antes de um `sbatch`: o job herda o `CONDA_PREFIX` e o conda do nó deixa de pôr o ambiente no PATH (o `sdumont/ambiente.sh` já se protege disso).
 
 ## 1. Acesso (uma vez, só você)
 
