@@ -17,8 +17,15 @@ if errorlevel 1 (
 echo Conexao ok. Digite a sua senha do SDumont quando o SSH pedir (ela nao aparece na tela).
 echo Na primeira vez, o SSH pergunta se voce confia no servidor: digite yes e Enter.
 echo.
+echo A senha e pedida uma vez so: 5 senhas erradas bloqueiam a conta.
 echo Quando estiver pronto para digitar a senha, aperte uma tecla.
 pause >nul
-ssh -t %LOGIN%@%HOST% "echo '== Preparacao (ultimas linhas)'; tail -n 12 ~/preparar_tudo.log 2>/dev/null; echo; echo '== Fila'; squeue -u $USER; echo; echo '== Rodadas terminadas:' $(ls ~/geracao-netcdf-agentes/benchmarks/results/sdumont_2*/*/resumo.json 2>/dev/null | wc -l) 'de 10'; ls ~/geracao-netcdf-agentes/benchmarks/results/sdumont_2*/*/resumo.json 2>/dev/null | sed 's#.*/sdumont_#sdumont_#'"
+ssh -t -o NumberOfPasswordPrompts=1 %LOGIN%@%HOST% "echo '== Preparacao (ultimas linhas)'; tail -n 12 ~/preparar_tudo.log 2>/dev/null; echo; echo '== Fila'; squeue -u $USER; echo; echo '== Rodadas terminadas:' $(ls ~/geracao-netcdf-agentes/benchmarks/results/sdumont_2*/*/resumo.json 2>/dev/null | wc -l) 'de 10'; ls ~/geracao-netcdf-agentes/benchmarks/results/sdumont_2*/*/resumo.json 2>/dev/null | sed 's#.*/sdumont_#sdumont_#'"
+if errorlevel 255 (
+  echo.
+  echo A SENHA FOI RECUSADA. Nao tente de novo agora: 5 senhas erradas bloqueiam a conta.
+  echo Confira o Caps Lock e o teclado e so rode de novo quando tiver certeza da senha.
+  pause & exit /b 1
+)
 echo.
 pause

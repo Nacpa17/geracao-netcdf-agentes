@@ -4,7 +4,8 @@ ANTES, UMA VEZ SÓ (pedem senha ou captcha, por isso só você faz):
 
 1. Senha: abra https://novasenhasdumont.lncc.br, informe eduardo.souza, resolva o captcha,
    clique em Enviar e siga o e-mail. Depois de criar a senha, espere 5 minutos.
-   Atenção: 5 senhas erradas bloqueiam a conta.
+   Atenção: 5 senhas erradas bloqueiam a conta. Cada atalho pede a senha uma vez só e,
+   se ela for recusada, para e avisa: confira o Caps Lock e o teclado antes de rodar de novo.
 
 2. VPN do LNCC: instale o cliente conforme o manual que veio no e-mail
    (VPN_Instalacao_WINDOWS_SD) e conecte com eduardo.souza e a senha do passo 1.

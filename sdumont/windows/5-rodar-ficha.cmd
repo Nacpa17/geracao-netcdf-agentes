@@ -18,8 +18,15 @@ echo Conexao ok. Este atalho submete a grade da FICHA (o modelo so confere a fic
 echo 7B, 14B e 32B, nos 7 formatos do benchmark e nos 6 formatos novos, com e sem pontos de controle.
 echo Leva uns minutos na fila e menos de 1 hora rodando. Acompanhe pelo 4-painel.
 echo.
+echo A senha e pedida uma vez so: 5 senhas erradas bloqueiam a conta.
 echo Quando estiver pronto para digitar a senha, aperte uma tecla.
 pause >nul
-ssh -t %LOGIN%@%HOST% "cd ~/geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh ficha"
+ssh -t -o NumberOfPasswordPrompts=1 %LOGIN%@%HOST% "cd ~/geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh ficha"
+if errorlevel 255 (
+  echo.
+  echo A SENHA FOI RECUSADA. Nao tente de novo agora: 5 senhas erradas bloqueiam a conta.
+  echo Confira o Caps Lock e o teclado e so rode de novo quando tiver certeza da senha.
+  pause & exit /b 1
+)
 echo.
 pause
