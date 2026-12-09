@@ -22,8 +22,15 @@ echo   3. mostra o comeco do job, por uns 2 minutos, para ver se ele arrancou be
 echo Depois disso pode fechar esta janela: o job continua la.
 echo Para acompanhar: 4-painel. Para baixar no fim: 3-baixar-resultados.
 echo.
+echo A senha e pedida uma vez so: 5 senhas erradas bloqueiam a conta.
 echo Quando estiver pronto para digitar a senha, aperte uma tecla.
 pause >nul
-ssh -t %LOGIN%@%HOST% "cd ~/geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && (setsid nohup bash sdumont/preparar.sh treino > ~/treino_preparar.log 2>&1 & echo $! > ~/treino_preparar.pid) && sleep 2 && tail --pid=$(cat ~/treino_preparar.pid) -n +1 -f ~/treino_preparar.log"
+ssh -t -o NumberOfPasswordPrompts=1 %LOGIN%@%HOST% "cd ~/geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && (setsid nohup bash sdumont/preparar.sh treino > ~/treino_preparar.log 2>&1 & echo $! > ~/treino_preparar.pid) && sleep 2 && tail --pid=$(cat ~/treino_preparar.pid) -n +1 -f ~/treino_preparar.log"
+if errorlevel 255 (
+  echo.
+  echo A SENHA FOI RECUSADA. Nao tente de novo agora: 5 senhas erradas bloqueiam a conta.
+  echo Confira o Caps Lock e o teclado e so rode de novo quando tiver certeza da senha.
+  pause & exit /b 1
+)
 echo.
 pause

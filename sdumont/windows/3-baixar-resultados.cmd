@@ -17,13 +17,14 @@ if errorlevel 1 (
 echo Conexao ok. Digite a sua senha do SDumont quando o SSH pedir (ela nao aparece na tela).
 echo Na primeira vez, o SSH pergunta se voce confia no servidor: digite yes e Enter.
 echo.
-echo Quando estiver pronto para digitar a senha (ela e pedida duas vezes), aperte uma tecla.
+echo A senha e pedida duas vezes, uma tentativa em cada: 5 senhas erradas bloqueiam a conta.
+echo Quando estiver pronto para digitar a senha, aperte uma tecla.
 pause >nul
-ssh %LOGIN%@%HOST% "cd geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh resultados"
+ssh -o NumberOfPasswordPrompts=1 %LOGIN%@%HOST% "cd geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh resultados"
 if errorlevel 1 goto falhou
 echo.
 echo Agora o download (a senha de novo):
-scp %LOGIN%@%HOST%:resultados_sdumont.tar.gz "%~dp0resultados_sdumont.tar.gz" || (pause & exit /b 1)
+scp -o NumberOfPasswordPrompts=1 %LOGIN%@%HOST%:resultados_sdumont.tar.gz "%~dp0resultados_sdumont.tar.gz" || (pause & exit /b 1)
 if not exist "%~dp0resultados" mkdir "%~dp0resultados"
 tar -xzf "%~dp0resultados_sdumont.tar.gz" -C "%~dp0resultados"
 echo.
@@ -35,6 +36,7 @@ exit /b
 echo.
 echo A primeira parte (empacotar os resultados no SDumont) falhou: talvez a senha nao foi
 echo digitada a tempo (o servidor desiste em uns 2 minutos) ou foi recusada.
-echo Nada foi baixado. Rode este arquivo de novo.
+echo Nada foi baixado. Se a senha foi recusada, NAO rode de novo agora: 5 senhas erradas
+echo bloqueiam a conta. Confira o Caps Lock e o teclado antes.
 pause
 exit /b 1
