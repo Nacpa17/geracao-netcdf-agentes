@@ -1,0 +1,114 @@
+Sem GPU: modelos/ficha-7b/fundido | nó sdumont2nd2025 | Wed Dec  9 19:57:56 -03 2026
+CPU: Intel(R) Xeon(R) CPU Max 9468 | 16 núcleos para o job, 16 threads
+python /prj/cptec/eduardo.souza/conda-env/geracao-netcdf/bin/python
+torch 2.14.1+cu126 | GPU visível: False | threads 16 | transformers 5.20.2
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: leitura (1 problema(s))
+[ficha] tentativa 2: leitura (1 problema(s))
+[ficha] tentativa 3: leitura (1 problema(s))
+== toa5_campbell: ERRADO (0/0 variáveis, 3 tentativa(s))
+[ficha] tentativa 1: leitura (3 problema(s))
+[ficha] tentativa 2: leitura (3 problema(s))
+[ficha] tentativa 3: leitura (3 problema(s))
+== espacos_sem_cabecalho: ERRADO (0/0 variáveis, 3 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== epoca_unix: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== latin1_acentos: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== brasilia_ingles: CORRETO (78/78 variáveis, 1 tentativa(s))
+
+# Benchmark de geração — hf:modelos/ficha-7b/fundido (ficha)
+
+Corretas: **4/6** (67%), 4 na 1ª tentativa; média de 1.67 tentativa(s) (máx. 3). Pontos de controle: sim. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| toa5_campbell | não | 3 | leitura | 0/0 | 0/3 | 496.8 | 0 |
+| espacos_sem_cabecalho | não | 3 | leitura | 0/0 | 0/3 | 264.7 | 0 |
+| epoca_unix | sim | 1 | ok | 78/78 | 3/3 | 55.2 | 0 |
+| latin1_acentos | sim | 1 | ok | 78/78 | 3/3 | 66.6 | 0 |
+| fim_hora_local | sim | 1 | ok | 78/78 | 3/3 | 55.5 | 0 |
+| brasilia_ingles | sim | 1 | ok | 78/78 | 3/3 | 58.1 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_cpu_2026-12-09/ficha-7b-cpu_novos_com_controle
+== novos: 16 min na CPU, com a carga do modelo
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== original: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== ponto_e_virgula: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== iso_utc: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== fim_do_intervalo: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== colunas_trocadas: CORRETO (78/78 variáveis, 1 tentativa(s))
+15/12/2024: attrd80CA.b1.20241215.000000.nc (607/1440 passos com dado)
+16/12/2024: attrd80CA.b1.20241216.000000.nc (1431/1440 passos com dado)
+17/12/2024: attrd80CA.b1.20241217.000000.nc (833/1440 passos com dado)
+[ficha] tentativa 1: ok
+== cabecalho_longo: CORRETO (78/78 variáveis, 1 tentativa(s))
+
+# Benchmark de geração — hf:modelos/ficha-7b/fundido (ficha)
+
+Corretas: **7/7** (100%), 7 na 1ª tentativa; média de 1.0 tentativa(s) (máx. 3). Pontos de controle: sim. Anti-repetição: não.
+
+| formato | correto | tentativas | etapa final | variáveis iguais | dias | tempo do modelo (s) | respostas repetidas |
+|---|---|---|---|---|---|---|---|
+| original | sim | 1 | ok | 78/78 | 3/3 | 73.7 | 0 |
+| ponto_e_virgula | sim | 1 | ok | 78/78 | 3/3 | 56.4 | 0 |
+| iso_utc | sim | 1 | ok | 78/78 | 3/3 | 57.0 | 0 |
+| hora_local | sim | 1 | ok | 78/78 | 3/3 | 59.5 | 0 |
+| fim_do_intervalo | sim | 1 | ok | 78/78 | 3/3 | 55.7 | 0 |
+| colunas_trocadas | sim | 1 | ok | 78/78 | 3/3 | 59.3 | 0 |
+| cabecalho_longo | sim | 1 | ok | 78/78 | 3/3 | 54.7 | 0 |
+
+Detalhes: /scratch/cptec/eduardo.souza/geracao-netcdf-agentes/benchmarks/results/sdumont_cpu_2026-12-09/ficha-7b-cpu_benchmark_com_controle
+== benchmark: 7 min na CPU, com a carga do modelo
+| modelo | modo | corretas | na 1ª tentativa | média de tentativas | respostas repetidas | tempo do modelo (min) | original | ponto_e_virgula | iso_utc | hora_local | fim_do_intervalo | colunas_trocadas | cabecalho_longo | toa5_campbell | espacos_sem_cabecalho | epoca_unix | latin1_acentos | fim_hora_local | brasilia_ingles |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fundido | ficha (benchmark) | 7/7 | 7 | 1.0 | 0 | 6.9 | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | sim (1) | — | — | — | — | — | — |
+| fundido | ficha (novos) | 4/6 | 4 | 1.67 | 0 | 16.6 | — | — | — | — | — | — | — | não (3) | não (3) | sim (1) | sim (1) | sim (1) | sim (1) |
+
+Em cada formato: se o NetCDF saiu igual ao gabarito e, entre parênteses, quantas tentativas o agente usou.
+
+Fim: Wed Dec  9 20:23:49 -03 2026
