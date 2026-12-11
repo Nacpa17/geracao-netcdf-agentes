@@ -7,12 +7,15 @@ do grupo ggml (github.com/ggml-org/llama.cpp), baixado do GitHub. Estes comandos
 você rodar: o Claude não baixa nem executa programas de fora dos repositórios de pacotes.
 
 1. Abra o 8-terminal-sdumont.cmd e digite a senha.
-2. No terminal do SDumont, cole estes três comandos, um de cada vez (botão direito cola):
+2. No terminal do SDumont, cole estes quatro comandos, um de cada vez (botão direito cola):
 
    source sdumont/ambiente.sh
    git clone --depth 1 https://github.com/ggml-org/llama.cpp ~/llama.cpp
+   python -m pip install sentencepiece
    python ~/llama.cpp/convert_hf_to_gguf.py modelos/ficha-7b/fundido --outtype q8_0 --outfile modelos/ficha-7b/ficha-7b-q8_0.gguf
 
+   O sentencepiece é preciso mesmo para o Qwen: o conversor tenta ler o vocabulário com ele
+   antes de usar o do tokenizer.json. Se o git clone já rodou, pule-o (a pasta já existe).
    O último leva uns 5 minutos e termina com o caminho do arquivo. Q8_0 guarda cada peso em
    8 bits: o arquivo fica com uns 8 GB, praticamente sem perda de qualidade.
 3. Digite exit, feche a janela e rode o 9-modelo-no-ollama.cmd: ele baixa o arquivo (uma
