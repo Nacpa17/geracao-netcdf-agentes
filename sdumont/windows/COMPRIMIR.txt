@@ -16,8 +16,10 @@ você rodar: o Claude não baixa nem executa programas de fora dos repositórios
 
    O sentencepiece é preciso mesmo para o Qwen: o conversor tenta ler o vocabulário com ele
    antes de usar o do tokenizer.json. Se o git clone já rodou, pule-o (a pasta já existe).
-   O último leva uns 5 minutos e termina com o caminho do arquivo. Q8_0 guarda cada peso em
-   8 bits: o arquivo fica com uns 8 GB, praticamente sem perda de qualidade.
+   O último leva uns 5 minutos e termina com "Model successfully exported". Q8_0 guarda cada
+   peso em 8 bits: o arquivo fica com uns 8 GB, praticamente sem perda de qualidade.
+   Os avisos "RuntimeWarning: overflow encountered in divide" do quants.py são esperados: vêm
+   de blocos de pesos praticamente zero, cuja escala vira 0 no arquivo, e esses pesos saem 0.
 3. Digite exit, feche a janela e rode o 9-modelo-no-ollama.cmd: ele baixa o arquivo (uma
    senha), cria no Ollama o ficha-7b e o ficha-7b-cpu e faz um teste rápido.
 
