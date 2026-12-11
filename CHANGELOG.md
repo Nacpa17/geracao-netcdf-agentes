@@ -8,6 +8,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 - Teste do 7B treinado sem GPU (`sdumont/cpu.srm`, `bash sdumont/preparar.sh cpu`, `7-testar-sem-gpu.cmd`): a avaliação nos 13 formatos com o modelo só na CPU, com o que se instala com pip. Resultado de 09/12 (`benchmarks/results/sdumont_cpu_2026-12-09/`): 7/7 e 4/6, igual à GPU, com cerca de 1 minuto por arquivo em 16 threads.
 - Kit para levar o 7B treinado ao Ollama: os passos da conversão para GGUF (Q8_0) com o llama.cpp, rodados à mão no SDumont2nd (`COMPRIMIR.txt`, `8-terminal-sdumont.cmd`), e o `9-modelo-no-ollama.cmd`, que baixa o arquivo e cria o `ficha-7b` e o `ficha-7b-cpu` com os `Modelfile-*` (formato ChatML do Qwen2.5, conferido contra o template do tokenizer).
+- Teste no PC com o Ollama (`10-testar-no-pc.cmd`, `testar_no_pc.py`): os 13 formatos no Windows, comparados formato a formato com o SDumont, num ambiente Python próprio (`pc\.venv`).
+- As 17 respostas do 7B treinado no SDumont (`benchmarks/geracao/respostas_ficha-7b/`), iguais na GPU e na CPU, e o `tests/test_respostas_do_7b.py`, que as refaz sem o modelo e espera 7/7 e 4/6.
+- CI também no Windows, com Python 3.14: passa, inclusive as respostas gravadas, com o pandas 3.
+
+### Mudado
+
+- `Modelfile-*`: penalidade de repetição 1.1 sobre a conversa inteira, como o `transformers` fez no SDumont com o `generation_config.json` do Qwen2.5-Coder (o padrão do Ollama olha só os últimos 64 tokens).
+
+### Corrigido
+
+- `status_sdumont.py`: a pasta de resultados sai com `/` também quando o script roda no Windows (só o teste rodava lá).
 
 ## [1.7.1] - 2026-12-09
 

@@ -109,6 +109,14 @@ Como ele lida com o acesso:
 
 O Ollama lê modelos em GGUF. A conversão do `modelos/ficha-7b/fundido` é feita pelo `convert_hf_to_gguf.py` do llama.cpp (com o `sentencepiece` instalado no ambiente, que o conversor importa mesmo para o Qwen), com `--outtype q8_0` (8 bits por peso, uns 8 GB, praticamente sem perda). Ela é rodada à mão, no nó de login: os passos estão em `sdumont/windows/COMPRIMIR.txt`, e o `8-terminal-sdumont.cmd` abre o terminal. Depois, o `9-modelo-no-ollama.cmd` baixa o arquivo e cria no Ollama o `ficha-7b` e o `ficha-7b-cpu` (`num_gpu 0`), com os `Modelfile-*` da mesma pasta (formato ChatML do Qwen2.5, com o prompt de sistema padrão que o modelo viu no treino). No agente: `--llm openai:ficha-7b-cpu@http://localhost:11434/v1`.
 
+Os `Modelfile-*` decodificam como o `transformers` no SDumont: sem sorteio (`temperature 0`) e com a penalidade de repetição do `generation_config.json` do Qwen2.5-Coder (1.1) sobre a conversa inteira (`repeat_last_n -1`; o padrão do Ollama olha só os últimos 64 tokens).
+
+## Testar no PC, com o Ollama
+
+O `10-testar-no-pc.cmd` roda os 13 formatos no Windows, com o modelo do Ollama, e compara formato a formato com o SDumont: acerto, tentativas, tempo do modelo e se a resposta saiu idêntica. Na primeira vez ele cria um ambiente Python em `pc\.venv` e instala o pacote a partir do wheel em `pc\` (as dependências vêm do PyPI). Antes de rodar, recria o modelo escolhido no Ollama com o `Modelfile` da pasta. O resto está em `testar_no_pc.py`: ele manda `temperature 0` em cada pedido, impede a suspensão do Windows enquanto roda e grava tudo em `resultados\pc\<data>_<modelo>\`, inclusive o `teste.log` com o que aparece na janela. Só no processador (`ficha-7b-cpu`), cada resposta leva alguns minutos.
+
+O CI roda os testes também no Windows, com o Python 3.14 desse PC. O `tests/test_respostas_do_7b.py` refaz, sem o modelo, as 17 respostas do 7B treinado gravadas no SDumont (`benchmarks/geracao/respostas_ficha-7b/`) e confere o resultado formato por formato. Assim, uma diferença no teste do PC vem do modelo comprimido ou do Ollama, não do sistema.
+
 ## Problemas comuns
 
 - **`Job violates accounting/QOS policy`**: informe o projeto, com `CONTA=<projeto> bash sdumont/submeter.sh` e `sbatch --account=<projeto> sdumont/teste.srm`.

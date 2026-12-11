@@ -156,7 +156,7 @@ def treino(est):
         avaliacao.append({"rodada": os.path.basename(os.path.dirname(r)),
                           "corretas": d.get("corretas"), "variantes": d.get("variantes")})
     return {
-        "pasta": os.path.relpath(pasta, REPO) if pasta else None,
+        "pasta": os.path.relpath(pasta, REPO).replace(os.sep, "/") if pasta else None,
         "job": j["job"] if j else None, "estado": j["estado"] if j else "NÃO SUBMETIDO",
         "tempo": j["tempo"] if j else "", "no": j["no"] if j else "",
         "motivo": j.get("motivo", "") if j else "", "codigo": j["codigo"] if j else "",
@@ -208,7 +208,7 @@ def main():
     print(json.dumps({
         "agora": time.strftime("%Y-%m-%d %H:%M:%S"),
         "grade": "ficha" if e_ficha else "comparacao",
-        "pasta": os.path.relpath(pasta, REPO) if pasta else None,
+        "pasta": os.path.relpath(pasta, REPO).replace(os.sep, "/") if pasta else None,
         "preparacao": {"terminou": any("No fim:" in l for l in prep), "ultimas": prep},
         "teste": dict(teste or {}, ok=any("TESTE OK" in l for l in linhas_teste), ultimas=linhas_teste),
         "rodadas": rods,

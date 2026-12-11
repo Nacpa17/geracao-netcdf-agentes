@@ -34,6 +34,7 @@ sdumont/windows/estado_sdumont.json
 sdumont/windows/estado_sdumont.tmp
 sdumont/windows/resultados/
 sdumont/windows/resultados_sdumont.tar.gz
+sdumont/windows/pc/
 
 # dados brutos e saídas do ATTO (geracao_netcdf.atto): ficam fora do repositório
 dados_atto/
