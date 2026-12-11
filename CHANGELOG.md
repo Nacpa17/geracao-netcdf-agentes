@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
-- Teste do 7B treinado sem GPU (`sdumont/cpu.srm`, `bash sdumont/preparar.sh cpu`, `7-testar-sem-gpu.cmd`): a avaliação nos 13 formatos com o modelo só na CPU, com o que se instala com pip.
+- Teste do 7B treinado sem GPU (`sdumont/cpu.srm`, `bash sdumont/preparar.sh cpu`, `7-testar-sem-gpu.cmd`): a avaliação nos 13 formatos com o modelo só na CPU, com o que se instala com pip. Resultado de 09/12 (`benchmarks/results/sdumont_cpu_2026-12-09/`): 7/7 e 4/6, igual à GPU, com cerca de 1 minuto por arquivo em 16 threads.
 - Kit para levar o 7B treinado ao Ollama: os passos da conversão para GGUF (Q8_0) com o llama.cpp, rodados à mão no SDumont2nd (`COMPRIMIR.txt`, `8-terminal-sdumont.cmd`), e o `9-modelo-no-ollama.cmd`, que baixa o arquivo e cria o `ficha-7b` e o `ficha-7b-cpu` com os `Modelfile-*` (formato ChatML do Qwen2.5, conferido contra o template do tokenizer).
 
 ## [1.7.1] - 2026-12-09
