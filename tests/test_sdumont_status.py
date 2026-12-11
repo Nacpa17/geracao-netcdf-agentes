@@ -54,6 +54,7 @@ def test_estado_completo(tmp_path, monkeypatch, capsys):
     home.mkdir()
     (home / "preparar_tudo.log").write_text("...\nNo fim: bash sdumont/preparar.sh resultados\n", encoding="utf-8")
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))   # o ~ do Python no Windows (o script roda no SDumont)
     mod.REPO = str(repo)
 
     sacct = "\n".join([
@@ -121,6 +122,7 @@ def test_grade_da_ficha(tmp_path, monkeypatch, capsys):
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))   # o ~ do Python no Windows (o script roda no SDumont)
     mod.REPO = str(repo)
     sacct = "\n".join(["900001_0|geracao-ficha|COMPLETED|00:05:00|gpu01|ini|fim|0:0",
                        "900001_3|geracao-ficha|RUNNING|00:01:00|gpu02|ini|Unknown|0:0",
