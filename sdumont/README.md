@@ -105,6 +105,10 @@ Como ele lida com o acesso:
 
 `bash sdumont/preparar.sh cpu` (ou `7-testar-sem-gpu.cmd`) roda a mesma avaliação com o modelo treinado só na CPU: o job esconde a GPU do nó (`CUDA_VISIBLE_DEVICES` vazio) e usa 16 threads (`THREADS=8` imita um PC comum). Só usa o que se instala com pip, sem ferramenta externa, e mede se o modelo funciona sem placa de vídeo e em quanto tempo. A CPU dos nós do SDumont2nd é de servidor, então num PC comum o tempo deve ser maior.
 
+## Comprimir o modelo treinado para o Ollama
+
+O Ollama lê modelos em GGUF. A conversão do `modelos/ficha-7b/fundido` é feita pelo `convert_hf_to_gguf.py` do llama.cpp, com `--outtype q8_0` (8 bits por peso, uns 8 GB, praticamente sem perda). Ela é rodada à mão, no nó de login: os passos estão em `sdumont/windows/COMPRIMIR.txt`, e o `8-terminal-sdumont.cmd` abre o terminal. Depois, o `9-modelo-no-ollama.cmd` baixa o arquivo e cria no Ollama o `ficha-7b` e o `ficha-7b-cpu` (`num_gpu 0`), com os `Modelfile-*` da mesma pasta (formato ChatML do Qwen2.5, com o prompt de sistema padrão que o modelo viu no treino). No agente: `--llm openai:ficha-7b-cpu@http://localhost:11434/v1`.
+
 ## Problemas comuns
 
 - **`Job violates accounting/QOS policy`**: informe o projeto, com `CONTA=<projeto> bash sdumont/submeter.sh` e `sbatch --account=<projeto> sdumont/teste.srm`.

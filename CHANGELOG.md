@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Teste do 7B treinado sem GPU (`sdumont/cpu.srm`, `bash sdumont/preparar.sh cpu`, `7-testar-sem-gpu.cmd`): a avaliação nos 13 formatos com o modelo só na CPU, com o que se instala com pip.
+- Kit para levar o 7B treinado ao Ollama: os passos da conversão para GGUF (Q8_0) com o llama.cpp, rodados à mão no SDumont2nd (`COMPRIMIR.txt`, `8-terminal-sdumont.cmd`), e o `9-modelo-no-ollama.cmd`, que baixa o arquivo e cria o `ficha-7b` e o `ficha-7b-cpu` com os `Modelfile-*` (formato ChatML do Qwen2.5, conferido contra o template do tokenizer).
+
 ## [1.7.1] - 2026-12-09
 
 O treino do modelo da ficha rodou no SDumont2nd: o 7B treinado chega ao nível do 14B. Detalhes em `docs/ficha.md`.

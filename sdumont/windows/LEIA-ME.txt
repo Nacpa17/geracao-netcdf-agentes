@@ -42,4 +42,10 @@ DEPOIS, COM A VPN LIGADA:
    (a placa de vídeo do nó fica escondida), para medir se ele funciona sem GPU e em
    quanto tempo. Baixe com o 3-baixar-resultados.
 
+9. COMPRIMIR para o Ollama: siga o COMPRIMIR.txt. O 8-terminal-sdumont.cmd abre um
+   terminal no SDumont para você colar os comandos da conversão (é você quem os roda).
+
+10. OLLAMA: 9-modelo-no-ollama.cmd baixa o modelo comprimido (uns 8 GB) e cria no
+    Ollama o ficha-7b (placa de vídeo) e o ficha-7b-cpu (só o processador).
+
 Passo a passo completo: https://github.com/Nacpa17/geracao-netcdf-agentes/blob/main/sdumont/README.md

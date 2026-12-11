@@ -1,0 +1,21 @@
+﻿COMPRIMIR O 7B TREINADO PARA O OLLAMA (arquivo GGUF)
+=====================================================
+
+O modelo treinado fica no SDumont em modelos/ficha-7b/fundido (15 GB, formato do PyTorch).
+O Ollama precisa dele num arquivo GGUF. A conversão é feita pelo llama.cpp, programa livre
+do grupo ggml (github.com/ggml-org/llama.cpp), baixado do GitHub. Estes comandos são para
+você rodar: o Claude não baixa nem executa programas de fora dos repositórios de pacotes.
+
+1. Abra o 8-terminal-sdumont.cmd e digite a senha.
+2. No terminal do SDumont, cole estes três comandos, um de cada vez (botão direito cola):
+
+   source sdumont/ambiente.sh
+   git clone --depth 1 https://github.com/ggml-org/llama.cpp ~/llama.cpp
+   python ~/llama.cpp/convert_hf_to_gguf.py modelos/ficha-7b/fundido --outtype q8_0 --outfile modelos/ficha-7b/ficha-7b-q8_0.gguf
+
+   O último leva uns 5 minutos e termina com o caminho do arquivo. Q8_0 guarda cada peso em
+   8 bits: o arquivo fica com uns 8 GB, praticamente sem perda de qualidade.
+3. Digite exit, feche a janela e rode o 9-modelo-no-ollama.cmd: ele baixa o arquivo (uma
+   senha), cria no Ollama o ficha-7b e o ficha-7b-cpu e faz um teste rápido.
+
+Se algum comando der erro, copie a mensagem para o Claude.

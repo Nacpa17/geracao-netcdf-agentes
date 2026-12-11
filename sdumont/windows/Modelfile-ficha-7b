@@ -1,0 +1,23 @@
+# O 7B treinado (ficha-7b), comprimido em Q8_0, no Ollama. O formato da conversa é o do
+# Qwen2.5 (ChatML), com o mesmo prompt de sistema padrão que o modelo viu no treino.
+FROM ./modelos/ficha-7b-q8_0.gguf
+TEMPLATE """{{- if .Messages }}
+{{- if not (eq (index .Messages 0).Role "system") }}<|im_start|>system
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>
+{{ end }}
+{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+{{ else }}
+{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ else }}<|im_start|>system
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>
+{{ end }}{{ if .Prompt }}<|im_start|>user
+{{ .Prompt }}<|im_end|>
+{{ end }}<|im_start|>assistant
+{{ end }}{{ .Response }}"""
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|endoftext|>"
+PARAMETER temperature 0
+PARAMETER num_ctx 8192
