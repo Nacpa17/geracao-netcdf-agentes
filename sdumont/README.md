@@ -107,7 +107,7 @@ Como ele lida com o acesso:
 
 ## Comprimir o modelo treinado para o Ollama
 
-O Ollama lê modelos em GGUF. A conversão do `modelos/ficha-7b/fundido` é feita pelo `convert_hf_to_gguf.py` do llama.cpp, com `--outtype q8_0` (8 bits por peso, uns 8 GB, praticamente sem perda). Ela é rodada à mão, no nó de login: os passos estão em `sdumont/windows/COMPRIMIR.txt`, e o `8-terminal-sdumont.cmd` abre o terminal. Depois, o `9-modelo-no-ollama.cmd` baixa o arquivo e cria no Ollama o `ficha-7b` e o `ficha-7b-cpu` (`num_gpu 0`), com os `Modelfile-*` da mesma pasta (formato ChatML do Qwen2.5, com o prompt de sistema padrão que o modelo viu no treino). No agente: `--llm openai:ficha-7b-cpu@http://localhost:11434/v1`.
+O Ollama lê modelos em GGUF. A conversão do `modelos/ficha-7b/fundido` é feita pelo `convert_hf_to_gguf.py` do llama.cpp (com o `sentencepiece` instalado no ambiente, que o conversor importa mesmo para o Qwen), com `--outtype q8_0` (8 bits por peso, uns 8 GB, praticamente sem perda). Ela é rodada à mão, no nó de login: os passos estão em `sdumont/windows/COMPRIMIR.txt`, e o `8-terminal-sdumont.cmd` abre o terminal. Depois, o `9-modelo-no-ollama.cmd` baixa o arquivo e cria no Ollama o `ficha-7b` e o `ficha-7b-cpu` (`num_gpu 0`), com os `Modelfile-*` da mesma pasta (formato ChatML do Qwen2.5, com o prompt de sistema padrão que o modelo viu no treino). No agente: `--llm openai:ficha-7b-cpu@http://localhost:11434/v1`.
 
 ## Problemas comuns
 
