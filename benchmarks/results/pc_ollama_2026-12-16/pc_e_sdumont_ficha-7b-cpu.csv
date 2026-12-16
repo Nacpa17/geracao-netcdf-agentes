@@ -1,0 +1,14 @@
+conjunto,formato,PC: certo,PC: tentativas,PC: s de modelo,SDumont: certo,SDumont: tentativas,SDumont CPU: s de modelo,respostas idênticas
+novos,toa5_campbell,False,3,526.8,False,3,496.8,3/3
+novos,espacos_sem_cabecalho,False,3,603.0,False,3,264.7,0/3
+novos,epoca_unix,True,1,219.9,True,1,55.2,1/1
+novos,latin1_acentos,True,1,260.6,True,1,66.6,1/1
+novos,fim_hora_local,True,1,222.0,True,1,55.5,1/1
+novos,brasilia_ingles,True,1,229.4,True,1,58.1,1/1
+benchmark,original,True,1,235.3,True,1,73.7,1/1
+benchmark,ponto_e_virgula,True,1,225.5,True,1,56.4,1/1
+benchmark,iso_utc,True,1,227.3,True,1,57.0,1/1
+benchmark,hora_local,True,1,236.6,True,1,59.5,1/1
+benchmark,fim_do_intervalo,True,1,225.3,True,1,55.7,1/1
+benchmark,colunas_trocadas,True,1,231.5,True,1,59.3,1/1
+benchmark,cabecalho_longo,True,1,176.0,True,1,54.7,1/1

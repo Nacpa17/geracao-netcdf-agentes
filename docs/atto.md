@@ -21,7 +21,7 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 | Figuras | [`figuras.py`](../geracao_netcdf/figuras.py) | pronto |
 | Painel com chat | `atto-campina-painel` ([`painel_atto.py`](../geracao_netcdf/painel_atto.py), [`chat_dados.py`](../geracao_netcdf/chat_dados.py)) | pronto; chat sem modelo ou com modelo em CPU ou por API |
 | Aparelho novo, criando o código | `aparelho-novo` ([`aparelho_novo.py`](../geracao_netcdf/aparelho_novo.py), [`fisica_ficha.py`](../geracao_netcdf/fisica_ficha.py)) | pronto para aparelhos de física simples (estação, pluviômetro...); a estação meteorológica do ATTO foi criada assim |
-| Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | treinado no SDumont2nd em 09/12/2026: o 7B chegou ao nível do 14B; falta levá-lo ao Ollama, para rodar sem GPU |
+| Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | treinado no SDumont2nd em 09/12/2026: o 7B chegou ao nível do 14B; comprimido (Q8_0) e servido pelo Ollama, dá o mesmo resultado num PC sem placa de vídeo (16/12/2026) |
 
 ## Instalar e rodar
 
@@ -141,9 +141,9 @@ O chat responde a partir da tabela diária e da auditoria, e diz quando a respos
 1. **Dados:** `python -m geracao_netcdf.treino --n 2000` gera formatos **aleatórios** de arquivo do RD-80 (separador, decimal, nomes, data e hora, fuso, início ou fim do minuto, codificação), cada um com a ficha certa, sabida por construção. Cada exemplo é o mesmo pedido que o agente faz ao modelo. A ficha certa só entra se, aplicada pelo leitor, devolver exatamente a tabela que gerou o arquivo. Os 13 formatos do benchmark ficam fora: são a avaliação.
 2. **Ajuste:** [`scripts/treinar_lora.py`](../scripts/treinar_lora.py) ajusta um Qwen2.5-Coder com LoRA, com a perda só na resposta, e grava o modelo fundido. Foi testado de ponta a ponta num modelo minúsculo e aleatório, em CPU. O de verdade precisa de GPU.
 3. **No SDumont2nd:** `bash sdumont/preparar.sh ambiente` (agora com o `peft`) e depois `bash sdumont/preparar.sh treino`. O job gera os dados, ajusta o 7B (ou o modelo de `MODELO=...`) e roda o benchmark da ficha com o modelo ajustado nos 13 formatos, com e sem pontos de controle.
-4. **Sem GPU depois:** converta o modelo fundido para GGUF com o llama.cpp (`convert_hf_to_gguf.py` e quantização Q4_K_M) e sirva pelo Ollama. O agente e o chat o usam como `openai:<nome>@http://localhost:11434/v1`.
+4. **Sem GPU depois:** converta o modelo fundido para GGUF com o llama.cpp (`convert_hf_to_gguf.py --outtype q8_0`, passos em [`sdumont/windows/COMPRIMIR.txt`](../sdumont/windows/COMPRIMIR.txt)) e sirva pelo Ollama com o `Modelfile` de [`sdumont/windows`](../sdumont/windows/). O agente o usa como `openai:<nome>@http://localhost:11434/v1`.
 
-Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos formatos novos, tudo na 1ª tentativa e sem entregar NetCDF errado, com ou sem pontos de controle. É o nível do 14B, com metade do tamanho; o 32B segue melhor nos formatos novos (5/6). O job inteiro levou 45 minutos numa H100. Só na CPU, sem GPU, o resultado foi o mesmo, com cerca de 1 minuto por arquivo (16 threads de um processador de servidor). Detalhes e próximos passos em [`docs/ficha.md`](ficha.md).
+Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos formatos novos, tudo na 1ª tentativa e sem entregar NetCDF errado, com ou sem pontos de controle. É o nível do 14B, com metade do tamanho; o 32B segue melhor nos formatos novos (5/6). O job inteiro levou 45 minutos numa H100. Só na CPU, sem GPU, o resultado foi o mesmo, com cerca de 1 minuto por arquivo (16 threads de um processador de servidor). Comprimido em Q8_0 (8,1 GB) e servido pelo Ollama num PC com Windows, também (16/12/2026): uns 4 minutos por formato só no processador (i5-12400F) e 10 s numa RTX 4070. A ficha é feita uma vez por formato novo, e a conversão dos arquivos não passa pelo modelo. Detalhes e próximos passos em [`docs/ficha.md`](ficha.md).
 
 ## Resultados
 
@@ -155,5 +155,5 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 
 - **E-mail:** a conta que vai mandar os e-mails e o endereço do professor.
 - **Máquina:** o computador Linux que vai rodar o `atto-campina --ontem --avisar` todo dia e o painel.
-- **Modelo treinado sem GPU:** baixar o 7B ajustado do SDumont2nd e quantizá-lo para o Ollama.
+- **Modelo treinado na máquina:** levar o `ficha-7b-q8_0.gguf` (8,1 GB) e o `Modelfile` para o computador Linux, quando ele existir.
 - **Outros aparelhos do FTP:** o pluviômetro isolado, o ceilômetro, o GNSS, o MRR. Os de física simples entram pelo `aparelho-novo`; os outros precisam da física conferida antes.
