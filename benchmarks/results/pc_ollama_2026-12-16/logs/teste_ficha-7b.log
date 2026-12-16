@@ -1,0 +1,96 @@
+Teste no PC, 16/12/2026 18:31: ficha-7b no Ollama, resultados em C:\Users\Nacpa\Downloads\Claude outputs\SDumont-IC\resultados\pc\2026-12-16_18h31_ficha-7b
+PC: Windows-11-10.0.26300-SP0 | 12th Gen Intel(R) Core(TM) i5-12400F | 12 threads | 32 GB de RAM | placa: NVIDIA GeForce RTX 4070, 12282 MiB
+Python 3.14.2 | geracao-netcdf 1.7.1 | numpy 2.5.5 | pandas 3.1.2 | netCDF4 1.7.5.1.post1
+Ollama 0.40.22; ficha-7b: num_ctx 8192 | repeat_last_n -1 | repeat_penalty 1.1 | stop "<|im_end|>" | stop "<|endoftext|>" | temperature 0
+Carregando o modelo (a primeira resposta demora mais)...
+Modelo pronto em 81 s.
+
+=== 6 formatos que os detectores não viram (novos) ===
+   modelo pensando (pedido 1, 18:32)...
+   resposta em 12 s
+[ficha] tentativa 1: leitura (1 problema(s))
+   modelo pensando (pedido 2, 18:33)...
+   resposta em 11 s
+[ficha] tentativa 2: leitura (1 problema(s))
+   modelo pensando (pedido 3, 18:33)...
+   resposta em 11 s
+[ficha] tentativa 3: leitura (1 problema(s))
+== toa5_campbell: ERRADO (0/0 variáveis, 3 tentativa(s))
+   modelo pensando (pedido 4, 18:33)...
+   resposta em 13 s
+[ficha] tentativa 1: leitura (1 problema(s))
+   modelo pensando (pedido 5, 18:33)...
+   resposta em 13 s
+[ficha] tentativa 2: leitura (1 problema(s))
+   modelo pensando (pedido 6, 18:33)...
+   resposta em 12 s
+[ficha] tentativa 3: leitura (1 problema(s))
+== espacos_sem_cabecalho: ERRADO (0/0 variáveis, 3 tentativa(s))
+   modelo pensando (pedido 7, 18:34)...
+   resposta em 9 s
+[ficha] tentativa 1: ok
+== epoca_unix: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 8, 18:34)...
+   resposta em 11 s
+[ficha] tentativa 1: ok
+== latin1_acentos: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 9, 18:34)...
+   resposta em 9 s
+[ficha] tentativa 1: ok
+== fim_hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 10, 18:34)...
+   resposta em 15 s
+[ficha] tentativa 1: ok
+== brasilia_ingles: CORRETO (78/78 variáveis, 1 tentativa(s))
+=== novos: 4/6 certos, 2 min ===
+
+=== 7 formatos do benchmark (benchmark) ===
+   modelo pensando (pedido 11, 18:34)...
+   resposta em 10 s
+[ficha] tentativa 1: ok
+== original: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 12, 18:35)...
+   resposta em 10 s
+[ficha] tentativa 1: ok
+== ponto_e_virgula: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 13, 18:35)...
+   resposta em 10 s
+[ficha] tentativa 1: ok
+== iso_utc: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 14, 18:35)...
+   resposta em 10 s
+[ficha] tentativa 1: ok
+== hora_local: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 15, 18:35)...
+   resposta em 10 s
+[ficha] tentativa 1: ok
+== fim_do_intervalo: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 16, 18:35)...
+   resposta em 10 s
+[ficha] tentativa 1: ok
+== colunas_trocadas: CORRETO (78/78 variáveis, 1 tentativa(s))
+   modelo pensando (pedido 17, 18:35)...
+   resposta em 9 s
+[ficha] tentativa 1: ok
+== cabecalho_longo: CORRETO (78/78 variáveis, 1 tentativa(s))
+=== benchmark: 7/7 certos, 1 min ===
+
+formato                 PC                            SDumont (H100)                respostas iguais
+toa5_campbell           ERRADO, 3x, 34 s              ERRADO, 3x, 27 s              3/3
+espacos_sem_cabecalho   ERRADO, 3x, 38 s              ERRADO, 3x, 15 s              0/3
+epoca_unix              certo, 1x, 9 s                certo, 1x, 3 s                1/1
+latin1_acentos          certo, 1x, 11 s               certo, 1x, 4 s                1/1
+fim_hora_local          certo, 1x, 10 s               certo, 1x, 3 s                0/1
+brasilia_ingles         certo, 1x, 15 s               certo, 1x, 3 s                1/1
+original                certo, 1x, 10 s               certo, 1x, 21 s               1/1
+ponto_e_virgula         certo, 1x, 10 s               certo, 1x, 3 s                1/1
+iso_utc                 certo, 1x, 10 s               certo, 1x, 3 s                1/1
+hora_local              certo, 1x, 10 s               certo, 1x, 4 s                1/1
+fim_do_intervalo        certo, 1x, 10 s               certo, 1x, 3 s                1/1
+colunas_trocadas        certo, 1x, 10 s               certo, 1x, 4 s                1/1
+cabecalho_longo         certo, 1x, 9 s                certo, 1x, 3 s                1/1
+
+novos: PC 4/6, SDumont 4/6
+benchmark: PC 7/7, SDumont 7/7
+Tempo do modelo por arquivo certo na 1a tentativa: 10 s no PC (SDumont: uns 58 s só na CPU, 3 a 4 s na H100).
+Total: 3 min. Resultados em C:\Users\Nacpa\Downloads\Claude outputs\SDumont-IC\resultados\pc\2026-12-16_18h31_ficha-7b
