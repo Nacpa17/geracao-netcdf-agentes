@@ -54,4 +54,8 @@ DEPOIS, COM A VPN LIGADA:
     com o processador no máximo: não jogue nem faça live nesse tempo. Os resultados
     ficam em resultados\pc.
 
+12. TESTE NA PLACA DE VÍDEO: 11-testar-na-placa-de-video.cmd faz o mesmo teste com o
+    ficha-7b na placa (a opção 2 do 10, sem precisar digitar). Usa o ambiente que o 10
+    criou; com uma placa de 12 GB leva poucos minutos.
+
 Passo a passo completo: https://github.com/Nacpa17/geracao-netcdf-agentes/blob/main/sdumont/README.md
