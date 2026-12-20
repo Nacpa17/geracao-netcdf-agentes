@@ -2,10 +2,17 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.8.0] - 2026-12-20
+
+A 2ª rodada de treino do modelo da ficha, pronta para o SDumont2nd: retorno que mostra o arquivo, mais variedade no gerador, exemplos de correção e cinco formatos inéditos para a avaliação. Também o 7B treinado no Ollama de um PC, com o mesmo resultado do SDumont. Detalhes em `docs/ficha.md`.
 
 ### Adicionado
 
+- Exemplos de correção no treino (`python -m geracao_netcdf.treino --correcoes 0.35`): uma ficha com um erro comum, o retorno que a conferência daria a ela e a ficha certa, como na 2ª tentativa do agente; a perda fica só na ficha certa.
+- Gerador de treino com colunas alinhadas com espaços, arquivo sem linha de nomes, linhas de identificação antes dos nomes, linhas de unidades e de processamento depois deles, aspas, colunas a mais e segundos desde 1970.
+- Cinco formatos inéditos (`geracao_netcdf/sintetico_ineditos.py`, `--conjunto ineditos`, fichas certas em `benchmarks/geracao/fichas_ineditos/`), cada um com algo que o gerador nunca faz; os testes conferem isso.
+- `conferencia.conferir_leitura`: as etapas que não gravam NetCDF (leitura, prévia e coerência), usadas também pelo gerador de treino.
+- Job da 2ª rodada (`sdumont/treino.srm`, `RODADA=r2`): modelo em `modelos/ficha-7b-r2`, avaliado nos 18 formatos ao lado do 7B base, do `ficha-7b` da 1ª rodada e do 14B nos inéditos.
 - Teste do 7B treinado sem GPU (`sdumont/cpu.srm`, `bash sdumont/preparar.sh cpu`, `7-testar-sem-gpu.cmd`): a avaliação nos 13 formatos com o modelo só na CPU, com o que se instala com pip. Resultado de 09/12 (`benchmarks/results/sdumont_cpu_2026-12-09/`): 7/7 e 4/6, igual à GPU, com cerca de 1 minuto por arquivo em 16 threads.
 - Kit para levar o 7B treinado ao Ollama: os passos da conversão para GGUF (Q8_0) com o llama.cpp, rodados à mão no SDumont2nd (`COMPRIMIR.txt`, `8-terminal-sdumont.cmd`), e o `9-modelo-no-ollama.cmd`, que baixa o arquivo e cria o `ficha-7b` e o `ficha-7b-cpu` com os `Modelfile-*` (formato ChatML do Qwen2.5, conferido contra o template do tokenizer).
 - Teste no PC com o Ollama (`10-testar-no-pc.cmd`, `testar_no_pc.py`): os 13 formatos no Windows, comparados formato a formato com o SDumont, num ambiente Python próprio (`pc\.venv`). O `11-testar-na-placa-de-video.cmd` faz o mesmo com o `ficha-7b` na placa de vídeo, sem digitar a opção 2. Resultado de 16/12 (`benchmarks/results/pc_ollama_2026-12-16/`): 7/7 e 4/6, igual ao SDumont, só no processador de um PC comum (uns 4 minutos por formato) e numa RTX 4070 (uns 10 s); 14 e 13 das 17 respostas idênticas às do SDumont.
@@ -14,6 +21,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Mudado
 
+- Retorno da conferência na leitura: com cabeçalho e dados de tamanhos diferentes, as primeiras linhas numeradas (com o número de campos de cada uma) e a 1ª linha de dados campo a campo; com uma coluna que falta, o valor de cada coluna na 1ª linha de dados.
+- `scripts/treinar_lora.py`: `--max-len` 6144 por padrão (os exemplos de correção chegam a uns 5 mil tokens).
+- `comparar`: o modelo treinado leva o nome da pasta dele (`ficha-7b-r2`), não `fundido`.
 - `Modelfile-*`: penalidade de repetição 1.1 sobre a conversa inteira, como o `transformers` fez no SDumont com o `generation_config.json` do Qwen2.5-Coder (o padrão do Ollama olha só os últimos 64 tokens).
 
 ### Corrigido

@@ -187,7 +187,7 @@ geracao-netcdf-agentes/
 │       ├── parsivel2/            Parsivel²: leitor do telegrama do ATTO, física, esquema
 │       └── met_campina/          estação meteorológica do ATTO: só fichas, sem código
 ├── aparelhos_novos/parsivel2/    tarefa do agente do plug-in (teste; o plug-in já existe)
-├── benchmarks/geracao/           respostas gravadas: plug-ins e fichas certas dos 13 formatos
+├── benchmarks/geracao/           respostas gravadas: plug-ins e fichas certas dos 18 formatos
 ├── benchmarks/results/2026-11-28_colab_t4/   rodadas com modelos de verdade
 ├── docs/                         geracao_netcdf.md (documentação técnica), ficha.md
 │                                 (ficha e conferência), decisoes_do_grupo.md (propostas
@@ -216,7 +216,7 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Coerência física pela coluna `RI` do próprio aparelho, em todos os minutos com chuva (versão 1.5.0, na conferência da ficha).
 - [x] Ficha de leitura no lugar do plug-in escrito pelo modelo, com conferência em camadas e o comando `geracao_netcdf.novo` (versão 1.5.0, [`docs/ficha.md`](docs/ficha.md)).
 - [x] Grade da ficha no SDumont2nd: Qwen2.5-Coder 7B, 14B e 32B nos 13 formatos, com e sem pontos de controle (03/12).
-- [ ] Ficha: mostrar ao modelo, no retorno, como a linha foi dividida (nenhum modelo acertou o arquivo por espaços sem cabeçalho).
+- [x] Ficha: mostrar ao modelo, no retorno, as linhas numeradas e como a linha foi dividida (versão 1.8.0).
 - [ ] Ficha com arquivos reais de outra estação ou de outro software, além dos formatos sintéticos.
 - [x] ATTO-Campina: coleta no FTP com manifesto, NetCDF do RD-80 e do Parsivel² e auditoria com alertas (versão 1.6.0, [`docs/atto.md`](docs/atto.md)).
 - [x] Aviso por e-mail (versão 1.7.0); falta a conta de e-mail e a máquina Linux que roda todo dia.
@@ -225,7 +225,8 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Aparelho novo pelo agente para física simples: ficha da física conferida (versão 1.7.0).
 - [x] Treino do modelo da ficha no SDumont2nd (09/12/2026): o 7B treinado chega ao nível do 14B.
 - [x] O 7B treinado sem GPU: comprimido (Q8_0) no Ollama, o mesmo resultado num PC comum (16/12/2026).
-- [ ] Exemplos de correção no treino e formatos novos para a avaliação.
+- [x] Exemplos de correção no treino, mais variedade no gerador e cinco formatos inéditos para a avaliação (versão 1.8.0, [`docs/ficha.md`](docs/ficha.md)).
+- [ ] Rodar a 2ª rodada de treino no SDumont2nd e comparar com a 1ª.
 - [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).

@@ -1,0 +1,27 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": ",",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "AnoDia",
+        "HoraMin"
+      ],
+      "formato": "%Y%j %H%M",
+      "fuso": "UTC",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "Intervalo",
+      "contagens": "N01..N20",
+      "RI": "Intens",
+      "RA": "Chuva",
+      "RAT": "Acum"
+    }
+  }
+}

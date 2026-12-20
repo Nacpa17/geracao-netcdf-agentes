@@ -164,6 +164,28 @@ O mesmo 7B treinado, convertido para GGUF em Q8_0 (8,1 GB) com o llama.cpp no SD
 - **Tempo:** só no processador, uns 4 minutos de modelo por formato; os dois formatos que ele erra, com 3 tentativas, levam 9 a 10 minutos, e a rodada dos 13 formatos levou 61 minutos. Na RTX 4070, uns 10 s por formato e 3 minutos a rodada inteira, depois de 81 s para carregar o modelo na placa. A ficha é feita uma vez por formato novo; a conversão dos arquivos não passa pelo modelo. Então uma máquina sem placa de vídeo dá conta do 7B treinado.
 - O pacote rodou no Windows, com Python 3.14 e pandas 3. O CI passou a testar essa combinação, inclusive refazendo sem o modelo as 17 respostas gravadas no SDumont ([`tests/test_respostas_do_7b.py`](../tests/test_respostas_do_7b.py)).
 
+### A 2ª rodada de treino (preparada em 20/12/2026)
+
+O 7B treinado errou dois formatos novos, e os dois pelo mesmo motivo: não sabia corrigir a leitura com o retorno que recebia. No TOA5, repetiu `linha_dos_nomes` 0 nas três tentativas; no arquivo por espaços, contou as colunas com uma a menos. A 2ª rodada ataca isso por três lados:
+
+- **O retorno mostra o arquivo:** quando a leitura falha porque o cabeçalho e os dados não têm o mesmo número de colunas, o retorno lista as primeiras linhas, numeradas como na `linha_dos_nomes`, com o número de campos de cada uma, e a 1ª linha de dados dividida campo a campo (`[0] '2024/12/15' [1] '13:53:00' [2] '60' ...`). Quando falta uma coluna, mostra o valor de cada coluna na 1ª linha de dados (`'c2'='60'`). No TOA5, por exemplo, dá para ver que os nomes estão na linha 1, a única além dos dados com 26 campos.
+- **Mais variedade no gerador** (`geracao_netcdf/treino.py`): colunas alinhadas com espaços, arquivo sem linha de nomes (com os nomes `c0`, `c1`, ... que os detectores dão), linhas de identificação antes dos nomes (de logger, de texto ou de chave e valor), uma ou duas linhas depois deles (unidades e processamento), aspas, colunas a mais e segundos desde 1970.
+- **Exemplos de correção:** 35% dos exemplos têm, antes da resposta certa, uma ficha com um erro comum e o retorno que a conferência daria a ela, como na 2ª tentativa do agente. A perda do treino fica só na ficha certa. Na maior parte das vezes, o erro é o do próprio formato: a linha dos nomes depois das linhas de identificação, as colunas de um arquivo sem nomes.
+
+Com isso o TOA5 e o arquivo por espaços deixam de ser formatos nunca vistos. Para a avaliação continuar honesta, entram cinco **formatos inéditos** (`geracao_netcdf/sintetico_ineditos.py`, `--conjunto ineditos`), cada um com algo que o gerador nunca faz:
+
+| Formato | O que é novo |
+|---|---|
+| `dia_do_ano` | data como ano e dia do ano (`2024350`) e hora como `1353` |
+| `matlab_mes_abreviado` | comentários com `%` e data como o datestr do MATLAB (`15-Dec-2024 13:54:00`), no fim do minuto |
+| `diametros_nas_colunas` | as 20 contagens com o diâmetro médio no nome (`D_0.359` ... `D_5.373`), que não formam um intervalo |
+| `hora_antes_da_data` | a coluna da hora antes da coluna da data, separador ` \| `, hora de Brasília |
+| `ano_2_digitos_am_pm` | data americana com ano de 2 dígitos e hora de 12 horas com AM/PM |
+
+As fichas certas (`benchmarks/geracao/fichas_ineditos/`) dão o gabarito nos cinco. Só com os detectores, sem modelo, sai certo apenas o `hora_antes_da_data`; nos outros quatro, o modelo precisa escrever o formato da data ou a lista das contagens. Os testes (`tests/test_treino.py`) conferem que o gerador nunca faz o que os inéditos têm.
+
+O job da 2ª rodada (`sdumont/treino.srm`) avalia o modelo novo nos três conjuntos. Avalia também o 7B base e o `ficha-7b` da 1ª rodada nos mesmos conjuntos, com o retorno novo, para separar o que veio do treino do que veio do retorno, e o 14B nos inéditos, para dar uma ideia de quão difíceis eles são.
+
 ## Limites
 
 - **Só o RD-80 tem física validada.** Um tipo de aparelho novo precisa das dimensões e dos cálculos escritos e conferidos contra o manual antes (a física do Parsivel² já está em `aparelhos/parsivel2/fisica.py`; falta a receita de leitura, que depende das amostras brutas do logger do ATTO). O comando recusa um aparelho sem física, com uma mensagem clara.

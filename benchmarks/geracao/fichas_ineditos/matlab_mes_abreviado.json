@@ -1,0 +1,26 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": "%",
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": "\t",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "tempo"
+      ],
+      "formato": "%d-%b-%Y %H:%M:%S",
+      "fuso": "UTC",
+      "marca": "fim"
+    },
+    "colunas": {
+      "Interval": "intervalo",
+      "contagens": "bin_01..bin_20",
+      "RI": "R",
+      "RA": "P",
+      "RAT": "Ptot"
+    }
+  }
+}

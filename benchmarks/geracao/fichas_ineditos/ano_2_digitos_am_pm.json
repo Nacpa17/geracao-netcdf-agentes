@@ -1,0 +1,26 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": ",",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "DateTime"
+      ],
+      "formato": "%m/%d/%y %I:%M:%S %p",
+      "fuso": "UTC",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "IntervalSec",
+      "contagens": "Bin_1..Bin_20",
+      "RI": "RainRate_mmh",
+      "RA": "RainInterval_mm",
+      "RAT": "RainTotal_mm"
+    }
+  }
+}

@@ -27,11 +27,17 @@ def carregar_resumos(caminhos: list[str | Path]) -> list[dict[str, Any]]:
 
 
 def nome_do_modelo(llm: str) -> str:
-    """'hf:Qwen/Qwen2.5-Coder-7B-Instruct' -> 'Qwen2.5-Coder-7B-Instruct'."""
+    """'hf:Qwen/Qwen2.5-Coder-7B-Instruct' -> 'Qwen2.5-Coder-7B-Instruct'; o modelo treinado
+    ('hf:modelos/ficha-7b-r2/fundido') leva o nome da pasta dele ('ficha-7b-r2')."""
     tipo, _, nome = llm.partition(":")
     if tipo == "roteiro":
         return "respostas gravadas"
-    return nome.split("@")[0].split("/")[-1] if nome else llm
+    if not nome:
+        return llm
+    partes = [p for p in nome.split("@")[0].split("/") if p]
+    if len(partes) > 1 and partes[-1] in ("fundido", "lora"):
+        return partes[-2]
+    return partes[-1]
 
 
 def rotulo_do_modo(r: dict[str, Any]) -> str:

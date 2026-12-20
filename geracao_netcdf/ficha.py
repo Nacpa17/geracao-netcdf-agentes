@@ -216,6 +216,32 @@ def _resumo(nomes: list[str], n: int = 4) -> str:
     return ", ".join(repr(x) for x in nomes[:n]) + f" ... {nomes[-1]!r} ({len(nomes)})"
 
 
+def _linhas_numeradas(linhas: list[str], sep: str, i_nomes: int | None, inicio: int,
+                      n: int = 6) -> str:
+    """As primeiras linhas fora os comentários, numeradas como na linha_dos_nomes, com
+    quantos campos cada uma tem com o separador da ficha."""
+    fim = min(len(linhas), max(n, inicio + 1))
+    mostrar = list(range(min(fim, n))) + ([inicio] if inicio >= n and inicio < len(linhas) else [])
+    partes = []
+    for k in mostrar:
+        papel = ("nomes, pela ficha" if k == i_nomes else
+                 "1ª de dados, pela ficha" if k == inicio else "")
+        partes.append(f"linha {k}{f' ({papel})' if papel else ''}: "
+                      f"{len(nomes_da_linha(linhas[k], sep))} campo(s): {linhas[k][:90]!r}")
+    return "; ".join(partes)
+
+
+def _campos_numerados(linha: str, sep: str, nomes: list[str] | None = None, n: int = 40) -> str:
+    """Os campos de uma linha, cada um com a posição (ou o nome que a ficha dá a ela)."""
+    campos = nomes_da_linha(linha, sep)
+    if nomes and len(nomes) == len(campos):
+        partes = [f"{nome}={c!r}" for nome, c in zip(nomes, campos)]
+    else:
+        partes = [f"[{j}] {c!r}" for j, c in enumerate(campos)]
+    resto = f" ... ({len(campos)} campos)" if len(partes) > n else ""
+    return " ".join(partes[:n]) + resto
+
+
 def _achar(nome: str, nomes: list[str]) -> str | None:
     """Coluna do arquivo pelo nome: exato, depois sem diferença de caixa e espaços."""
     if nome in nomes:
@@ -234,7 +260,8 @@ def tabela_bruta(L: dict, arquivo: Path) -> tuple[pd.DataFrame, list[str]]:
         i = L["linha_dos_nomes"]
         if i >= len(linhas):
             raise FichaInvalida([f"{arquivo.name}: linha_dos_nomes={i}, mas o arquivo só tem "
-                                 f"{len(linhas)} linha(s) fora os comentários"])
+                                 f"{len(linhas)} linha(s) fora os comentários: "
+                                 f"{_linhas_numeradas(linhas, sep, None, len(linhas))}"])
         nomes = nomes_da_linha(linhas[i], sep)
         if len(nomes) == 1:
             vistos = [nome for nome, s in (("\\t", "\t"), (";", ";"), (",", ","), ("|", "|"))
@@ -243,7 +270,9 @@ def tabela_bruta(L: dict, arquivo: Path) -> tuple[pd.DataFrame, list[str]]:
                 f"{arquivo.name}: com o separador {L['separador']!r}, a linha dos nomes vira uma "
                 f"coluna só ({linhas[i][:80]!r})"
                 + (f"; a linha tem {', '.join(vistos)}: o separador deve ser um desses"
-                   if vistos else "; confira o separador e a linha_dos_nomes")])
+                   if vistos else "; confira o separador e a linha_dos_nomes")
+                + f". Linhas fora os comentários, a partir da 0: "
+                f"{_linhas_numeradas(linhas, sep, i, i + 1 + int(L.get('linhas_depois_dos_nomes') or 0))}"])
         inicio = i + 1 + int(L.get("linhas_depois_dos_nomes") or 0)
     else:
         nomes = [str(n) for n in L["nomes"]]
@@ -258,13 +287,20 @@ def tabela_bruta(L: dict, arquivo: Path) -> tuple[pd.DataFrame, list[str]]:
         df = pd.read_csv(io.StringIO(dados), **kw)
     except pd.errors.ParserError as e:
         raise FichaInvalida([f"{arquivo.name}: com separador {L['separador']!r}, as linhas de "
-                             f"dados não têm o mesmo número de campos ({e})"]) from e
+                             f"dados não têm o mesmo número de campos ({e}). Linhas fora os "
+                             f"comentários, a partir da 0: "
+                             f"{_linhas_numeradas(linhas, sep, L.get('linha_dos_nomes'), inicio)}"]
+                            ) from e
     if df.shape[1] != len(nomes):
-        exemplo = linhas[inicio] if inicio < len(linhas) else ""
+        i_nomes = L.get("linha_dos_nomes")
+        quem = (f"o cabeçalho (linha_dos_nomes={i_nomes}) tem {len(nomes)} coluna(s)"
+                if i_nomes is not None else f"a lista 'nomes' tem {len(nomes)} nome(s)")
         raise FichaInvalida([
-            f"{arquivo.name}: o cabeçalho tem {len(nomes)} coluna(s) e os dados têm "
-            f"{df.shape[1]} com separador {L['separador']!r} (1ª linha de dados: "
-            f"{exemplo[:120]!r}); confira separador, linha_dos_nomes e linhas_depois_dos_nomes"])
+            f"{arquivo.name}: {quem} e os dados têm {df.shape[1]} com separador "
+            f"{L['separador']!r}; confira separador, linha_dos_nomes e linhas_depois_dos_nomes. "
+            f"Linhas fora os comentários, a partir da 0: "
+            f"{_linhas_numeradas(linhas, sep, i_nomes, inicio)}. "
+            f"A 1ª linha de dados, campo a campo: {_campos_numerados(linhas[inicio], sep)}"])
     df.columns = nomes
     return df, nomes
 
@@ -360,8 +396,14 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
             problemas.append(f"colunas canônicas desconhecidas {desconhecidas}; as do aparelho "
                              f"são contagens e {rec.canonicas}")
         if problemas:
+            if len(df):
+                valores = ", ".join(f"{n!r}={str(df.iloc[0, j]).strip()!r}"
+                                    for j, n in enumerate(nomes))
+                final = f"as colunas do arquivo e o valor de cada uma na 1ª linha de dados: {valores}"
+            else:
+                final = f"as colunas do arquivo são {nomes}"
             raise FichaInvalida([f"{arquivo.name}: {x}" for x in problemas]
-                                + [f"{arquivo.name}: as colunas do arquivo são {nomes}"])
+                                + [f"{arquivo.name}: {final}"])
         tempos, ja_utc = _tempos(df, nomes, t, arquivo)
         saida = pd.DataFrame(index=tempos)
         for canon in [*rec.canonicas, *rec.contagens]:

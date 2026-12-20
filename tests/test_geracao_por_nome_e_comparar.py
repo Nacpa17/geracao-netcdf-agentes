@@ -96,6 +96,8 @@ def test_nome_do_modelo():
     assert nome_do_modelo("hf:Qwen/Qwen2.5-Coder-14B-Instruct") == "Qwen2.5-Coder-14B-Instruct"
     assert nome_do_modelo("openai:gpt-x@http://localhost:8000/v1") == "gpt-x"
     assert nome_do_modelo("roteiro:benchmarks/geracao/solucoes") == "respostas gravadas"
+    assert nome_do_modelo("hf:modelos/ficha-7b-r2/fundido") == "ficha-7b-r2"
+    assert nome_do_modelo("hf:modelos/ficha-7b/fundido/") == "ficha-7b"
 
 
 class _TorchFalso:

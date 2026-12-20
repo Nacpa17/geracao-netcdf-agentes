@@ -41,8 +41,13 @@ from geracao_netcdf.gerar import gerar
 from geracao_netcdf.llm import ClienteLLM, ClienteRoteirizado, criar_cliente
 from geracao_netcdf.sintetico import (PASTA_RD80, VARIANTES, constantes_da_variante, constantes_rd80,
                                    escrever_variante, simular_minutos)
+from geracao_netcdf.sintetico_ineditos import VARIANTES_INEDITAS, escrever_variante_inedita
 from geracao_netcdf.sintetico_novos import VARIANTES_NOVAS, escrever_variante_nova
 from geracao_netcdf.validador import validar
+
+# os 7 formatos do benchmark, os 6 que os detectores não viram e os 5 que o gerador de
+# treino nunca faz (a avaliação da 2ª rodada de treino)
+CONJUNTOS = {"benchmark": VARIANTES, "novos": VARIANTES_NOVAS, "ineditos": VARIANTES_INEDITAS}
 
 ESQUEMA_RD80 = PASTA_RD80 / "netCDF_info.json"
 DOC_RD80 = PASTA_RD80 / "DOCUMENTACAO.md"
@@ -61,8 +66,11 @@ def preparar(pasta: Path, n_minutos: int = 2880, minutos_por_arquivo: int = 1440
         arquivos = escrever_variante(nome, df, pasta / "dados" / nome, minutos_por_arquivo)
         dados[nome] = [str(a) for a in arquivos]
         constantes[nome] = str(constantes_da_variante(nome, pasta / "constantes" / f"{nome}.json"))
-    for nome, var in VARIANTES_NOVAS.items():        # formatos que os detectores não viram
-        arquivos = escrever_variante_nova(nome, df, pasta / "dados" / nome, minutos_por_arquivo)
+    # formatos que os detectores não viram e os que o gerador de treino nunca faz
+    novos = [(n, v, escrever_variante_nova) for n, v in VARIANTES_NOVAS.items()] + \
+        [(n, v, escrever_variante_inedita) for n, v in VARIANTES_INEDITAS.items()]
+    for nome, var, escrever in novos:
+        arquivos = escrever(nome, df, pasta / "dados" / nome, minutos_por_arquivo)
         dados[nome] = [str(a) for a in arquivos]
         const = constantes_rd80()
         const["input_file_extension"] = var.extensao
@@ -152,8 +160,8 @@ def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_it
     from geracao_netcdf import agente_ficha
     from geracao_netcdf import ficha as F
 
-    todas = {**VARIANTES, **VARIANTES_NOVAS}
-    variantes = variantes or list(VARIANTES_NOVAS if conjunto == "novos" else VARIANTES)
+    todas = {**VARIANTES, **VARIANTES_NOVAS, **VARIANTES_INEDITAS}
+    variantes = variantes or list(CONJUNTOS[conjunto])
     desconhecidas = [v for v in variantes if v not in todas]
     if desconhecidas:
         raise ValueError(f"variantes desconhecidas: {desconhecidas}; existem {list(todas)}")
@@ -308,8 +316,9 @@ def main() -> None:
                     help="obrigatório, menos no modo ficha_sem_modelo")
     ap.add_argument("--modo", choices=list(MODOS), default="com_exemplo")
     ap.add_argument("--variantes", nargs="+", help=f"padrão: todas ({', '.join(VARIANTES)})")
-    ap.add_argument("--conjunto", choices=["benchmark", "novos"], default="benchmark",
-                    help="novos: formatos que os detectores não viram (só nos modos da ficha)")
+    ap.add_argument("--conjunto", choices=list(CONJUNTOS), default="benchmark",
+                    help="novos: formatos que os detectores não viram; ineditos: formatos com o que "
+                         "o gerador de treino nunca faz (os dois só nos modos da ficha)")
     ap.add_argument("--saida")
     ap.add_argument("--max-iteracoes", type=int, default=5)
     ap.add_argument("--sem-controle", action="store_true",

@@ -35,8 +35,10 @@ DEPOIS, COM A VPN LIGADA:
    4-painel e baixe com o 3-baixar-resultados, como no passo 5.
 
 7. TREINO do modelo da ficha: 6-rodar-treino.cmd põe o peft no ambiente e submete o
-   job (dados de treino, ajuste do 7B com LoRA e avaliação nos 13 formatos; umas 2 a
-   3 horas). Acompanhe pelo 4-painel e baixe com o 3-baixar-resultados.
+   job da 2ª rodada (dados de treino com exemplos de correção, ajuste do 7B com LoRA e
+   avaliação nos 18 formatos: benchmark, novos e inéditos; umas 2 a 3 horas). O modelo
+   novo fica em modelos/ficha-7b-r2, e o da 1ª rodada continua em modelos/ficha-7b.
+   Acompanhe pelo 4-painel e baixe com o 3-baixar-resultados.
 
 8. SEM GPU: 7-testar-sem-gpu.cmd roda a avaliação com o 7B treinado só no processador
    (a placa de vídeo do nó fica escondida), para medir se ele funciona sem GPU e em

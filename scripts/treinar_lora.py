@@ -1,16 +1,17 @@
 """Ajuste fino (LoRA) de um Qwen2.5-Coder para preencher a ficha de leitura.
 
-    python -m geracao_netcdf.treino --n 2000 --saida treino/fichas.jsonl
-    python scripts/treinar_lora.py --dados treino/fichas.jsonl \
-        --modelo Qwen/Qwen2.5-Coder-7B-Instruct --saida modelos/ficha-7b --fundir
+    python -m geracao_netcdf.treino --n 3000 --correcoes 0.35 --saida treino/fichas-r2.jsonl
+    python scripts/treinar_lora.py --dados treino/fichas-r2.jsonl \
+        --modelo Qwen/Qwen2.5-Coder-7B-Instruct --saida modelos/ficha-7b-r2 --fundir
 
 Precisa de GPU (no SDumont2nd: bash sdumont/preparar.sh treino). Treina só os
-adaptadores LoRA, com a perda só na resposta (a ficha em JSON). Com --fundir,
+adaptadores LoRA, com a perda só na última resposta: a ficha em JSON e, nos exemplos de
+correção (ficha errada, retorno da conferência, ficha certa), só a ficha certa. Com --fundir,
 grava também o modelo completo em <saida>/fundido, que o bench e o agente usam
 como --llm hf:<saida>/fundido. Para rodar em CPU, converta o modelo fundido para
 GGUF com o llama.cpp e sirva pelo Ollama (docs/atto.md).
 
-Os 13 formatos do benchmark não estão nos dados de treino: são a avaliação.
+Os formatos da avaliação (benchmark, novos e inéditos) não estão nos dados de treino.
 """
 from __future__ import annotations
 
@@ -41,7 +42,8 @@ def main(argv=None) -> int:
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--acumular", type=int, default=8, help="exemplos por passo do otimizador")
-    ap.add_argument("--max-len", type=int, default=4096)
+    ap.add_argument("--max-len", type=int, default=6144,
+                    help="tokens por exemplo (os de correção chegam a uns 5 mil)")
     ap.add_argument("--validacao", type=float, default=0.05, help="fração separada para a perda de validação")
     ap.add_argument("--fundir", action="store_true", help="grava o modelo completo em <saida>/fundido")
     ap.add_argument("--semente", type=int, default=0)

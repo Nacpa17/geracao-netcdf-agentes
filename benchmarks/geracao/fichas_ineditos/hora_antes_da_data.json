@@ -1,0 +1,27 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": "|",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "Hora",
+        "Data"
+      ],
+      "formato": "%H:%M:%S %d.%m.%Y",
+      "fuso": "America/Sao_Paulo",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "Integracao",
+      "contagens": "C1..C20",
+      "RI": "Taxa",
+      "RA": "Precip",
+      "RAT": "Total"
+    }
+  }
+}

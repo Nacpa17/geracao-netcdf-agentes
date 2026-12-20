@@ -171,8 +171,10 @@ ficha)
     echo "Acompanhe com: squeue -u $USER"
     ;;
 treino)
-    # Ajuste fino do modelo da ficha (sdumont/treino.srm): dados sintéticos, LoRA e avaliação
-    # nos 13 formatos do benchmark. Precisa do peft no ambiente (instala, se faltar).
+    # Ajuste fino do modelo da ficha (sdumont/treino.srm): dados sintéticos com exemplos de
+    # correção, LoRA e avaliação nos 18 formatos (benchmark, novos e inéditos), ao lado do
+    # modelo base e do da rodada anterior. RODADA=r2 por padrão (modelo em modelos/ficha-7b-r2).
+    # Precisa do peft no ambiente (instala, se faltar).
     source sdumont/ambiente.sh
     if ! python -c "import peft" 2>/dev/null; then
         echo "Falta o peft no ambiente; instalando com: bash sdumont/preparar.sh ambiente"

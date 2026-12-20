@@ -1,6 +1,6 @@
 # ATTO-Campina: o agente que busca, processa, audita e avisa
 
-Versão 1.7.1, 09/12/2026.
+Versão 1.8.0, 20/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -138,9 +138,9 @@ O chat responde a partir da tabela diária e da auditoria, e diz quando a respos
 
 ## Treino do modelo (SDumont2nd)
 
-1. **Dados:** `python -m geracao_netcdf.treino --n 2000` gera formatos **aleatórios** de arquivo do RD-80 (separador, decimal, nomes, data e hora, fuso, início ou fim do minuto, codificação), cada um com a ficha certa, sabida por construção. Cada exemplo é o mesmo pedido que o agente faz ao modelo. A ficha certa só entra se, aplicada pelo leitor, devolver exatamente a tabela que gerou o arquivo. Os 13 formatos do benchmark ficam fora: são a avaliação.
-2. **Ajuste:** [`scripts/treinar_lora.py`](../scripts/treinar_lora.py) ajusta um Qwen2.5-Coder com LoRA, com a perda só na resposta, e grava o modelo fundido. Foi testado de ponta a ponta num modelo minúsculo e aleatório, em CPU. O de verdade precisa de GPU.
-3. **No SDumont2nd:** `bash sdumont/preparar.sh ambiente` (agora com o `peft`) e depois `bash sdumont/preparar.sh treino`. O job gera os dados, ajusta o 7B (ou o modelo de `MODELO=...`) e roda o benchmark da ficha com o modelo ajustado nos 13 formatos, com e sem pontos de controle.
+1. **Dados:** `python -m geracao_netcdf.treino --n 3000 --correcoes 0.35` gera formatos **aleatórios** de arquivo do RD-80 (separador, inclusive espaços, decimal, aspas, linhas antes e depois dos nomes, arquivo sem nomes, data e hora, fuso, início ou fim do minuto, codificação), cada um com a ficha certa, sabida por construção. Cada exemplo é o mesmo pedido que o agente faz ao modelo; 35% deles trazem antes uma ficha errada e o retorno da conferência, como na 2ª tentativa. A ficha certa só entra se, aplicada pelo leitor, devolver exatamente a tabela que gerou o arquivo. Os formatos da avaliação ficam fora: os 7 do benchmark, os 6 novos e os 5 inéditos.
+2. **Ajuste:** [`scripts/treinar_lora.py`](../scripts/treinar_lora.py) ajusta um Qwen2.5-Coder com LoRA, com a perda só na última resposta (a ficha certa), e grava o modelo fundido. Foi testado de ponta a ponta num modelo minúsculo e aleatório, em CPU. O de verdade precisa de GPU.
+3. **No SDumont2nd:** `bash sdumont/preparar.sh ambiente` (agora com o `peft`) e depois `bash sdumont/preparar.sh treino`. O job gera os dados, ajusta o 7B (ou o modelo de `MODELO=...`) e roda o benchmark da ficha com o modelo ajustado nos 18 formatos, com e sem pontos de controle, ao lado do modelo base e do da rodada anterior.
 4. **Sem GPU depois:** converta o modelo fundido para GGUF com o llama.cpp (`convert_hf_to_gguf.py --outtype q8_0`, passos em [`sdumont/windows/COMPRIMIR.txt`](../sdumont/windows/COMPRIMIR.txt)) e sirva pelo Ollama com o `Modelfile` de [`sdumont/windows`](../sdumont/windows/). O agente o usa como `openai:<nome>@http://localhost:11434/v1`.
 
 Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos formatos novos, tudo na 1ª tentativa e sem entregar NetCDF errado, com ou sem pontos de controle. É o nível do 14B, com metade do tamanho; o 32B segue melhor nos formatos novos (5/6). O job inteiro levou 45 minutos numa H100. Só na CPU, sem GPU, o resultado foi o mesmo, com cerca de 1 minuto por arquivo (16 threads de um processador de servidor). Comprimido em Q8_0 (8,1 GB) e servido pelo Ollama num PC com Windows, também (16/12/2026): uns 4 minutos por formato só no processador (i5-12400F) e 10 s numa RTX 4070. A ficha é feita uma vez por formato novo, e a conversão dos arquivos não passa pelo modelo. Detalhes e próximos passos em [`docs/ficha.md`](ficha.md).

@@ -216,21 +216,32 @@ def corrigir_tempo(ficha: dict, desloc: pd.Timedelta, passo_s: float) -> tuple[d
 # tudo junto
 # --------------------------------------------------------------------------
 
-def conferir(ficha: dict, arquivos: list[Path], rec: F.Receita, esquema: Esquema, const: dict,
-             saida: Path, pontos: list | None = None) -> Conferencia:
+def conferir_leitura(ficha: dict, arquivos: list[Path], rec: F.Receita, const: dict
+                     ) -> tuple[Conferencia | None, pd.DataFrame | None, list[str]]:
+    """As etapas que não gravam NetCDF: leitura, prévia e coerência física. Devolve a
+    reprovação (None, se passou), a tabela lida e os avisos."""
     try:
         tabela = F.ler(ficha, arquivos, rec, const)
     except F.FichaInvalida as e:
-        return Conferencia(False, "leitura", e.problemas)
+        return Conferencia(False, "leitura", e.problemas), None, []
     probs, avisos = previa(tabela, rec, const)
     if probs:
-        return Conferencia(False, "previa", probs, avisos, linhas=len(tabela))
+        return Conferencia(False, "previa", probs, avisos, linhas=len(tabela)), tabela, avisos
     coer = COERENCIA.get(rec.nome)
     if coer:
         p2, a2 = coer(tabela, const)
         avisos += a2
         if p2:
-            return Conferencia(False, "coerencia", p2, avisos, linhas=len(tabela))
+            return (Conferencia(False, "coerencia", p2, avisos, linhas=len(tabela)), tabela,
+                    avisos)
+    return None, tabela, avisos
+
+
+def conferir(ficha: dict, arquivos: list[Path], rec: F.Receita, esquema: Esquema, const: dict,
+             saida: Path, pontos: list | None = None) -> Conferencia:
+    reprovada, tabela, avisos = conferir_leitura(ficha, arquivos, rec, const)
+    if reprovada:
+        return reprovada
     shutil.rmtree(saida, ignore_errors=True)
     try:
         rels = gerar(F.plugin(ficha, rec), list(arquivos), esquema, const, saida,

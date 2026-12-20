@@ -1,8 +1,11 @@
 #!/bin/bash
-# Treino do modelo da ficha no SDumont2nd: gera os dados sintéticos (formatos
-# aleatórios com a ficha certa), ajusta um Qwen2.5-Coder com LoRA e avalia o modelo
-# ajustado nos 13 formatos do benchmark (7 + 6 novos), que ficaram fora do treino.
-# Submissão: bash sdumont/preparar.sh treino   (MODELO=Qwen/Qwen2.5-Coder-14B-Instruct para o 14B)
+# Treino do modelo da ficha no SDumont2nd: gera os dados sintéticos (formatos aleatórios
+# com a ficha certa e exemplos de correção), ajusta um Qwen2.5-Coder com LoRA e avalia o
+# modelo ajustado nos três conjuntos que ficaram fora do treino: os 7 formatos do
+# benchmark, os 6 novos e os 5 inéditos. Avalia também o modelo base e o da rodada
+# anterior, com o mesmo retorno da conferência, para separar o que veio do treino.
+# Submissão: bash sdumont/preparar.sh treino   (RODADA=r2 por padrão;
+# MODELO=Qwen/Qwen2.5-Coder-14B-Instruct para o 14B)
 #SBATCH -J geracao-treino
 #SBATCH -p lncc-h100_shared
 #SBATCH --nodes=1
@@ -17,9 +20,13 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 set -euo pipefail
 
 MODELO="${MODELO:-Qwen/Qwen2.5-Coder-7B-Instruct}"
-NOME="ficha-$(echo "${MODELO##*/}" | sed 's/Qwen2.5-Coder-//; s/-Instruct//' | tr 'A-Z' 'a-z')"
+RODADA="${RODADA:-r2}"
+TAM="$(echo "${MODELO##*/}" | sed 's/Qwen2.5-Coder-//; s/-Instruct//' | tr 'A-Z' 'a-z')"
+NOME="ficha-$TAM-$RODADA"
+ANTERIOR="${ANTERIOR:-modelos/ficha-$TAM/fundido}"        # o modelo da 1ª rodada (09/12/2026)
+DADOS="treino/fichas-$RODADA.jsonl"
 SAIDA_BASE="${SAIDA_BASE:-benchmarks/results/sdumont_treino}"
-echo "Treino: $MODELO -> modelos/$NOME | nó ${SLURM_JOB_NODELIST:-?} | $(date)"
+echo "Treino: $MODELO -> modelos/$NOME | dados $DADOS | nó ${SLURM_JOB_NODELIST:-?} | $(date)"
 # Cópia do peft numa pasta do repositório (preparar.sh treino), por garantia.
 [ -d .pacotes ] && export PYTHONPATH="$PWD/.pacotes${PYTHONPATH:+:$PYTHONPATH}"
 python -c "import sys; print('python', sys.executable)"
@@ -33,17 +40,35 @@ fi
 [ -d "$HF_HOME/hub/models--${MODELO//\//--}" ] || { echo "ERRO: o modelo $MODELO não está em $HF_HOME neste nó."; exit 1; }
 python -c "import peft, torch, transformers; print('peft', peft.__version__, peft.__file__, '| torch', torch.__version__, '| transformers', transformers.__version__)"
 
-[ -f treino/fichas.jsonl ] || python -m geracao_netcdf.treino --n "${N_EXEMPLOS:-2000}" --saida treino/fichas.jsonl
-python scripts/treinar_lora.py --dados treino/fichas.jsonl --modelo "$MODELO" --saida "modelos/$NOME" --fundir
+[ -f "$DADOS" ] || python -m geracao_netcdf.treino --n "${N_EXEMPLOS:-3000}" \
+    --correcoes "${CORRECOES:-0.35}" --saida "$DADOS"
+python scripts/treinar_lora.py --dados "$DADOS" --modelo "$MODELO" --saida "modelos/$NOME" \
+    --max-len 6144 --fundir
 
-for conjunto in benchmark novos; do
+avaliar() {  # llm nome conjunto controle
+    local extra=""
+    [ "$4" = sem_controle ] && extra="--sem-controle"
+    # shellcheck disable=SC2086
+    python -m geracao_netcdf.bench --modo ficha --conjunto "$3" --llm "$1" \
+        --max-iteracoes 3 --saida "$SAIDA_BASE/${2}_${3}_${4}" $extra || true
+}
+for conjunto in benchmark novos ineditos; do
     for controle in com_controle sem_controle; do
-        extra=""
-        [ "$controle" = sem_controle ] && extra="--sem-controle"
-        # shellcheck disable=SC2086
-        python -m geracao_netcdf.bench --modo ficha --conjunto "$conjunto" --llm "hf:modelos/$NOME/fundido" \
-            --max-iteracoes 3 --saida "$SAIDA_BASE/${NOME}_${conjunto}_${controle}" $extra || true
+        avaliar "hf:modelos/$NOME/fundido" "$NOME" "$conjunto" "$controle"
     done
 done
+# O modelo base e o da rodada anterior nos mesmos conjuntos, com o retorno novo da
+# conferência (as linhas numeradas e os campos da linha): o que mudar só aí veio do retorno.
+for conjunto in benchmark novos ineditos; do
+    avaliar "hf:$MODELO" "$TAM-base" "$conjunto" com_controle
+    if [ -d "$ANTERIOR" ]; then
+        avaliar "hf:$ANTERIOR" "ficha-$TAM" "$conjunto" com_controle
+    fi
+done
+# O 14B nos inéditos, para ter uma ideia de quão difíceis eles são.
+GRANDE="Qwen/Qwen2.5-Coder-14B-Instruct"
+if [ "$MODELO" != "$GRANDE" ] && [ -d "$HF_HOME/hub/models--${GRANDE//\//--}" ]; then
+    avaliar "hf:$GRANDE" "14b-base" ineditos com_controle
+fi
 python -m geracao_netcdf.comparar "$SAIDA_BASE"/*/ --saida "$SAIDA_BASE/comparacao" || true
 echo "Fim: $(date)"

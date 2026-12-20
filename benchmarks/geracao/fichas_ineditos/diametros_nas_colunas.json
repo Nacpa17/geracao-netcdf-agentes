@@ -1,0 +1,47 @@
+{
+  "aparelho": "rd80",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "linha_dos_nomes": 0,
+    "linhas_depois_dos_nomes": 0,
+    "separador": ",",
+    "decimal": ".",
+    "tempo": {
+      "colunas": [
+        "datetime_utc"
+      ],
+      "formato": "%Y-%m-%d %H:%M:%S",
+      "fuso": "UTC",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "Interval": "integration_s",
+      "contagens": [
+        "D_0.359",
+        "D_0.455",
+        "D_0.551",
+        "D_0.656",
+        "D_0.771",
+        "D_0.913",
+        "D_1.116",
+        "D_1.331",
+        "D_1.506",
+        "D_1.665",
+        "D_1.912",
+        "D_2.259",
+        "D_2.584",
+        "D_2.869",
+        "D_3.198",
+        "D_3.544",
+        "D_3.916",
+        "D_4.350",
+        "D_4.859",
+        "D_5.373"
+      ],
+      "RI": "rain_rate",
+      "RA": "rain_amount",
+      "RAT": "rain_accum"
+    }
+  }
+}

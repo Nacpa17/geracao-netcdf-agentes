@@ -133,7 +133,7 @@ def test_dados_de_treino_com_a_ficha_certa():
     exs = list(treino.exemplos(6, semente=1, n_minutos=120, log=lambda *a: None))
     assert len(exs) == 6
     for e in exs:
-        pedido, resposta = e["messages"][0]["content"], e["messages"][1]["content"]
+        pedido, resposta = e["messages"][0]["content"], e["messages"][-1]["content"]
         assert "FICHA DE LEITURA" in pedido and resposta.startswith("```json")
         ficha = json.loads(resposta.strip("`").removeprefix("json"))
         assert ficha["leitura"]["tempo"]["fuso"] == ("UTC" if e["formato"]["iso"] else e["formato"]["fuso"])

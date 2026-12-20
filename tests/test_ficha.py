@@ -61,6 +61,58 @@ def test_coluna_inexistente_lista_as_do_arquivo(prep):
     assert "'n1'" in msg and "n01" in msg                       # diz o que achou no arquivo
 
 
+TOA5_MINI = ('"TOA5","EST","CR1000"\n"TIMESTAMP","RECORD","n1","RI"\n"TS","RN","","mm/h"\n'
+             '"2024-12-15 13:54:00",0,5,1.2\n"2024-12-15 13:55:00",1,3,0.8\n')
+
+
+def _leitura(**kw):
+    ficha = {"aparelho": "rd80", "leitura": {
+        "separador": ",", "decimal": ".", "linha_dos_nomes": 0, "linhas_depois_dos_nomes": 2,
+        "tempo": {"colunas": ["TIMESTAMP"], "formato": "%Y-%m-%d %H:%M:%S"},
+        "colunas": {"contagens": "n1..n20", "RI": "RI"}}}
+    ficha["leitura"].update(kw)
+    return F.normalizar(ficha)["leitura"]
+
+
+def test_cabecalho_na_linha_errada_mostra_as_linhas_numeradas(tmp_path):
+    # o erro do 7B no TOA5: linha_dos_nomes 0 (a linha do logger). O retorno mostra cada linha
+    # com o número de campos, e dá para ver que os nomes estão na linha 1
+    arq = tmp_path / "toa5.dat"
+    arq.write_text(TOA5_MINI, encoding="utf-8")
+    with pytest.raises(F.FichaInvalida) as e:
+        F.tabela_bruta(_leitura(), arq)
+    msg = str(e.value)
+    assert "o cabeçalho (linha_dos_nomes=0) tem 3 coluna(s) e os dados têm 4" in msg
+    assert "linha 0 (nomes, pela ficha): 3 campo(s)" in msg
+    assert "linha 1: 4 campo(s): '\"TIMESTAMP\"" in msg
+    assert "linha 3 (1ª de dados, pela ficha): 4 campo(s)" in msg
+    assert "[0] '2024-12-15 13:54:00' [1] '0' [2] '5' [3] '1.2'" in msg
+
+
+def test_lista_de_nomes_curta_mostra_os_campos_da_linha(tmp_path):
+    # sem cabeçalho: a lista 'nomes' com uma coluna a menos que os dados
+    arq = tmp_path / "espacos.txt"
+    arq.write_text("2024/12/15  13:53:00    60    5   1.2000\n", encoding="utf-8")
+    L = _leitura(separador="espacos", linha_dos_nomes=None, linhas_depois_dos_nomes=0,
+                 nomes=["data", "hora", "n1", "RI"])
+    with pytest.raises(F.FichaInvalida) as e:
+        F.tabela_bruta(L, arq)
+    msg = str(e.value)
+    assert "a lista 'nomes' tem 4 nome(s) e os dados têm 5" in msg
+    assert "[2] '60' [3] '5' [4] '1.2000'" in msg
+
+
+def test_coluna_que_falta_mostra_o_valor_de_cada_coluna(tmp_path):
+    arq = tmp_path / "toa5.dat"
+    arq.write_text(TOA5_MINI, encoding="utf-8")
+    ficha = {"aparelho": "rd80", "leitura": _leitura(linha_dos_nomes=1, linhas_depois_dos_nomes=1)}
+    from geracao_netcdf.sintetico import constantes_rd80
+    with pytest.raises(F.FichaInvalida) as e:
+        F.ler(ficha, [arq], F.receita("rd80", constantes_rd80()))
+    msg = str(e.value)
+    assert "'TIMESTAMP'='2024-12-15 13:54:00', 'RECORD'='0', 'n1'='5', 'RI'='1.2'" in msg
+
+
 def test_formato_de_tempo_errado_mostra_o_texto(prep):
     fi = F.carregar(FICHAS / "cabecalho_longo.json")
     fi["leitura"]["tempo"]["formato"] = "%Y-%m-%d %H:%M:%S"
