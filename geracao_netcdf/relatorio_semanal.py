@@ -31,7 +31,7 @@ from matplotlib.ticker import FuncFormatter, MaxNLocator  # noqa: E402
 
 from geracao_netcdf import VERSAO, auditoria as AU, produto as P  # noqa: E402
 from geracao_netcdf.estado import Estado  # noqa: E402
-from geracao_netcdf.figuras import CORES  # noqa: E402
+from geracao_netcdf.produto import CORES  # noqa: E402
 
 TINTA, TINTA2, GRADE, EIXO = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 AZUIS = LinearSegmentedColormap.from_list("azuis", ["#cce3fd", "#6aabf1", "#257de0", "#0e3d7e"])

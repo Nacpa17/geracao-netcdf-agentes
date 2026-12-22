@@ -104,7 +104,7 @@ def test_chat_sem_modelo_responde_da_tabela(tmp_path):
                    figuras=False, log=lambda *a: None)
     ctx = CD.contexto(saida)
     r = CD.responder("Quanto choveu em 20/01/2024?", ctx)
-    assert "RD-80: 3.1 mm" in r and "Parsivel²: 2.9 mm" in r          # o trecho de 19:30 a 20:09
+    assert "RD-80: 3,1 mm" in r and "Parsivel²: 2,9 mm" in r          # o trecho de 19:30 a 20:09
     assert "temperatura média" in CD.responder("qual a temperatura em 2024-01-20?", ctx)
     assert "alerta" in CD.responder("algum alerta?", ctx)
     cli = ClienteRoteirizado(["Choveu 3,2 mm no RD-80."])

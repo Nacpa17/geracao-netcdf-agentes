@@ -1,11 +1,12 @@
-"""Painel do ATTO-Campina: situação de cada aparelho, alertas, figuras, dados e chat.
+"""Painel do ATTO-Campina: situação de cada aparelho, alertas, figuras, disponibilidade,
+relatórios da semana, dados e chat.
 
     pip install "geracao-netcdf[painel]"
     atto-campina-painel --saida netcdf_atto
     atto-campina-painel --saida netcdf_atto --llm openai:qwen2.5:3b@http://localhost:11434/v1
 
-Lê só o que o `atto-campina` já gravou na pasta de saída (NetCDFs, figuras e
-auditoria): pode ficar aberto enquanto o agendador roda o processamento.
+Lê só o que o `atto-campina` já gravou na pasta de saída (o livro dos dias, as figuras, a
+auditoria e os relatórios): pode ficar aberto enquanto o agendador roda o processamento.
 """
 from __future__ import annotations
 
@@ -13,6 +14,10 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+if str(RAIZ) not in sys.path:              # o streamlit só põe no caminho a pasta deste arquivo
+    sys.path.insert(0, str(RAIZ))
 
 
 def _args(argv):
@@ -24,8 +29,160 @@ def _args(argv):
     return ap.parse_args(argv)
 
 
-def _app(args) -> None:
+def _situacao(st, CD, ctx) -> None:
+    """Um cartão por aparelho: a chuva do último dia com dado e até quando ele tem dado."""
     import pandas as pd
+    resumo = ctx["resumo"]
+    com = resumo[resumo["cobertura"].fillna(0) > 0] if "cobertura" in resumo else resumo
+    if not len(com):
+        return
+    chegada = (ctx["auditoria"] or {}).get("ultimo_dado_utc", {})
+    colunas = st.columns(max(1, com["aparelho"].nunique()))
+    for col, ap in zip(colunas, CD._aparelhos(com)):
+        r = com[com["aparelho"] == ap].sort_values("dia").iloc[-1]
+        valor = f"{CD._n(r['chuva_mm'])} mm" if pd.notna(r.get("chuva_mm")) else "—"
+        col.metric(CD.ROTULO.get(ap, ap), valor, help="chuva no último dia com dado (UTC)")
+        parcial = "" if r["cobertura"] >= 0.9 else f", {r['cobertura']:.0%} do dia"
+        col.caption(f"{pd.Timestamp(r['dia']):%d/%m/%Y}{parcial}" + (
+            f" · no FTP até {pd.Timestamp(chegada[ap]):%d/%m %H:%M}" if ap in chegada else ""))
+
+
+def _alertas(st, CD, aud) -> None:
+    import pandas as pd
+    achados = aud.get("achados", []) if aud else []
+    desde = {f"{o['aparelho']}|{o['codigo']}": o["desde"] for o in (aud or {}).get("ocorrencias", [])}
+
+    def linha(a, forte=False):
+        nome = CD.ROTULO.get(a["aparelho"], a["aparelho"])
+        d = desde.get(f"{a['aparelho']}|{a['codigo']}")
+        return (f"- {f'**{nome}**' if forte else nome}{' ' + a['dia'] if a.get('dia') else ''}: {a['mensagem']}"
+                + (f" (desde {pd.Timestamp(d):%d/%m/%Y})" if d and a["nivel"] == "alerta" else ""))
+    alertas = [a for a in achados if a["nivel"] == "alerta"]
+    if alertas:
+        st.error("\n".join(linha(a, forte=True) for a in alertas))
+    elif aud:
+        st.success("Nenhum alerta na última auditoria.")
+    for nivel, titulo in (("aviso", "aviso(s)"), ("espera", "dia(s) com dado ainda por chegar")):
+        itens = [a for a in achados if a["nivel"] == nivel]
+        if itens:
+            with st.expander(f"{len(itens)} {titulo}"):
+                st.markdown("\n".join(linha(a) for a in itens))
+
+
+def _grade_de_dias(ctx, CD, n: int):
+    """Todos os dias dos últimos `n` para todos os aparelhos, com 0 onde não há dado."""
+    import pandas as pd
+    r = ctx["resumo"]
+    dias = pd.date_range(max(pd.Timestamp(r["dia"].min()), ctx["dias"][-1] - pd.Timedelta(n - 1, unit="D")),
+                         ctx["dias"][-1], freq="D")
+    grade = pd.MultiIndex.from_product([[f"{d:%Y-%m-%d}" for d in dias], CD._aparelhos(r)], names=["dia", "aparelho"])
+    t = r.set_index(["dia", "aparelho"]).reindex(grade).reset_index()
+    t["cobertura"] = t["cobertura"].fillna(0.0)
+    t["nome"] = t["aparelho"].map(lambda a: CD.ROTULO.get(a, a))
+    t["data"] = pd.to_datetime(t["dia"])
+    return t
+
+
+def _disponibilidade(st, CD, ctx) -> None:
+    """Calendário de dado por dia e a chuva por dia, na mesma linha do tempo."""
+    import altair as alt
+
+    from geracao_netcdf.produto import CORES
+    if not ctx["dias"]:
+        st.info("Ainda não há dias processados.")
+        return
+    n = st.segmented_control("Período", [30, 60, 120, 365], default=60, format_func=lambda x: f"{x} dias") \
+        if hasattr(st, "segmented_control") else st.selectbox("Período", [30, 60, 120, 365], index=1)
+    t = _grade_de_dias(ctx, CD, n or 60)
+    ordem = [CD.ROTULO.get(a, a) for a in CD._aparelhos(t)]
+    tempo = alt.X("yearmonthdate(data):T", title=None, axis=alt.Axis(format="%d/%m", grid=False))
+    dicas = [alt.Tooltip("data:T", title="dia", format="%d/%m/%Y"), alt.Tooltip("nome:N", title="aparelho"),
+             alt.Tooltip("cobertura:Q", title="minutos com dado", format=".0%"),
+             alt.Tooltip("chuva_mm:Q", title="chuva (mm)", format=".1f")]
+    nomes = alt.Axis(labelLimit=220, labelOverlap=False, ticks=False, domain=False)
+    st.markdown("**Dado em cada dia**")
+    st.altair_chart(alt.Chart(t).mark_rect(stroke="white", strokeWidth=1).encode(
+        x=tempo, y=alt.Y("nome:N", sort=ordem, title=None, axis=nomes), tooltip=dicas,
+        color=alt.condition("datum.cobertura > 0", alt.Color(
+            "cobertura:Q", legend=None, scale=alt.Scale(domain=[0, 1], range=["#b6d5f8", "#1757ac"])),
+            alt.value("#e7e7e7"))).properties(height=36 * len(ordem) + 30))
+    st.caption("Azul-escuro: o dia inteiro; mais claro: parte do dia; cinza: sem dado. O Parsivel² chega ao FTP em "
+               "blocos, a cada poucas semanas.")
+    st.markdown("**Chuva por dia (mm)**")
+    cores = alt.Scale(domain=ordem, range=[CORES.get(a, "#6a4ce2") for a in CD._aparelhos(t)])
+    chuva = alt.Chart(t[t["chuva_mm"].notna()]).mark_line(point=alt.OverlayMarkDef(size=36), strokeWidth=2).encode(
+        x=tempo, y=alt.Y("chuva_mm:Q", title=None), tooltip=dicas,
+        color=alt.Color("nome:N", title=None, sort=ordem, scale=cores,
+                        legend=alt.Legend(orient="top", labelLimit=220)))
+    st.altair_chart(chuva.properties(height=260))
+
+
+def _figuras(st, saida: Path) -> None:
+    pasta = saida / "figuras"
+    figs = sorted(pasta.glob("*.png")) if pasta.exists() else []
+    dias = [f for f in figs if f.name.startswith("dia_")]
+    geral = [f for f in figs if f.name == "ultimos_dias.png"] or [f for f in figs if f.name.startswith("periodo_")][-1:]
+    if geral:
+        st.image(str(geral[0]))
+    if dias:
+        nomes = [f.stem.removeprefix("dia_") for f in dias][::-1]
+        escolha = st.selectbox("Dia", nomes, format_func=lambda d: f"{d[6:]}/{d[4:6]}/{d[:4]}")
+        st.image(str(pasta / f"dia_{escolha}.png"))
+    if not figs:
+        st.info("Ainda não há figuras (rode o atto-campina sem --sem-figuras).")
+
+
+def _semanas(st, saida: Path) -> None:
+    pdfs = sorted((saida / "relatorios").glob("semana_*.pdf"), reverse=True)
+    if not pdfs:
+        st.info("Ainda não há relatório semanal: atto-campina --semana faz o da última semana completa.")
+        return
+    pdf = st.selectbox("Semana", pdfs, format_func=lambda p: p.stem.removeprefix("semana_"))
+    st.download_button("Baixar o PDF", pdf.read_bytes(), pdf.name, "application/pdf")
+    if pdf.with_suffix(".png").exists():
+        st.image(str(pdf.with_suffix(".png")), width=760)
+
+
+def _dados(st, CD, ctx, saida: Path) -> None:
+    from geracao_netcdf.produto import arquivo_do_dia
+    resumo = ctx["resumo"]
+    if not len(resumo):
+        st.info("Ainda não há dias processados.")
+        return
+    fora = [c for c in ("passos", "passos_com_dado") if c in resumo]
+    st.dataframe(resumo.drop(columns=fora).iloc[::-1], hide_index=True)
+    st.download_button("Baixar a tabela (CSV)", resumo.to_csv(index=False).encode("utf-8"),
+                       "resumo_diario_atto.csv", "text/csv")
+    if ctx["dias"]:                      # lê só os NetCDFs do dia escolhido
+        dia = st.selectbox("NetCDFs do dia", ctx["dias"][::-1], format_func=lambda d: f"{d:%d/%m/%Y}")
+        for ap in CD._aparelhos(resumo):
+            nc = arquivo_do_dia(saida, ap, dia)
+            if nc is not None:
+                st.download_button(f"{CD.ROTULO.get(ap, ap)}: {nc.name}", nc.read_bytes(), nc.name,
+                                   "application/x-netcdf", key=str(nc))
+
+
+def _chat(st, CD, ctx, llm: str) -> None:
+    cliente = None
+    if llm != "nenhum":
+        if "cliente_llm" not in st.session_state:
+            from geracao_netcdf.llm import criar_cliente
+            st.session_state.cliente_llm = criar_cliente(llm)
+        cliente = st.session_state.cliente_llm
+    st.caption("Pergunte sobre os dados processados: chuva, temperatura e dias com dado de um dia, de um mês ou de "
+               "um período; alertas. " + (f"Modelo: {llm}." if cliente else "Sem modelo: as contas são exatas."))
+    historico = st.session_state.setdefault("historico", [])
+    for quem, texto in historico:
+        st.chat_message(quem).markdown(texto)
+    pergunta = st.chat_input("Ex.: quanto choveu em dezembro?")
+    if pergunta:
+        st.chat_message("user").markdown(pergunta)
+        resposta = CD.responder(pergunta, ctx, cliente, historico)
+        st.chat_message("assistant").markdown(resposta)
+        historico += [("user", pergunta), ("assistant", resposta)]
+
+
+def _app(args) -> None:
     import streamlit as st
 
     from geracao_netcdf import chat_dados as CD
@@ -42,81 +199,26 @@ def _app(args) -> None:
         st.caption(f"{aud.get('titulo', '')} · processado em {aud.get('quando_utc', '?')} UTC · {aud.get('versao', '')}")
     if st.button("Atualizar"):
         st.rerun()
+    _situacao(st, CD, ctx)
+    _alertas(st, CD, aud)
 
-    # situação de cada aparelho no dia mais recente
-    resumo = ctx["resumo"]
-    if len(resumo):
-        ultimo = resumo["dia"].max()
-        cols = st.columns(max(1, resumo["aparelho"].nunique()))
-        for col, (ap, linhas) in zip(cols, resumo.groupby("aparelho")):
-            r = linhas.sort_values("dia").iloc[-1]
-            valor = f"{r['chuva_mm']:.1f} mm" if pd.notna(r.get("chuva_mm")) else "—"
-            col.metric(CD.ROTULO.get(ap, ap), valor, help=f"chuva em {r['dia']} (UTC)")
-            col.caption(f"último dia: {r['dia']}" + ("" if r["dia"] == ultimo else " (atrasado)"))
-
-    achados = aud.get("achados", []) if aud else []
-    alertas = [a for a in achados if a["nivel"] == "alerta"]
-    avisos = [a for a in achados if a["nivel"] == "aviso"]
-    if alertas:
-        st.error("\n".join(f"- **{CD.ROTULO.get(a['aparelho'], a['aparelho'])}** {a.get('dia', '')}: {a['mensagem']}"
-                           for a in alertas))
-    elif aud:
-        st.success("Nenhum alerta na última auditoria.")
-    if avisos:
-        with st.expander(f"{len(avisos)} aviso(s)"):
-            st.markdown("\n".join(f"- {CD.ROTULO.get(a['aparelho'], a['aparelho'])} {a.get('dia', '')}: "
-                                  f"{a['mensagem']}" for a in avisos))
-
-    aba_fig, aba_dados, aba_aud, aba_chat = st.tabs(["Figuras", "Dados", "Auditoria", "Chat"])
-    with aba_fig:
-        figs = sorted((saida / "figuras").glob("*.png")) if (saida / "figuras").exists() else []
-        dias = [f for f in figs if f.name.startswith("dia_")]
-        periodos = [f for f in figs if f.name.startswith("periodo_")]
-        if periodos:
-            st.image(str(periodos[-1]), caption=periodos[-1].stem)
-        if dias:
-            escolha = st.selectbox("Dia", [f.stem.replace("dia_", "") for f in dias][::-1])
-            st.image(str(saida / "figuras" / f"dia_{escolha}.png"))
-        if not figs:
-            st.info("Ainda não há figuras (rode o atto-campina sem --sem-figuras).")
-    with aba_dados:
-        if len(resumo):
-            st.dataframe(resumo, hide_index=True)
-            st.download_button("Baixar a tabela (CSV)", resumo.to_csv(index=False).encode("utf-8"),
-                               "resumo_diario_atto.csv", "text/csv")
-        for ap in CD.aparelhos_disponiveis(saida):
-            arquivos = sorted((saida / ap).glob("*.nc"))
-            with st.expander(f"{CD.ROTULO.get(ap, ap)}: {len(arquivos)} NetCDF(s)"):
-                for nc in arquivos[-10:][::-1]:
-                    st.download_button(nc.name, nc.read_bytes(), nc.name, "application/x-netcdf", key=str(nc))
-    with aba_aud:
+    abas = st.tabs(["Figuras", "Disponibilidade", "Semanas", "Dados", "Auditoria", "Chat"])
+    with abas[0]:
+        _figuras(st, saida)
+    with abas[1]:
+        _disponibilidade(st, CD, ctx)
+    with abas[2]:
+        _semanas(st, saida)
+    with abas[3]:
+        _dados(st, CD, ctx, saida)
+    with abas[4]:
         md = saida / "AUDITORIA.md"
         st.markdown(md.read_text(encoding="utf-8") if md.exists() else "Ainda não há auditoria.")
         if aud:
             st.download_button("auditoria.json", json.dumps(aud, ensure_ascii=False, indent=2).encode("utf-8"),
                                "auditoria.json", "application/json")
-    with aba_chat:
-        cliente = None
-        if args.llm != "nenhum":
-            if "cliente_llm" not in st.session_state:
-                from geracao_netcdf.llm import criar_cliente
-                st.session_state.cliente_llm = criar_cliente(args.llm)
-            cliente = st.session_state.cliente_llm
-        st.caption("Pergunte sobre os dados processados. " + (
-            f"Modelo: {args.llm}." if cliente else "Sem modelo: chuva ou temperatura num dia, alertas e o "
-            "dia mais recente."))
-        historico = st.session_state.setdefault("historico", [])
-        for quem, texto in historico:
-            st.chat_message(quem).markdown(texto)
-        pergunta = st.chat_input("Ex.: quanto choveu em 20/01/2024?")
-        if pergunta:
-            st.chat_message("user").markdown(pergunta)
-            try:
-                resposta = CD.responder(pergunta, ctx, cliente)
-            except Exception as e:          # modelo fora do ar: o painel continua
-                resposta = f"Não consegui falar com o modelo ({type(e).__name__}: {e})."
-            st.chat_message("assistant").markdown(resposta)
-            historico += [("user", pergunta), ("assistant", resposta)]
+    with abas[5]:
+        _chat(st, CD, ctx, args.llm)
 
 
 def main() -> None:

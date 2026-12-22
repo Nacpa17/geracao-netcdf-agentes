@@ -21,11 +21,9 @@ import netCDF4  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from geracao_netcdf.produto import (CHUVA, ROTULO, arquivo_do_dia, ler as _ler,  # noqa: E402
+from geracao_netcdf.produto import (CHUVA, CORES, ROTULO, arquivo_do_dia, ler as _ler,  # noqa: E402
                                     resumo_diario)
 
-# azul, laranja e verde-água: distinguíveis também para quem não separa vermelho de verde
-CORES = {"rd80": "#257de0", "parsivel2": "#f47230", "met_campina": "#00b894"}
 # painéis da estação: cada grandeza no seu eixo (duas escalas num painel só sugerem uma
 # relação que não está no dado)
 ESTACAO = [("temp_mean", "temperatura\n(°C)", 1.0), ("rh_mean", "umidade\n(%)", 1.0),

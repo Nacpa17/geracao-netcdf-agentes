@@ -288,8 +288,6 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
             com_rede = False
             por_dia = brutos(ap, dias_ap, espelho, None, False, log)
         ultimo = ultimo_dado(ap, indice, por_dia) if com_rede else None
-        if ultimo is not None:
-            chegada[ap] = f"{ultimo:%Y-%m-%d %H:%M}"
         for dia in dias_ap:
             d = f"{dia:%Y-%m-%d}"
             arquivos = por_dia.get(dia) or C.Brutos([], [])
@@ -315,9 +313,11 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
                 achados.append(AU.cobertura(ap, registro["passos_com_dado"], registro["passos"], d, falta))
             achados += [AU.Achado(**a) for a in registro["achados"]]
         estado.salvar()                             # o que já foi feito não se perde se algo cair
+        if ap == "parsivel2" and ultimo is not None:       # até o último telegrama de verdade
+            ultimo = min(ultimo, estado.ultimo_registro(ap) or ultimo)
+        if ultimo is not None:
+            chegada[ap] = f"{ultimo:%Y-%m-%d %H:%M}"
         if ao_vivo and com_rede:
-            if ap == "parsivel2":                   # até o último telegrama de verdade
-                ultimo = estado.ultimo_registro(ap) or ultimo
             achados.append(AU.atraso(ap, ultimo, agora, LIMITE_SEM_DADO_H.get(ap, 30.0)))
 
     if baixar:

@@ -11,6 +11,8 @@ import numpy as np
 import pandas as pd
 
 ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "pluviômetro da estação"}
+# azul, laranja e verde-água: distinguíveis também para quem não separa vermelho de verde
+CORES = {"rd80": "#257de0", "parsivel2": "#f47230", "met_campina": "#00b894"}
 # a variável de intensidade de chuva (mm/h) de cada aparelho
 CHUVA = {"rd80": "rain_rate", "parsivel2": "precip_rate", "met_campina": "tbrg_precip_rate"}
 
