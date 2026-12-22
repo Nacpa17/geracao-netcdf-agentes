@@ -291,7 +291,7 @@ def test_modelo_fora_do_ar_fica_a_ficha_dos_detectores(prep, tmp_path):
     assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["modelo", "ok"]
     assert "o modelo não deu uma ficha" in rel["origem_da_ficha"]
     assert any("sem conexão com o servidor do modelo (localhost:11434)" in a for a in rel["avisos"])
-    assert any("a descrição não foi lida" in a for a in rel["avisos"])
+    assert any("valeu a dos detectores; da descrição, sem modelo, foi lido o fuso (UTC)" in a for a in rel["avisos"])
     md = (tmp_path / "a" / "RELATORIO.md").read_text(encoding="utf-8")
     assert "2 (ficha dos detectores): ok" in md
     # no benchmark o modelo que cai derruba a rodada: ninguém confunde os detectores com ele

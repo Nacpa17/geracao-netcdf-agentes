@@ -125,7 +125,7 @@ def test_modelo_que_cai_ou_repete_no_aparelho_novo(tmp_path):
         raise TimeoutError("lento")
     rel = AN.rodar("met_teste", [MET], tmp_path / "a", cliente=ClienteRoteirizado(cai), log=lambda *a: None)
     assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["modelo", "ok"]
-    assert "passou do tempo de espera" in rel["notas"][-1] and "a descrição não foi lida" in rel["notas"][-1]
+    assert "passou do tempo de espera" in rel["notas"][-1] and "a descrição não diz o fuso" in rel["notas"][-1]
     # três respostas sem JSON: valem as fichas dos detectores
     rel = AN.rodar("met_teste", [MET], tmp_path / "b", cliente=ClienteRoteirizado(["não sei"] * 3), log=lambda *a: None)
     assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["json"] * 3 + ["ok"]

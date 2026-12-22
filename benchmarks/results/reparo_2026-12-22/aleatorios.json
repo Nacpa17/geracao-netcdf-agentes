@@ -1,0 +1,191 @@
+{
+ "semente": 22122026,
+ "minutos_por_arquivo": 720,
+ "estragos": false,
+ "com a correção: certos": 284,
+ "com a correção: errados com aviso": 16,
+ "com estrago": 0,
+ "detectores: certos": 80,
+ "detectores: errados com aviso": 5,
+ "detectores: reprovados": 215,
+ "formatos": 300,
+ "segundos": 220.7,
+ "falhas": [
+  {
+   "formato": 9,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 12,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "tab",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 25,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "espacos",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 27,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "espacos",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 39,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 43,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ";",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 57,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "espacos",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 67,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": true,
+   "decimal": "."
+  },
+  {
+   "formato": 99,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "tab",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 111,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": true,
+   "decimal": "."
+  },
+  {
+   "formato": 112,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": true,
+   "decimal": "."
+  },
+  {
+   "formato": 123,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "|",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 124,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "tab",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 128,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "espacos",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 139,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ";",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": ","
+  },
+  {
+   "formato": 151,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "espacos",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": false,
+   "decimal": "."
+  }
+ ]
+}

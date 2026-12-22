@@ -162,7 +162,8 @@ def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_it
     """Modos da ficha: o modelo (ou ninguém, em ficha_sem_modelo) confere a ficha
     proposta pelos detectores; leitor genérico e física validada fazem o resto.
 
-    agente_completo: com a correção pela física e a anti-repetição, como no comando `novo`.
+    agente_completo: com a correção pela física, a leitura do fuso e do início/fim na descrição
+    e a anti-repetição, como no comando `novo`.
     Sem isso, a nota é só do modelo, comparável com as rodadas já gravadas."""
     from geracao_netcdf import agente_ficha
     from geracao_netcdf import ficha as F
@@ -199,7 +200,7 @@ def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_it
             descricao=("Disdrômetro Joss-Waldvogel RD-80 (20 classes), integração de 60 s. "
                        "Formato dos arquivos: " + todas[v].descricao),
             cliente=cli, pontos=pontos, max_iteracoes=max_iteracoes, log=log,
-            reparo=agente_completo, anti_repeticao=agente_completo)
+            reparo=agente_completo, anti_repeticao=agente_completo, ler_descricao=agente_completo)
         aval = avaliar(res.arquivos_finais, gab)
         linhas.append({
             "variante": v, "agente_ok": res.sucesso, "correto": aval["correto"],
@@ -343,7 +344,8 @@ def main() -> None:
                     help="não avisa nem muda a amostragem quando o modelo repete uma resposta")
     ap.add_argument("--agente-completo", action="store_true",
                     help="modos da ficha: mede o agente como o comando `novo` o roda, com a correção pela "
-                         "física e a anti-repetição; sem isto, a nota é só do modelo")
+                         "física, a leitura da descrição por regras e a anti-repetição; sem isto, a nota é só "
+                         "do modelo")
     ap.add_argument("--minutos", type=int, default=2880, help="tamanho do dado sintético")
     ap.add_argument("--temperatura", type=float, default=None)
     ap.add_argument("--max-tokens", type=int, default=None)

@@ -59,7 +59,7 @@ def abrir(caminho: str | Path) -> io.BufferedReader:
     carrega tudo na memória: um bloco do logger passa de 200 MB descomprimido."""
     f = open(caminho, "rb")
     while f.peek(2)[:2] == b"\x1f\x8b":
-        f = io.BufferedReader(gzip.GzipFile(fileobj=f), 1 << 20)
+        f = io.BufferedReader(gzip.GzipFile(fileobj=f, mode="rb"), 1 << 20)
     return f
 
 

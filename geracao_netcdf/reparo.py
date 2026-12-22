@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from geracao_netcdf import conferencia as C, ficha as F
+from geracao_netcdf import conferencia as C, descricao as DE, ficha as F
 from geracao_netcdf.deteccao import detectar_ausentes
 
 SEPARADORES = [",", ";", "\t", "|", "espacos"]
@@ -128,10 +128,11 @@ def _data_no_nome(arquivo: Path, t: pd.DatetimeIndex) -> bool:
 
 
 def achar_tempo(e: Estrutura, passo: float, arquivo: Path, preferido: str | None = None,
-                agora: pd.Timestamp | None = None) -> tuple[list[int], str, str] | None:
+                agora: pd.Timestamp | None = None, ordem: str | None = None) -> tuple[list[int], str, str] | None:
     """(colunas, formato, observação). Dia e mês que os dados não decidem: vale o formato que
-    a ficha já tinha, se também serve (o modelo leu a descrição); depois, o nome do arquivo;
-    senão, dia antes do mês, como no Brasil, e a observação diz."""
+    a ficha já tinha, se também serve (o modelo leu a descrição); depois, a `ordem` que a
+    descrição diz ("dia" ou "mes") e o nome do arquivo; senão, dia antes do mês, como no
+    Brasil, e a observação diz."""
     df = e.dados
     amostra = df.head(50)
     suspeitas = [j for j in df.columns if (amostra[j].str.len() >= 4).all()
@@ -159,7 +160,8 @@ def achar_tempo(e: Estrutura, passo: float, arquivo: Path, preferido: str | None
     outras = [c for c in certos if not c[2].equals(certos[0][2])]
     if not outras:
         return certos[0][0], certos[0][1], ""
-    da_ficha = [c for c in certos if c[1] == preferido]
+    da_ficha = [c for c in certos if c[1] == preferido] if not ordem else \
+        [c for c in certos if DE.ordem_do_formato(c[1]) == ordem]
     if da_ficha:
         return da_ficha[0][0], da_ficha[0][1], ""
     pelo_nome = [c for c in certos if _data_no_nome(arquivo, c[2])]
@@ -256,7 +258,8 @@ def _nome_ou_intervalo(nomes: list[str]):
     return faixa if F.expandir_intervalo(faixa) == nomes else nomes
 
 
-def _candidatas(ficha: dict, arquivo: Path, rec: F.Receita, const: dict, passo: float, fuso: str, marca: str):
+def _candidatas(ficha: dict, arquivo: Path, rec: F.Receita, const: dict, passo: float, fuso: str, marca: str,
+                ordem: str | None = None):
     """As fichas que este arquivo sustenta, da mais provável para a menos, com o porquê."""
     L0 = ficha.get("leitura") if isinstance(ficha.get("leitura"), dict) else {}
     t0 = L0.get("tempo") if isinstance(L0.get("tempo"), dict) else {}
@@ -266,7 +269,7 @@ def _candidatas(ficha: dict, arquivo: Path, rec: F.Receita, const: dict, passo: 
     except LookupError:                               # codificação inventada
         codificacao, texto = "utf-8", F._texto(arquivo, "utf-8")
     for e in estruturas(texto, minimo=len(rec.contagens) + 2):
-        tempo = achar_tempo(e, passo, arquivo, t0.get("formato"))
+        tempo = achar_tempo(e, passo, arquivo, t0.get("formato"), ordem=ordem)
         if tempo is None:
             continue
         cols_t, formato, obs = tempo
@@ -341,7 +344,7 @@ def _maiores(arquivos, n: int) -> list[Path]:
 
 
 def reparar(ficha: dict, arquivos: list[Path], rec: F.Receita, const: dict,
-            max_arquivos: int = 5) -> tuple[dict, list[str]] | None:
+            max_arquivos: int = 5, ordem: str | None = None) -> tuple[dict, list[str]] | None:
     """Uma ficha que passa na leitura, na prévia e na coerência em TODOS os arquivos, com o
     que mudou; None se não há. Um arquivo sem chuva não serve para achar as colunas: tenta os
     seguintes."""
@@ -352,7 +355,7 @@ def reparar(ficha: dict, arquivos: list[Path], rec: F.Receita, const: dict,
         return None
     passo = float(const.get("integration_time", 60))
     for arquivo in _maiores(arquivos, max_arquivos):
-        for nova, notas in _candidatas(ficha, arquivo, rec, const, passo, *lidos):
+        for nova, notas in _candidatas(ficha, arquivo, rec, const, passo, *lidos, ordem):
             reprovada, _, avisos = C.conferir_leitura(nova, list(arquivos), rec, const)
             if reprovada is None and not any("poucos minutos" in a for a in avisos):
                 return deepcopy(nova), notas

@@ -21,9 +21,11 @@ O que acontece:
    divisão do arquivo que faz sentido, o formato de data que faz o relógio andar de um em
    um minuto e as 20 colunas de contagem cuja chuva bate com o RI do aparelho. Só entra
    uma ficha que passa na mesma conferência (--sem-reparo desliga);
-5. modelo que repete a mesma ficha errada passa a sortear a resposta; modelo que não
+5. sem modelo, regras simples leem na descrição o fuso ("hora de Manaus", "UTC-4"), o início
+   ou fim do intervalo e a ordem do dia e do mês, quando ela os diz sem ambiguidade;
+6. modelo que repete a mesma ficha errada passa a sortear a resposta; modelo que não
    responde não para o processo: vale a ficha dos detectores, e o relatório avisa;
-6. aprovada: os NetCDFs vão para --saida, com a ficha (ficha.json) e o RELATORIO.md.
+7. aprovada: os NetCDFs vão para --saida, com a ficha (ficha.json) e o RELATORIO.md.
    Reprovada: nenhum NetCDF é entregue; o RELATORIO.md diz o que falhou, e a ficha
    pode ser corrigida à mão e usada de novo com --ficha.
 
@@ -58,6 +60,7 @@ import pandas as pd
 
 from geracao_netcdf import agente_ficha as A
 from geracao_netcdf import conferencia as C
+from geracao_netcdf import descricao as DE
 from geracao_netcdf import ficha as F
 from geracao_netcdf.agente import PontoControle
 from geracao_netcdf.aparelhos import caminho_do_aparelho
@@ -182,7 +185,7 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
     else:
         res = A.rodar(arquivos, rec, esq, const, trabalho, descricao=descricao, cliente=cliente,
                       pontos=pontos, max_iteracoes=max_iteracoes, log=log, reparo=reparo,
-                      anti_repeticao=True, seguir_sem_modelo=True)
+                      anti_repeticao=True, seguir_sem_modelo=True, ler_descricao=True)
         final = res.ficha
         do_modelo = any(t.ficha_de == "modelo" and t.etapa not in ("modelo", "json") for t in res.tentativas)
         origem = "detectores" + (" (sem modelo)" if cliente is None else
@@ -205,8 +208,8 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
             entregues.append(str(destino))
         F.salvar(final, saida / "ficha.json")
     if cliente is None and ficha_dada is None and descricao.strip():
-        avisos.append("sem modelo, a descrição não foi lida: fuso e início/fim vêm dos "
-                      "detectores" + (" e dos pontos de controle" if pontos else ""))
+        avisos.append(A.lido_sem_modelo(DE.ler(descricao))
+                      + (" (os pontos de controle já conferem os dois)" if pontos else ""))
     rel = {
         "aparelho": aparelho, "aprovado": sucesso, "etapa_final": etapa,
         "quando": datetime.now().isoformat(timespec="seconds"),

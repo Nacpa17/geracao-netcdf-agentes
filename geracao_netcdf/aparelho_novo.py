@@ -367,13 +367,20 @@ def rodar(nome: str, arquivos: list[Path], pasta: Path, descricao: str = "", cli
 
 def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iteracoes, titulo, log,
           registrados) -> dict:
+    from geracao_netcdf import descricao as DE
     from geracao_netcdf.agente import subir_temperatura
+    from geracao_netcdf.agente_ficha import lido_sem_modelo
     from geracao_netcdf.llm import por_que_caiu
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
     leitura, cab, notas = propor_leitura(arquivos, nome)
     fisica, n2 = propor_fisica(nome, cab, titulo)
     notas += n2
+    dito = DE.ler(descricao)                          # o fuso e o início/fim, por regras
+    com_o_dito, notas_da_descricao = DE.aplicar(leitura, dito)
+    if cliente is None and descricao.strip():
+        leitura = com_o_dito
+        notas += [*notas_da_descricao, lido_sem_modelo(dito)]
     (pasta / "proposta.json").write_text(json.dumps({"leitura": leitura, "fisica": fisica, "notas": notas},
                                                     ensure_ascii=False, indent=2), encoding="utf-8")
     tentativas = []
@@ -391,12 +398,11 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
                 problema = f"o modelo não respondeu ({por_que_caiu(e)})"
                 log(f"[aparelho_novo] tentativa {n}: {problema}")
                 tentativas.append({"n": n, "etapa": "modelo", "problemas": [problema]})
-                notas.append(problema + ("" if res else ": valeram as fichas dos detectores, e a descrição não "
-                                         "foi lida; confira o fuso, o início/fim do intervalo e as unidades"))
+                notas.append(problema + ("" if res else f": valeram as fichas dos detectores; {lido_sem_modelo(dito)}"))
                 cliente = None
                 if res:                               # a última ficha já foi conferida e falhou
                     break
-                resposta = ""
+                leitura, resposta = com_o_dito, ""
         if cliente is not None:
             (pasta / f"resposta_{n}.md").write_text(resposta, encoding="utf-8")
             nova = extrair_json(resposta)
@@ -412,7 +418,10 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
                 continue
         res = conferir(leitura, fisica, arquivos, pasta / "conferencia", sitio or SITIO_ATTO, referencia, log,
                        registrados)
-        tentativas.append({"n": n, "etapa": res["etapa"], "problemas": res["problemas"], "avisos": res["avisos"]})
+        if cliente is not None and res["ok"]:
+            res["avisos"] += DE.conflitos(leitura, dito)
+        tentativas.append({"n": len(tentativas) + 1, "etapa": res["etapa"], "problemas": res["problemas"],
+                           "avisos": res["avisos"]})
         log(f"[aparelho_novo] tentativa {n}: {res['etapa']}" + (f" ({len(res['problemas'])} problema(s))"
                                                                 if res["problemas"] else ""))
         if res["ok"] or cliente is None:
@@ -427,12 +436,12 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
             subir_temperatura(cliente, repeticoes)
         mensagens = mensagens[:1] + [{"role": "assistant", "content": resposta}, {"role": "user", "content": retorno}]
     if res is None:                                   # nenhuma resposta trouxe as fichas
+        leitura = com_o_dito
         res = conferir(leitura, fisica, arquivos, pasta / "conferencia", sitio or SITIO_ATTO, referencia, log,
                        registrados)
         tentativas.append({"n": len(tentativas) + 1, "etapa": res["etapa"], "problemas": res["problemas"],
                            "avisos": res["avisos"]})
-        notas.append("o modelo não devolveu as fichas: valeram as dos detectores, e a descrição não foi lida; "
-                     "confira o fuso, o início/fim do intervalo e as unidades")
+        notas.append(f"o modelo não devolveu as fichas: valeram as dos detectores; {lido_sem_modelo(dito)}")
     iguais = [a for a in res["avisos"] if a.startswith("MESMO SENSOR")]
     relatorio = {"nome": nome, "aprovado": res["ok"], "tentativas": tentativas, "notas": notas,
                  "netcdfs": res["netcdfs"], "mesmo_sensor": iguais}

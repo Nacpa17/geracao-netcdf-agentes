@@ -17,11 +17,14 @@
 Sem modelo (`cliente=None`), fica a ficha dos detectores, conferida e corrigida do mesmo
 jeito. Nenhum código escrito por modelo é executado.
 
-Três proteções, ligadas no comando `novo` e desligadas no benchmark (que mede o modelo
-sozinho; `--agente-completo` liga as duas primeiras):
+Quatro proteções, ligadas no comando `novo` e desligadas no benchmark (que mede o modelo
+sozinho; `--agente-completo` liga as três primeiras):
 
 - `reparo`: a correção pela física e, se nenhuma ficha do modelo passar, a ficha dos
   detectores com o fuso e a marca que o modelo leu na descrição;
+- `ler_descricao`: o fuso, o início ou fim do intervalo e a ordem do dia e do mês que a
+  descrição diz sem ambiguidade, lidos com regras (`descricao`): completam a ficha dos
+  detectores e avisam quando a do modelo diz outra coisa;
 - `anti_repeticao`: ficha igual à de uma tentativa que falhou volta com o aviso, e o modelo
   passa a amostrar (0,7; na segunda repetição, 1,0);
 - `seguir_sem_modelo`: modelo fora do ar não derruba o processo; o relatório avisa que a
@@ -38,6 +41,7 @@ from pathlib import Path
 from typing import Any
 
 from geracao_netcdf import conferencia as C
+from geracao_netcdf import descricao as DE
 from geracao_netcdf import deteccao as D
 from geracao_netcdf import ficha as F
 from geracao_netcdf import reparo as R
@@ -169,23 +173,25 @@ def _mesclar_dict(base: dict, nova: dict) -> dict:
 def rodar(arquivos: list[Path], rec: F.Receita, esquema: Esquema, const: dict, pasta: Path,
           descricao: str = "", cliente: ClienteLLM | None = None, pontos: list | None = None,
           max_iteracoes: int = 3, log=print, reparo: bool = False, anti_repeticao: bool = False,
-          seguir_sem_modelo: bool = False) -> ResultadoFicha:
+          seguir_sem_modelo: bool = False, ler_descricao: bool = False) -> ResultadoFicha:
     temperatura_original = getattr(cliente, "temperatura", None)
     try:
         return _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_iteracoes, log,
-                     reparo, anti_repeticao, seguir_sem_modelo)
+                     reparo, anti_repeticao, seguir_sem_modelo, ler_descricao)
     finally:
         if hasattr(cliente, "temperatura"):           # o cliente é reaproveitado no benchmark
             cliente.temperatura = temperatura_original
 
 
 def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_iteracoes, log,
-          reparo, anti_repeticao, seguir_sem_modelo) -> ResultadoFicha:
+          reparo, anti_repeticao, seguir_sem_modelo, ler_descricao) -> ResultadoFicha:
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
     arquivos = [Path(a) for a in arquivos]
     proposta, notas = D.propor_ficha(arquivos, rec)
     F.salvar(proposta, pasta / "ficha_proposta.json")
+    dito = DE.ler(descricao) if ler_descricao else {}
+    com_o_dito, notas_da_descricao = DE.aplicar(proposta, dito)
     (pasta / "notas_detectores.txt").write_text("\n".join(notas) + "\n", encoding="utf-8")
     tentativas: list[TentativaFicha] = []
     vistas: dict[str, tuple] = {}                     # ficha -> (tentativa, resultado da conferência)
@@ -204,7 +210,7 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
             corrigida_de, ultima[0] = "", n
             final, conf, ajustes = C.conferir_e_ajustar(ficha, arquivos, rec, esquema, const,
                                                         pasta / "saida", pontos, log=log)
-            achada = R.reparar(final, arquivos, rec, const) \
+            achada = R.reparar(final, arquivos, rec, const, ordem=dito.get("ordem")) \
                 if reparo and conf.etapa in ("leitura", "previa", "coerencia") else None
             if achada:
                 corrigida_de, (nova, porque) = conf.etapa, achada
@@ -223,7 +229,8 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
 
     ficha, conf, lida = proposta, None, False
     if cliente is None:
-        ficha, conf, fim = tentar(proposta, 0.0, "detectores")
+        ficha, conf, fim = tentar(com_o_dito, 0.0, "detectores")
+        notas = notas + notas_da_descricao
     else:
         mensagens = [{"role": "user", "content": montar_pedido(descricao, arquivos, rec, proposta, notas)}]
         (pasta / "pedido.md").write_text(mensagens[0]["content"], encoding="utf-8")
@@ -266,19 +273,17 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
         fim = next((t for t in reversed(tentativas) if t.etapa != "modelo"), tentativas[-1])
         if not (conf and conf.ok) and (reparo or conf is None and seguir_sem_modelo):
             # nenhuma ficha do modelo passou: a dos detectores, com o que ele leu na descrição
-            for outra in _ultimas_fichas(proposta, ficha if lida else None, pontos):
+            for outra, de_onde in _ultimas_fichas(proposta, ficha if lida else None, pontos, com_o_dito, dito):
                 if json.dumps(outra, sort_keys=True, default=str) in vistas:
                     continue
                 f2, c2, t2 = tentar(outra, 0.0, "detectores")
                 if c2.ok or conf is None:
                     ficha, conf, fim = f2, c2, t2
                 if c2.ok:
-                    avisos_do_agente.append(
-                        "nenhuma ficha do modelo passou; valeu a dos detectores"
-                        + (", com o fuso e a marca que o modelo leu" if outra != proposta else
-                           "" if pontos else ": a descrição não foi lida, e o fuso e o início/fim do "
-                           "intervalo são os supostos pelos detectores; confira"))
+                    avisos_do_agente.append("nenhuma ficha do modelo passou; valeu a dos detectores" + de_onde)
                     break
+        if conf and conf.ok and fim.ficha_de == "modelo" and not pontos:
+            avisos_do_agente += DE.conflitos(ficha, dito)      # com pontos de controle, os dados já decidiram
     F.salvar(ficha, pasta / "ficha.json")
     res = ResultadoFicha(
         sucesso=bool(conf and conf.ok), iteracoes=len(tentativas),
@@ -291,15 +296,29 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
     return res
 
 
-def _ultimas_fichas(proposta: dict, do_modelo: dict | None, pontos: list | None):
-    """A proposta dos detectores com o fuso e a marca da ficha do modelo (só a descrição os
-    diz); a proposta pura, se o modelo não leu nada ou se há pontos de controle para decidir."""
+def lido_sem_modelo(dito: dict) -> str:
+    """O que dizer do horário quando nenhum modelo leu a descrição."""
+    nomes = {"fuso": "o fuso", "marca": "o início/fim do intervalo"}
+    lidos = [f"{nomes[k]} ({dito[k]})" for k in nomes if k in dito]
+    faltam = [nomes[k] for k in nomes if k not in dito]
+    if not lidos:
+        return ("a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: "
+                "ficou o suposto pelos detectores; confira")
+    return ("da descrição, sem modelo, " + ("foi lido " if len(lidos) == 1 else "foram lidos ") + " e ".join(lidos)
+            + (f"; {faltam[0]} ela não diz: ficou o suposto pelos detectores; confira" if faltam else ""))
+
+
+def _ultimas_fichas(proposta: dict, do_modelo: dict | None, pontos: list | None, com_o_dito: dict, dito: dict):
+    """As fichas dos detectores que valem quando nenhuma do modelo passa, e o que dizer de cada
+    uma: com o fuso e a marca que ele leu na descrição; com o que as regras leem nela; e a pura,
+    se há pontos de controle para decidir."""
     if do_modelo is not None:
         L = do_modelo.get("leitura")
         lidos = R.fuso_e_marca(L.get("tempo") if isinstance(L, dict) else None)
         if lidos:
             com = deepcopy(proposta)
             com["leitura"]["tempo"].update(fuso=lidos[0], marca=lidos[1])
-            yield com
+            yield com, ", com o fuso e a marca que o modelo leu"
     if do_modelo is None or pontos:
-        yield deepcopy(proposta)
+        yield deepcopy(com_o_dito), "" if pontos else "; " + lido_sem_modelo(dito)
+        yield deepcopy(proposta), ""
