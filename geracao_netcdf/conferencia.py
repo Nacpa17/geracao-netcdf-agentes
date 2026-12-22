@@ -11,11 +11,13 @@
 """
 from __future__ import annotations
 
+import re
 import shutil
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import netCDF4
 import numpy as np
@@ -59,7 +61,6 @@ def previa(tabela: pd.DataFrame, rec: F.Receita, const: dict) -> tuple[list[str]
     if (anos < 1990).any() or (anos > agora).any():
         problemas.append(f"datas fora do plausível ({idx.min()} a {idx.max()}): confira o "
                          "formato de data (dia e mês trocados? ano com 2 dígitos?)")
-    dt = np.diff(idx.asi8) / 1e9 if hasattr(idx, "asi8") else np.array([])
     dt = (idx[1:] - idx[:-1]).total_seconds().to_numpy() if len(idx) > 1 else np.array([])
     if len(dt):
         certos = float(np.mean(dt == passo))
@@ -71,9 +72,15 @@ def previa(tabela: pd.DataFrame, rec: F.Receita, const: dict) -> tuple[list[str]
                 + "): confira o formato de data e hora")
     cont = tabela[[c for c in rec.contagens if c in tabela]].to_numpy(dtype=float)
     finitas = np.isfinite(cont)
-    if finitas.mean() < 0.99:
+    # um minuto sem nenhuma contagem é falta de medição (NAN, -9999); contagem faltando no meio
+    # de outras é leitura errada
+    sem_medicao = ~finitas.any(axis=1) if cont.size else np.zeros(len(tabela), dtype=bool)
+    quebradas = 1 - finitas[~sem_medicao].mean() if (~sem_medicao).any() and cont.size else 0.0
+    if sem_medicao.mean() > 0.5 or quebradas > 0.01:
         problemas.append(f"{1 - finitas.mean():.1%} das contagens não são números: confira o "
                          "separador, o decimal e as colunas de contagem")
+    elif sem_medicao.any():
+        avisos.append(f"{int(sem_medicao.sum())} minuto(s) sem medição (código de ausente no arquivo)")
     validas = cont[finitas]
     if validas.size and ((validas < 0).any() or (np.abs(validas - np.round(validas)) > 1e-9).any()):
         problemas.append("há contagens negativas ou não inteiras: as colunas de contagem devem "
@@ -211,6 +218,30 @@ def corrigir_tempo(ficha: dict, desloc: pd.Timedelta, passo_s: float) -> tuple[d
     return f, "; ".join(mudou)
 
 
+def trocar_dia_e_mes(ficha: dict) -> dict | None:
+    """A mesma ficha com %d e %m trocados, se o formato tem os dois lado a lado."""
+    f = deepcopy(ficha)
+    t = f["leitura"]["tempo"]
+    novo = re.sub(r"%([dm])([/.\- ]?)%([dm])",
+                  lambda m: f"%{m.group(3)}{m.group(2)}%{m.group(1)}", str(t.get("formato")), count=1)
+    if novo == t.get("formato"):
+        return None
+    t["formato"] = novo
+    return f
+
+
+def dia_ou_mes(ficha: dict, tabela: pd.DataFrame) -> bool:
+    """O formato tem dia e mês em números, nenhum dia passa de 12 e, trocados, os dados não
+    ficariam no futuro: os dois jeitos leem."""
+    if trocar_dia_e_mes(ficha) is None or len(tabela) == 0:
+        return False
+    d = tabela.index
+    if not (d.day <= 12).all() or not (d.day != d.month).any():
+        return False
+    ultimo = d.max()
+    return pd.Timestamp(ultimo.year, ultimo.day, ultimo.month) <= pd.Timestamp.now() + pd.Timedelta(2, "D")
+
+
 # --------------------------------------------------------------------------
 # tudo junto
 # --------------------------------------------------------------------------
@@ -224,11 +255,17 @@ def conferir_leitura(ficha: dict, arquivos: list[Path], rec: F.Receita, const: d
     except F.FichaInvalida as e:
         return Conferencia(False, "leitura", e.problemas), None, []
     probs, avisos = previa(tabela, rec, const)
+    avisos += tabela.attrs.get("avisos", [])
     if probs:
         return Conferencia(False, "previa", probs, avisos, linhas=len(tabela)), tabela, avisos
     coer = COERENCIA.get(rec.nome)
     if coer:
         p2, a2 = coer(tabela, const)
+        if "RI" not in tabela:                 # o arquivo pode ter o RI sem a ficha apontar
+            from geracao_netcdf.reparo import conferir_sem_ri
+            problema, achado = conferir_sem_ri(ficha, arquivos, rec, const)
+            p2 = [problema] if problema else []
+            a2 = [] if problema else [achado] if achado else a2
         avisos += a2
         if p2:
             return (Conferencia(False, "coerencia", p2, avisos, linhas=len(tabela)), tabela,
@@ -242,8 +279,9 @@ def conferir(ficha: dict, arquivos: list[Path], rec: F.Receita, esquema: Esquema
     if reprovada:
         return reprovada
     shutil.rmtree(saida, ignore_errors=True)
-    try:
-        rels = gerar(F.plugin(ficha, rec), list(arquivos), esquema, const, saida,
+    lida = SimpleNamespace(ler=lambda _a, _c: tabela, dimensoes=rec.dimensoes, calcular=rec.calcular)
+    try:                                         # a tabela já foi lida: não lê de novo
+        rels = gerar(lida, list(arquivos), esquema, const, saida,
                      linha_de_comando="geracao_netcdf.novo (ficha)")
     except Exception as e:                       # o núcleo recusou a tabela
         return Conferencia(False, "geracao", [f"o gerador falhou: {type(e).__name__}: {e}"],
@@ -264,6 +302,9 @@ def conferir(ficha: dict, arquivos: list[Path], rec: F.Receita, esquema: Esquema
     else:
         avisos.append("sem pontos de controle: fuso e início/fim do intervalo não foram "
                       "conferidos nos dados (vêm da ficha)")
+        if dia_ou_mes(ficha, tabela):
+            avisos.append("o dia e o mês podem estar trocados: os dados leem dos dois jeitos com o formato "
+                          f"{ficha['leitura']['tempo']['formato']!r}; confira uma data conhecida")
     return Conferencia(True, "ok", [], avisos, arquivos_nc, linhas=len(tabela))
 
 
@@ -271,10 +312,23 @@ def conferir_e_ajustar(ficha: dict, arquivos: list[Path], rec: F.Receita, esquem
                        const: dict, saida: Path, pontos: list | None = None,
                        max_ajustes: int = 2, log=print) -> tuple[dict, Conferencia, list[str]]:
     """Confere; se os pontos de controle mostram um deslocamento de fuso ou de
-    início/fim, corrige a ficha e confere de novo."""
+    início/fim, ou o dia trocado com o mês, corrige a ficha e confere de novo."""
     ajustes: list[str] = []
     res = conferir(ficha, arquivos, rec, esquema, const, saida, pontos)
     passo = float(const.get("integration_time", 60))
+    if not res.ok and res.etapa == "controle" and res.deslocamento is None:
+        # nenhum valor esperado por perto: com dias até 12, trocar dia e mês passa na prévia
+        trocada = trocar_dia_e_mes(ficha)
+        if trocada is not None:
+            outra = conferir(trocada, arquivos, rec, esquema, const, saida, pontos)
+            if outra.ok or outra.deslocamento is not None:
+                ajustes.append("ajuste pelos pontos de controle: dia e mês estavam trocados (formato "
+                               f"{trocada['leitura']['tempo']['formato']!r})")
+                log(ajustes[-1])
+                ficha, res = trocada, outra
+                max_ajustes += 1
+            else:                              # não era isso: os NetCDFs voltam a ser os da ficha
+                res = conferir(ficha, arquivos, rec, esquema, const, saida, pontos)
     while not res.ok and res.etapa == "controle" and res.deslocamento is not None \
             and len(ajustes) < max_ajustes:
         nova, motivo = corrigir_tempo(ficha, res.deslocamento, passo)

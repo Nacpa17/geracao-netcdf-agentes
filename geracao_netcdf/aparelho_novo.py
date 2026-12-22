@@ -4,7 +4,7 @@ NetCDFs conferidos, sem ninguém escrever código.
 
     python -m geracao_netcdf.aparelho_novo --nome met_x --entrada DADOS_*.dat \\
         --descricao "estação Campbell CR800; relógio em UTC" --saida novo_met \\
-        [--llm openai:qwen2.5:7b@http://localhost:11434/v1] [--referencia-chuva netcdf_atto/rd80]
+        [--llm openai:qwen2.5:7b@http://localhost:11434/v1] [--registrados netcdf_atto]
 
 1. Leitura: o TOA5 da Campbell (o formato de logger mais comum) é reconhecido pelo
    cabeçalho, com nomes, unidades e processamento; os outros arquivos passam pelos
@@ -17,7 +17,11 @@ NetCDFs conferidos, sem ninguém escrever código.
    JSON; nada que ele escreve é executado.
 4. Conferência: lê, calcula, confere as faixas válidas (unidade trocada aparece
    aqui), o validador ARM e, com uma referência de chuva do mesmo sítio, o relógio.
-   Reprovou: volta ao modelo com o que corrigir.
+   Reprovou: volta ao modelo com o que corrigir. Modelo que não responde não para o
+   processo: ficam as fichas dos detectores, e o relatório avisa.
+   Com --registrados (a pasta da rotina diária), as medidas são comparadas com as dos
+   aparelhos que já existem: um "aparelho novo" com os mesmos valores, minuto a minuto,
+   é o mesmo sensor num outro arquivo, e o relatório diz qual.
 5. Aprovado: o aparelho fica em <saida>/aparelho/<nome>/ (copie para
    geracao_netcdf/aparelhos/ e ele vira um aparelho registrado), com os NetCDFs e o
    RELATORIO.md.
@@ -29,10 +33,12 @@ import copy
 import csv
 import io
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
 
+import netCDF4
 import numpy as np
 import pandas as pd
 
@@ -80,7 +86,9 @@ def cabecalho(arquivo: Path) -> dict:
 
 
 def propor_leitura(arquivos: list[Path], nome: str) -> tuple[dict, dict, list[str]]:
-    cab = cabecalho(arquivos[0])
+    from geracao_netcdf import deteccao
+    amostra = deteccao.arquivo_de_amostra(arquivos)      # o primeiro pode estar vazio
+    cab = cabecalho(amostra)
     if cab["tipo"] == "toa5":
         leitura = {"aparelho": nome, "leitura": {
             "codificacao": "utf-8", "comentario": None, "separador": ",", "decimal": ".",
@@ -91,12 +99,12 @@ def propor_leitura(arquivos: list[Path], nome: str) -> tuple[dict, dict, list[st
                  "nomes na 2ª linha, unidades na 3ª; TIMESTAMP marca o FIM do intervalo (padrão Campbell)",
                  "fuso: o arquivo não diz; suposto UTC (confira na descrição)"]
         return leitura, cab, notas
-    from geracao_netcdf import deteccao
     rec = F.Receita(nome=nome, contagens=[], obrigatorias=[], opcionais=[], numericas=[], texto=[])
     leitura, notas = deteccao.propor_ficha(arquivos, rec)
-    nomes = F.nomes_da_linha(Path(arquivos[0]).read_text(encoding="latin-1").splitlines()[
-        leitura["leitura"]["linha_dos_nomes"] or 0], leitura["leitura"]["separador"]) \
-        if leitura["leitura"].get("linha_dos_nomes") is not None else leitura["leitura"].get("nomes", [])
+    L = leitura["leitura"]
+    nomes = L.get("nomes", []) if L.get("linha_dos_nomes") is None else F.nomes_da_linha(
+        F._linhas_uteis(F._texto(amostra, L["codificacao"]), L["comentario"])[L["linha_dos_nomes"]],
+        F.SEPARADORES[L["separador"]])
     return leitura, {"tipo": "tabela", "nomes": nomes, "unidades": [""] * len(nomes)}, notas
 
 
@@ -147,8 +155,60 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "") -> tuple[dict, list[st
 # conferência
 # --------------------------------------------------------------------------
 
+def _iguais(nova: pd.Series, outra: pd.Series, chuva: bool) -> tuple[int, float] | None:
+    """(minutos comparados, fração igual) das duas séries, no melhor de -1, 0 e +1 minuto
+    (o mesmo arquivo pode marcar o começo ou o fim do intervalo). None: não dá para dizer."""
+    melhor = None
+    for desvio in (0, -1, 1):
+        t = nova.index + pd.Timedelta(desvio, unit="min")
+        comum = pd.DataFrame({"a": nova.set_axis(t), "b": outra}).dropna()
+        if chuva:                                         # zero igual a zero não diz nada
+            comum = comum[(comum.a > 0) | (comum.b > 0)]
+        # a chuva fraca só tem uma basculada por minuto: o que diz é em que minutos ela cai
+        if len(comum) < 10 or not chuva and comum.a.nunique() < 3:
+            continue
+        folga = 1e-3 * comum[["a", "b"]].abs().max(axis=1) + 1e-6
+        igual = float(((comum.a - comum.b).abs() <= folga).mean())
+        if melhor is None or igual > melhor[1]:
+            melhor = (len(comum), igual)
+    return melhor
+
+
+def mesmo_sensor(calc: dict, indice: pd.DatetimeIndex, fisica: dict, registrados: str | Path) -> list[str]:
+    """Compara cada medida do aparelho novo com as dos já registrados (a pasta da rotina
+    diária, uma subpasta por aparelho), na mesma unidade. Dois sensores no mesmo lugar nunca
+    dão os mesmos valores todo minuto: se dão, é um sensor só."""
+    from geracao_netcdf import produto as P
+    dias = pd.DatetimeIndex(sorted({pd.Timestamp(d) for d in indice.dropna().normalize()}))
+    achados = []
+    for pasta in sorted(x for x in Path(registrados).iterdir() if x.is_dir()):
+        arquivos = [nc for d in dias if (nc := P.arquivo_do_dia(registrados, pasta.name, d))]
+        if not arquivos:
+            continue
+        with netCDF4.Dataset(arquivos[0]) as ds:
+            unidades = {n: getattr(v, "units", "") for n, v in ds.variables.items()
+                        if v.dimensions == ("time",) and v.dtype.kind == "f" and not n.startswith("time")}
+        lidos = [P.ler(nc, unidades) for nc in arquivos]
+        for nome, v in fisica["variaveis"].items():
+            for outra, unidade in unidades.items():
+                if unidade != v["para"]:
+                    continue
+                s = pd.concat([pd.Series(d[outra], index=d["tempo"]) for d in lidos if outra in d])
+                nova = pd.Series(np.asarray(calc[nome], dtype=float), index=indice)
+                nova = nova[nova.index.notna() & ~nova.index.duplicated()]
+                r = _iguais(nova, s[~s.index.duplicated()], chuva=v["para"] in ("mm", "mm/hr"))
+                if r and r[1] >= 0.98 and not any(v["coluna"] == c for c, _ in achados):
+                    achados.append((v["coluna"], f"a coluna {v['coluna']!r} é {pasta.name}/{outra} em {r[1]:.1%} "
+                                                 f"de {r[0]} minutos" + (" com chuva" if "mm" in v["para"] else "")))
+    if not achados:
+        return []
+    return ["MESMO SENSOR: as medidas são as de um aparelho já registrado, minuto a minuto ("
+            + "; ".join(texto for _, texto in achados)
+            + "). Não é um segundo instrumento: um não serve para conferir o outro."]
+
+
 def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sitio: dict,
-             referencia: pd.Series | None = None, log=print) -> dict:
+             referencia: pd.Series | None = None, log=print, registrados: str | Path | None = None) -> dict:
     from geracao_netcdf.esquema import carregar_esquema
     from geracao_netcdf.gerar import gerar
     from geracao_netcdf.validador import validar
@@ -159,6 +219,11 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
         res.update(etapa="ficha_fisica", problemas=e.problemas)
         return res
     leitura = copy.deepcopy(leitura)
+    if isinstance(leitura, dict) and "leitura" not in leitura and "tempo" in leitura:
+        leitura = {"leitura": leitura}                # o modelo mandou só a parte de dentro
+    if not isinstance(leitura, dict) or not isinstance(leitura.get("leitura"), dict):
+        res.update(etapa="leitura", problemas=["a ficha de leitura precisa de um objeto 'leitura'"])
+        return res
     leitura["leitura"]["colunas"] = {c: c for c in FF.colunas(fisica_n)}
     rec = FF.receita(fisica_n)
     const = {"integration_time": int(fisica.get("passo_s", 60))}
@@ -191,6 +256,9 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
         s = pd.Series(calc[fisica_n["chuva"]], index=tabela.index).dropna()
         rel = AU.relogios(s, referencia, a=fisica_n["aparelho"], b="rd80", tolerancia_min=2)
         (res["problemas"] if rel.nivel == AU.ALERTA else res["avisos"]).append(rel.mensagem)
+    if registrados is not None:
+        res["avisos"] += mesmo_sensor(calc, tabela.index, fisica_n, registrados)
+    res["avisos"] += tabela.attrs.get("avisos", [])
     if res["problemas"]:
         res["etapa"] = "conferencia"
         return res
@@ -287,7 +355,20 @@ intervalo, unidade de alguma coluna) e inclua colunas que ficaram de fora, se vo
 
 def rodar(nome: str, arquivos: list[Path], pasta: Path, descricao: str = "", cliente=None,
           referencia: pd.Series | None = None, sitio: dict | None = None, max_iteracoes: int = 3,
-          titulo: str = "", log=print) -> dict:
+          titulo: str = "", log=print, registrados: str | Path | None = None) -> dict:
+    temperatura = getattr(cliente, "temperatura", None)
+    try:
+        return _laco(nome, [Path(a) for a in arquivos], Path(pasta), descricao, cliente, referencia, sitio,
+                     max_iteracoes, titulo, log, registrados)
+    finally:
+        if hasattr(cliente, "temperatura"):
+            cliente.temperatura = temperatura
+
+
+def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iteracoes, titulo, log,
+          registrados) -> dict:
+    from geracao_netcdf.agente import subir_temperatura
+    from geracao_netcdf.llm import por_que_caiu
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
     leitura, cab, notas = propor_leitura(arquivos, nome)
@@ -298,22 +379,39 @@ def rodar(nome: str, arquivos: list[Path], pasta: Path, descricao: str = "", cli
     tentativas = []
     mensagens = []
     res = None
+    vistas: dict[str, int] = {}
+    repeticoes = 0
     for n in range(1, max_iteracoes + 1):
         if cliente is not None:
             if not mensagens:
                 mensagens = [{"role": "user", "content": pedido(descricao, cab, leitura, fisica, notas)}]
-            resposta = cliente.conversar(mensagens)
+            try:
+                resposta = cliente.conversar(mensagens)
+            except Exception as e:                    # noqa: BLE001 - servidor fora do ar...
+                problema = f"o modelo não respondeu ({por_que_caiu(e)})"
+                log(f"[aparelho_novo] tentativa {n}: {problema}")
+                tentativas.append({"n": n, "etapa": "modelo", "problemas": [problema]})
+                notas.append(problema + ("" if res else ": valeram as fichas dos detectores, e a descrição não "
+                                         "foi lida; confira o fuso, o início/fim do intervalo e as unidades"))
+                cliente = None
+                if res:                               # a última ficha já foi conferida e falhou
+                    break
+                resposta = ""
+        if cliente is not None:
             (pasta / f"resposta_{n}.md").write_text(resposta, encoding="utf-8")
             nova = extrair_json(resposta)
             if isinstance(nova, dict) and "leitura" in nova and "fisica" in nova:
                 leitura, fisica = nova["leitura"], nova["fisica"]
+                if isinstance(fisica, dict):
+                    fisica["aparelho"] = nome         # o nome é o que a pessoa deu
             else:
                 tentativas.append({"n": n, "etapa": "json", "problemas": ["a resposta não trouxe o JSON pedido"]})
                 mensagens = mensagens[:1] + [{"role": "assistant", "content": resposta},
                                              {"role": "user", "content": "Responda só com o bloco ```json "
                                               "com as chaves leitura e fisica."}]
                 continue
-        res = conferir(leitura, fisica, arquivos, pasta / "conferencia", sitio or SITIO_ATTO, referencia, log)
+        res = conferir(leitura, fisica, arquivos, pasta / "conferencia", sitio or SITIO_ATTO, referencia, log,
+                       registrados)
         tentativas.append({"n": n, "etapa": res["etapa"], "problemas": res["problemas"], "avisos": res["avisos"]})
         log(f"[aparelho_novo] tentativa {n}: {res['etapa']}" + (f" ({len(res['problemas'])} problema(s))"
                                                                 if res["problemas"] else ""))
@@ -321,16 +419,32 @@ def rodar(nome: str, arquivos: list[Path], pasta: Path, descricao: str = "", cli
             break
         retorno = ("A conferência reprovou:\n" + "\n".join(f"- {p}" for p in res["problemas"])
                    + "\nCorrija e responda de novo com o JSON completo.")
+        k = vistas.setdefault(json.dumps([leitura, fisica], sort_keys=True, default=str), n)
+        if k != n:                                    # a mesma resposta: avisa e passa a sortear
+            repeticoes += 1
+            retorno = (f"ATENÇÃO: estas fichas são iguais às da tentativa {k}, que já tinha falhado. Mude o "
+                       "campo que causa o erro abaixo.\n\n" + retorno)
+            subir_temperatura(cliente, repeticoes)
         mensagens = mensagens[:1] + [{"role": "assistant", "content": resposta}, {"role": "user", "content": retorno}]
-    relatorio = {"nome": nome, "aprovado": bool(res and res["ok"]), "tentativas": tentativas, "notas": notas,
-                 "netcdfs": res["netcdfs"] if res else []}
-    if res and res["ok"]:
+    if res is None:                                   # nenhuma resposta trouxe as fichas
+        res = conferir(leitura, fisica, arquivos, pasta / "conferencia", sitio or SITIO_ATTO, referencia, log,
+                       registrados)
+        tentativas.append({"n": len(tentativas) + 1, "etapa": res["etapa"], "problemas": res["problemas"],
+                           "avisos": res["avisos"]})
+        notas.append("o modelo não devolveu as fichas: valeram as dos detectores, e a descrição não foi lida; "
+                     "confira o fuso, o início/fim do intervalo e as unidades")
+    iguais = [a for a in res["avisos"] if a.startswith("MESMO SENSOR")]
+    relatorio = {"nome": nome, "aprovado": res["ok"], "tentativas": tentativas, "notas": notas,
+                 "netcdfs": res["netcdfs"], "mesmo_sensor": iguais}
+    if res["ok"]:
         relatorio["aparelho"] = str(salvar_aparelho(pasta, res))
         for nc in res["netcdfs"]:
             shutil.copy(nc, pasta / Path(nc).name)
     (pasta / "relatorio.json").write_text(json.dumps(relatorio, ensure_ascii=False, indent=2, default=str),
                                           encoding="utf-8")
     md = [f"# Aparelho novo: {nome}", "", f"**{'APROVADO' if relatorio['aprovado'] else 'REPROVADO'}**", ""]
+    if iguais:
+        md += [f"> **{a}**" for a in iguais] + [""]
     if relatorio["aprovado"]:
         md += [f"- Aparelho gravado em `{relatorio['aparelho']}`: copie para `geracao_netcdf/aparelhos/`.",
                f"- Variáveis: {', '.join(res['fisica']['variaveis'])}",
@@ -345,7 +459,6 @@ def rodar(nome: str, arquivos: list[Path], pasta: Path, descricao: str = "", cli
 
 def chuva_de_referencia(pasta_nc: str | Path) -> pd.Series | None:
     """Intensidade de chuva de NetCDFs de outro aparelho do sítio (RD-80: rain_rate)."""
-    import netCDF4
     partes = []
     for nc in sorted(Path(pasta_nc).glob("*.nc")):
         with netCDF4.Dataset(nc) as ds:
@@ -367,14 +480,24 @@ def main(argv=None) -> int:
     ap.add_argument("--descricao", default="")
     ap.add_argument("--titulo", default="")
     ap.add_argument("--llm", default="nenhum")
-    ap.add_argument("--referencia-chuva", help="pasta com NetCDFs do RD-80 do mesmo sítio (confere o relógio)")
+    ap.add_argument("--registrados", help="pasta da rotina diária (uma subpasta por aparelho): confere o relógio "
+                    "contra o RD-80 e avisa se o aparelho é um sensor que já está registrado")
+    ap.add_argument("--referencia-chuva", help="só o relógio: pasta com NetCDFs do RD-80 do mesmo sítio")
     ap.add_argument("--max-iteracoes", type=int, default=3)
     a = ap.parse_args(argv)
     from geracao_netcdf.llm import criar_cliente
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", a.nome):
+        ap.error(f"--nome {a.nome!r}: use letras minúsculas sem acento, números e _ (ex.: met_campina2)")
+    faltam = [x for x in a.entrada if not Path(x).is_file()]
+    if faltam:
+        ap.error(f"arquivo de entrada não encontrado: {', '.join(faltam[:3])}")
     cliente = criar_cliente(a.llm) if a.llm != "nenhum" else None
-    ref = chuva_de_referencia(a.referencia_chuva) if a.referencia_chuva else None
+    pasta_ref = a.referencia_chuva or (Path(a.registrados) / "rd80" if a.registrados else None)
+    ref = chuva_de_referencia(pasta_ref) if pasta_ref else None
+    if a.registrados and not Path(a.registrados).is_dir():
+        ap.error(f"--registrados: a pasta {a.registrados} não existe")
     rel = rodar(a.nome, [Path(x) for x in a.entrada], Path(a.saida), a.descricao, cliente, ref,
-                max_iteracoes=a.max_iteracoes, titulo=a.titulo)
+                max_iteracoes=a.max_iteracoes, titulo=a.titulo, registrados=a.registrados)
     print((Path(a.saida) / "RELATORIO.md").read_text(encoding="utf-8"))
     return 0 if rel["aprovado"] else 1
 

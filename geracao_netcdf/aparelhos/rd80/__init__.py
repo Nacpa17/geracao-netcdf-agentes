@@ -30,18 +30,33 @@ guarda [início observado, início + Interval].
 
 from __future__ import annotations
 
+import io
 from math import factorial, pi
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 
+def _sem_estrago(arquivo):
+    """O texto do arquivo sem o que a queda de energia estraga: os bytes nulos que ficam no
+    fim (visto em RD-20240306-180700.txt) e a linha cortada no meio."""
+    linhas = Path(arquivo).read_bytes().replace(b"\x00", b"").decode("latin-1").splitlines()
+    tabs = [x.count("\t") for x in linhas]
+    certo = max(set(tabs), key=tabs.count) if tabs else 0
+    cortadas = {i for i, k in enumerate(tabs) if i and k < certo}
+    if len(cortadas) <= max(5, len(linhas) // 100):
+        linhas = [x for i, x in enumerate(linhas) if i not in cortadas]
+    return "\n".join(linhas) + "\n"
+
+
 def _ler_um(arquivo, colunas):
-    df = pd.read_csv(arquivo, sep="\t", header=None, names=colunas, skiprows=1,
+    texto = _sem_estrago(arquivo)
+    df = pd.read_csv(io.StringIO(texto), sep="\t", header=None, names=colunas, skiprows=1,
                      dtype=str, keep_default_na=False)
     if df.shape[1] != len(colunas) or df[colunas[-1]].eq("").all():
         # sem TAB: separador de espaço simples (como o código original)
-        df = pd.read_csv(arquivo, sep=r"\s", engine="python", header=None,
+        df = pd.read_csv(io.StringIO(texto), sep=r"\s", engine="python", header=None,
                          names=colunas, skiprows=1, dtype=str, keep_default_na=False)
     tempo = pd.to_datetime(df["Date"].str.strip() + " " + df["Time"].str.strip(),
                            format="%Y-%m-%d %H:%M:%S")

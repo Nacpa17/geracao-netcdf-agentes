@@ -502,6 +502,7 @@ class Tentativa:
     stdout: str = ""
     stderr: str = ""
     repete: int | None = None   # número da tentativa anterior com o mesmo código
+    repete_erro: int | None = None   # a tentativa anterior com o mesmo erro e outro código
 
 
 @dataclass
@@ -554,11 +555,38 @@ def _feedback(t: Tentativa, max_chars: int = 6000) -> str:
 AVISO_REPETICAO = ("ATENÇÃO: este código é igual ao da tentativa {k}, que já tinha falhado. "
                    "Repetir a mesma resposta não resolve: leia o erro abaixo e mude a parte "
                    "do código que o causa.\n\n")
-TEMPERATURA_AO_REPETIR = 0.7
+AVISO_ERRO_REPETIDO = ("ATENÇÃO: o erro abaixo é o mesmo da tentativa {k}, com outro código: o que mudou "
+                       "não mexe na causa. O trecho que ficou igual nas duas tentativas é o suspeito; "
+                       "resolva-o de um jeito diferente. O código da tentativa {k} era:\n"
+                       "```python\n{codigo}\n```\n\n")
+TEMPERATURAS_AO_REPETIR = (0.7, 1.0)          # na 1ª repetição e da 2ª em diante
+
+
+def subir_temperatura(cliente: ClienteLLM, repeticoes: int) -> None:
+    """Sem sorteio, a mesma conversa dá a mesma resposta: a cada repetição, sorteia mais. Uma
+    temperatura mais alta, escolhida por quem chamou, não diminui."""
+    if repeticoes and hasattr(cliente, "temperatura"):
+        nova = TEMPERATURAS_AO_REPETIR[min(repeticoes, len(TEMPERATURAS_AO_REPETIR)) - 1]
+        cliente.temperatura = max(cliente.temperatura or 0.0, nova)
 
 
 def _normalizar(codigo: str) -> str:
     return "\n".join(linha.rstrip() for linha in codigo.strip().splitlines())
+
+
+def _assinatura_do_erro(t: Tentativa) -> str | None:
+    """O que identifica o erro: a etapa e as mensagens, sem caminhos nem números de linha. Os
+    valores ficam: `esperado 10, obtido 0.4` e `obtido 9.8` não são o mesmo erro."""
+    if t.etapa == "execucao":
+        linhas = [x.strip() for x in t.stderr.strip().splitlines() if x.strip()]
+        texto = linhas[-1] if linhas else ""
+    else:
+        texto = "\n".join(t.problemas[:5])
+    if not texto:
+        return None
+    texto = re.sub(r"linha \d+|line \d+", "linha", texto)
+    texto = re.sub(r"0x[0-9a-fA-F]+", "0x", texto)
+    return f"{t.etapa}: " + re.sub(r"(?:[A-Za-z]:)?[\\/][^\s'\"]*[\\/]", "", texto)
 
 
 def rodar_agente(t: Tarefa, cliente: ClienteLLM, pasta: str | Path,
@@ -573,8 +601,10 @@ def rodar_agente(t: Tarefa, cliente: ClienteLLM, pasta: str | Path,
     anti_repeticao: com decodificação gulosa, se o modelo devolve o mesmo código
     de uma tentativa anterior, a entrada seguinte também se repete e o laço trava
     (visto no benchmark com o Qwen2.5-Coder 7B e 14B). Quando isso acontece, o
-    retorno avisa da repetição e, se o cliente estiver sem temperatura, as
-    tentativas restantes passam a amostrar com TEMPERATURA_AO_REPETIR."""
+    retorno avisa da repetição, e as tentativas restantes passam a amostrar com
+    TEMPERATURAS_AO_REPETIR. O mesmo ERRO com outro código também conta: o 7B passava
+    a alternar entre dois erros, e só o código igual não pegava isso. O retorno mostra
+    a tentativa anterior com aquele erro, e o sorteio começa na segunda vez."""
     temperatura_original = getattr(cliente, "temperatura", None)
     try:
         return _laco(t, cliente, pasta, historico, log, anti_repeticao)
@@ -594,6 +624,8 @@ def _laco(t: Tarefa, cliente: ClienteLLM, pasta: str | Path, historico: str, log
                             {"role": "user", "content": pedido}]
     tentativas: list[Tentativa] = []
     vistos: dict[str, int] = {}                 # código normalizado -> 1ª tentativa
+    erros_vistos: dict[str, int] = {}           # erro -> última tentativa que o deu
+    repetidas = erros_repetidos = 0
     final = ultimo = None
     for n in range(1, t.max_iteracoes + 1):
         t0 = time.time()
@@ -657,9 +689,15 @@ def _laco(t: Tarefa, cliente: ClienteLLM, pasta: str | Path, historico: str, log
                         if dif:
                             tent.etapa, tent.problemas = "referencia", dif
         tentativas.append(tent)
+        erro = _assinatura_do_erro(tent) if tent.etapa != "ok" else None
+        if erro and not tent.repete:
+            tent.repete_erro = erros_vistos.get(erro)
+        if erro:
+            erros_vistos[erro] = n
         log(f"[{t.nome}] tentativa {n}: {tent.etapa}"
             + (f" ({len(tent.problemas)} problema(s))" if tent.problemas else "")
             + (f", repete a {tent.repete}" if tent.repete else "")
+            + (f", o mesmo erro da {tent.repete_erro}" if tent.repete_erro else "")
             + f" | modelo {tent.duracao_llm_s:.1f} s, execução {tent.duracao_exec_s:.1f} s")
         if tent.etapa == "ok":
             final = pasta / "plugin_final.py"
@@ -667,9 +705,16 @@ def _laco(t: Tarefa, cliente: ClienteLLM, pasta: str | Path, historico: str, log
             break
         retorno = _feedback(tent)
         if anti_repeticao and tent.repete:
+            repetidas += 1
             retorno = AVISO_REPETICAO.format(k=tent.repete) + retorno
-            if hasattr(cliente, "temperatura") and not cliente.temperatura:
-                cliente.temperatura = TEMPERATURA_AO_REPETIR
+            subir_temperatura(cliente, repetidas + max(0, erros_repetidos - 1))
+        elif anti_repeticao and tent.repete_erro:
+            erros_repetidos += 1
+            anterior = next(x.plugin for x in tentativas if x.numero == tent.repete_erro)
+            if anterior:                         # sem código (resposta sem bloco), só o aviso de sempre
+                retorno = AVISO_ERRO_REPETIDO.format(
+                    k=tent.repete_erro, codigo=Path(anterior).read_text(encoding="utf-8").strip()) + retorno
+            subir_temperatura(cliente, repetidas + erros_repetidos - 1)
         (pasta / f"retorno_{n}.md").write_text(retorno, encoding="utf-8")
         if historico == "completo":
             conversa += [{"role": "assistant", "content": resposta},

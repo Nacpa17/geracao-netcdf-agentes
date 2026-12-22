@@ -80,10 +80,10 @@ def test_modelo_le_a_descricao_sem_controle(prep, tmp_path):
 
 
 def test_reprovado_nao_entrega_nada(prep, tmp_path):
-    # época unix sem modelo: os detectores não acham a coluna de tempo
+    # época unix sem modelo e sem a correção pela física: os detectores não acham a coluna de tempo
     saida = tmp_path / "netcdf"
     cod = novo.main(["--aparelho", "rd80", "--entrada", *prep["dados"]["epoca_unix"],
-                     "--saida", str(saida)])
+                     "--saida", str(saida), "--sem-reparo"])
     rel = json.loads((saida / "relatorio.json").read_text(encoding="utf-8"))
     assert cod == 1 and not rel["aprovado"] and rel["etapa_final"] == "leitura"
     assert not list(saida.glob("*.nc")) and not (saida / "ficha.json").exists()

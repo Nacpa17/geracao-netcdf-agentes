@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from geracao_netcdf.ficha import Receita, _linhas_uteis, _texto
+from geracao_netcdf.ficha import FichaInvalida, Receita, _linhas_uteis, _texto
 
 COMENTARIOS = ("#", "%", "//", "!")
 CANDIDATOS_SEP = {"\t": "\t", ";": ";", ",": ",", "|": "|"}
@@ -205,15 +205,43 @@ def pistas_de_tempo(comentarios: list[str], nomes_tempo: list[str],
     return fuso, marca, notas
 
 
+# códigos de falta de medição que aparecem em loggers (os de texto, como NAN, já viram ausente)
+CODIGOS_AUSENTES = re.compile(r"-(?:9{3,5}|99|6999|7999|8888)(?:[.,](?:0+|9+))?")
+
+
+def detectar_ausentes(linhas_dados: list[list[str]]) -> list[str]:
+    """Códigos como -9999 nas colunas que, fora eles, nunca são negativas."""
+    if not linhas_dados:
+        return []
+    achados: Counter = Counter()
+    for coluna in zip(*[c for c in linhas_dados if len(c) == len(linhas_dados[0])]):
+        valores = [x.strip().strip('"') for x in coluna]
+        codigos = [x for x in valores if CODIGOS_AUSENTES.fullmatch(x)]
+        if codigos and len(codigos) < len(valores) and not any(
+                x.startswith("-") for x in valores if not CODIGOS_AUSENTES.fullmatch(x)):
+            achados.update(codigos)
+    return sorted(achados)
+
+
+def arquivo_de_amostra(arquivos: list[Path]) -> Path:
+    """O primeiro arquivo com dado: um logger reiniciado deixa arquivo vazio ou só com cabeçalho."""
+    for a in arquivos:
+        if len([x for x in _texto(Path(a), "utf-8").splitlines() if x.strip()]) >= 5:
+            return Path(a)
+    return Path(arquivos[0])
+
+
 def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
     """Ficha proposta só pelos arquivos, e as notas do que ficou suposto."""
     notas: list[str] = []
-    primeiro = Path(arquivos[0])
+    primeiro = arquivo_de_amostra(arquivos)
     bruto = _texto(primeiro, "utf-8")
     todas = [l for l in bruto.splitlines() if l.strip()]
     comentario = next((p for p in COMENTARIOS if todas and todas[0].lstrip().startswith(p)), None)
     comentarios = [l for l in todas if comentario and l.lstrip().startswith(comentario)]
     linhas = _linhas_uteis(bruto, comentario)
+    if not linhas:
+        raise FichaInvalida(["todos os arquivos de entrada estão vazios"])
     nome_sep, sep = detectar_separador(linhas)
     campos = [_campos(l, sep) for l in linhas[:60]]
     # linha dos nomes: a primeira com letras na maioria dos campos, antes do primeiro dado
@@ -263,4 +291,8 @@ def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
     }
     if linha_dos_nomes is None:
         leitura["nomes"] = nomes
+    ausentes = detectar_ausentes([_campos(x, sep) for x in linhas[inicio + depois:]])
+    if ausentes:
+        leitura["ausentes"] = ausentes
+        notas.append(f"{', '.join(ausentes)}: suposto o código de falta de medição do logger")
     return {"aparelho": rec.nome, "leitura": leitura}, notas

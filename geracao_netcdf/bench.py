@@ -17,6 +17,10 @@ Uso:
   python -m geracao_netcdf.bench --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct --modo com_exemplo
   python -m geracao_netcdf.bench --llm anthropic:claude-sonnet-5-5 --modo do_zero
 
+  # modos da ficha: só o modelo, ou o agente como ele roda no comando novo
+  python -m geracao_netcdf.bench --llm openai:ficha-7b@http://localhost:11434/v1 --modo ficha --conjunto ineditos
+  python -m geracao_netcdf.bench --llm openai:ficha-7b@http://localhost:11434/v1 --modo ficha --agente-completo
+
 Resultados em benchmarks/results/geracao_<modo>_<data>/ (resumo.md e resumo.json).
 """
 
@@ -154,9 +158,12 @@ MODOS = ("com_exemplo", "do_zero", "ficha", "ficha_sem_modelo")
 def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_iteracoes: int,
                  controle: bool, n_minutos: int, minutos_por_arquivo: int,
                  cliente: ClienteLLM | None, log, conjunto: str = "benchmark",
-                 **kw_cliente) -> dict[str, Any]:
+                 agente_completo: bool = False, **kw_cliente) -> dict[str, Any]:
     """Modos da ficha: o modelo (ou ninguém, em ficha_sem_modelo) confere a ficha
-    proposta pelos detectores; leitor genérico e física validada fazem o resto."""
+    proposta pelos detectores; leitor genérico e física validada fazem o resto.
+
+    agente_completo: com a correção pela física e a anti-repetição, como no comando `novo`.
+    Sem isso, a nota é só do modelo, comparável com as rodadas já gravadas."""
     from geracao_netcdf import agente_ficha
     from geracao_netcdf import ficha as F
 
@@ -166,7 +173,7 @@ def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_it
     if desconhecidas:
         raise ValueError(f"variantes desconhecidas: {desconhecidas}; existem {list(todas)}")
     pasta = Path(pasta or RAIZ / "benchmarks" / "results"
-                 / f"geracao_{modo}_{datetime.now():%Y%m%d_%H%M%S}").resolve()
+                 / f"geracao_{modo}{'_completo' if agente_completo else ''}_{datetime.now():%Y%m%d_%H%M%S}").resolve()
     prep = preparar(pasta, n_minutos=n_minutos, minutos_por_arquivo=minutos_por_arquivo)
     gab = Path(prep["gabarito"])
     pontos = [PontoControle(**p) for p in prep["pontos_de_controle"]] if controle else []
@@ -191,7 +198,8 @@ def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_it
             [Path(a) for a in prep["dados"][v]], rec, esquema, const, pasta / "agente" / v,
             descricao=("Disdrômetro Joss-Waldvogel RD-80 (20 classes), integração de 60 s. "
                        "Formato dos arquivos: " + todas[v].descricao),
-            cliente=cli, pontos=pontos, max_iteracoes=max_iteracoes, log=log)
+            cliente=cli, pontos=pontos, max_iteracoes=max_iteracoes, log=log,
+            reparo=agente_completo, anti_repeticao=agente_completo)
         aval = avaliar(res.arquivos_finais, gab)
         linhas.append({
             "variante": v, "agente_ok": res.sucesso, "correto": aval["correto"],
@@ -199,7 +207,9 @@ def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_it
             "variaveis": f"{aval['variaveis_identicas']}/{aval['variaveis_comparadas']}",
             "dias": f"{aval['dias_esperados'] - len(aval['faltando'])}/{aval['dias_esperados']}",
             "tempo_modelo_s": round(sum(t.duracao_llm_s for t in res.tentativas), 1),
-            "repeticoes": 0, "tempo_total_s": round(time.time() - t0, 1), "avaliacao": aval,
+            "repeticoes": sum(1 for t in res.tentativas if t.repete),
+            "corrigida_pela_fisica": sum(1 for t in res.tentativas if t.corrigida_de),
+            "tempo_total_s": round(time.time() - t0, 1), "avaliacao": aval,
             "plugin": None, "ficha": res.ficha,
             "ajustes": [a for t in res.tentativas for a in t.ajustes]})
         log(f"== {v}: {'CORRETO' if aval['correto'] else 'ERRADO'} "
@@ -207,7 +217,8 @@ def _rodar_ficha(llm: str, modo: str, variantes: list[str] | None, pasta, max_it
     n_ok = sum(x["correto"] for x in linhas)
     resumo = {"llm": llm if modo == "ficha" else "nenhum", "modo": modo, "conjunto": conjunto,
               "controle": controle,
-              "historico": "ultima", "anti_repeticao": False, "max_iteracoes": max_iteracoes,
+              "historico": "ultima", "anti_repeticao": agente_completo, "reparo": agente_completo,
+              "max_iteracoes": max_iteracoes,
               "variantes": len(linhas), "corretas": n_ok,
               "taxa_acerto": round(n_ok / len(linhas), 3) if linhas else 0.0,
               "acerto_na_1a": sum(x["correto"] and x["iteracoes"] == 1 for x in linhas),
@@ -232,14 +243,15 @@ def rodar(llm: str, modo: str = "com_exemplo", variantes: list[str] | None = Non
           pasta: str | Path | None = None, max_iteracoes: int = 5, controle: bool = True,
           historico: str = "ultima", n_minutos: int = 2880, minutos_por_arquivo: int = 1440,
           cliente: ClienteLLM | None = None, log=print, anti_repeticao: bool = True,
-          conjunto: str = "benchmark", **kw_cliente) -> dict[str, Any]:
+          conjunto: str = "benchmark", agente_completo: bool = False, **kw_cliente) -> dict[str, Any]:
     if modo not in MODOS:
         raise ValueError(f"modo deve ser um de {MODOS}")
     if modo.startswith("ficha"):
         return _rodar_ficha(llm, modo, variantes, pasta, max_iteracoes, controle, n_minutos,
-                            minutos_por_arquivo, cliente, log, conjunto=conjunto, **kw_cliente)
-    if conjunto != "benchmark":
-        raise ValueError("os formatos novos só rodam nos modos da ficha")
+                            minutos_por_arquivo, cliente, log, conjunto=conjunto,
+                            agente_completo=agente_completo, **kw_cliente)
+    if conjunto != "benchmark" or agente_completo:
+        raise ValueError("os formatos novos e o agente completo só rodam nos modos da ficha")
     variantes = variantes or list(VARIANTES)
     desconhecidas = [v for v in variantes if v not in VARIANTES]
     if desconhecidas:
@@ -299,7 +311,10 @@ def _markdown(r: dict[str, Any]) -> str:
               f"({100 * r['taxa_acerto']:.0f}%), {r['acerto_na_1a']} na 1ª tentativa; "
               f"média de {r['media_iteracoes']} tentativa(s) (máx. {r['max_iteracoes']}). "
               f"Pontos de controle: {'sim' if r['controle'] else 'não'}. "
-              f"Anti-repetição: {'sim' if r.get('anti_repeticao') else 'não'}.", "",
+              f"Anti-repetição: {'sim' if r.get('anti_repeticao') else 'não'}."
+              + (" Correção pela física: sim, em "
+                 f"{sum(bool(x.get('corrigida_pela_fisica')) for x in r['linhas'])} formato(s)."
+                 if r.get("reparo") else ""), "",
               "| formato | correto | tentativas | etapa final | variáveis iguais | dias | "
               "tempo do modelo (s) | respostas repetidas |", "|---|---|---|---|---|---|---|---|"]
     for x in r["linhas"]:
@@ -326,6 +341,9 @@ def main() -> None:
     ap.add_argument("--historico", choices=["ultima", "completo"], default="ultima")
     ap.add_argument("--sem-anti-repeticao", action="store_true",
                     help="não avisa nem muda a amostragem quando o modelo repete uma resposta")
+    ap.add_argument("--agente-completo", action="store_true",
+                    help="modos da ficha: mede o agente como o comando `novo` o roda, com a correção pela "
+                         "física e a anti-repetição; sem isto, a nota é só do modelo")
     ap.add_argument("--minutos", type=int, default=2880, help="tamanho do dado sintético")
     ap.add_argument("--temperatura", type=float, default=None)
     ap.add_argument("--max-tokens", type=int, default=None)
@@ -335,7 +353,7 @@ def main() -> None:
         ap.error("informe o --llm (só o modo ficha_sem_modelo roda sem modelo)")
     r = rodar(a.llm, a.modo, a.variantes, a.saida, a.max_iteracoes, not a.sem_controle,
               a.historico, n_minutos=a.minutos, anti_repeticao=not a.sem_anti_repeticao,
-              temperatura=a.temperatura, conjunto=a.conjunto,
+              temperatura=a.temperatura, conjunto=a.conjunto, agente_completo=a.agente_completo,
               max_tokens=a.max_tokens, quantizar_4bit=a.quatro_bits)
     print()
     print(_markdown(r))

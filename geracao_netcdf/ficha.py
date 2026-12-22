@@ -36,9 +36,12 @@ Exemplo (o formato `cabecalho_longo` do benchmark do RD-80):
 - `tempo.marca`: "inicio" ou "fim" do intervalo; no fim, o leitor volta o horário em `Interval`.
 - `colunas`: para cada coluna canônica do aparelho, o nome dela no arquivo. As contagens
   aceitam uma lista ou um intervalo como "n01..n20".
+- `ausentes` (opcional): os códigos com que o logger marca a falta de medição, como
+  ["-9999", "NAN"]; viram ausentes no NetCDF. O que não é número já vira ausente sozinho.
 """
 from __future__ import annotations
 
+import csv
 import io
 import json
 import re
@@ -48,6 +51,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 SEPARADORES = {"\t": "\t", "tab": "\t", "\\t": "\t", ";": ";", ",": ",", "|": "|", " ": " ",
@@ -174,6 +178,11 @@ def normalizar(ficha: dict) -> dict:
     cols = L.get("colunas")
     if not isinstance(cols, dict):
         p.append("a leitura precisa de 'colunas' (coluna canônica -> nome no arquivo)")
+    if L.get("ausentes") is not None:
+        aus = L["ausentes"] if isinstance(L["ausentes"], list) else [L["ausentes"]]
+        if not all(isinstance(a, (str, int, float)) for a in aus):
+            p.append("ausentes deve ser uma lista de códigos, como [\"-9999\", \"NAN\"]")
+        L["ausentes"] = [str(a) for a in aus]
     # as contagens só são obrigatórias para aparelho que conta gotas (confere o `ler`)
     if p:
         raise FichaInvalida(p)
@@ -185,11 +194,16 @@ def normalizar(ficha: dict) -> dict:
 # --------------------------------------------------------------------------
 
 def _texto(arquivo: Path, codificacao: str) -> str:
+    """O texto do arquivo, sem a marca de codificação do Windows (BOM) e sem os bytes nulos
+    que a queda de energia deixa no fim dos arquivos."""
     dados = Path(arquivo).read_bytes()
+    if dados[:2] in (b"\xff\xfe", b"\xfe\xff"):          # "Texto Unicode" do Windows
+        codificacao = "utf-16"
     try:
-        return dados.decode(codificacao)
+        texto = dados.decode(codificacao)
     except UnicodeDecodeError:
-        return dados.decode("latin-1")
+        texto = dados.decode("latin-1")
+    return texto.lstrip("\ufeff").replace("\x00", "")
 
 
 def _linhas_uteis(texto: str, comentario: str | None) -> list[str]:
@@ -204,9 +218,28 @@ def _linhas_uteis(texto: str, comentario: str | None) -> list[str]:
 
 
 def nomes_da_linha(linha: str, sep: str) -> list[str]:
-    """Nomes das colunas de uma linha de cabeçalho, sem as aspas do CSV."""
-    partes = re.split(r"\s+", linha.strip()) if sep == r"\s+" else linha.split(sep)
+    """Campos de uma linha, sem as aspas do CSV (o separador dentro das aspas não divide)."""
+    if sep == r"\s+":
+        partes = re.split(r"\s+", linha.strip())
+    elif '"' in linha:
+        partes = next(csv.reader([linha], delimiter=sep))
+    else:
+        partes = linha.split(sep)
     return [p.strip().strip('"').strip("'").strip() for p in partes]
+
+
+def parece_dado(campos: list[str]) -> bool:
+    """Linha de dados: quase todo campo é número, data ou hora."""
+    cheios = [c for c in campos if c and c.upper() not in ("NAN", "NA", "INF", "-INF", "NULL")]
+    bons = sum(bool(re.fullmatch(r"[-+]?[\d.,:/\-TZ+ ]*\d[\d.,:/\-TZ+ ]*([eE][-+]?\d+)?( ?[AaPp][Mm])?", c))
+               for c in cheios)
+    return len(cheios) > 0 and bons >= 0.7 * len(cheios)
+
+
+def poucas(fora: int, total: int) -> bool:
+    """Linhas estranhas que se pode deixar de fora: o logger que perde a energia corta a
+    linha, e o que reinicia escreve o cabeçalho de novo. Mais que isso é a ficha errada."""
+    return fora <= max(5, total // 100) and fora < 0.2 * total
 
 
 def _resumo(nomes: list[str], n: int = 4) -> str:
@@ -251,10 +284,17 @@ def _achar(nome: str, nomes: list[str]) -> str | None:
     return achados[0] if len(achados) == 1 else None
 
 
-def tabela_bruta(L: dict, arquivo: Path) -> tuple[pd.DataFrame, list[str]]:
+def _primeira_de_dados(L: dict) -> int:
+    i = L.get("linha_dos_nomes")
+    return (i + 1 if i is not None else 0) + int(L.get("linhas_depois_dos_nomes") or 0)
+
+
+def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tuple[pd.DataFrame, list[str]]:
     """Lê um arquivo como texto, com os nomes das colunas da ficha. Devolve a tabela
-    (tudo texto) e os nomes encontrados."""
-    linhas = _linhas_uteis(_texto(arquivo, L["codificacao"]), L.get("comentario"))
+    (tudo texto) e os nomes encontrados. As poucas linhas com outro número de campos, depois
+    da primeira de dados, ficam de fora (`attrs["fora"]` diz quantas)."""
+    if linhas is None:
+        linhas = _linhas_uteis(_texto(arquivo, L["codificacao"]), L.get("comentario"))
     sep = SEPARADORES[L["separador"]]
     if L.get("linha_dos_nomes") is not None:
         i = L["linha_dos_nomes"]
@@ -277,9 +317,16 @@ def tabela_bruta(L: dict, arquivo: Path) -> tuple[pd.DataFrame, list[str]]:
     else:
         nomes = [str(n) for n in L["nomes"]]
         inicio = int(L.get("linhas_depois_dos_nomes") or 0)
-    dados = "\n".join(linhas[inicio:])
-    if not dados.strip():
+    linhas_dados = linhas[inicio:]
+    if not linhas_dados:
         return pd.DataFrame(columns=nomes, dtype=str), nomes
+    campos = [len(nomes_da_linha(x, sep)) if '"' in x or sep == r"\s+" else x.count(sep) + 1 for x in linhas_dados]
+    fora = [j for j, k in enumerate(campos) if k != campos[0]]
+    if fora and poucas(len(fora), len(campos)):
+        linhas_dados = [x for x, k in zip(linhas_dados, campos) if k == campos[0]]
+    else:
+        fora = []
+    dados = "\n".join(linhas_dados)
     kw = dict(sep=sep, header=None, dtype=str, keep_default_na=False, quotechar='"')
     if sep == r"\s+":
         kw["engine"] = "python"
@@ -302,18 +349,26 @@ def tabela_bruta(L: dict, arquivo: Path) -> tuple[pd.DataFrame, list[str]]:
             f"{_linhas_numeradas(linhas, sep, i_nomes, inicio)}. "
             f"A 1ª linha de dados, campo a campo: {_campos_numerados(linhas[inicio], sep)}"])
     df.columns = nomes
+    df.attrs["fora"] = len(fora)
     return df, nomes
 
 
-def _numero(serie: pd.Series, decimal: str) -> pd.Series:
+def _numero(serie: pd.Series, decimal: str, ausentes: list[str] | None = None) -> pd.Series:
     s = serie.astype(str).str.strip()
     if decimal == ",":
         s = s.str.replace(".", "", regex=False).str.replace(",", ".", regex=False) \
             if s.str.contains(r"\d\.\d{3},", regex=True).any() else s.str.replace(",", ".", regex=False)
-    return pd.to_numeric(s.where(s != ""), errors="coerce")
+    x = pd.to_numeric(s.where(s != ""), errors="coerce")
+    if ausentes:                                       # -9999, -9999.0 e -9999,00 são o mesmo código
+        codigos = pd.to_numeric(pd.Series(ausentes).str.replace(",", ".", regex=False), errors="coerce").dropna()
+        x = x.where(~x.isin(codigos))
+    return x
 
 
-def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path) -> pd.DatetimeIndex:
+def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path
+            ) -> tuple[pd.DatetimeIndex, bool, np.ndarray]:
+    """(horários, se já estão em UTC, linhas que ficam). Linha sem horário só fica de fora se
+    não é dado (cabeçalho repetido no meio do arquivo); dado que o formato não lê é erro."""
     reais = []
     for c in t["colunas"]:
         achado = _achar(c, nomes)
@@ -325,23 +380,31 @@ def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path) -> pd.Da
     for c in reais[1:]:
         texto = texto + " " + df[c].astype(str).str.strip()
     fmt = t["formato"]
-    try:
+
+    def ler_texto(x: pd.Series) -> tuple[pd.Series, bool]:
         if fmt.lower() in ("unix", "epoch"):          # segundos desde 1970-01-01 UTC
-            seg = pd.to_numeric(texto, errors="raise")
-            tempos = pd.to_datetime(seg, unit="s")
-            return pd.DatetimeIndex(tempos, name="time"), True
+            return pd.to_datetime(pd.to_numeric(x, errors="raise"), unit="s"), True
         if fmt.upper() == "ISO8601":
-            tempos = pd.to_datetime(texto, format="ISO8601", utc=True)
-            tempos = tempos.dt.tz_convert("UTC").dt.tz_localize(None)
-            tem_fuso = texto.str.contains(r"(?:Z|[+-]\d{2}:?\d{2})$", regex=True).all()
-            if tem_fuso:                           # o texto já diz o fuso: não reaplicar
-                return pd.DatetimeIndex(tempos, name="time"), True
-        else:
-            tempos = pd.to_datetime(texto, format=fmt)
+            tempos = pd.to_datetime(x, format="ISO8601", utc=True).dt.tz_convert("UTC").dt.tz_localize(None)
+            # se o texto já diz o fuso, não reaplicar o da ficha
+            return tempos, bool(x.str.contains(r"(?:Z|[+-]\d{2}:?\d{2})$", regex=True).all())
+        return pd.to_datetime(x, format=fmt), False
+
+    fica = np.ones(len(texto), dtype=bool)
+    try:
+        try:
+            tempos, ja_utc = ler_texto(texto)
+        except (ValueError, TypeError):
+            ruins = [k for k in range(1, len(df)) if not parece_dado([str(c).strip() for c in df.iloc[k]])] \
+                if len(df) <= 200000 else []
+            if not ruins or not poucas(len(ruins), len(df)):
+                raise
+            fica[ruins] = False
+            tempos, ja_utc = ler_texto(texto[fica])
     except (ValueError, TypeError) as e:
         raise FichaInvalida([f"{arquivo.name}: o formato de tempo {fmt!r} não lê "
                              f"{texto.iloc[0]!r} (colunas {reais}): {e}"]) from e
-    return pd.DatetimeIndex(tempos, name="time"), False
+    return pd.DatetimeIndex(tempos, name="time"), ja_utc, fica
 
 
 def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = None) -> pd.DataFrame:
@@ -350,9 +413,15 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
     f = normalizar(ficha)
     L, t, cols = f["leitura"], f["leitura"]["tempo"], f["leitura"]["colunas"]
     passo = float((const or {}).get("integration_time", 60))
-    partes = []
+    partes, vazios, sem_hora, fora = [], [], 0, {}
     for arquivo in map(Path, arquivos):
-        df, nomes = tabela_bruta(L, arquivo)
+        # o logger reiniciado deixa arquivo vazio ou só com o cabeçalho: um deles não pode
+        # reprovar os outros
+        linhas = _linhas_uteis(_texto(arquivo, L["codificacao"]), L.get("comentario"))
+        if len(linhas) <= _primeira_de_dados(L):
+            vazios.append(arquivo)
+            continue
+        df, nomes = tabela_bruta(L, arquivo, linhas)
         problemas = []
         # contagens (só para aparelho que conta gotas por classe)
         cont = cols.get("contagens")
@@ -404,7 +473,10 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
                 final = f"as colunas do arquivo são {nomes}"
             raise FichaInvalida([f"{arquivo.name}: {x}" for x in problemas]
                                 + [f"{arquivo.name}: {final}"])
-        tempos, ja_utc = _tempos(df, nomes, t, arquivo)
+        tempos, ja_utc, fica = _tempos(df, nomes, t, arquivo)
+        if n_fora := df.attrs.get("fora", 0) + int((~fica).sum()):
+            fora[arquivo.name] = n_fora
+        df = df[fica]
         saida = pd.DataFrame(index=tempos)
         for canon in [*rec.canonicas, *rec.contagens]:
             if canon not in mapa:
@@ -414,21 +486,45 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
                 s = serie.astype(str).str.strip()
                 saida[canon] = s.where(s != "").to_numpy()
             else:
-                saida[canon] = _numero(serie, L["decimal"]).to_numpy()
+                saida[canon] = _numero(serie, L["decimal"], L.get("ausentes")).to_numpy()
         if "Interval" not in saida:
             saida["Interval"] = passo
         if not ja_utc and str(t["fuso"]).upper() != "UTC":
-            idx = saida.index.tz_localize(t["fuso"], ambiguous="NaT", nonexistent="NaT")
-            saida.index = idx.tz_convert("UTC").tz_localize(None)
+            saida.index = _para_utc(saida.index, t["fuso"])
+            sem_hora += int(saida.index.isna().sum())
+            saida = saida[saida.index.notna()]
         if t["marca"] == "fim":
             dur = pd.to_timedelta(saida["Interval"].fillna(passo).to_numpy(), unit="s")
             saida.index = saida.index - dur
         saida.index.name = "time"
         partes.append(saida)
-    tabela = pd.concat(partes) if partes else pd.DataFrame()
+    if not partes:
+        for a in vazios:                              # a ficha pode apontar uma linha que não existe
+            tabela_bruta(L, a)
+        raise FichaInvalida(["os arquivos de entrada não têm nenhuma linha de dados" if vazios
+                             else "nenhum arquivo de entrada"])
+    tabela = pd.concat(partes)
     ordem = [c for c in ["Status", "Interval", *rec.contagens, "RI", "RA", "RAT", *rec.canonicas]
              if c in tabela.columns]
-    return tabela[list(dict.fromkeys(ordem))]
+    tabela = tabela[list(dict.fromkeys(ordem))]
+    tabela.attrs["avisos"] = \
+        ([f"{len(vazios)} arquivo(s) sem nenhuma linha de dados, pulado(s): "
+          f"{', '.join(a.name for a in vazios[:3])}"] if vazios else []) + \
+        ([f"{sum(fora.values())} linha(s) cortada(s) ou que não são dado ficaram de fora: "
+          + ", ".join(f"{a} ({n})" for a, n in list(fora.items())[:3])] if fora else []) + \
+        ([f"{sem_hora} registro(s) na virada do horário de verão ficaram de fora: a hora se repete ou não existe"]
+         if sem_hora else [])
+    return tabela
+
+
+def _para_utc(local: pd.DatetimeIndex, fuso: str) -> pd.DatetimeIndex:
+    """Hora local -> UTC. No fim do horário de verão uma hora se repete: a ordem dos registros
+    diz qual é qual; se não der para saber, o registro fica sem horário (NaT)."""
+    try:
+        idx = local.tz_localize(fuso, ambiguous="infer", nonexistent="NaT")
+    except Exception:                                  # noqa: BLE001 - o tipo do erro muda com a versão do pandas
+        idx = local.tz_localize(fuso, ambiguous="NaT", nonexistent="NaT")
+    return idx.tz_convert("UTC").tz_localize(None)
 
 
 def plugin(ficha: dict, rec: Receita) -> SimpleNamespace:

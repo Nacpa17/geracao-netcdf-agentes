@@ -50,6 +50,20 @@ def test_telegrama_ordem_do_espectro_e_horario():
     assert set(tab["serial_number"]) == {390637.0}
 
 
+@pytest.mark.parametrize("fim", [b"\x00" * 86,                          # como em RD-20240306-180700.txt, no FTP
+                                 b"2024-01-2", b"2024-01-20\t20:1", b"2024-01-20\t20:10:00\t\t60\t0\t0\t0"])
+def test_rd80_le_o_arquivo_que_a_queda_de_energia_cortou(fim, tmp_path):
+    inteiro = carregar("rd80").ler([RD80], const("rd80"))
+    cortado = tmp_path / "RD-20240120-193000.txt"
+    cortado.write_bytes(RD80.read_bytes().rstrip() + b"\r\n" + fim)
+    assert carregar("rd80").ler([cortado], const("rd80")).equals(inteiro)
+    # muitas linhas curtas não são um corte: aí a leitura não esconde nada
+    linhas = RD80.read_bytes().splitlines()
+    cortado.write_bytes(b"\r\n".join(linhas[:20] + [x[:12] for x in linhas[20:]]))
+    with pytest.raises(ValueError):
+        carregar("rd80").ler([cortado], const("rd80"))
+
+
 def test_netcdf_do_parsivel_passa_no_validador(tmp_path):
     pasta = caminho_do_aparelho("parsivel2")
     esq = carregar_esquema(pasta / "netCDF_info.json")

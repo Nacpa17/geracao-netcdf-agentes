@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import netCDF4
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -86,6 +87,72 @@ def test_unidade_errada_reprovada_e_o_modelo_corrige(tmp_path):
     assert "atmos_pressure" in rel["tentativas"][0]["problemas"][0]
     assert "pressão em mbar" in cli.chamadas[0][0]["content"]          # a descrição foi ao modelo
     assert "fora de [80" in cli.chamadas[1][-1]["content"]             # e o retorno da conferência
+
+
+def test_sensor_que_ja_esta_registrado_e_reconhecido(tmp_path):
+    # no FTP há um CSV de pluviômetro com os mesmos valores da estação: é o mesmo sensor
+    t = pd.date_range("2024-01-20 10:00", periods=600, freq="min")
+    caiu = np.cumsum(0.25 * np.exp(-((np.arange(600) - 300) / 60.0) ** 2))             # um evento de chuva, mm
+
+    def csv(nome, acumulado, adianta=0):
+        """Pluviômetro de báscula (0,254 mm) debaixo desta chuva; `adianta`: minutos no relógio."""
+        basculas = np.diff(np.floor(acumulado / 0.254), prepend=0) * 0.254
+        arq = tmp_path / f"{nome}.csv"
+        arq.write_text("data;hora;chuva_mm\n" + "".join(
+            f"{x + pd.Timedelta(adianta, 'min'):%Y-%m-%d;%H:%M:%S};{y:.3f}\n" for x, y in zip(t, basculas)),
+            encoding="utf-8")
+        return arq
+    registrados = tmp_path / "netcdf_atto"
+    AN.rodar("pluv1", [csv("a", caiu)], registrados / "pluv1", log=lambda *a: None)
+    vazio = tmp_path / "000.csv"
+    vazio.write_text("", encoding="utf-8")
+    # o mesmo arquivo, com o horário do fim do minuto no lugar do começo, ao lado de um vazio
+    rel = AN.rodar("pluv2", [vazio, csv("b", caiu, adianta=1)], tmp_path / "b", registrados=registrados,
+                   log=lambda *a: None)
+    assert rel["aprovado"], rel["tentativas"]
+    assert len(rel["mesmo_sensor"]) == 1 and "'chuva_mm' é pluv1/tbrg_precip_total em 100.0%" in rel["mesmo_sensor"][0]
+    md = (tmp_path / "b" / "RELATORIO.md").read_text(encoding="utf-8")
+    assert md.index("MESMO SENSOR") < md.index("Aparelho gravado")
+    assert "sem nenhuma linha de dados, pulado(s): 000.csv" in md
+    # outro pluviômetro, com a mesma báscula e a mesma chuva, bascula em outros minutos
+    rel = AN.rodar("pluv3", [csv("c", caiu * 1.03 + 0.1)], tmp_path / "c", registrados=registrados,
+                   log=lambda *a: None)
+    assert rel["aprovado"] and rel["mesmo_sensor"] == []
+
+
+def test_modelo_que_cai_ou_repete_no_aparelho_novo(tmp_path):
+    def cai(_):
+        raise TimeoutError("lento")
+    rel = AN.rodar("met_teste", [MET], tmp_path / "a", cliente=ClienteRoteirizado(cai), log=lambda *a: None)
+    assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["modelo", "ok"]
+    assert "passou do tempo de espera" in rel["notas"][-1] and "a descrição não foi lida" in rel["notas"][-1]
+    # três respostas sem JSON: valem as fichas dos detectores
+    rel = AN.rodar("met_teste", [MET], tmp_path / "b", cliente=ClienteRoteirizado(["não sei"] * 3), log=lambda *a: None)
+    assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["json"] * 3 + ["ok"]
+    # a mesma ficha errada: avisa e sorteia; e o nome é o que a pessoa deu, não o do modelo
+    leitura, cab, _ = AN.propor_leitura([MET], "met_teste")
+    fisica, _ = AN.propor_fisica("met_teste", cab)
+    errada = json.loads(json.dumps(fisica))
+    errada["variaveis"]["atmos_pressure"]["de"] = "kPa"
+    texto = [f"```json\n{json.dumps({'leitura': leitura, 'fisica': {**f, 'aparelho': '../fora'}})}\n```"
+             for f in (errada, errada, fisica)]
+    cli = ClienteRoteirizado(texto)
+    cli.temperatura = None
+    vistas = []
+    original = cli.conversar
+    cli.conversar = lambda m: (vistas.append(cli.temperatura), original(m))[1]
+    rel = AN.rodar("met_teste", [MET], tmp_path / "c", cliente=cli, log=lambda *a: None)
+    assert rel["aprovado"] and Path(rel["aparelho"]).name == "met_teste"
+    assert vistas == [None, None, 0.7] and cli.temperatura is None
+    assert "iguais às da tentativa 1" in cli.chamadas[2][-1]["content"]
+
+
+def test_nome_e_arquivo_conferidos_antes_de_comecar(tmp_path, capsys):
+    for args, aviso in ((["--nome", "Estação 2", "--entrada", str(MET)], "letras minúsculas"),
+                        (["--nome", "met2", "--entrada", str(tmp_path / "nada.dat")], "não encontrado")):
+        with pytest.raises(SystemExit):
+            AN.main([*args, "--saida", str(tmp_path / "x")])
+        assert aviso in capsys.readouterr().err
 
 
 def test_chat_sem_modelo_responde_da_tabela(tmp_path):

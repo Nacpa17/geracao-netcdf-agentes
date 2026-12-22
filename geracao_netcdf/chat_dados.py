@@ -24,6 +24,7 @@ from pathlib import Path
 import pandas as pd
 
 from geracao_netcdf.estado import Estado
+from geracao_netcdf.llm import por_que_caiu
 from geracao_netcdf.produto import resumo_diario
 
 ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "estação meteorológica"}
@@ -434,6 +435,6 @@ def responder(pergunta: str, ctx: dict, cliente=None, historico: list[tuple[str,
     except Exception as e:                    # noqa: BLE001 - servidor do modelo desligado, sem rede...
         anterior = next((t for q, t in reversed(historico or []) if q == "user"), None)
         pronta = conta(pergunta, ctx, anterior)
-        aviso = f"(O modelo não respondeu: {type(e).__name__}. Resposta calculada sem ele.)"
-        return f"{pronta}\n\n{aviso}" if pronta else \
-            f"Não consegui falar com o modelo ({type(e).__name__}: {e}). {AJUDA}"
+        motivo = por_que_caiu(e)
+        return f"{pronta}\n\n(O modelo não respondeu: {motivo}. Resposta calculada sem ele.)" if pronta else \
+            f"Não consegui falar com o modelo: {motivo}. {AJUDA}"

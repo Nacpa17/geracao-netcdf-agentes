@@ -17,7 +17,13 @@ O que acontece:
    coluna RI do próprio aparelho), o validador do esquema e os pontos de controle. Se
    os pontos de controle aparecem deslocados de horas inteiras ou de um intervalo, ela
    corrige sozinha o fuso ou o início/fim e confere de novo;
-4. aprovada: os NetCDFs vão para --saida, com a ficha (ficha.json) e o RELATORIO.md.
+4. ficha reprovada na leitura, na prévia ou na coerência: a correção pela física acha a
+   divisão do arquivo que faz sentido, o formato de data que faz o relógio andar de um em
+   um minuto e as 20 colunas de contagem cuja chuva bate com o RI do aparelho. Só entra
+   uma ficha que passa na mesma conferência (--sem-reparo desliga);
+5. modelo que repete a mesma ficha errada passa a sortear a resposta; modelo que não
+   responde não para o processo: vale a ficha dos detectores, e o relatório avisa;
+6. aprovada: os NetCDFs vão para --saida, com a ficha (ficha.json) e o RELATORIO.md.
    Reprovada: nenhum NetCDF é entregue; o RELATORIO.md diz o que falhou, e a ficha
    pode ser corrigida à mão e usada de novo com --ficha.
 
@@ -127,7 +133,7 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
               pontos: list[PontoControle] | None = None, cliente: ClienteLLM | None = None,
               ficha: str | Path | dict | None = None, esquema: str | Path | None = None,
               constantes: str | Path | None = None, extensao: str | None = None,
-              max_iteracoes: int = 3, log=print) -> dict[str, Any]:
+              max_iteracoes: int = 3, log=print, reparo: bool = True) -> dict[str, Any]:
     """Faz tudo e devolve o relatório (também gravado em <saida>/relatorio.json).
     Levanta ErroDeUso quando não dá nem para começar."""
     saida = Path(saida)
@@ -150,6 +156,8 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
         raise ErroDeUso(str(e)) from None
     if not arquivos:
         raise ErroDeUso("nenhum arquivo de entrada" + (f" com a extensão {extensao}" if extensao else ""))
+    if not any(Path(a).stat().st_size for a in arquivos):
+        raise ErroDeUso("todos os arquivos de entrada estão vazios")
     ficha_dada = None
     if ficha is not None:
         ficha_dada = dict(ficha) if isinstance(ficha, dict) else F.carregar(ficha)
@@ -167,21 +175,26 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
         F.salvar(final, trabalho / "ficha.json")
         origem = "ficha dada (--ficha)"
         tentativas = [{"n": 1, "etapa": conf.etapa, "problemas": conf.problemas,
-                       "ajustes": ajustes}]
+                       "ajustes": ajustes, "corrigida_de": "", "ficha_de": "dada"}]
         notas: list[str] = []
         sucesso, etapa, avisos = conf.ok, conf.etapa, list(conf.avisos)
         problemas, nc_aprovados = list(conf.problemas), list(conf.arquivos)
     else:
         res = A.rodar(arquivos, rec, esq, const, trabalho, descricao=descricao, cliente=cliente,
-                      pontos=pontos, max_iteracoes=max_iteracoes, log=log)
+                      pontos=pontos, max_iteracoes=max_iteracoes, log=log, reparo=reparo,
+                      anti_repeticao=True, seguir_sem_modelo=True)
         final = res.ficha
-        origem = "detectores" + (f" + modelo {getattr(cliente, 'nome', '') or 'de linguagem'}"
-                                 if cliente is not None else " (sem modelo)")
-        tentativas = [{"n": t.n, "etapa": t.etapa, "problemas": t.problemas,
-                       "ajustes": t.ajustes} for t in res.tentativas]
+        do_modelo = any(t.ficha_de == "modelo" and t.etapa not in ("modelo", "json") for t in res.tentativas)
+        origem = "detectores" + (" (sem modelo)" if cliente is None else
+                                 f" + modelo {getattr(cliente, 'nome', '') or 'de linguagem'}" if do_modelo else
+                                 " (o modelo não deu uma ficha)")
+        if res.sucesso and res.tentativas[-1].corrigida_de:
+            origem += " + correção pela física"
+        tentativas = [{"n": t.n, "etapa": t.etapa, "problemas": t.problemas, "ajustes": t.ajustes,
+                       "corrigida_de": t.corrigida_de, "ficha_de": t.ficha_de} for t in res.tentativas]
         notas = list(res.notas_detectores)
         sucesso, etapa, avisos = res.sucesso, res.etapa_final, list(res.avisos)
-        problemas = list(res.tentativas[-1].problemas) if res.tentativas else []
+        problemas = list(res.problemas)
         nc_aprovados = list(res.arquivos_finais)
 
     entregues: list[str] = []
@@ -252,8 +265,11 @@ def relatorio_md(rel: dict[str, Any], saida: Path) -> str:
         linhas += ["", "## O que os detectores supuseram", *[f"- {n}" for n in rel["notas_dos_detectores"]]]
     linhas += ["", "## Tentativas"]
     for x in rel["tentativas"]:
-        linhas.append(f"- {x['n']}: {x['etapa']}" + (f" ({len(x['problemas'])} problema(s))"
-                                                      if x["problemas"] else ""))
+        de = {"modelo": "ficha do modelo", "detectores": "ficha dos detectores", "dada": "ficha dada"}
+        linhas.append(f"- {x['n']} ({de.get(x.get('ficha_de'), 'ficha')}): {x['etapa']}"
+                      + (f"; falhava na etapa `{x['corrigida_de']}` e foi corrigida pela física"
+                         if x.get("corrigida_de") else "")
+                      + "".join(f"\n  - {p}" for p in x["problemas"][:5]))
     linhas += ["", f"Esquema: `{rel['esquema']}`  ", f"Constantes: `{rel['constantes']}`", ""]
     return "\n".join(linhas)
 
@@ -277,6 +293,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="modelo que confere a ficha: hf:<modelo>, openai:<modelo>[@url], "
                          "anthropic:<modelo>, roteiro:<arq> ou nenhum (padrão: só os detectores)")
     ap.add_argument("--max-iteracoes", type=int, default=3)
+    ap.add_argument("--sem-reparo", action="store_true",
+                    help="não corrige pela física uma ficha reprovada na leitura, na prévia ou na coerência")
     ap.add_argument("--esquema", help="netCDF_info.json (padrão: o do aparelho)")
     ap.add_argument("--constantes", help="variables_info.json (padrão: o do aparelho)")
     ap.add_argument("--extensao", help="nas pastas, usa só arquivos com esta terminação (ex.: .dat)")
@@ -297,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
         rel = processar(a.aparelho, a.entrada, a.saida, descricao=descricao, pontos=pontos,
                         cliente=cliente, ficha=a.ficha, esquema=a.esquema,
                         constantes=a.constantes, extensao=a.extensao,
-                        max_iteracoes=a.max_iteracoes)
+                        max_iteracoes=a.max_iteracoes, reparo=not a.sem_reparo)
     except (ErroDeUso, OSError) as e:
         print(f"Não deu para começar: {e}", file=sys.stderr)
         return 2

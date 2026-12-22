@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Callable
@@ -73,12 +74,32 @@ def _resposta_de_arquivo(p: Path) -> str:
     return f"```python\n{texto}\n```" if p.suffix == ".py" else texto
 
 
+ESPERA_CONEXAO_S = 2.0
+
+
+def por_que_caiu(e: Exception) -> str:
+    """O motivo de o modelo não ter respondido, em uma frase curta (vai para o relatório)."""
+    nome = type(e).__name__
+    if "Timeout" in nome:
+        return "passou do tempo de espera"
+    if "Connection" in nome:
+        achado = re.search(r"host='([^']+)', port=(\d+)", str(e))
+        return "sem conexão com o servidor do modelo" + (f" ({achado[1]}:{achado[2]})" if achado else "")
+    return f"{nome}: {str(e)[:300]}"
+
+
 def _post_json(url: str, payload: dict, headers: dict, timeout: float,
                tentativas: int = 3) -> dict:
     import requests
 
     for i in range(tentativas):
-        r = requests.post(url, json=payload, headers=headers, timeout=timeout)
+        try:
+            r = requests.post(url, json=payload, headers=headers, timeout=timeout)
+        except requests.ConnectionError:             # servidor reiniciando: uma segunda chance
+            if i:
+                raise
+            time.sleep(ESPERA_CONEXAO_S)
+            continue
         if r.status_code in (429, 500, 502, 503, 504, 529) and i < tentativas - 1:
             time.sleep(5 * (i + 1))
             continue
@@ -109,16 +130,19 @@ class ClienteOpenAI(ClienteLLM):
         if self.temperatura is not None:
             payload["temperature"] = self.temperatura
         url = f"{self.base_url}/chat/completions"
-        try:
-            dados = _post_json(url, payload, headers, self.timeout)
-        except RuntimeError as e:
-            # modelos novos da OpenAI recusam max_tokens
-            if "max_completion_tokens" not in str(e) or self._campo_tokens != "max_tokens":
-                raise
-            self._campo_tokens = "max_completion_tokens"
-            payload["max_completion_tokens"] = payload.pop("max_tokens")
-            dados = _post_json(url, payload, headers, self.timeout)
-        return dados["choices"][0]["message"]["content"] or ""
+        while True:
+            try:
+                dados = _post_json(url, payload, headers, self.timeout)
+                return dados["choices"][0]["message"]["content"] or ""
+            except RuntimeError as e:
+                # modelos novos da OpenAI recusam max_tokens; os de raciocínio, a temperatura
+                if "max_completion_tokens" in str(e) and self._campo_tokens == "max_tokens":
+                    self._campo_tokens = "max_completion_tokens"
+                    payload["max_completion_tokens"] = payload.pop("max_tokens")
+                elif "temperature" in str(e) and "temperature" in payload:
+                    payload.pop("temperature")
+                else:
+                    raise
 
 
 class ClienteAnthropic(ClienteLLM):
@@ -146,7 +170,13 @@ class ClienteAnthropic(ClienteLLM):
             payload["temperature"] = self.temperatura
         headers = {"x-api-key": chave, "anthropic-version": "2023-06-01",
                    "content-type": "application/json"}
-        dados = _post_json(self.URL, payload, headers, self.timeout)
+        try:
+            dados = _post_json(self.URL, payload, headers, self.timeout)
+        except RuntimeError as e:
+            if "temperature" not in str(e) or "temperature" not in payload:
+                raise
+            payload.pop("temperature")               # há modelo que só aceita a padrão
+            dados = _post_json(self.URL, payload, headers, self.timeout)
         return "".join(b.get("text", "") for b in dados.get("content", [])
                        if b.get("type") == "text")
 

@@ -231,6 +231,36 @@ def test_anti_repeticao_avisa_e_passa_a_amostrar(rd80_brutos, tmp_path):
     assert "repete a 1" in logs[1]
 
 
+def test_mesmo_erro_com_outro_codigo_mostra_a_tentativa_anterior(rd80_brutos, tmp_path):
+    # o 7B passou a alternar entre dois erros: o código muda, a causa não
+    def quebrado(k, erro):
+        return _bloco("from geracao_netcdf.aparelhos.rd80 import calcular, dimensoes\n"
+                      f"def ler(arquivos, const):\n    x = {k}\n    raise KeyError('{erro}')\n")
+    cli = _ClienteComTemperatura([quebrado(1, "timestamp"), quebrado(2, "Date"), quebrado(3, "timestamp"),
+                                  quebrado(4, "Date"), _bloco(CERTO)])
+    logs = []
+    res = rodar_agente(_tarefa(rd80_brutos, max_iteracoes=5), cli, tmp_path, log=logs.append)
+    assert res.sucesso
+    assert [(t.repete, t.repete_erro) for t in res.tentativas] == [(None, None), (None, None), (None, 1), (None, 2),
+                                                                   (None, None)]
+    aviso = cli.chamadas[3][-1]["content"]
+    assert "é o mesmo da tentativa 1, com outro código" in aviso and "x = 1" in aviso      # mostra a anterior
+    assert "ATENÇÃO" not in cli.chamadas[2][-1]["content"]
+    assert cli.temperaturas == [None, None, None, None, 0.7]       # sorteia a partir da segunda vez
+    assert "o mesmo erro da 1" in logs[2]
+
+
+def test_valor_diferente_nao_e_o_mesmo_erro():
+    from geracao_netcdf.agente import Tentativa, _assinatura_do_erro as assina
+    a = Tentativa(1, "controle", ["rain_rate em 20:00: esperado 10, obtido 0.4"])
+    b = Tentativa(2, "controle", ["rain_rate em 20:00: esperado 10, obtido 9.8"])
+    assert assina(a) != assina(b)
+    e1 = Tentativa(1, "execucao", [], stderr='File "/tmp/a/plugin_1.py", line 7\nKeyError: \'Status\'\n')
+    e2 = Tentativa(2, "execucao", [], stderr='File "/tmp/a/plugin_2.py", line 9\nKeyError: \'Status\'\n')
+    assert assina(e1) == assina(e2) == "execucao: KeyError: 'Status'"
+    assert assina(Tentativa(1, "extracao", [])) is None
+
+
 def test_anti_repeticao_desligada(rd80_brutos, tmp_path):
     quebrado = _bloco("def ler(arquivos, const:\n    pass\n")
     cli = _ClienteComTemperatura([quebrado, quebrado])

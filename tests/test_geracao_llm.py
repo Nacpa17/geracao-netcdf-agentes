@@ -64,6 +64,30 @@ def test_openai_compativel_e_troca_max_tokens(servidor, monkeypatch):
     assert r2["json"]["messages"] == MSGS and r2["json"]["temperature"] == 0.0
 
 
+def test_modelo_que_so_aceita_a_temperatura_padrao(servidor, monkeypatch):
+    # a anti-repetição sobe a temperatura; há modelo que recusa: responde sem ela
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    recusa = (400, {"error": {"message": "Unsupported value: 'temperature' does not support 0.7 with this model."}})
+    servidor["respostas"] += [recusa, (200, {"choices": [{"message": {"content": "ok"}}]})]
+    assert ClienteOpenAI("m", base_url=servidor["url"], temperatura=0.7).conversar(MSGS) == "ok"
+    servidor["respostas"] += [recusa, (200, {"content": [{"type": "text", "text": "ok"}]})]
+    monkeypatch.setattr(ClienteAnthropic, "URL", servidor["url"] + "/v1/messages")
+    assert ClienteAnthropic("m", temperatura=0.7).conversar(MSGS) == "ok"
+    assert ["temperature" in r["json"] for r in servidor["recebidos"]] == [True, False, True, False]
+
+
+def test_servidor_desligado_tenta_de_novo_e_diz_o_motivo_em_uma_frase(monkeypatch):
+    import requests
+    esperas = []
+    monkeypatch.setattr(llm.time, "sleep", esperas.append)
+    with pytest.raises(requests.ConnectionError) as e:
+        ClienteOpenAI("m", base_url="http://127.0.0.1:9/v1").conversar(MSGS)
+    assert esperas == [llm.ESPERA_CONEXAO_S]
+    assert llm.por_que_caiu(e.value) == "sem conexão com o servidor do modelo (127.0.0.1:9)"
+    assert llm.por_que_caiu(requests.ReadTimeout("x")) == "passou do tempo de espera"
+    assert llm.por_que_caiu(RuntimeError("HTTP 401")) == "RuntimeError: HTTP 401"
+
+
 def test_openai_sem_chave_e_repete_em_503(servidor, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setattr(llm.time, "sleep", lambda s: None)
