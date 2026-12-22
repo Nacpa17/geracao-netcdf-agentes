@@ -155,7 +155,7 @@ class ArmClient:
                     data = resp.json()
                 except ValueError:
                     raise ArmServiceError(
-                        f"Resposta não-JSON de {url} (início: {text[:80]!r})")
+                        f"Resposta não-JSON de {url} (início: {text[:80]!r})") from None
                 self._cache_write(key, {"url": url, "status": 200,
                                         "json": data})
                 return data

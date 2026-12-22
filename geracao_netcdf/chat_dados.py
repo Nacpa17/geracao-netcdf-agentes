@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from geracao_netcdf.figuras import resumo_diario
+from geracao_netcdf.produto import resumo_diario
 
 ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "estação meteorológica"}
 INSTRUCOES = (

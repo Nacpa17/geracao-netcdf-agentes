@@ -21,27 +21,15 @@ import netCDF4  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-CORES = {"rd80": "#1f77b4", "parsivel2": "#d62728", "met_campina": "#2ca02c"}
-ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "pluviômetro da estação"}
-CHUVA = {"rd80": "rain_rate", "parsivel2": "precip_rate", "met_campina": "tbrg_precip_rate"}
+from geracao_netcdf.produto import (CHUVA, ROTULO, arquivo_do_dia, ler as _ler,  # noqa: E402
+                                    resumo_diario)
 
-
-def arquivo_do_dia(saida: Path, aparelho: str, dia: pd.Timestamp) -> Path | None:
-    achados = sorted((Path(saida) / aparelho).glob(f"*.{dia:%Y%m%d}.000000.nc"))
-    return achados[0] if achados else None
-
-
-def _ler(nc: Path, nomes) -> dict:
-    out = {}
-    with netCDF4.Dataset(nc) as ds:
-        base = pd.Timestamp(int(ds["base_time"][...]), unit="s")
-        out["tempo"] = base + pd.to_timedelta(np.asarray(ds["time"][:], dtype=float), unit="s")
-        for n in nomes:
-            if n in ds.variables:
-                v = ds[n]
-                v.set_auto_mask(True)
-                out[n] = np.ma.filled(v[:].astype(float), np.nan)
-    return out
+# azul, laranja e verde-água: distinguíveis também para quem não separa vermelho de verde
+CORES = {"rd80": "#257de0", "parsivel2": "#f47230", "met_campina": "#00b894"}
+# painéis da estação: cada grandeza no seu eixo (duas escalas num painel só sugerem uma
+# relação que não está no dado)
+ESTACAO = [("temp_mean", "temperatura\n(°C)", 1.0), ("rh_mean", "umidade\n(%)", 1.0),
+           ("atmos_pressure", "pressão\n(hPa)", 10.0), ("wspd_mean", "vento\n(m/s)", 1.0)]
 
 
 def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
@@ -57,9 +45,10 @@ def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
     if "rd80" in arqs:
         paineis.append("rd80")
     if "met_campina" in arqs:
-        paineis += ["temperatura", "pressao"]
-    fig, eixos = plt.subplots(len(paineis), 1, figsize=(11, 2.4 * len(paineis)), sharex=True,
-                              constrained_layout=True)
+        paineis += [v for v, _, _ in ESTACAO]
+    alturas = [1.3 if x in [v for v, _, _ in ESTACAO] else 2.3 for x in paineis]
+    fig, eixos = plt.subplots(len(paineis), 1, figsize=(11, 0.6 + sum(alturas)), sharex=True,
+                              height_ratios=alturas, constrained_layout=True)
     eixos = np.atleast_1d(eixos)
     fig.suptitle(f"ATTO-Campina, {dia_:%d/%m/%Y} (UTC)")
     for ax, painel in zip(eixos, paineis):
@@ -85,20 +74,12 @@ def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
                 ax.set_ylim(0, 6)
                 fig.colorbar(im, ax=ax, label="log10 N(D)\n(m⁻³ mm⁻¹)", pad=0.01)
             ax.set_ylabel(f"{ROTULO[painel]}\nD (mm)")
-        elif painel == "temperatura":
-            d = _ler(arqs["met_campina"], ["temp_mean", "rh_mean"])
-            ax.plot(d["tempo"], d["temp_mean"], color="#ff7f0e", lw=1)
-            ax.set_ylabel("temperatura (°C)", color="#ff7f0e")
-            ax2 = ax.twinx()
-            ax2.plot(d["tempo"], d["rh_mean"], color="#17becf", lw=1)
-            ax2.set_ylabel("umidade (%)", color="#17becf")
-        elif painel == "pressao":
-            d = _ler(arqs["met_campina"], ["atmos_pressure", "wspd_mean"])
-            ax.plot(d["tempo"], d["atmos_pressure"] * 10, color="#7f7f7f", lw=1)
-            ax.set_ylabel("pressão (hPa)")
-            ax2 = ax.twinx()
-            ax2.plot(d["tempo"], d["wspd_mean"], color="#9467bd", lw=0.8)
-            ax2.set_ylabel("vento (m/s)", color="#9467bd")
+        else:
+            _, rotulo, fator = next(x for x in ESTACAO if x[0] == painel)
+            d = _ler(arqs["met_campina"], [painel])
+            if painel in d:
+                ax.plot(d["tempo"], d[painel] * fator, color=CORES["met_campina"], lw=1)
+            ax.set_ylabel(rotulo)
     eixos[-1].set_xlim(dia_, dia_ + pd.Timedelta(1, unit="D"))
     eixos[-1].set_xlabel("hora (UTC)")
     destino = saida / "figuras" / f"dia_{dia_:%Y%m%d}.png"
@@ -108,35 +89,8 @@ def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
     return destino
 
 
-def resumo_diario(saida: str | Path, dias, aparelhos) -> pd.DataFrame:
-    """Uma linha por dia e aparelho: chuva total, intensidade máxima e
-    cobertura; e, da estação, temperatura média, mínima e máxima."""
-    linhas = []
-    for d in dias:
-        d = pd.Timestamp(d).normalize()
-        for a in aparelhos:
-            nc = arquivo_do_dia(Path(saida), a, d)
-            if nc is None:
-                continue
-            nomes = [CHUVA.get(a, ""), "temp_mean", "rh_mean", "atmos_pressure"]
-            v = _ler(nc, nomes)
-            linha = {"dia": f"{d:%Y-%m-%d}", "aparelho": a}
-            if CHUVA.get(a) in v:
-                r = v[CHUVA[a]]
-                linha.update(chuva_mm=round(float(np.nansum(r)) / 60.0, 2),
-                             intensidade_max_mm_h=round(float(np.nanmax(r)), 2) if np.isfinite(r).any() else None,
-                             cobertura=round(float(np.isfinite(r).mean()), 3))
-            if "temp_mean" in v and np.isfinite(v["temp_mean"]).any():
-                t = v["temp_mean"]
-                linha.update(temp_media=round(float(np.nanmean(t)), 2), temp_min=round(float(np.nanmin(t)), 2),
-                             temp_max=round(float(np.nanmax(t)), 2),
-                             umidade_media=round(float(np.nanmean(v["rh_mean"])), 1),
-                             pressao_media_hpa=round(float(np.nanmean(v["atmos_pressure"])) * 10, 1))
-            linhas.append(linha)
-    return pd.DataFrame(linhas)
-
-
-def periodo(saida: str | Path, dias, aparelhos) -> Path | None:
+def periodo(saida: str | Path, dias, aparelhos, nome: str | None = None) -> Path | None:
+    """`nome`: o do arquivo (sem extensão); padrão: periodo_<início>_<fim>."""
     saida = Path(saida)
     tab = resumo_diario(saida, dias, aparelhos)
     if tab.empty or "chuva_mm" not in tab:
@@ -187,7 +141,8 @@ def periodo(saida: str | Path, dias, aparelhos) -> Path | None:
             eixos[2].set_title("Parsivel²: gotas por classe (log10)", fontsize=9)
             eixos[2].legend(fontsize=8, loc="lower right")
             fig.colorbar(im, ax=eixos[2], pad=0.01)
-    destino = saida / "figuras" / f"periodo_{dias_[0]:%Y%m%d}_{dias_[-1]:%Y%m%d}.png"
+    nome = nome or f"periodo_{dias_[0]:%Y%m%d}_{dias_[-1]:%Y%m%d}"
+    destino = saida / "figuras" / f"{nome}.png"
     destino.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(destino, dpi=110)
     plt.close(fig)

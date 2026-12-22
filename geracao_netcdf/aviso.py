@@ -17,8 +17,10 @@ A senha nunca vai para o arquivo nem para o repositório: vem da variável de
 ambiente (no cron ou num EnvironmentFile do systemd, com permissão só do dono).
 No Gmail, use uma "senha de app".
 
-O mesmo alerta (aparelho, conferência e dia) não é mandado de novo dentro de 24 h:
-quem recebe o e-mail não fica com dez mensagens iguais de um aparelho parado.
+Na rotina diária (--ontem), o e-mail é por OCORRÊNCIA: um problema que continua é um só,
+com data de início. Quem recebe é avisado uma vez, lembrado a cada 7 dias enquanto durar e
+avisado de novo quando voltar ao normal. Numa rodada de um período (--de/--ate), cada
+alerta (aparelho, conferência e dia) vai uma vez em 24 h.
 """
 from __future__ import annotations
 
@@ -30,10 +32,22 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-from geracao_netcdf.auditoria import ALERTA, NOME, Achado
+from geracao_netcdf.auditoria import ALERTA, NOME, Achado, _e_dia
 
 PADRAO = Path.home() / ".config" / "atto-campina" / "email.json"
-JANELA = timedelta(hours=24)
+# com folga: a rotina roda todo dia no mesmo horário, e uns segundos a menos que 24 h (ou que
+# 7 dias) não podem adiar o aviso para o dia seguinte
+JANELA = timedelta(hours=20)
+LEMBRETE = timedelta(days=7) - timedelta(hours=4)
+
+# o que mostra que o problema acabou. Um dia seco não prova que o relógio voltou ao certo:
+# só uma conferência de relógio aprovada prova. Vazio: basta não aparecer mais.
+ACABOU = {"SEM_DADO_NOVO": {"DADO_EM_DIA"}, "FTP_FORA": {"FTP_NO_AR"}, "RELOGIO": {"RELOGIO"},
+          "COERENCIA": {"COERENCIA"}, "FORA_DA_FAIXA": {"FAIXAS", "PICO"},
+          "NETCDF_REPROVADO": {"NETCDF"}, "LEITURA": {"NETCDF"}, "ERRO_NA_GERACAO": {"NETCDF"},
+          "STATUS_SENSOR": {"NETCDF"}, "CHUVA_PERDIDA": set()}
+# acontecem num dia e pronto: avisa uma vez, sem lembrete nem "voltou ao normal"
+EVENTOS = {"APARELHO_TROCADO", "SEM_DADO", "ESPECTRO_CORROMPIDO"}
 
 
 class ErroDeConfiguracao(ValueError):
@@ -64,7 +78,7 @@ def chave(a: Achado) -> str:
 
 
 def novos(achados: list[Achado], enviados: dict[str, str], agora: datetime) -> list[Achado]:
-    """Alertas que não foram mandados nas últimas 24 h."""
+    """Alertas que não foram mandados no último dia."""
     saida = []
     for a in achados:
         if a.nivel != ALERTA:
@@ -76,22 +90,74 @@ def novos(achados: list[Achado], enviados: dict[str, str], agora: datetime) -> l
     return saida
 
 
-def montar(alertas: list[Achado], titulo: str, relatorio_md: str, cfg: dict,
-           anexo_json: Path | None = None) -> EmailMessage:
-    msg = EmailMessage()
-    aparelhos = sorted({NOME.get(a.aparelho, a.aparelho) for a in alertas})
-    msg["Subject"] = f"[ATTO-Campina] {len(alertas)} alerta(s): {', '.join(aparelhos)}"
-    msg["From"] = cfg["de"]
-    msg["To"] = ", ".join(cfg["para"])
-    linhas = [f"{titulo}", "", "Alertas novos:"]
-    linhas += [f"- {NOME.get(a.aparelho, a.aparelho)}{' ' + a.dia if a.dia else ''}: {a.mensagem}"
-               for a in alertas]
+def chave_ocorrencia(a: Achado) -> str:
+    """O mesmo problema em dias seguidos é uma ocorrência só; um evento é de um dia."""
+    return f"{a.aparelho}|{a.codigo}" + (f"|{a.dia}" if a.codigo in EVENTOS else "")
+
+
+def atualizar_ocorrencias(ocorrencias: dict[str, dict], achados: list[Achado], aparelhos,
+                          agora: datetime) -> list[dict]:
+    """Abre as ocorrências novas, atualiza as que continuam e fecha as que acabaram. Devolve
+    as fechadas que já tinham sido avisadas (quem recebeu o alerta precisa saber do fim)."""
+    atuais: dict[str, list[Achado]] = {}
+    for a in achados:
+        if a.nivel == ALERTA:
+            atuais.setdefault(chave_ocorrencia(a), []).append(a)
+    for k, lista in atuais.items():
+        dias = sorted(a.dia for a in lista if _e_dia(a.dia))
+        o = ocorrencias.setdefault(k, {
+            "aparelho": lista[0].aparelho, "codigo": lista[0].codigo,
+            "desde": dias[0] if dias else f"{agora:%Y-%m-%d}", "avisado_em": None})
+        o.update(mensagem=lista[-1].mensagem, dia=dias[-1] if dias else "",
+                 vista_em=agora.isoformat(timespec="seconds"))
+    fechadas = []
+    for k in [k for k in ocorrencias if k not in atuais]:
+        o = ocorrencias[k]
+        conferidos = {*aparelhos, "ftp"}
+        if not set(o["aparelho"].split("+")) <= conferidos:
+            continue                                  # este aparelho não foi olhado agora
+        provas = ACABOU.get(o["codigo"], set())
+        if o["codigo"] not in EVENTOS and provas and not any(
+                a.aparelho == o["aparelho"] and a.codigo in provas and a.nivel != ALERTA for a in achados):
+            continue
+        ocorrencias.pop(k)
+        if o["avisado_em"] and o["codigo"] not in EVENTOS:
+            fechadas.append(o)
+    return fechadas
+
+
+def _nome(aparelho: str) -> str:
+    return NOME.get(aparelho, aparelho)
+
+
+def _linha(o: dict, desde: bool = False) -> str:
+    dia = f" {datetime.fromisoformat(o['dia']):%d/%m/%Y}" if o.get("dia") else ""
+    fim = f" (desde {datetime.fromisoformat(o['desde']):%d/%m/%Y})" if desde else ""
+    return f"- {_nome(o['aparelho'])}{dia}: {o['mensagem']}{fim}"
+
+
+def _texto(partes: list[tuple[str, list[str]]], titulo: str, relatorio_md: str) -> str:
+    linhas = [titulo]
+    for secao, itens in partes:
+        if itens:
+            linhas += ["", f"{secao}:", *itens]
     linhas += ["", "Relatório completo da auditoria:", "", relatorio_md,
                "", "-- ", "Mensagem automática do geracao_netcdf (atto-campina)."]
-    msg.set_content("\n".join(linhas))
-    if anexo_json and Path(anexo_json).exists():
-        msg.add_attachment(Path(anexo_json).read_bytes(), maintype="application",
-                           subtype="json", filename=Path(anexo_json).name)
+    return "\n".join(linhas)
+
+
+def montar(assunto: str, corpo: str, cfg: dict, anexos=()) -> EmailMessage:
+    msg = EmailMessage()
+    msg["Subject"] = f"[ATTO-Campina] {assunto}"
+    msg["From"] = cfg["de"]
+    msg["To"] = ", ".join(cfg["para"])
+    msg.set_content(corpo)
+    tipos = {".json": ("application", "json"), ".pdf": ("application", "pdf"), ".png": ("image", "png")}
+    for anexo in anexos:
+        p = Path(anexo)
+        if p.exists():
+            tipo, sub = tipos.get(p.suffix.lower(), ("application", "octet-stream"))
+            msg.add_attachment(p.read_bytes(), maintype=tipo, subtype=sub, filename=p.name)
     return msg
 
 
@@ -112,16 +178,53 @@ def enviar(msg: EmailMessage, cfg: dict, smtp=None) -> None:
         s.send_message(msg)
 
 
+def avisar_ocorrencias(ocorrencias: dict[str, dict], fechadas: list[dict], titulo: str,
+                       relatorio_md: str, cfg: dict, anexos=(), agora: datetime | None = None,
+                       smtp=None, log=print) -> int:
+    """Rotina diária: manda o que é novo, o lembrete semanal do que continua e o que voltou
+    ao normal. Uma ocorrência só conta como avisada depois que o e-mail saiu."""
+    agora = agora or datetime.now(timezone.utc)
+    novas = [o for o in ocorrencias.values() if not o["avisado_em"]]
+    lembrar = [o for o in ocorrencias.values() if o["avisado_em"] and o["codigo"] not in EVENTOS
+               and agora - datetime.fromisoformat(o["avisado_em"]) >= LEMBRETE]
+    if not (novas or lembrar or fechadas):
+        log("[aviso] nada novo para mandar" + (f"; {len(ocorrencias)} alerta(s) já avisado(s)"
+                                               if ocorrencias else ""))
+        return 0
+    partes = []
+    if novas:
+        quais = ", ".join(sorted({_nome(o["aparelho"]) for o in novas}))
+        partes.append(f"{len(novas)} alerta(s): {quais}")
+    if lembrar:
+        partes.append("continua: " + ", ".join(sorted({_nome(o["aparelho"]) for o in lembrar})))
+    if fechadas:
+        partes.append("voltou ao normal: " + ", ".join(sorted({_nome(o["aparelho"]) for o in fechadas})))
+    corpo = _texto([("Alertas novos", [_linha(o) for o in novas]),
+                    ("Continuam (lembrete semanal)", [_linha(o, desde=True) for o in lembrar]),
+                    ("Voltaram ao normal", [f"- {_nome(o['aparelho'])}: acabou o alerta de "
+                                            f"{datetime.fromisoformat(o['desde']):%d/%m/%Y} ({o['mensagem']})"
+                                            for o in fechadas])], titulo, relatorio_md)
+    enviar(montar("; ".join(partes), corpo, cfg, anexos), cfg, smtp=smtp)
+    for o in novas + lembrar:
+        o["avisado_em"] = agora.isoformat(timespec="seconds")
+    log(f"[aviso] e-mail para {', '.join(cfg['para'])}: {'; '.join(partes)}")
+    return len(novas) + len(lembrar) + len(fechadas)
+
+
 def avisar(achados: list[Achado], titulo: str, relatorio_md: str, estado: dict, cfg: dict,
-           anexo_json: Path | None = None, agora: datetime | None = None, smtp=None, log=print) -> int:
-    """Manda os alertas novos e anota no estado. Devolve quantos alertas foram mandados."""
+           anexos=(), agora: datetime | None = None, smtp=None, log=print) -> int:
+    """Rodada de um período: manda os alertas que não foram mandados nas últimas 24 h e anota
+    no estado. Devolve quantos foram mandados."""
     agora = agora or datetime.now(timezone.utc)
     enviados = estado.setdefault("avisos_enviados", {})
     alertas = novos(achados, enviados, agora)
     if not alertas:
         log("[aviso] nenhum alerta novo para mandar")
         return 0
-    enviar(montar(alertas, titulo, relatorio_md, cfg, anexo_json), cfg, smtp=smtp)
+    quais = ", ".join(sorted({_nome(a.aparelho) for a in alertas}))
+    corpo = _texto([("Alertas novos", [f"- {_nome(a.aparelho)}{' ' + a.dia if a.dia else ''}: {a.mensagem}"
+                                       for a in alertas])], titulo, relatorio_md)
+    enviar(montar(f"{len(alertas)} alerta(s): {quais}", corpo, cfg, anexos), cfg, smtp=smtp)
     for a in alertas:
         enviados[chave(a)] = agora.isoformat()
     # o histórico não cresce para sempre: só os últimos 30 dias
@@ -133,10 +236,6 @@ def avisar(achados: list[Achado], titulo: str, relatorio_md: str, estado: dict, 
 
 
 def testar(cfg: dict, smtp=None) -> None:
-    msg = EmailMessage()
-    msg["Subject"] = "[ATTO-Campina] teste do aviso por e-mail"
-    msg["From"] = cfg["de"]
-    msg["To"] = ", ".join(cfg["para"])
-    msg.set_content("Teste do aviso por e-mail do geracao_netcdf (atto-campina). "
-                    "Se esta mensagem chegou, os alertas da auditoria também vão chegar.")
-    enviar(msg, cfg, smtp=smtp)
+    enviar(montar("teste do aviso por e-mail", "Teste do aviso por e-mail do geracao_netcdf "
+                  "(atto-campina). Se esta mensagem chegou, os alertas da auditoria também vão chegar.",
+                  cfg), cfg, smtp=smtp)

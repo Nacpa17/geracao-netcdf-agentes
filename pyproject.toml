@@ -27,7 +27,7 @@ dependencies = [
 [project.optional-dependencies]
 # Agente com modelo local (--llm hf:<modelo>); instale antes o PyTorch da sua máquina.
 llm = ["transformers>=4.40", "accelerate", "bitsandbytes"]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.8"]
 # painel com chat (atto-campina-painel)
 painel = ["streamlit>=1.30"]
 # ajuste fino do modelo da ficha (scripts/treinar_lora.py); instale antes o PyTorch da sua GPU
@@ -52,3 +52,15 @@ geracao_netcdf = ["aparelhos/*/*.json", "aparelhos/*/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+# erros de verdade (nomes que não existem, imports sobrando, armadilhas do Python), sem estilo
+select = ["E9", "F", "B", "PLE"]
+ignore = ["B905", "B007", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B023", "F811"]

@@ -162,5 +162,7 @@ def test_comando_atto_sem_rede(tmp_path, capsys):
     assert por_codigo[("parsivel2", "COERENCIA")]["nivel"] == "ok"
     assert por_codigo[("rd80", "COERENCIA")]["nivel"] == "ok"
     assert por_codigo[("parsivel2", "LACUNA")]["nivel"] == "aviso"     # só 21 minutos no trecho
-    assert json.loads((saida / "estado.json").read_text())["serial_parsivel2"] == "390637"
+    dias = json.loads((saida / "estado.json").read_text(encoding="utf-8"))["dias"]
+    assert dias["parsivel2"]["2024-01-20"]["serial"] == "390637"
+    assert dias["rd80"]["2024-01-20"]["resumo"]["chuva_mm"] > 0
     assert "Nenhum alerta" in (saida / "AUDITORIA.md").read_text(encoding="utf-8")

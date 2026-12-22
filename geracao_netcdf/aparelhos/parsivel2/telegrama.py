@@ -20,6 +20,7 @@ velocidade média de cada classe de tamanho segue a curva de queda (1,4 m/s a
 from __future__ import annotations
 
 import gzip
+import io
 from pathlib import Path
 
 import numpy as np
@@ -53,18 +54,69 @@ COLUNAS_ND = [f"nd_ott_{k:02d}" for k in range(N_CLASSES)]
 COLUNAS_VD = [f"vd_ott_{k:02d}" for k in range(N_CLASSES)]
 
 
-def _abrir(caminho: Path):
-    """Texto do arquivo, .gz (até duplo, como alguns do FTP) ou não."""
-    dados = Path(caminho).read_bytes()
-    while dados[:2] == b"\x1f\x8b":
-        dados = gzip.decompress(dados)
-    return dados.decode("latin-1")
+def abrir(caminho: str | Path) -> io.BufferedReader:
+    """O arquivo em bytes, linha a linha, .gz (até duplo, como alguns do FTP) ou não. Não
+    carrega tudo na memória: um bloco do logger passa de 200 MB descomprimido."""
+    f = open(caminho, "rb")
+    while f.peek(2)[:2] == b"\x1f\x8b":
+        f = io.BufferedReader(gzip.GzipFile(fileobj=f), 1 << 20)
+    return f
+
+
+def dividir_por_dia(bloco: str | Path, pasta: str | Path, dias: set[str]) -> dict[str, int]:
+    """Separa, numa passada só, os registros de `dias` (AAAAMMDD, a data do sensor) de um
+    bloco do logger em <pasta>/parsivel_AAAAMMDD.txt.gz, linha por linha como vieram.
+    Devolve quantos registros o bloco tem em cada dia, inclusive nos que não foram pedidos."""
+    pasta = Path(pasta)
+    pasta.mkdir(parents=True, exist_ok=True)
+    contagem: dict[str, int] = {}
+    escritos: set[str] = set()
+    aberto, saida = None, None
+
+    def guardar(registro: list[bytes], data: str | None) -> None:
+        nonlocal aberto, saida
+        if data is None:
+            return
+        contagem[data] = contagem.get(data, 0) + 1
+        if data not in dias:
+            return
+        if data != aberto:
+            if saida is not None:
+                saida.close()
+            # um dia pode voltar mais adiante (relógio acertado): continua o mesmo arquivo
+            destino = pasta / f"parsivel_{data}.txt.gz"
+            saida = gzip.open(destino, "ab" if data in escritos else "wb", compresslevel=3)
+            escritos.add(data)
+            aberto = data
+        saida.writelines(registro)
+
+    registro: list[bytes] = []
+    data = None
+    with abrir(bloco) as f:
+        for linha in f:
+            if linha.startswith(b"01:") and registro:
+                guardar(registro, data)
+                registro, data = [], None
+            registro.append(linha)
+            if linha.startswith(b"21:"):                 # 21:20.01.2024
+                d = linha[3:].strip().decode("latin-1")
+                data = d[6:10] + d[3:5] + d[:2] if len(d) == 10 and d[2] == d[5] == "." else None
+    guardar(registro, data)
+    if saida is not None:
+        saida.close()
+    return contagem
 
 
 def registros(caminho: str | Path):
     """Devolve um dict {campo: texto} por registro, na ordem do arquivo."""
+    with abrir(caminho) as f:
+        yield from _registros(f)
+
+
+def _registros(linhas):
     atual: dict[str, str] = {}
-    for linha in _abrir(Path(caminho)).splitlines():
+    for bruta in linhas:
+        linha = bruta.decode("latin-1").rstrip("\r\n")
         if len(linha) < 3 or linha[2] != ":" or not linha[:2].isdigit():
             continue
         campo, valor = linha[:2], linha[3:].strip()

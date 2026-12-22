@@ -4,7 +4,8 @@ sem precisar de modelo de linguagem.
 Cada conferência devolve achados com um nível:
 - "alerta": avisar o professor (aparelho parado, leitura que não bate com o
   próprio aparelho, relógio deslocado, NetCDF reprovado, aparelho trocado);
-- "aviso": anotar (dia com falhas, status do sensor, pouca chuva para conferir);
+- "aviso": anotar (dia com falhas, status do sensor, pluviômetro que não viu a chuva);
+- "espera": o dado ainda não chegou, e não era para ter chegado (o FTP recebe em lote);
 - "ok": conferido e certo (fica no relatório, para mostrar o que foi conferido).
 
 As conferências usam o que o próprio aparelho grava (a intensidade e a
@@ -19,7 +20,7 @@ from dataclasses import asdict, dataclass, field
 import numpy as np
 import pandas as pd
 
-ALERTA, AVISO, OK = "alerta", "aviso", "ok"
+ALERTA, AVISO, ESPERA, OK = "alerta", "aviso", "espera", "ok"
 
 
 @dataclass
@@ -39,9 +40,15 @@ class Achado:
 # por dia, por aparelho
 # --------------------------------------------------------------------------
 
-def cobertura(aparelho: str, presentes: int, total: int, dia: str) -> Achado:
+def cobertura(aparelho: str, presentes: int, total: int, dia: str, falta_chegar: bool = False) -> Achado:
+    """`falta_chegar`: nada mais novo que este dia chegou ao FTP ainda. O dia pela metade
+    não é falha do aparelho: é refeito quando o resto chegar."""
     frac = presentes / total if total else 0.0
     det = {"passos_com_dado": int(presentes), "passos": int(total)}
+    if falta_chegar and frac < 0.90:
+        return Achado(aparelho, ESPERA, "AGUARDANDO",
+                      f"dado em {frac:.0%} do dia por enquanto; o resto ainda não chegou ao FTP"
+                      if presentes else "o dado ainda não chegou ao FTP", dia, det)
     if presentes == 0:
         return Achado(aparelho, ALERTA, "SEM_DADO", "nenhum dado no dia", dia, det)
     if frac < 0.90:
@@ -56,8 +63,9 @@ def coerencia_parsivel2(tabela: pd.DataFrame, const: dict, dia: str = "") -> lis
     intensidade de chuva (campo 01) e refletividade (campo 07). Em 20/01/2024:
     razão mediana 0,976 na intensidade e -0,56 dB na refletividade, em todos os
     minutos de chuva. Leitura trocada (ordem do espectro, área, classes) erra
-    quase todos os minutos; um minuto isolado fora é partícula que o aparelho
-    descartou (inseto, folha, respingo: 19 mm em 19/01/2024 às 23:23), e vira aviso."""
+    quase todos os minutos; um minuto isolado fora é partícula que o algoritmo interno do
+    aparelho descartou, por estar fora da curva de queda (inseto, folha, respingo: 19 mm em
+    19/01/2024 às 23:23), e vira aviso. O NetCDF guarda o espectro como veio, como a ARM."""
     from geracao_netcdf.aparelhos.parsivel2 import fisica
     from geracao_netcdf.aparelhos.parsivel2.telegrama import COLUNAS_ESPECTRO, N_CLASSES
     achados = []
@@ -73,7 +81,10 @@ def coerencia_parsivel2(tabela: pd.DataFrame, const: dict, dia: str = "") -> lis
     ok = np.isfinite(n11) & np.isfinite(soma)
     ruins = int((ok & (n11 != soma)).sum())
     if ruins:
-        achados.append(Achado("parsivel2", ALERTA, "ESPECTRO_CORROMPIDO",
+        # um minuto isolado é um telegrama estragado (em 07/12/2026 às 04:08, 99999 partículas,
+        # logo antes de faltar energia); muitos são a leitura ou o logger
+        grave = ruins > max(5, 0.01 * len(tabela))
+        achados.append(Achado("parsivel2", ALERTA if grave else AVISO, "ESPECTRO_CORROMPIDO",
                               f"em {ruins} minuto(s) a soma do espectro bruto não é o número de "
                               "partículas que o aparelho contou", dia, {"minutos": ruins}))
     dt = tabela["sample_interval"].to_numpy(float)
@@ -112,10 +123,8 @@ def coerencia_parsivel2(tabela: pd.DataFrame, const: dict, dia: str = "") -> lis
                              f"{': grande demais para ser gota' if d > 8 else ''})"
                              for t, r, d in list(zip(tempos, razao[~bate], dmax))[:3])
         achados.append(Achado("parsivel2", AVISO, "PARTICULA_DESCARTADA",
-                              f"{int((~bate).sum())} minuto(s) em que o espectro tem partículas que o "
-                              f"próprio aparelho deixou fora da intensidade: {exemplos}. O algoritmo "
-                              "interno do Parsivel² descarta partícula fora da curva de queda (inseto, "
-                              "folha, respingo); o NetCDF guarda o espectro como veio, como a ARM", dia,
+                              f"{int((~bate).sum())} minuto(s) com partícula que o aparelho deixou fora da "
+                              f"intensidade: {exemplos}. O NetCDF guarda o espectro como veio", dia,
                               {"minutos": [f"{t:%H:%M}" for t in tempos]}))
     return achados
 
@@ -219,27 +228,59 @@ def relogios(chuva_a: pd.Series, chuva_b: pd.Series, periodo: str = "", a: str =
     """Confere o relógio de um aparelho contra o de outro do mesmo sítio: a chuva
     tem de aparecer no mesmo minuto nos dois (horários de início, UTC).
     `tolerancia_min`: atraso físico aceitável (o pluviômetro de báscula só
-    registra quando a báscula enche: 1 a 2 min)."""
-    lag, corr, n = defasagem(chuva_a, chuva_b)
+    registra quando a báscula enche: 1 a 2 min).
+
+    É dia a dia: um relógio que se perdeu ontem não aparece na correlação de um mês
+    inteiro. Calibrado com janeiro de 2024 (RD-80 e Parsivel²): os 23 dias com chuva dão
+    defasagem 0, sem alarme falso, e um relógio com 1 min de erro aparece em 20 deles."""
     par = f"{a}+{b}"
     da, db = DE.get(a, f"do {a}"), DE.get(b, f"do {b}")
     na, nb = EM.get(a, f"no {a}"), EM.get(b, f"no {b}")
-    det = {"defasagem_min": lag, "correlacao": None if np.isnan(corr) else round(corr, 4),
-           "minutos_com_chuva_nos_dois": n, "tolerancia_min": tolerancia_min}
-    if np.isnan(corr) or corr < 0.6:
-        return Achado(par, AVISO, "RELOGIO_SEM_CONFERENCIA",
+    dias: dict[str, dict] = {}
+    fora: list[str] = []
+    n_total = 0
+    for dia in sorted(set(chuva_a.index.normalize()) & set(chuva_b.index.normalize())):
+        do_dia = [s[(s.index >= dia) & (s.index < dia + pd.Timedelta(1, unit="D"))] for s in (chuva_a, chuva_b)]
+        lag, corr, n = defasagem(*do_dia)
+        n_total += n
+        if np.isnan(corr) or corr < 0.6:
+            continue
+        d = f"{dia:%Y-%m-%d}"
+        dias[d] = {"defasagem_min": lag, "correlacao": round(corr, 4), "minutos": n}
+        # fora da tolerância só quando a diferença decide: com a defasagem certa, sobra sem
+        # explicação no máximo 1/4 da variância que sobra dentro da tolerância
+        if abs(lag) > tolerancia_min and corr >= 0.8:
+            dentro = _correlacao_ate(*do_dia, tolerancia_min)
+            if corr - dentro >= 0.02 and 1 - dentro**2 >= 4 * (1 - corr**2):
+                fora.append(d)
+    det = {"defasagem_min": None, "correlacao": None, "minutos_com_chuva_nos_dois": n_total,
+           "tolerancia_min": tolerancia_min, "dias": dias}
+    if not dias:
+        return Achado(par, OK, "RELOGIO_SEM_CONFERENCIA",
                       f"pouca chuva em comum para conferir os relógios {da} e {db}", periodo, det)
-    if abs(lag) <= tolerancia_min:
+    lags = [dias[d]["defasagem_min"] for d in (fora or dias)]
+    corrs = [dias[d]["correlacao"] for d in (fora or dias)]
+    lag = int(max(set(lags), key=lambda x: (lags.count(x), -abs(x))))
+    det.update(defasagem_min=lag, correlacao=round(float(np.median(corrs)), 4))
+    if not fora:
         folga = f", dentro do atraso aceitável de {tolerancia_min} min" if lag else ""
+        quantos = f" em {len(dias)} dias com chuva" if len(dias) > 1 else ""
         return Achado(par, OK, "RELOGIO",
-                      f"relógios {da} e {db} batem (defasagem {lag} min{folga}; correlação "
-                      f"{corr:.3f} da chuva minuto a minuto)", periodo, det)
+                      f"relógios {da} e {db} batem{quantos} (defasagem {lag} min{folga}; correlação "
+                      f"{det['correlacao']:.3f} da chuva minuto a minuto)", periodo, det)
     sentido = "mais tarde" if lag > 0 else "mais cedo"
     texto = f"{abs(lag)} min" if abs(lag) < 60 else f"{abs(lag) / 60:.1f} h"
+    quando = f" em {', '.join(f'{pd.Timestamp(d):%d/%m}' for d in fora[:5])}" if len(dias) > 1 else ""
     return Achado(par, ALERTA, "RELOGIO",
-                  f"a chuva aparece {texto} {sentido} {na} do que {nb} (correlação "
-                  f"{corr:.3f}): um dos relógios, ou a leitura do horário (fuso, início ou fim do "
-                  "minuto), está errado", periodo, det)
+                  f"a chuva aparece {texto} {sentido} {na} do que {nb}{quando} (correlação "
+                  f"{det['correlacao']:.3f}): um dos relógios, ou a leitura do horário (fuso, início "
+                  "ou fim do minuto), está errado", periodo, det)
+
+
+def _correlacao_ate(a: pd.Series, b: pd.Series, max_min: int) -> float:
+    """A melhor correlação com a defasagem limitada à tolerância (0 se não houver)."""
+    _, corr, _ = defasagem(a, b, max_min=max_min)
+    return 0.0 if np.isnan(corr) else corr
 
 
 def faixas(aparelho: str, tabela_calculada: dict, ficha: dict, dia: str = "") -> list[Achado]:
@@ -281,23 +322,51 @@ def faixas(aparelho: str, tabela_calculada: dict, ficha: dict, dia: str = "") ->
 def totais(dia: str, chuva_mm: dict[str, float]) -> list[Achado]:
     """Chuva do dia em cada aparelho: um que fica muito abaixo dos outros (menos
     de 30% da mediana, com a mediana acima de 1 mm) não viu a chuva que os outros
-    viram (entupido, parado, desconectado)."""
-    if len(chuva_mm) < 3:
-        return []
+    viram (entupido, parado, desconectado). Com só dois aparelhos, a diferença tem de ser
+    maior: menos de 10% do outro, com mais de 3 mm."""
     valores = {a: v for a, v in chuva_mm.items() if v is not None and np.isfinite(v)}
-    if len(valores) < 3:
+    if len(valores) < 2:
         return []
+    minimo, fracao = (1.0, 0.3) if len(valores) >= 3 else (3.0, 0.1)
     achados = []
     for a, v in valores.items():
         outros = [x for b, x in valores.items() if b != a]
         med = float(np.median(outros))
-        if med > 1.0 and v < 0.3 * med:
+        if med > minimo and v < fracao * med:
             resto = ", ".join(f"{NOME.get(b, b)} {x:.1f} mm" for b, x in valores.items() if b != a)
             achados.append(Achado(a, AVISO, "CHUVA_DO_DIA",
-                                  f"registrou {v:.1f} mm, e os outros aparelhos {resto}: não viu a "
-                                  "chuva que os outros viram (entupido, parado?)", dia,
+                                  f"registrou {v:.1f} mm; {resto}: não viu a chuva que "
+                                  "os outros viram (entupido, parado?)", dia,
                                   {"chuva_mm": {b: round(x, 2) for b, x in valores.items()}}))
     return achados
+
+
+def chuva_perdida(por_dia: dict[str, dict[str, float]], minimo: int = 3) -> list[Achado]:
+    """A falha que se repete: o aparelho não viu a chuva em pelo menos `minimo` dias, sendo
+    um deles o último dia chuvoso. Um dia isolado pode ser pancada localizada; vários são
+    entupimento (o pluviômetro da estação perdeu 13 dos 16 dias chuvosos de janeiro de 2024)."""
+    perdidos: dict[str, list[str]] = {}
+    chuvosos: dict[str, list[str]] = {}
+    for dia, chuva in sorted(por_dia.items()):
+        ruins = {a.aparelho for a in totais(dia, chuva)}
+        for a, v in chuva.items():
+            outros = [x for b, x in chuva.items() if b != a]
+            if outros and np.median(outros) > (1.0 if len(chuva) >= 3 else 3.0):
+                chuvosos.setdefault(a, []).append(dia)
+                if a in ruins:
+                    perdidos.setdefault(a, []).append(dia)
+    achados = []
+    for a, dias in perdidos.items():
+        if len(dias) >= minimo and dias[-1] == chuvosos[a][-1]:
+            achados.append(Achado(a, ALERTA, "CHUVA_PERDIDA",
+                                  f"não viu a chuva em {len(dias)} dos {len(chuvosos[a])} dias chuvosos "
+                                  f"(o último em {pd.Timestamp(dias[-1]):%d/%m}): entupido ou desconectado?",
+                                  "", {"dias": dias, "chuvosos": chuvosos[a]}))
+    return achados
+
+
+def _ha(horas: float) -> str:
+    return f"{horas:.0f} h" if horas < 72 else f"{horas / 24:.0f} dias"
 
 
 def atraso(aparelho: str, ultimo: pd.Timestamp | None, agora: pd.Timestamp,
@@ -309,8 +378,10 @@ def atraso(aparelho: str, ultimo: pd.Timestamp | None, agora: pd.Timestamp,
     det = {"ultimo_dado_utc": f"{ultimo:%Y-%m-%d %H:%M}", "horas": round(horas, 1)}
     if horas > limite_h:
         return Achado(aparelho, ALERTA, "SEM_DADO_NOVO",
-                      f"último dado às {ultimo:%d/%m %H:%M} UTC, há {horas:.0f} h", "", det)
-    return Achado(aparelho, OK, "DADO_EM_DIA", f"último dado às {ultimo:%d/%m %H:%M} UTC", "", det)
+                      f"último dado no FTP em {ultimo:%d/%m/%Y às %H:%M} UTC, há {_ha(horas)}; o normal é "
+                      f"chegar mais a cada {_ha(limite_h)}, no máximo", "", det)
+    return Achado(aparelho, OK, "DADO_EM_DIA",
+                  f"último dado no FTP em {ultimo:%d/%m às %H:%M} UTC, dentro do normal", "", det)
 
 
 # --------------------------------------------------------------------------
@@ -320,25 +391,62 @@ def atraso(aparelho: str, ultimo: pd.Timestamp | None, agora: pd.Timestamp,
 DE = {"parsivel2": "do Parsivel²", "rd80": "do RD-80", "met_campina": "da estação meteorológica"}
 EM = {"parsivel2": "no Parsivel²", "rd80": "no RD-80", "met_campina": "na estação meteorológica"}
 NOME = {"parsivel2": "Parsivel²", "rd80": "RD-80", "met_campina": "estação meteorológica",
-        "parsivel2+rd80": "Parsivel² × RD-80", "met_campina+rd80": "estação meteorológica × RD-80"}
+        "parsivel2+rd80": "Parsivel² × RD-80", "met_campina+rd80": "estação meteorológica × RD-80",
+        "met_campina+parsivel2": "estação meteorológica × Parsivel²", "ftp": "FTP do LFA/USP"}
 
 
-def relatorio_md(achados: list[Achado], titulo: str) -> str:
-    alertas = [a for a in achados if a.nivel == ALERTA]
-    avisos = [a for a in achados if a.nivel == AVISO]
+# o que cada conferência aprovada quer dizer, para o resumo do relatório
+CONFERIDO = {"COBERTURA": "cobertura do dia completa", "COERENCIA": "coerente com o que o próprio aparelho calcula",
+             "POUCA_CHUVA": "pouca chuva para conferir a coerência", "FAIXAS": "valores dentro da faixa válida",
+             "NETCDF": "NetCDF aprovado no validador"}
+
+
+def _faixa_de_dias(dias: list[str]) -> str:
+    """['2026-12-16', ..., '2026-12-21'] -> '16/12 a 21/12/2026 (6 dias)'."""
+    d = sorted(pd.Timestamp(x) for x in dias)
+    if len(d) == 1:
+        return f"{d[0]:%d/%m/%Y}"
+    seguidos = (d[-1] - d[0]).days == len(d) - 1
+    if seguidos:
+        return f"{d[0]:%d/%m} a {d[-1]:%d/%m/%Y} ({len(d)} dias)"
+    return ", ".join(f"{x:%d/%m}" for x in d) if len(d) <= 6 else \
+        f"{len(d)} dias entre {d[0]:%d/%m} e {d[-1]:%d/%m/%Y}"
+
+
+def _e_dia(texto: str) -> bool:
+    return len(texto) == 10 and texto[4] == texto[7] == "-"
+
+
+def linhas_por_dia(achados: list[Achado], resumir: bool = False) -> list[str]:
+    """Uma linha por achado; os iguais em vários dias viram uma só. `resumir`: junta
+    também os que só mudam nos números (para o que está certo)."""
+    grupos: dict[tuple, list[Achado]] = {}
+    for a in achados:
+        texto = CONFERIDO.get(a.codigo) if resumir else None
+        chave = (a.aparelho, a.codigo, texto or a.mensagem) if _e_dia(a.dia) else (a.aparelho, a.codigo, id(a))
+        grupos.setdefault(chave, []).append(a)
+    linhas = []
+    for g in grupos.values():
+        a = g[0]
+        quando = _faixa_de_dias([x.dia for x in g]) if _e_dia(a.dia) else a.dia
+        texto = CONFERIDO.get(a.codigo, a.mensagem) if resumir and len(g) > 1 else a.mensagem
+        linhas.append(f"{NOME.get(a.aparelho, a.aparelho)}{', ' + quando if quando else ''}: {texto}")
+    return linhas
+
+
+def relatorio_md(achados: list[Achado], titulo: str, ocorrencias: dict[str, dict] | None = None) -> str:
+    por_nivel = {n: [a for a in achados if a.nivel == n] for n in (ALERTA, AVISO, ESPERA, OK)}
     linhas = [f"# {titulo}", ""]
-    if alertas:
-        linhas += [f"**{len(alertas)} ALERTA(S)**", ""]
-        linhas += [f"- **{NOME.get(a.aparelho, a.aparelho)}**{' ' + a.dia if a.dia else ''}: {a.mensagem}"
-                   for a in alertas]
+    if por_nivel[ALERTA]:
+        linhas += [f"**{len(por_nivel[ALERTA])} ALERTA(S)**", ""]
+        for a in por_nivel[ALERTA]:
+            oc = (ocorrencias or {}).get(f"{a.aparelho}|{a.codigo}")
+            desde = f" (desde {pd.Timestamp(oc['desde']):%d/%m/%Y})" if oc and oc.get("desde") else ""
+            quando = f" {_faixa_de_dias([a.dia])}" if _e_dia(a.dia) else f" {a.dia}" if a.dia else ""
+            linhas.append(f"- **{NOME.get(a.aparelho, a.aparelho)}**{quando}: {a.mensagem}{desde}")
     else:
         linhas += ["**Nenhum alerta.**"]
-    if avisos:
-        linhas += ["", "## Avisos", *[f"- {NOME.get(a.aparelho, a.aparelho)}"
-                                      f"{' ' + a.dia if a.dia else ''}: {a.mensagem}" for a in avisos]]
-    oks = [a for a in achados if a.nivel == OK]
-    if oks:
-        linhas += ["", "## Conferido e certo", *[f"- {NOME.get(a.aparelho, a.aparelho)}"
-                                                 f"{' ' + a.dia if a.dia else ''}: {a.mensagem}"
-                                                 for a in oks]]
+    for nivel, secao in ((AVISO, "Avisos"), (ESPERA, "Ainda por chegar"), (OK, "Conferido e certo")):
+        if por_nivel[nivel]:
+            linhas += ["", f"## {secao}", *[f"- {x}" for x in linhas_por_dia(por_nivel[nivel], nivel == OK)]]
     return "\n".join(linhas) + "\n"
