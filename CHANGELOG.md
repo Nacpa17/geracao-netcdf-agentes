@@ -17,7 +17,7 @@ A rotina diária do ATTO-Campina pronta para rodar sozinha numa máquina Linux, 
 - `atto-campina --verificar`: Python, pacotes, disco, relógio, FTP, e-mail, agendamento e última rodada.
 - Instalador para Linux (`implantacao/instalar.sh`): sem root e sem GPU, com systemd ou cron.
 - Painel com a disponibilidade dos dados, os relatórios da semana e o que está por chegar; chat que responde sobre períodos, com as contas feitas em Python.
-- Auditoria: chuva perdida por um disdrômetro parado, "ainda por chegar", último dado no FTP com o limite de cada aparelho.
+- Auditoria: alerta quando um aparelho deixa de ver a chuva em 3 ou mais dias chuvosos (como o pluviômetro da estação em janeiro de 2024), "ainda por chegar", último dado no FTP com o limite de cada aparelho.
 - Correção da ficha pela física (`geracao_netcdf/reparo.py`): a leitura que falha é refeita a partir do arquivo; só serve a divisão cuja chuva bate com o RI do aparelho. `--sem-reparo` desliga.
 - O fuso, o início/fim do intervalo e a ordem da data lidos na descrição por regras, sem modelo (`geracao_netcdf/descricao.py`); com modelo, um aviso quando a ficha dele diz outra coisa.
 - Campo `ausentes` na ficha (códigos como -9999), preenchido pelos detectores.

@@ -63,7 +63,7 @@ O horário da rotina e o que é ou não é problema dependem disto, medido no FT
 | Estação | uma vez por dia, por volta das 10:18 | o arquivo do dia anterior, inteiro |
 | Parsivel² | a cada poucas semanas | um bloco `Parsivel/Parsivel2_ATTO_Campina_AAAAMMDD.gz` com vários dias. A pasta com um arquivo por dia (`Curadoria_Parsivel/`) parou em 26/08/2026 |
 
-Então, às 11:00 UTC, o dia anterior do RD-80 e da estação está completo, e o do Parsivel² ainda vai demorar. Antes da versão 1.9.0, a rotina rodava à 01:30 UTC e tratava como problema um dia que só não tinha chegado: em 21/12/2026, ela daria 4 alertas, nenhum de verdade, e deixaria o RD-80 daquele dia em 33% para sempre.
+Então, às 11:00 UTC, o dia anterior do RD-80 e da estação está completo, e o do Parsivel² ainda vai demorar. Até a versão 1.8.0, o horário sugerido era 01:30 UTC, e um dia que só não tinha chegado contava como problema: em 21/12/2026, a rotina daria 4 alertas, nenhum de verdade, e deixaria o RD-80 daquele dia em 33% para sempre.
 
 ## A rotina diária
 
@@ -87,7 +87,7 @@ A saída fica em `netcdf_atto/`: os NetCDFs por aparelho, `figuras/`, `relatorio
 | Faixas válidas (estação) | valores fora de [valid_min, valid_max]; o mesmo valor o dia inteiro | alerta acima de 5% (unidade ou coluna trocada); aviso para picos e sensor travado |
 | Relógios | a chuva de cada aparelho contra a do RD-80, minuto a minuto, dia a dia | alerta, dizendo a defasagem |
 | Chuva do dia | um aparelho com menos de 30% da chuva que os outros viram | aviso (entupido, parado?) |
-| Chuva perdida | um disdrômetro parado enquanto choveu | aviso, com quanto o outro mediu nesse tempo |
+| Chuva perdida | um aparelho que não viu a chuva em 3 ou mais dias chuvosos, inclusive o último | alerta (entupido ou desconectado) |
 | Estado do Parsivel² | status do sensor, tensão, número de série | alerta (aparelho trocado, laser danificado) ou aviso |
 | NetCDF | validador do esquema e do padrão ARM 1.3 | alerta se reprovado |
 
