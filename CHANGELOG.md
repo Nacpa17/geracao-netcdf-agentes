@@ -2,6 +2,50 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.9.0] - 2026-12-22
+
+A rotina diária do ATTO-Campina pronta para rodar sozinha numa máquina Linux, e a ficha que se corrige pela física, sem modelo. Detalhes em `docs/atto.md` e `docs/ficha.md`.
+
+### Adicionado
+
+- Rotina diária (`atto-campina --ontem`): volta aos dias anteriores até eles se completarem, com o livro dos dias em `estado.json`; só refaz o que mudou; uma trava contra duas rodadas ao mesmo tempo; `logs/`; `--recuperar`, `--refazer`.
+- Parsivel² pelos blocos brutos do FTP (`Parsivel/*.gz`), divididos por dia: os arquivos diários do grupo pararam em 26/08/2026.
+- Coleta com 4 conexões, novas tentativas, conferência do tamanho e do que mudou no servidor; sem rede, usa o espelho.
+- E-mail por ocorrência: avisa uma vez, lembra uma vez por semana e diz quando voltou ao normal.
+- Relatório da semana em PDF (`atto-campina --semana`), com os três aparelhos.
+- `atto-campina --rastrear arquivo.nc`: do NetCDF ao bruto e à URL, conferindo os SHA-256 e gerando o NetCDF de novo.
+- `atto-campina --verificar`: Python, pacotes, disco, relógio, FTP, e-mail, agendamento e última rodada.
+- Instalador para Linux (`implantacao/instalar.sh`): sem root e sem GPU, com systemd ou cron.
+- Painel com a disponibilidade dos dados, os relatórios da semana e o que está por chegar; chat que responde sobre períodos, com as contas feitas em Python.
+- Auditoria: chuva perdida por um disdrômetro parado, "ainda por chegar", último dado no FTP com o limite de cada aparelho.
+- Correção da ficha pela física (`geracao_netcdf/reparo.py`): a leitura que falha é refeita a partir do arquivo; só serve a divisão cuja chuva bate com o RI do aparelho. `--sem-reparo` desliga.
+- O fuso, o início/fim do intervalo e a ordem da data lidos na descrição por regras, sem modelo (`geracao_netcdf/descricao.py`); com modelo, um aviso quando a ficha dele diz outra coisa.
+- Campo `ausentes` na ficha (códigos como -9999), preenchido pelos detectores.
+- `bench --agente-completo`: mede o agente como ele roda no comando `novo`. Sem a opção, o benchmark continua medindo o modelo sozinho.
+- `scripts/avaliar_reparo.py`: a correção em formatos aleatórios, com ou sem estragos de campo. Resultado em `benchmarks/results/reparo_2026-12-22/`.
+- `aparelho-novo --registrados`: confere o relógio contra o RD-80 e avisa quando o "aparelho novo" é um sensor já registrado (o caso do pluviômetro da `Curadoria_Pluviometro/`, que é o da estação).
+- `ruff` nas dependências de desenvolvimento e no CI, com o `shellcheck` do instalador.
+
+### Mudado
+
+- Um dia incompleto cujo resto ainda pode chegar é "ainda por chegar", e não alerta.
+- O relógio de cada aparelho é conferido dia a dia, com a regra calibrada em janeiro de 2024 (1 minuto de defasagem é visto em 20 dos 23 dias de chuva, sem alarme falso).
+- NetCDF reprovado vai para `<aparelho>/reprovados/`, sem substituir o bom.
+- Cores das figuras conferidas para daltonismo; cada grandeza da estação no próprio painel.
+- Anti-repetição do agente do plug-in: o mesmo erro com outro código também conta, e a temperatura sobe para 1,0 se a repetição continua.
+- Dia e mês trocados: os pontos de controle, a descrição e as datas no futuro decidem; se nada decide, o relatório avisa.
+- Modelo fora do ar não derruba o `novo` nem o `aparelho-novo`: valem as fichas dos detectores, com aviso.
+
+### Corrigido
+
+- O leitor do RD-80 caía com o arquivo que a queda de energia deixou com bytes nulos no fim (`RD-20240306-180700.txt`, no FTP). A linha cortada também não derruba mais o dia.
+- Uma ficha sem a coluna RI, com as contagens deslocadas de uma coluna, passava com um simples aviso; agora é reprovada, dizendo quais são as certas.
+- Arquivo vazio, só com o cabeçalho, com o cabeçalho repetido no meio, com BOM ou em UTF-16 não reprova mais os outros.
+- Separador dentro de aspas nos nomes das colunas.
+- A hora que se repete no fim do horário de verão é resolvida pela ordem dos registros.
+- Sem rede, a coleta esquecia os arquivos `.txt` do RD-80.
+- O painel não abria quando rodado da pasta do repositório.
+
 ## [1.8.0] - 2026-12-20
 
 A 2ª rodada de treino do modelo da ficha, pronta para o SDumont2nd: retorno que mostra o arquivo, mais variedade no gerador, exemplos de correção e cinco formatos inéditos para a avaliação. Também o 7B treinado no Ollama de um PC, com o mesmo resultado do SDumont. Detalhes em `docs/ficha.md`.

@@ -1,6 +1,6 @@
 # ATTO-Campina: o agente que busca, processa, audita e avisa
 
-Versão 1.8.0, 20/12/2026.
+Versão 1.9.0, 22/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -15,48 +15,89 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 
 | Pedido | Onde está | Situação |
 |---|---|---|
-| Buscar o bruto, gerar o NetCDF, rastrear | `atto-campina` ([`atto.py`](../geracao_netcdf/atto.py), [`coleta.py`](../geracao_netcdf/coleta.py)) | pronto: RD-80, Parsivel² e estação meteorológica |
+| Buscar o bruto, gerar o NetCDF | `atto-campina` ([`atto.py`](../geracao_netcdf/atto.py), [`coleta.py`](../geracao_netcdf/coleta.py)) | pronto: RD-80, Parsivel² e estação meteorológica |
+| Rastrear | `atto-campina --rastrear arquivo.nc` ([`rastrear.py`](../geracao_netcdf/rastrear.py)) | pronto: do NetCDF ao bruto e à URL, refazendo a conta |
 | Auditar | [`auditoria.py`](../geracao_netcdf/auditoria.py) | pronto |
 | Avisar por e-mail | [`aviso.py`](../geracao_netcdf/aviso.py), `atto-campina --avisar` | pronto; falta a conta de e-mail e a máquina que vai rodar |
-| Figuras | [`figuras.py`](../geracao_netcdf/figuras.py) | pronto |
+| Figuras e relatório da semana | [`figuras.py`](../geracao_netcdf/figuras.py), [`relatorio_semanal.py`](../geracao_netcdf/relatorio_semanal.py), `atto-campina --semana` | pronto: PDF de duas páginas com os três aparelhos |
+| Rodar num Linux, com `pip` e sem GPU | [`implantacao/instalar.sh`](../implantacao/instalar.sh), `atto-campina --verificar` | pronto; falta a máquina |
 | Painel com chat | `atto-campina-painel` ([`painel_atto.py`](../geracao_netcdf/painel_atto.py), [`chat_dados.py`](../geracao_netcdf/chat_dados.py)) | pronto; chat sem modelo ou com modelo em CPU ou por API |
 | Aparelho novo, criando o código | `aparelho-novo` ([`aparelho_novo.py`](../geracao_netcdf/aparelho_novo.py), [`fisica_ficha.py`](../geracao_netcdf/fisica_ficha.py)) | pronto para aparelhos de física simples (estação, pluviômetro...); a estação meteorológica do ATTO foi criada assim |
 | Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | treinado no SDumont2nd em 09/12/2026: o 7B chegou ao nível do 14B; comprimido (Q8_0) e servido pelo Ollama, dá o mesmo resultado num PC sem placa de vídeo (16/12/2026) |
 
-## Instalar e rodar
+## Instalar numa máquina Linux
 
 ```bash
-pip install "geracao-netcdf[painel] @ git+https://github.com/Nacpa17/geracao-netcdf-agentes"
-atto-campina --de 2024-01-01 --ate 2024-01-31        # um período
-atto-campina --ontem --avisar                         # todo dia: o dia anterior, e e-mail se houver alerta
+curl -fsSLO https://raw.githubusercontent.com/Nacpa17/geracao-netcdf-agentes/main/implantacao/instalar.sh
+bash instalar.sh                       # ou --pasta /dados/atto, --cron, --sem-painel, --remover
+```
+
+Sem root e sem GPU. O script cria um ambiente Python próprio, instala o pacote do GitHub, deixa um modelo da configuração do e-mail em `~/.config/atto-campina/` e agenda três coisas, pelo systemd do usuário (ou pelo cron, com `--cron`):
+
+| Quando | O quê |
+|---|---|
+| todo dia, 11:00 UTC (08:00 em Brasília) | `atto-campina --ontem --avisar` |
+| segunda-feira, 11:30 UTC | `atto-campina --semana --avisar`, o relatório da semana |
+| sempre | o painel em `http://localhost:8501`, só para a própria máquina |
+
+Rodar de novo atualiza o pacote e o agendamento, sem mexer nos dados. No fim, ele roda o `atto-campina --verificar`, que confere a máquina: versão do Python e dos pacotes, espaço em disco, relógio contra o do servidor, FTP, e-mail, agendamento e a última rodada.
+
+Sem o instalador, `pip install "geracao-netcdf[painel] @ git+https://github.com/Nacpa17/geracao-netcdf-agentes"` traz os mesmos comandos:
+
+```bash
+atto-campina --ontem --avisar                         # a rotina diária
+atto-campina --de 2024-01-01 --ate 2024-01-31         # um período
+atto-campina --semana 2026-W50                        # relatório de uma semana, em PDF
+atto-campina --rastrear netcdf_atto/rd80/arquivo.nc   # de onde veio este NetCDF
+atto-campina --verificar                              # a máquina está pronta?
 atto-campina-painel --saida netcdf_atto               # painel no navegador
 ```
 
-Para cada aparelho e dia, o `atto-campina`:
+## Como o dado chega ao FTP
 
-1. **Coleta:** baixa do FTP do LFA/USP só o que ainda não tem, num espelho das pastas do servidor (`dados_atto/`). Anota no `manifesto.jsonl` a URL, a data no servidor, o tamanho e o SHA-256 de cada arquivo bruto.
-2. **Gera o NetCDF diário** no padrão ARM, com o SHA-256 dos brutos no atributo `input_sha256`. Do NetCDF se chega ao arquivo bruto e, pelo manifesto, à URL de origem.
-3. **Audita** (tabela abaixo), sem modelo de linguagem.
-4. **Faz as figuras** do dia e do período.
-5. **Avisa por e-mail** os alertas novos, com `--avisar`.
+O horário da rotina e o que é ou não é problema dependem disto, medido no FTP em dezembro de 2026:
 
-A saída fica em `netcdf_atto/`: os NetCDFs por aparelho, as figuras, `auditoria.json` e `AUDITORIA.md` (alertas primeiro). O código de saída é 1 quando há alerta.
+| Aparelho | Quando chega (UTC) | O que chega |
+|---|---|---|
+| RD-80 | uma vez por dia, por volta das 09:33 | todos os arquivos (um a cada 24 minutos) com o dado até as 08:00 daquele dia |
+| Estação | uma vez por dia, por volta das 10:18 | o arquivo do dia anterior, inteiro |
+| Parsivel² | a cada poucas semanas | um bloco `Parsivel/Parsivel2_ATTO_Campina_AAAAMMDD.gz` com vários dias. A pasta com um arquivo por dia (`Curadoria_Parsivel/`) parou em 26/08/2026 |
+
+Então, às 11:00 UTC, o dia anterior do RD-80 e da estação está completo, e o do Parsivel² ainda vai demorar. Antes da versão 1.9.0, a rotina rodava à 01:30 UTC e tratava como problema um dia que só não tinha chegado: em 21/12/2026, ela daria 4 alertas, nenhum de verdade, e deixaria o RD-80 daquele dia em 33% para sempre.
+
+## A rotina diária
+
+O `atto-campina --ontem --avisar` faz, para cada aparelho:
+
+1. **Coleta:** baixa do FTP só o que ainda não tem, num espelho das pastas do servidor (`dados_atto/`), com até 4 conexões e 4 tentativas por arquivo. Anota no `manifesto.jsonl` a URL, a data no servidor, o tamanho e o SHA-256 de cada bruto. Se o servidor não responde, usa o que já está no espelho e avisa.
+2. **Escolhe os dias:** ontem e os anteriores que ainda não estão completos (10 dias por padrão, `--recuperar`). Se a máquina ficou desligada, ele volta até o último dia com dado, no máximo 120. O `estado.json` guarda o livro dos dias; um dia só é refeito se os brutos mudaram.
+3. **Gera o NetCDF diário** no padrão ARM, com o SHA-256 dos brutos no atributo `input_sha256`. Um NetCDF que o validador reprova não substitui o bom: vai para `<aparelho>/reprovados/`.
+4. **Audita** (tabela abaixo), sem modelo de linguagem.
+5. **Faz as figuras** do dia, do período e dos últimos dias.
+6. **Avisa por e-mail**, com `--avisar`: uma vez por ocorrência.
+
+A saída fica em `netcdf_atto/`: os NetCDFs por aparelho, `figuras/`, `relatorios/`, `auditoria.json`, `AUDITORIA.md` (alertas primeiro, depois o que ainda está por chegar), `estado.json` e `logs/`. Códigos de saída: 0 sem alertas, 1 com alertas, 2 erro na chamada. Uma trava impede duas rodadas ao mesmo tempo na mesma pasta.
 
 | Conferência | Como | Nível quando falha |
 |---|---|---|
-| Cobertura do dia | minutos com dado | alerta sem nenhum dado; aviso abaixo de 90% |
-| Coerência do Parsivel² | intensidade e refletividade calculadas do espectro bruto contra as do próprio aparelho; soma do espectro contra o número de partículas | alerta se não bate na maioria dos minutos (leitura errada); aviso para minutos isolados (partícula que o aparelho descartou) |
+| Cobertura do dia | minutos com dado | "ainda por chegar" enquanto o resto pode vir no próximo lote; depois, alerta sem nenhum dado e aviso abaixo de 90% |
+| Dado chegando | data do último registro no FTP | alerta com mais de 30 h (RD-80), 40 h (estação) ou 40 dias (Parsivel²) |
+| Coerência do Parsivel² | intensidade e refletividade calculadas do espectro bruto contra as do próprio aparelho; soma do espectro contra o número de partículas | alerta se não bate na maioria dos minutos (leitura errada); aviso para minutos isolados (partícula que o aparelho descartou, telegrama corrompido) |
 | Coerência do RD-80 | chuva das contagens contra a coluna RI do aparelho | alerta |
 | Faixas válidas (estação) | valores fora de [valid_min, valid_max]; o mesmo valor o dia inteiro | alerta acima de 5% (unidade ou coluna trocada); aviso para picos e sensor travado |
-| Relógios | a chuva de cada aparelho contra a do RD-80, minuto a minuto (o pluviômetro de báscula pode atrasar até 2 min) | alerta, dizendo a defasagem |
+| Relógios | a chuva de cada aparelho contra a do RD-80, minuto a minuto, dia a dia | alerta, dizendo a defasagem |
 | Chuva do dia | um aparelho com menos de 30% da chuva que os outros viram | aviso (entupido, parado?) |
+| Chuva perdida | um disdrômetro parado enquanto choveu | aviso, com quanto o outro mediu nesse tempo |
 | Estado do Parsivel² | status do sensor, tensão, número de série | alerta (aparelho trocado, laser danificado) ou aviso |
 | NetCDF | validador do esquema e do padrão ARM 1.3 | alerta se reprovado |
-| Dado chegando (`--ontem`) | data do último arquivo no FTP | alerta com mais de 6 h sem arquivo novo |
+
+A regra dos relógios foi calibrada com janeiro de 2024: uma defasagem de 1 minuto, posta de propósito, é vista em 20 dos 23 dias de chuva, e nenhum dia certo dá alerta falso.
+
+**Queda de energia.** O arquivo que o logger estava escrevendo fica pela metade: a última linha cortada ou o fim cheio de bytes nulos. Em 07/03/2024, os três aparelhos pararam por umas 5 horas, e o `RD-20240306-180700.txt` do FTP ficou com 86 bytes nulos no fim, o que derrubava a leitura do dia. Desde a 1.9.0, só a linha estragada fica de fora.
 
 ## Aviso por e-mail
 
-A configuração fica fora do repositório, em `~/.config/atto-campina/email.json`:
+A configuração fica fora do repositório, em `~/.config/atto-campina/email.json` (o instalador deixa um modelo):
 
 ```json
 {
@@ -68,19 +109,25 @@ A configuração fica fora do repositório, em `~/.config/atto-campina/email.jso
 }
 ```
 
-A senha vem da variável de ambiente `ATTO_SMTP_SENHA` (no Gmail, uma "senha de app"); o programa recusa um arquivo com a senha dentro. `atto-campina --testar-email` manda um e-mail de teste. O mesmo alerta (aparelho, conferência e dia) não é mandado de novo dentro de 24 h.
+A senha vem da variável de ambiente `ATTO_SMTP_SENHA` (no Gmail, uma "senha de app"), num arquivo que só o dono lê (`~/.config/atto-campina/senha.env`); o programa recusa uma configuração com a senha dentro. `atto-campina --testar-email` manda um e-mail de teste.
 
-Para rodar todo dia com o cron, com `ATTO_SMTP_SENHA` num arquivo legível só pelo dono:
+O e-mail é **por ocorrência**, não por dia: um problema novo é avisado uma vez, com o relatório; se continua, um lembrete por semana; quando acaba, um "voltou ao normal". Um aparelho parado por um mês dá 6 e-mails, e não 30. O relatório da semana vai em anexo, na segunda-feira.
 
-```cron
-30 1 * * *  . $HOME/.config/atto-campina/senha.env && atto-campina --ontem --avisar --dados /dados/atto --saida /dados/netcdf_atto
-```
+## Relatório da semana
+
+`atto-campina --semana` faz um PDF de duas páginas da última semana completa (segunda a domingo; `--semana 2026-W50` para outra): a chuva dos três aparelhos no mesmo gráfico, a tabela de chuva e cobertura por dia, o acumulado, a distribuição das gotas, a estação e os alertas da semana. O relatório semanal do grupo (`Relatorio/` no FTP) tem só a chuva do RD-80 e o vapor d'água do GNSS, e dá o Parsivel² como quebrado nos relatórios de 2026; os blocos brutos têm dado dele desde 14/04/2026.
+
+Na semana 50 de 2026 (7 a 13/12), os picos do RD-80 são os mesmos do gráfico do grupo (97,3 mm/h em 07/12, às 13:15 UTC). A chuva da semana foi de 66,7 mm no RD-80 e 75,1 mm na estação; no Parsivel², 4,5 mm, porque ele parou das 04:08 às 18:54 UTC de 07/12, bem na chuva mais forte.
+
+## Do NetCDF ao bruto
+
+`atto-campina --rastrear arquivo.nc` lê o SHA-256 gravado no NetCDF, acha cada bruto no espelho, confere o conteúdo, mostra a URL e a data no servidor e **gera o NetCDF de novo** dos mesmos brutos, comparando variável por variável. Nos três aparelhos, com dado real, sai idêntico.
 
 ## Aparelhos
 
 ### RD-80 (JOSS)
 
-O mesmo plug-in da comparação com o RD80-Processing do grupo. No FTP chega um arquivo a cada 24 minutos.
+O mesmo plug-in da comparação com o RD80-Processing do grupo. No FTP há um arquivo para cada 24 minutos (em 2024, um por dia). O que o logger estava escrevendo quando a energia caiu fica como `.txt`, e não `.trf`, e também é lido.
 
 ### Parsivel²: lido do telegrama
 
@@ -90,6 +137,7 @@ O logger grava o telegrama do Parsivel² com um campo por linha (`01:0000.597`, 
 - **Relógio:** a chuva de 20/01/2024 aparece no Parsivel² exatamente 1 minuto depois do RD-80 (correlação 0,999). O relógio está em UTC, e o horário do telegrama marca o **fim** do minuto.
 - **Coerência:** a intensidade calculada do espectro dá 0,976 vez a do aparelho; a refletividade fica 0,56 dB abaixo.
 - **NetCDF:** 46 variáveis no modelo do `ld.b1` da ARM, nota 100 no esquema e no padrão ARM 1.3.
+- **Blocos brutos:** desde agosto de 2026, o dado só chega em blocos de vários dias (`Parsivel/*.gz`, mais de 200 MB descompactados). O bloco é lido aos pedaços e dividido por dia, com um inventário. No dia 25/08/2026, que existe dos dois jeitos, o dia tirado do bloco é igual ao arquivo diário do grupo nos 1440 minutos.
 - **Aparelho trocado:** o número de série é 390637 em janeiro de 2024 e 452948 em agosto de 2026. O NetCDF grava o do dia, e a auditoria avisa quando muda.
 
 ### Estação meteorológica: criada por fichas
@@ -105,36 +153,40 @@ O esquema do NetCDF é gerado da ficha da física (`fisica_ficha.esquema`), com 
 
 ```bash
 aparelho-novo --nome met_x --entrada DADOS_*.dat --saida novo_met \
-    --descricao "estação Campbell; relógio em UTC" --referencia-chuva netcdf_atto/rd80 \
+    --descricao "estação Campbell; relógio em UTC" --registrados netcdf_atto \
     [--llm openai:qwen2.5:7b@http://localhost:11434/v1]
 ```
 
 1. **Leitura:** o TOA5 da Campbell é reconhecido pelo cabeçalho (nomes, unidades, processamento, série do logger); os outros arquivos passam pelos detectores da ficha de leitura.
 2. **Física:** cada coluna vira uma variável no padrão ARM pelo nome e pela unidade (temperatura, umidade, pressão, vento, chuva, radiação, bateria). Coluna que não se reconhece fica de fora, e o relatório diz quais.
 3. **Modelo (opcional):** ele confere as duas fichas contra a descrição e responde só JSON; nada que ele escreve é executado.
-4. **Conferência:** lê, calcula, confere as faixas (unidade trocada aparece aqui), o validador ARM e, com uma referência de chuva do sítio, o relógio. Reprovou: volta ao modelo com o que corrigir.
+4. **Conferência:** lê, calcula, confere as faixas (unidade trocada aparece aqui), o validador ARM e, com `--registrados` (a pasta da rotina diária), o relógio contra o RD-80. Reprovou: volta ao modelo com o que corrigir. Sem modelo, ou com o modelo fora do ar, o fuso e o início/fim do minuto que a descrição diz são lidos por regras.
 5. **Aprovado:** o aparelho fica em `<saida>/aparelho/<nome>/`, com fichas, esquema, constantes e `__init__.py`. Copiado para `geracao_netcdf/aparelhos/`, ele vira um aparelho registrado.
 
 Sem modelo, os arquivos da estação do ATTO passam na 1ª tentativa e dão as mesmas variáveis do `met_campina`. Nos testes, uma pressão declarada em kPa (1002 kPa, fora da faixa) é reprovada, e o modelo a corrige para mbar na 2ª tentativa, guiado pelo retorno da conferência.
+
+**O aparelho novo é mesmo novo?** Com `--registrados`, cada medida é comparada, minuto a minuto, com as dos aparelhos que já existem. Dois sensores no mesmo lugar nunca dão os mesmos valores todo minuto; se dão, é um sensor só. Foi assim com o pluviômetro da `Curadoria_Pluviometro/` do FTP: o agente leu os arquivos na 1ª tentativa, sem modelo, e avisou que a coluna `chuva_mm` é a chuva da estação em 100% dos minutos com chuva de 5 a 9/11/2026. Ele não virou outro aparelho, porque não serviria para conferir a estação. O pluviômetro isolado de verdade (`Pluviometro/pluv_*.csv`) parou em 02/12/2022.
 
 O limite: a ficha da física cobre a física de conversão e conta simples. Um aparelho com física própria, como um disdrômetro novo, ainda precisa da física escrita e conferida contra valores de referência (exemplos do manual, arquivos da ARM), como foi feito com o RD-80 e o Parsivel².
 
 ## Figuras
 
-- **Por dia** (`figuras/dia_AAAAMMDD.png`): a intensidade de chuva dos três aparelhos, a distribuição das gotas no tempo do Parsivel² e do RD-80, temperatura e umidade, pressão e vento.
-- **Do período** (`figuras/periodo_*.png`): chuva por dia em cada aparelho, chuva acumulada e o diagrama de velocidade × tamanho das gotas do Parsivel², com a curva de Atlas et al. (1973).
+- **Por dia** (`figuras/dia_AAAAMMDD.png`): a intensidade de chuva dos três aparelhos, a distribuição das gotas no tempo do Parsivel² e do RD-80, temperatura, umidade, pressão e vento.
+- **Do período** (`figuras/periodo_*.png` e `ultimos_dias.png`): chuva por dia em cada aparelho, chuva acumulada e o diagrama de velocidade × tamanho das gotas do Parsivel², com a curva de Atlas et al. (1973).
+
+As cores (RD-80 azul, Parsivel² laranja, estação verde) foram conferidas para daltonismo, e cada grandeza tem o próprio painel, sem dois eixos no mesmo gráfico.
 
 ## Painel com chat
 
 `atto-campina-painel --saida netcdf_atto` abre no navegador:
 
-- **Situação:** o último dia de cada aparelho, os alertas e os avisos.
-- **Abas:** as figuras, a tabela diária com os NetCDFs para baixar, a auditoria e o chat.
+- **Situação:** o último dia de cada aparelho, os alertas e o que ainda está por chegar.
+- **Abas:** as figuras; a disponibilidade, um calendário com quanto de cada dia tem dado; os relatórios da semana; a tabela diária com os NetCDFs para baixar; a auditoria; e o chat.
 
 O chat responde a partir da tabela diária e da auditoria, e diz quando a resposta não está nos dados:
 
-- **Sem modelo:** chuva ou temperatura num dia, alertas e o dia mais recente.
-- **Com modelo:** qualquer pergunta. Sem GPU, use um modelo pequeno pelo Ollama (`--llm openai:qwen2.5:3b@http://localhost:11434/v1`) ou um modelo por API.
+- **Sem modelo:** chuva, temperatura ou cobertura num dia, numa semana, num mês ou entre duas datas; o dia mais chuvoso; os alertas; o dia mais recente.
+- **Com modelo:** qualquer pergunta. As somas e as médias do período são feitas em Python e entregues prontas ao modelo, que só as conta: um modelo pequeno erra conta. Sem GPU, use um modelo pequeno pelo Ollama (`--llm openai:qwen2.5:3b@http://localhost:11434/v1`) ou um modelo por API. Se o modelo não responde, vale a resposta calculada.
 
 ## Treino do modelo (SDumont2nd)
 
@@ -147,13 +199,14 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 
 ## Resultados
 
-- **Janeiro de 2024**, RD-80 e Parsivel²: 62 NetCDFs aprovados; coerência com o próprio aparelho nos 23 dias de chuva; os relógios batem (correlação 0,993).
-- **19 a 21/01/2024**, com a estação: 9 NetCDFs aprovados; os três relógios batem; o pluviômetro da estação não registrou os 2 mm de chuva que os dois disdrômetros viram em 19/01 (aviso).
-- **Em 03/12/2026**, o `--ontem` deu um alerta de verdade: o último arquivo do RD-80 no FTP era das 08:00 UTC, havia 13 horas.
+- **Janeiro de 2024**, RD-80 e Parsivel²: 62 NetCDFs aprovados; coerência com o próprio aparelho nos 23 dias de chuva; os relógios batem (correlação 0,993). Com a estação: em 13 dos 16 dias em que os dois disdrômetros mediram mais de 1 mm, o pluviômetro dela registrou nada ou quase nada. Vale olhar isso antes de usar a chuva da estação daquele mês.
+- **23/11 a 21/12/2026**, os três aparelhos: em 21/12, a rotina antiga daria 4 alertas falsos; a nova não dá nenhum. No dia seguinte, quando o lote chegou, o RD-80 de 21/12 passou de 480 para 1440 minutos sozinho. A primeira rodada processa 24 dias em cerca de 1 minuto; as seguintes levam de 6 a 17 s, e só refazem o que mudou.
+- **06 a 08/03/2024**, com a queda de energia do dia 7: os 9 NetCDFs aprovados, com 75 a 79% do dia 7 nos três aparelhos.
 
 ## O que ainda depende do grupo
 
 - **E-mail:** a conta que vai mandar os e-mails e o endereço do professor.
-- **Máquina:** o computador Linux que vai rodar o `atto-campina --ontem --avisar` todo dia e o painel.
+- **Máquina:** o computador Linux que vai rodar o `instalar.sh`.
+- **Pluviômetro da estação:** por que ele não viu a chuva de janeiro de 2024, e se isso continua.
 - **Modelo treinado na máquina:** levar o `ficha-7b-q8_0.gguf` (8,1 GB) e o `Modelfile` para o computador Linux, quando ele existir.
-- **Outros aparelhos do FTP:** o pluviômetro isolado, o ceilômetro, o GNSS, o MRR. Os de física simples entram pelo `aparelho-novo`; os outros precisam da física conferida antes.
+- **Outros aparelhos do FTP:** o ceilômetro, o GNSS, o MRR. Os de física simples entram pelo `aparelho-novo`; os outros precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.

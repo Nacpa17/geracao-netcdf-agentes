@@ -10,7 +10,7 @@ Iniciação Científica · PIBIC INPE/CNPq · dados do ATTO (Amazon Tall Tower O
 
 > **Da consulta do dado à geração dele.** Nas fases anteriores da IC, um modelo de linguagem aprendeu a consultar os metadados ambientais da ARM ([repositório](https://github.com/Nacpa17/assistente-metadados-ambientais)). Aqui, esses metadados viram o molde para gerar o arquivo do zero: um núcleo comum grava o NetCDF diário a partir do esquema de metadados do grupo; para um formato de arquivo novo, um agente preenche a ficha de leitura (sem escrever código), e uma conferência em camadas decide se o NetCDF pode ser entregue.
 
-**English summary.** This repository turns raw instrument files into daily NetCDF files that follow the ARM Data File Standards 1.3 and the CF conventions. A shared core writes the file from a metadata schema, and each instrument type contributes validated physics. For a new file format, detectors and an LLM fill in a JSON reading card (the model writes no code); a generic reader applies it, and a layered check (physical coherence with the instrument's own rain rate, schema validator, known control values that also fix time zone and start/end-of-interval errors) decides whether the NetCDF is delivered. The RD-80 impact disdrometer at ATTO is complete and matches the group's existing processing; the Parsivel² optical disdrometer is next.
+**English summary.** This repository turns raw instrument files into daily NetCDF files that follow the ARM Data File Standards 1.3 and the CF conventions. A shared core writes the file from a metadata schema, and each instrument type contributes validated physics. For a new file format, detectors and an LLM fill in a JSON reading card (the model writes no code); a generic reader applies it, and a layered check (physical coherence with the instrument's own rain rate, schema validator, known control values that also fix time zone and start/end-of-interval errors) decides whether the NetCDF is delivered. When a card fails, a repair step searches the file itself for the layout whose class counts reproduce the instrument's own rain rate. The RD-80 impact disdrometer matches the group's existing processing; the Parsivel² optical disdrometer and the weather station at ATTO-Campina are also covered. A daily routine downloads the raw data, writes and audits the NetCDF files, e-mails each problem once and builds a weekly PDF report, on a plain Linux machine without a GPU.
 
 ## Sumário
 
@@ -27,7 +27,7 @@ Iniciação Científica · PIBIC INPE/CNPq · dados do ATTO (Amazon Tall Tower O
 
 ## Resultados
 
-Situação em 03/12/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/2024 e os formatos sintéticos do benchmark.
+Situação em 22/12/2026, com os dados do ATTO-Campina e os formatos sintéticos do benchmark.
 
 | Verificação | Resultado |
 |---|---|
@@ -47,6 +47,8 @@ Situação em 03/12/2026, com os dados do RD-80 do ATTO-Campina de 15 a 18/12/20
 | **Ficha com modelos de verdade** (Qwen2.5-Coder no SDumont2nd, 03/12) | benchmark: **32B e 14B 7/7**, 7B 6/7, com ou sem pontos de controle; formatos novos: 32B 5/6, 14B 4/6, 7B 3/6. Com pontos de controle, nenhum NetCDF errado aprovado; ~2 min de modelo por rodada ([análise](docs/ficha.md#com-modelos-de-verdade-sdumont2nd-03122026)) |
 | **ATTO-Campina, janeiro de 2024** (versão 1.6.0: coleta no FTP, NetCDF e auditoria) | 62 NetCDFs do RD-80 e do Parsivel², todos aprovados; coerência com o próprio aparelho nos 23 dias de chuva; relógios dos dois aparelhos batem (correlação 0,993). O Parsivel² virou aparelho registrado: telegrama lido e conferido, NetCDF com nota 100 no padrão ARM ([detalhes](docs/atto.md)) |
 | **7B treinado com LoRA** (SDumont2nd, 09/12/2026) | 7/7 no benchmark e 4/6 nos formatos novos, tudo na 1ª tentativa e sem NetCDF errado, com ou sem pontos de controle: o nível do 14B com metade do tamanho; o 32B segue melhor nos novos, com 5/6. Só na CPU, o mesmo resultado, com cerca de 1 minuto por arquivo; comprimido (Q8_0) no Ollama de um PC comum, também: uns 4 min por formato só no processador e 10 s numa RTX 4070 ([detalhes](docs/ficha.md)) |
+| **Rotina diária do ATTO-Campina** (versão 1.9.0, dado de 23/11 a 21/12/2026) | nenhum alerta falso (a versão anterior daria 4 em 21/12); o dia que chega pela metade se completa sozinho; Parsivel² lido dos blocos brutos, igual ao arquivo diário do grupo; relatório da semana em PDF; do NetCDF de volta ao bruto, idêntico nos três aparelhos ([detalhes](docs/atto.md)) |
+| **Ficha sem modelo: correção pela física e descrição lida por regras** (versão 1.9.0) | 18/18 nos formatos conhecidos, com ou sem pontos de controle (escrita com eles à vista); em 300 formatos aleatórios nunca vistos, 95% certos (só os detectores: 27%), e os 5% errados saem com o aviso de dia e mês trocados ([análise](docs/ficha.md#com-a-correção-pela-física-e-a-descrição-22122026-versão-190)) |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
@@ -60,15 +62,18 @@ flowchart LR
     M --> L["Leitor genérico<br/>+ física validada do aparelho"]
     L --> F["Núcleo<br/>grade UTC · qc_time · escrita CF/ARM"]
     F --> H["Conferência<br/>prévia · coerência física · validador · pontos de controle"]
+    H -->|leitura errada| R["Correção pela física<br/>a leitura cuja chuva bate com a do aparelho"]
+    R --> L
     H -->|falhou: o que corrigir| M
     H -->|aprovado| I["NetCDFs + ficha.json + relatório"]
 ```
 
 1. **Núcleo**: monta a grade diária em UTC no passo nominal, cria `base_time`, `time_offset`, `time`, `time_bounds` e `qc_time`, e grava o NetCDF com os metadados do esquema, no mesmo formato do `input/support/netCDF_info.json` do RD80-Processing.
-2. **Física por aparelho**: `dimensoes` e `calcular`, escritas e conferidas uma vez contra o manual (RD-80 pronto; Parsivel² com a física pronta, falta a leitura).
+2. **Física por aparelho**: `dimensoes` e `calcular`, escritas e conferidas uma vez contra o manual (RD-80 e Parsivel²), ou uma ficha da física, para conversões simples (estação meteorológica).
 3. **Ficha de leitura**: um JSON que diz como os arquivos estão gravados (separador, decimal, cabeçalho, colunas de data e hora, fuso, início ou fim do intervalo, nomes das colunas). Detectores propõem a ficha; um modelo de linguagem a confere contra a descrição de quem conhece o aparelho; um leitor genérico a aplica. O modelo não escreve nem executa código.
 4. **Conferência**: prévia da tabela, coerência física com o que o próprio aparelho grava (no RD-80, a chuva calculada das contagens contra a coluna RI), validador do esquema e pontos de controle, que também corrigem sozinhos fuso e início/fim. Nada é entregue sem passar por todas as que houver.
-5. **Validador**: confere o esquema, o padrão ARM 1.3, os pontos de controle e, se houver, um gabarito. Nota = 100 − 15 × erros − 3 × avisos.
+5. **Correção pela física**: a leitura que falha é refeita a partir do próprio arquivo. Só serve a divisão em que o relógio anda de um em um minuto e a chuva das 20 contagens bate com a que o aparelho gravou.
+6. **Validador**: confere o esquema, o padrão ARM 1.3, os pontos de controle e, se houver, um gabarito. Nota = 100 − 15 × erros − 3 × avisos.
 
 Detalhes, resultados e limites da ficha em [`docs/ficha.md`](docs/ficha.md). A abordagem anterior, em que o agente escrevia o plug-in inteiro (`ler`, `dimensoes`, `calcular`) e corrigia até o validador aprovar, continua em `geracao_netcdf.agente`; as rodadas com modelos de verdade estão em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
 
@@ -100,14 +105,18 @@ Rode os comandos a partir da raiz do repositório.
 ```bash
 # ATTO-Campina: busca o bruto no FTP, gera os NetCDFs (RD-80, Parsivel², estação), audita, faz as figuras (docs/atto.md)
 atto-campina --de 2024-01-01 --ate 2024-01-31
-atto-campina --ontem --avisar                     # todo dia; e-mail ao professor se houver alerta
-atto-campina-painel --saida netcdf_atto           # painel com figuras, dados e chat
-aparelho-novo --nome met_x --entrada DADOS_*.dat --saida novo   # aparelho novo por fichas, sem código
+atto-campina --ontem --avisar                     # todo dia; um e-mail por problema novo
+atto-campina --semana                             # relatório da última semana, em PDF
+atto-campina --rastrear arquivo.nc                # do NetCDF ao bruto e à URL, refazendo a conta
+atto-campina --verificar                          # a máquina está pronta?
+atto-campina-painel --saida netcdf_atto           # painel com figuras, disponibilidade, dados e chat
+bash implantacao/instalar.sh                      # instala e agenda tudo num Linux, sem root e sem GPU
+aparelho-novo --nome met_x --entrada DADOS_*.dat --saida novo --registrados netcdf_atto   # aparelho novo por fichas, sem código
 
 # dar o aparelho e receber o NetCDF: ficha, conferência e entrega (docs/ficha.md)
 python -m geracao_netcdf.novo --aparelho rd80 --entrada dados/ --saida netcdf/ \
     --descricao "relógio em hora de Manaus; horário no fim do minuto" --controle pontos.csv \
-    --llm hf:Qwen/Qwen2.5-Coder-14B-Instruct        # sem --llm: só os detectores
+    --llm hf:Qwen/Qwen2.5-Coder-14B-Instruct        # sem --llm: detectores, física e regras
 python -m geracao_netcdf.novo --aparelho rd80 --entrada dados_janeiro/ --saida netcdf_janeiro/ \
     --ficha netcdf/ficha.json                         # próximos arquivos, com a ficha aprovada
 
@@ -127,6 +136,7 @@ python -m geracao_netcdf.molde --de-netcdf exemplo_arm.cdf --saida aparelhos_nov
 python -m geracao_netcdf.agente --tarefa aparelhos_novos/<nome>/tarefa.yaml --llm hf:Qwen/Qwen2.5-Coder-7B-Instruct
 python -m geracao_netcdf.bench --llm roteiro:benchmarks/geracao/solucoes    # circuito: tem de dar 7/7
 python -m geracao_netcdf.bench --modo ficha_sem_modelo --conjunto novos       # ficha só com os detectores, formatos novos
+python -m geracao_netcdf.bench --modo ficha_sem_modelo --conjunto novos --agente-completo   # com a correção pela física
 python -m geracao_netcdf.comparar benchmarks/results/*/ --saida benchmarks/results/comparacao   # tabela de várias rodadas
 ```
 
@@ -167,7 +177,10 @@ geracao-netcdf-agentes/
 │   ├── padrao_arm.py             regras do ARM Data File Standards 1.3
 │   ├── molde.py                  esquema de um aparelho novo a partir da ARM
 │   ├── atto.py                   ATTO-Campina: coleta, NetCDF, auditoria, figuras e aviso
-│   ├── aviso.py, figuras.py      e-mail de alerta; figuras do dia e do período
+│   ├── estado.py, produto.py     livro dos dias e ocorrências; leitura dos NetCDFs prontos
+│   ├── aviso.py, figuras.py      e-mail por ocorrência; figuras do dia e do período
+│   ├── relatorio_semanal.py      relatório da semana em PDF
+│   ├── rastrear.py, verificar.py do NetCDF ao bruto e à URL; conferência da máquina
 │   ├── painel_atto.py            painel com chat (atto-campina-painel); chat_dados.py
 │   ├── aparelho_novo.py          aparelho novo por fichas (aparelho-novo); fisica_ficha.py
 │   ├── treino.py                 dados de treino sintéticos para o modelo da ficha
@@ -175,6 +188,7 @@ geracao-netcdf-agentes/
 │   ├── novo.py                   dar o aparelho e receber o NetCDF (ficha + conferência)
 │   ├── ficha.py, deteccao.py     ficha de leitura, leitor genérico e detectores
 │   ├── conferencia.py            prévia, coerência física, validador e pontos de controle
+│   ├── reparo.py, descricao.py   correção pela física; o horário que a descrição diz, por regras
 │   ├── agente_ficha.py           o modelo confere a ficha (só JSON)
 │   ├── agente.py, llm.py         agente do plug-in e clientes de modelos de linguagem
 │   ├── bench.py, sintetico.py    benchmark: 7 formatos de arquivo com gabarito
@@ -188,16 +202,19 @@ geracao-netcdf-agentes/
 │       └── met_campina/          estação meteorológica do ATTO: só fichas, sem código
 ├── aparelhos_novos/parsivel2/    tarefa do agente do plug-in (teste; o plug-in já existe)
 ├── benchmarks/geracao/           respostas gravadas: plug-ins e fichas certas dos 18 formatos
-├── benchmarks/results/2026-11-28_colab_t4/   rodadas com modelos de verdade
-├── docs/                         geracao_netcdf.md (documentação técnica), ficha.md
-│                                 (ficha e conferência), decisoes_do_grupo.md (propostas
+├── benchmarks/results/           rodadas com modelos de verdade e medidas da correção
+├── docs/                         atto.md (rotina do ATTO-Campina), geracao_netcdf.md
+│                                 (documentação técnica), ficha.md (ficha, conferência
+│                                 e correção), decisoes_do_grupo.md (propostas
 │                                 para o grupo) e comparacao_modelos.md (rodadas com
 │                                 modelos de verdade)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
 ├── sdumont/                      scripts para rodar a comparação no SDumont2nd (LNCC)
 │   └── windows/                  atalhos do Windows e painel local de acompanhamento
+├── implantacao/                  instalar.sh: instala e agenda o agente numa máquina Linux
 ├── scripts/                      esquemas do RD-80 (limpeza e proposta ARM), conferência
-│                                 do Parsivel² e recuperação de resumos do Colab
+│                                 do Parsivel², treino, medida da correção pela física
+│                                 e recuperação de resumos do Colab
 ├── tests/                        testes automáticos (rodam no GitHub Actions)
 ├── pyproject.toml
 └── CHANGELOG.md
@@ -212,22 +229,25 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Primeira rodada com modelos de verdade (Qwen2.5-Coder 7B e 14B numa T4, 28/11): resultados e defeitos encontrados em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
 - [x] Grade inteira no SDumont2nd (7B, 14B e 32B, nos dois modos, e a ablação sem anti-repetição), com os scripts de [`sdumont/`](sdumont/README.md): resultados e análise dos erros em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md#grade-completa-no-sdumont2nd-02-e-03122026).
 - [x] Refazer a grade com o pandas 2 fixado e o contrato pedindo todos os imports (03/12): nada melhorou, o que levou à ficha.
-- [ ] Melhorar a anti-repetição: reconhecer também o erro repetido (o 7B passou a alternar entre dois erros) e subir a temperatura na segunda repetição.
+- [x] Anti-repetição que reconhece também o erro repetido (o 7B passou a alternar entre dois erros) e sobe a temperatura na segunda repetição (versão 1.9.0).
 - [x] Coerência física pela coluna `RI` do próprio aparelho, em todos os minutos com chuva (versão 1.5.0, na conferência da ficha).
 - [x] Ficha de leitura no lugar do plug-in escrito pelo modelo, com conferência em camadas e o comando `geracao_netcdf.novo` (versão 1.5.0, [`docs/ficha.md`](docs/ficha.md)).
 - [x] Grade da ficha no SDumont2nd: Qwen2.5-Coder 7B, 14B e 32B nos 13 formatos, com e sem pontos de controle (03/12).
 - [x] Ficha: mostrar ao modelo, no retorno, as linhas numeradas e como a linha foi dividida (versão 1.8.0).
 - [ ] Ficha com arquivos reais de outra estação ou de outro software, além dos formatos sintéticos.
 - [x] ATTO-Campina: coleta no FTP com manifesto, NetCDF do RD-80 e do Parsivel² e auditoria com alertas (versão 1.6.0, [`docs/atto.md`](docs/atto.md)).
-- [x] Aviso por e-mail (versão 1.7.0); falta a conta de e-mail e a máquina Linux que roda todo dia.
+- [x] Aviso por e-mail (versão 1.7.0), um por ocorrência (versão 1.9.0).
+- [x] Rotina diária com o dado em lote, dias que se completam sozinhos, relatório da semana, rastreio, instalador e conferência da máquina (versão 1.9.0, [`docs/atto.md`](docs/atto.md)).
+- [ ] A conta de e-mail e a máquina Linux que vai rodar o [`instalar.sh`](implantacao/instalar.sh).
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
-- [ ] Os outros aparelhos do FTP (pluviômetro isolado, ceilômetro, GNSS, MRR...).
+- [ ] Os outros aparelhos do FTP (ceilômetro, GNSS, MRR...). O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
+- [x] Correção da ficha pela física e descrição lida por regras, sem modelo (versão 1.9.0, [`docs/ficha.md`](docs/ficha.md)).
 - [x] Aparelho novo pelo agente para física simples: ficha da física conferida (versão 1.7.0).
 - [x] Treino do modelo da ficha no SDumont2nd (09/12/2026): o 7B treinado chega ao nível do 14B.
 - [x] O 7B treinado sem GPU: comprimido (Q8_0) no Ollama, o mesmo resultado num PC comum (16/12/2026).
 - [x] Exemplos de correção no treino, mais variedade no gerador e cinco formatos inéditos para a avaliação (versão 1.8.0, [`docs/ficha.md`](docs/ficha.md)).
-- [ ] Rodar a 2ª rodada de treino no SDumont2nd e comparar com a 1ª.
-- [ ] Parsivel² do ATTO: 1 a 3 arquivos brutos, o formato do logger (separador, fuso, início ou fim do minuto, ordem dos 1024 valores do espectro) e alguns valores conhecidos.
+- [ ] Baixar e analisar a 2ª rodada de treino do SDumont2nd (job de 20/12/2026) e comparar com a 1ª.
+- [x] Parsivel² do ATTO: telegrama do logger lido e conferido (versão 1.6.0); blocos brutos divididos por dia (versão 1.9.0).
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).
 

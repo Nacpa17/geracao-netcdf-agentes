@@ -151,7 +151,7 @@ Com as duas correções publicadas, o 14B antigo foi parado (rodava o agente com
 
 - A correção do contrato funcionou: o modo do zero agora mede a leitura do arquivo, não um erro de import.
 - A anti-repetição acabou com o laço travado, mas sozinha não transforma erro em acerto no 7B: ele passa a alternar entre dois erros, e a primeira repetição ainda gasta uma tentativa, porque a amostragem só começa depois dela.
-- Próximas melhorias do agente: (a) reconhecer também o **erro** repetido, não só o código, e mostrar ao modelo a tentativa anterior que deu o mesmo erro; (b) subir a temperatura para 1,0 na segunda repetição (com 0,7, o 7B repetiu o código mesmo amostrando); (c) dar mais tentativas aos modelos pequenos ou preferir o 14B.
+- Próximas melhorias do agente: (a) reconhecer também o **erro** repetido, não só o código, e mostrar ao modelo a tentativa anterior que deu o mesmo erro; (b) subir a temperatura para 1,0 na segunda repetição (com 0,7, o 7B repetiu o código mesmo amostrando); (c) dar mais tentativas aos modelos pequenos ou preferir o 14B. Os itens (a) e (b) entraram na versão 1.9.0; o efeito deles com modelos de verdade ainda não foi medido, porque o caminho da IC passou a ser a [ficha](ficha.md).
 
 ### Tempo e memória numa T4
 

@@ -1,6 +1,6 @@
 # Ficha do aparelho: dar o aparelho e receber o NetCDF
 
-Versão 1.5.0, 03/12/2026.
+Versão 1.9.0, 22/12/2026 (a ideia é da 1.5.0, de 03/12).
 
 ## Por que mudar
 
@@ -42,6 +42,9 @@ flowchart TD
     B -->|sem modelo| L
     L --> P["Prévia: passo de tempo, datas, contagens"]
     P --> Q["Coerência física<br/>RD-80: chuva das contagens × coluna RI"]
+    P -->|falhou| R["Correção pela física<br/>estrutura do arquivo, relógio, chuva × RI"]
+    Q -->|falhou| R
+    R --> L
     Q --> N["Física validada + núcleo → NetCDF"]
     N --> V["Validador do esquema"]
     V --> C["Pontos de controle<br/>deslocamento → corrige fuso ou início/fim"]
@@ -57,7 +60,26 @@ flowchart TD
    - coerência física com o que o próprio aparelho grava. No RD-80, a taxa de chuva calculada das contagens, R = (π/6)·3,6×10⁻³/(A·Δt)·Σ nᵢ·Dᵢ³, tem de bater com a coluna RI (mediana da razão a até 5% e correlação ≥ 0,98). Isso pega coluna trocada ou contagens deslocadas sem precisar de gabarito;
    - NetCDF gerado pelo núcleo, com a física já validada, e conferido pelo validador do esquema;
    - pontos de controle. Se o valor esperado aparece deslocado de horas inteiras, a ficha ganha o fuso (ex.: `Etc/GMT+4`); se aparece deslocado de um intervalo, troca início por fim. Depois confere tudo de novo.
-5. **Reuso**: a ficha aprovada (`ficha.json`) serve para os próximos arquivos do mesmo aparelho, sem modelo e sem detectores, passando pela mesma conferência.
+5. **Correção pela física** ([`reparo.py`](../geracao_netcdf/reparo.py), versão 1.9.0): quando a ficha falha na leitura, na prévia ou na coerência, o programa procura outra que o arquivo sustente (seção abaixo).
+6. **Reuso**: a ficha aprovada (`ficha.json`) serve para os próximos arquivos do mesmo aparelho, sem modelo e sem detectores, passando pela mesma conferência.
+
+## A correção pela física (versão 1.9.0)
+
+O 7B treinado errava dois formatos por contar mal as colunas ou insistir na linha errada do cabeçalho, e o retorno não o ajudava. Mas a resposta certa está no próprio arquivo, e dá para achá-la sem modelo:
+
+1. **A estrutura:** para cada separador, em que linha começam os dados (a partir dela, quase todas as linhas têm o mesmo número de campos e são números) e qual linha acima dá os nomes.
+2. **O relógio:** entre os formatos de data conhecidos (e as colunas em que cabem), o que faz o horário andar de um em um intervalo.
+3. **As colunas:** o RD-80 grava as 20 contagens e também a intensidade de chuva que ele mesmo calcula (RI). A chuva calculada das contagens, R = (π/6)·3,6×10⁻³/(A·Δt)·Σ nᵢ·Dᵢ³, só bate com uma das outras colunas se as 20 estiverem na posição certa. Deslocar uma coluna já não bate.
+
+A ficha achada passa pela mesma conferência que a do modelo, em todos os arquivos; se não passa, nada muda. O fuso e o início/fim do intervalo ficam como estavam: o arquivo não os diz. Um fuso que não se entende ("hora local") volta ao modelo, em vez de virar UTC. Sem chuva no arquivo, não há com que conferir, e a correção não tenta adivinhar.
+
+**Dia e mês.** 05/03 lê como 5 de março ou 3 de maio. Decidem, nesta ordem: um dia maior que 12, uma data que cairia no futuro, a descrição ou a ficha do modelo, o nome do arquivo, um ponto de controle. Se nada decide, vale o dia antes do mês, e o relatório avisa.
+
+**Dado estragado do campo.** Logger que perde a energia corta a linha ou enche o fim do arquivo de bytes nulos; o que reinicia escreve o cabeçalho de novo ou deixa um arquivo vazio; o que perde a medição grava -9999. Umas poucas linhas assim ficam de fora, com aviso; muitas são sinal de ficha errada, e reprovam. Os códigos de ausente vão no campo `ausentes` da ficha, que os detectores preenchem.
+
+**A descrição, sem modelo** ([`descricao.py`](../geracao_netcdf/descricao.py)). O fuso ("hora de Manaus", "UTC-4"), o início ou fim do intervalo e a ordem da data são lidos por regras, quando a descrição os diz de um jeito só. Dois fusos, uma negação ou uma dúvida ("acho que UTC") não decidem nada. Com modelo, servem para avisar quando a ficha dele diz outra coisa.
+
+**O modelo que repete ou cai.** Uma ficha igual à de uma tentativa que falhou volta com o aviso, e o modelo passa a sortear a resposta (temperatura 0,7 e depois 1,0). Se ele não responde, ou se nenhuma ficha dele passa, vale a dos detectores, com o fuso e a marca que ele leu, e o relatório diz isso.
 
 ## Uso
 
@@ -71,7 +93,7 @@ python -m geracao_netcdf.novo --aparelho rd80 --entrada dados_janeiro/ --saida n
     --ficha netcdf/ficha.json --controle pontos_janeiro.csv
 ```
 
-Sem `--llm`, só os detectores fazem a ficha. Os pontos de controle vão num CSV (vírgula ou ponto e vírgula) ou num YAML:
+Sem `--llm`, os detectores fazem a ficha, a física a corrige e regras simples leem o horário na descrição. `--sem-reparo` desliga a correção. Os pontos de controle vão num CSV (vírgula ou ponto e vírgula) ou num YAML:
 
 ```
 tempo;variavel;valor
@@ -79,7 +101,7 @@ tempo;variavel;valor
 2024-12-17 02:18:00;rain_rate;84,9788
 ```
 
-(São dois dos pontos de controle do benchmark.) O tempo é em UTC, no início do intervalo; `variavel` é o nome no NetCDF; `tolerancia` e `tolerancia_rel` são opcionais. Dois ou três minutos de chuva forte bastam. **Sem pontos de controle, o fuso e o início/fim do intervalo não são conferidos nos dados**: vêm só da ficha, e o relatório avisa.
+(São dois dos pontos de controle do benchmark.) O tempo é em UTC, no início do intervalo; `variavel` é o nome no NetCDF; `tolerancia` e `tolerancia_rel` são opcionais. Dois ou três minutos de chuva forte bastam. **Sem pontos de controle, o fuso e o início/fim do intervalo não são conferidos nos dados**: vêm da descrição ou da ficha, e o relatório avisa.
 
 Na saída ficam os NetCDFs, a `ficha.json`, o `RELATORIO.md` (o que foi suposto, ajustado, conferido e avisado) e a pasta `conferencia/`, com a ficha proposta, as notas dos detectores e, se houve modelo, o pedido, as respostas e os retornos. Reprovado, nenhum NetCDF é entregue, e o relatório diz como corrigir. Códigos de saída: 0 aprovado, 1 reprovado, 2 problema na chamada.
 
@@ -186,9 +208,31 @@ As fichas certas (`benchmarks/geracao/fichas_ineditos/`) dão o gabarito nos cin
 
 O job da 2ª rodada (`sdumont/treino.srm`) avalia o modelo novo nos três conjuntos. Avalia também o 7B base e o `ficha-7b` da 1ª rodada nos mesmos conjuntos, com o retorno novo, para separar o que veio do treino do que veio do retorno, e o 14B nos inéditos, para dar uma ideia de quão difíceis eles são.
 
+### Com a correção pela física e a descrição (22/12/2026, versão 1.9.0)
+
+| Ficha feita por | 7 formatos do benchmark, com / sem pontos de controle | 6 formatos novos, com / sem | 5 inéditos, com / sem |
+|---|---|---|---|
+| Só os detectores | 7/7 · 6/7 | 3/6 · 1/6 | 1/5 · 0/5 |
+| **Detectores + correção + descrição, sem modelo** | **7/7 · 7/7** | **6/6 · 6/6** | **5/5 · 5/5** |
+| 7B treinado (as respostas de 09/12) | 7/7 · 7/7 | 4/6 · 4/6 | — |
+| **7B treinado + correção** | **7/7 · 7/7** | **6/6 · 6/6** | — |
+
+**Como ler isto.** A correção e as regras da descrição foram escritas depois desses 18 formatos e com eles à vista, então o 18/18 mostra que ela cobre o que se conhecia, não o que vai aparecer. A medida mais honesta são formatos aleatórios do gerador de treino, com sementes nunca usadas no desenvolvimento ([`scripts/avaliar_reparo.py`](../scripts/avaliar_reparo.py), dados em [`benchmarks/results/reparo_2026-12-22/`](../benchmarks/results/reparo_2026-12-22/)); aqui a descrição não entra, e o fuso e a marca são dados certos:
+
+| 300 formatos aleatórios, sem modelo | Certos | Reprovados | Errados com aviso | Errados sem aviso |
+|---|---|---|---|---|
+| Só os detectores | 80 (27%) | 215 | 5 | 0 |
+| Com a correção | **284 (95%)** | 0 | 16 | **0** |
+| Só os detectores, arquivos estragados (235 de 300) | 86 (29%) | 209 | 5 | 0 |
+| Com a correção, arquivos estragados | **286 (95%)** | 0 | 14 | **0** |
+
+Os 30 errados são todos a mesma dúvida: data americana (mm/dd) em que nenhum dia passa de 12. Os dados não decidem, o relatório avisa, e a descrição, um modelo ou um ponto de controle resolvem. Mesmo assim, os arquivos são sintéticos e o gerador é nosso: o teste que falta é com arquivos reais de outra estação.
+
+**O papel do modelo encolheu.** Para o RD-80, ele agora só faz falta quando a descrição diz o horário de um jeito que as regras não pegam. Num aparelho sem uma grandeza calculada por ele mesmo (sem RI), a correção não existe, e o modelo continua necessário. O benchmark continua medindo o modelo sozinho, para as rodadas do SDumont2nd serem comparáveis; `--agente-completo` mede o agente como ele roda no `novo`.
+
 ## Limites
 
-- **Só o RD-80 tem física validada.** Um tipo de aparelho novo precisa das dimensões e dos cálculos escritos e conferidos contra o manual antes (a física do Parsivel² já está em `aparelhos/parsivel2/fisica.py`; falta a receita de leitura, que depende das amostras brutas do logger do ATTO). O comando recusa um aparelho sem física, com uma mensagem clara.
-- Os detectores cobrem arquivos de texto em tabela. Formatos binários ou com vários registros por linha (como o telegrama do Parsivel²) vão precisar de um campo novo na ficha.
-- A coerência física existe para o RD-80 (coluna RI). Num aparelho sem uma grandeza calculada pelo próprio instrumento, essa camada não existe e os pontos de controle pesam mais.
+- **Só o RD-80 entra pelo `novo`.** Um tipo de aparelho novo precisa das dimensões e dos cálculos escritos e conferidos contra o manual antes. Os de física simples (estação, pluviômetro) entram pelo `aparelho-novo`, e o Parsivel² tem leitor próprio ([`docs/atto.md`](atto.md)). O comando recusa um aparelho sem física, com uma mensagem clara.
+- Os detectores cobrem arquivos de texto em tabela. Formatos binários ou com vários registros por linha (como o telegrama do Parsivel²) precisam de um leitor próprio.
+- A coerência física e a correção existem para o RD-80 (coluna RI). Num aparelho sem uma grandeza calculada pelo próprio instrumento, essas camadas não existem e os pontos de controle pesam mais.
 - Os formatos novos foram escritos depois dos detectores, mas ainda são sintéticos: o teste decisivo é com arquivos reais de outra estação.

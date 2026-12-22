@@ -284,7 +284,9 @@ o laço trava; nas primeiras rodadas com modelos de verdade, isso aconteceu em
 41 de 63 novas tentativas. Por isso o agente compara o código de cada
 tentativa com os anteriores: se for repetido, o retorno avisa o modelo e as
 tentativas restantes passam a amostrar com temperatura 0,7 (`--sem-anti-repeticao`
-desliga, para comparar).
+desliga, para comparar). Desde a versão 1.9.0, o mesmo erro com outro código também conta: o
+retorno mostra a tentativa anterior que deu aquele erro. O sorteio começa na segunda
+vez que um erro se repete e sobe para 1,0 se a repetição continua.
 
 **Modelos** (opção `--llm`): `hf:<modelo>` roda local (Colab com GPU; numa
 T4 use `--4bit`); `openai:<modelo>[@url]` serve OpenAI e servidores
