@@ -3,8 +3,8 @@
 
 O modelo treinado fica no SDumont em modelos/ficha-7b/fundido (15 GB, formato do PyTorch).
 O Ollama precisa dele num arquivo GGUF. A conversão é feita pelo llama.cpp, programa livre
-do grupo ggml (github.com/ggml-org/llama.cpp), baixado do GitHub. Estes comandos são para
-você rodar: o Claude não baixa nem executa programas de fora dos repositórios de pacotes.
+do grupo ggml (github.com/ggml-org/llama.cpp), baixado do GitHub. Quem roda estes
+comandos é você, no terminal do SDumont.
 
 1. Abra o 8-terminal-sdumont.cmd e digite a senha.
 2. No terminal do SDumont, cole estes quatro comandos, um de cada vez (botão direito cola):
@@ -23,4 +23,4 @@ você rodar: o Claude não baixa nem executa programas de fora dos repositórios
 3. Digite exit, feche a janela e rode o 9-modelo-no-ollama.cmd: ele baixa o arquivo (uma
    senha), cria no Ollama o ficha-7b e o ficha-7b-cpu e faz um teste rápido.
 
-Se algum comando der erro, copie a mensagem para o Claude.
+Se algum comando der erro, guarde a mensagem inteira.

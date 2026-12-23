@@ -8,7 +8,7 @@ set "PIP_DISABLE_PIP_VERSION_CHECK=1"
 set "PACOTE="
 for /f "delims=" %%W in ('dir /b /o:d "pc\geracao_netcdf-*.whl" 2^>nul') do set "PACOTE=pc\%%W"
 if not defined PACOTE (
-  echo Falta o pacote pc\geracao_netcdf-*.whl nesta pasta. Peca ao Claude para copiar de novo.
+  echo Falta o pacote pc\geracao_netcdf-*.whl: gere com pip wheel no repositorio e copie para a pasta pc.
   pause & exit /b 1
 )
 if not exist "pc\.venv\Scripts\python.exe" (
@@ -27,7 +27,7 @@ echo.
 echo Atualizando o pacote...
 "pc\.venv\Scripts\python.exe" -m pip install -q --upgrade "%PACOTE%"
 if errorlevel 1 (
-  echo Nao consegui atualizar o pacote; a mensagem esta acima. Copie a janela para o Claude.
+  echo Nao consegui atualizar o pacote; a mensagem esta acima.
   pause & exit /b 1
 )
 ollama list >nul 2>nul
@@ -39,16 +39,16 @@ if errorlevel 1 (
 echo.
 ollama pull qwen2.5-coder:7b
 if errorlevel 1 (
-  echo Nao consegui baixar o qwen2.5-coder:7b; a mensagem esta acima. Copie a janela para o Claude.
+  echo Nao consegui baixar o qwen2.5-coder:7b; a mensagem esta acima.
   pause & exit /b 1
 )
 echo.
 "pc\.venv\Scripts\python.exe" ler_descricoes_no_pc.py --modelo qwen2.5-coder:7b --modelo ficha-7b
 if errorlevel 1 (
   echo.
-  echo Algo deu errado: a mensagem esta acima e no arquivo .log, na pasta resultados\pc. Avise o Claude.
+  echo Algo deu errado: a mensagem esta acima e no arquivo .log, na pasta resultados\pc.
   pause & exit /b 1
 )
 echo.
-echo Pronto. Avise o Claude: ele le os resultados na pasta resultados\pc.
+echo Pronto. Os resultados estao na pasta resultados\pc.
 pause

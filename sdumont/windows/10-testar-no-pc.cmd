@@ -9,11 +9,11 @@ set "VENV=pc\.venv"
 set "PACOTE="
 for /f "delims=" %%W in ('dir /b /o:d "pc\geracao_netcdf-*.whl" 2^>nul') do set "PACOTE=pc\%%W"
 if not defined PACOTE (
-  echo Falta o pacote pc\geracao_netcdf-*.whl nesta pasta. Peca ao Claude para copiar de novo.
+  echo Falta o pacote pc\geracao_netcdf-*.whl: gere com pip wheel no repositorio e copie para a pasta pc.
   pause & exit /b 1
 )
 if not exist testar_no_pc.py (
-  echo Falta o testar_no_pc.py nesta pasta. Peca ao Claude para copiar de novo.
+  echo Falta o testar_no_pc.py nesta pasta. Copie de novo da pasta sdumont/windows do repositorio.
   pause & exit /b 1
 )
 where ollama >nul 2>nul || (
@@ -63,20 +63,20 @@ echo.
 "%VENV%\Scripts\python.exe" testar_no_pc.py --modelo %MODELO%
 if errorlevel 1 (
   echo.
-  echo Algo deu errado: a mensagem esta acima e no teste.log, na pasta resultados\pc. Avise o Claude.
+  echo Algo deu errado: a mensagem esta acima e no teste.log, na pasta resultados\pc.
   pause & exit /b 1
 )
 echo.
-echo Pronto. Avise o Claude: ele le os resultados na pasta resultados\pc.
+echo Pronto. Os resultados estao na pasta resultados\pc.
 pause
 exit /b
 
 :erro_ambiente
 echo.
-echo Nao consegui preparar o ambiente Python; a mensagem esta acima. Copie a janela para o Claude.
+echo Nao consegui preparar o ambiente Python; a mensagem esta acima.
 pause & exit /b 1
 
 :erro_ollama
 echo.
-echo O Ollama nao conseguiu atualizar o modelo; a mensagem esta acima. Copie a janela para o Claude.
+echo O Ollama nao conseguiu atualizar o modelo; a mensagem esta acima.
 pause & exit /b 1

@@ -62,5 +62,5 @@ exit /b
 
 :erro_ollama
 echo.
-echo O Ollama nao conseguiu criar o modelo; a mensagem esta acima. Copie a janela para o Claude.
+echo O Ollama nao conseguiu criar o modelo; a mensagem esta acima.
 pause
