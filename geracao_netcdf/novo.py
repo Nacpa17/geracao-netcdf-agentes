@@ -9,9 +9,11 @@ O que acontece:
 1. os detectores leem os arquivos e propõem a FICHA DE LEITURA: separador, decimal,
    cabeçalho, colunas de data e hora, fuso, início ou fim do intervalo e as colunas
    do aparelho;
-2. com um modelo (--llm), ele confere a ficha contra a sua descrição e corrige o que só
-   a descrição diz (o fuso, por exemplo). O modelo responde só com a ficha em JSON:
-   não escreve nem roda código;
+2. regras simples leem na descrição o fuso ("hora de Manaus", "UTC-4"), o início ou fim do
+   intervalo e a ordem do dia e do mês. Com um modelo (--llm), ele lê as mesmas três
+   coisas e copia o trecho em que se apoiou, que o programa confere: completa o que as
+   regras não leram, e o relatório avisa se os dois discordam. O modelo não vê os dados,
+   não mexe na ficha nem escreve código;
 3. a conferência lê os dados com a ficha e confere a prévia (passo de tempo, datas,
    contagens), a coerência física (no RD-80, a chuva calculada das contagens contra a
    coluna RI do próprio aparelho), o validador do esquema e os pontos de controle. Se
@@ -21,10 +23,9 @@ O que acontece:
    divisão do arquivo que faz sentido, o formato de data que faz o relógio andar de um em
    um minuto e as 20 colunas de contagem cuja chuva bate com o RI do aparelho. Só entra
    uma ficha que passa na mesma conferência (--sem-reparo desliga);
-5. sem modelo, regras simples leem na descrição o fuso ("hora de Manaus", "UTC-4"), o início
-   ou fim do intervalo e a ordem do dia e do mês, quando ela os diz sem ambiguidade;
-6. modelo que repete a mesma ficha errada passa a sortear a resposta; modelo que não
-   responde não para o processo: vale a ficha dos detectores, e o relatório avisa;
+5. se nem a correção acha uma leitura que passe, e só então, o modelo recebe a ficha
+   inteira, com uma amostra do arquivo, e tenta corrigi-la (em JSON);
+6. modelo que não responde não para o processo: segue sem ele, e o relatório avisa;
 7. aprovada: os NetCDFs vão para --saida, com a ficha (ficha.json) e o RELATORIO.md.
    Reprovada: nenhum NetCDF é entregue; o RELATORIO.md diz o que falhou, e a ficha
    pode ser corrigida à mão e usada de novo com --ficha.
@@ -180,6 +181,7 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
         tentativas = [{"n": 1, "etapa": conf.etapa, "problemas": conf.problemas,
                        "ajustes": ajustes, "corrigida_de": "", "ficha_de": "dada"}]
         notas: list[str] = []
+        lido: list[str] = []
         sucesso, etapa, avisos = conf.ok, conf.etapa, list(conf.avisos)
         problemas, nc_aprovados = list(conf.problemas), list(conf.arquivos)
     else:
@@ -188,16 +190,17 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
                       anti_repeticao=True, seguir_sem_modelo=True, ler_descricao=True)
         final = res.ficha
         do_modelo = any(t.ficha_de == "modelo" and t.etapa not in ("modelo", "json") for t in res.tentativas)
-        origem = "detectores" + (" (sem modelo)" if cliente is None else
-                                 f" + modelo {getattr(cliente, 'nome', '') or 'de linguagem'}" if do_modelo else
-                                 " (o modelo não deu uma ficha)")
+        fora_do_ar = any(t.etapa == "modelo" for t in res.tentativas)
+        nome = getattr(cliente, "nome", "") or "de linguagem"
+        origem = "detectores" + (" (sem modelo)" if cliente is None else f" + modelo {nome}" if do_modelo else
+                                 " (o modelo não respondeu)" if fora_do_ar else f" + descrição lida com o modelo {nome}")
         if res.sucesso and res.tentativas[-1].corrigida_de:
             origem += " + correção pela física"
         tentativas = [{"n": t.n, "etapa": t.etapa, "problemas": t.problemas, "ajustes": t.ajustes,
                        "corrigida_de": t.corrigida_de, "ficha_de": t.ficha_de} for t in res.tentativas]
         notas = list(res.notas_detectores)
         sucesso, etapa, avisos = res.sucesso, res.etapa_final, list(res.avisos)
-        problemas = list(res.problemas)
+        problemas, lido = list(res.problemas), list(res.lido_na_descricao)
         nc_aprovados = list(res.arquivos_finais)
 
     entregues: list[str] = []
@@ -215,7 +218,7 @@ def processar(aparelho: str, entradas: list[str], saida: str | Path, descricao: 
         "quando": datetime.now().isoformat(timespec="seconds"),
         "origem_da_ficha": origem, "entradas": [str(a) for a in arquivos],
         "pontos_de_controle": len(pontos), "netcdfs": entregues, "ficha": final,
-        "tentativas": tentativas, "notas_dos_detectores": notas, "avisos": avisos,
+        "tentativas": tentativas, "notas_dos_detectores": notas, "lido_na_descricao": lido, "avisos": avisos,
         "problemas": [] if sucesso else problemas,
         "esquema": str(esquema_p), "constantes": str(const_p),
     }
@@ -246,6 +249,8 @@ def relatorio_md(rel: dict[str, Any], saida: Path) -> str:
     else:
         linhas.append("- Pontos de controle: nenhum. O fuso e o início/fim do intervalo NÃO "
                       "foram conferidos nos dados; vêm só da ficha. Confira-os.")
+    if rel.get("lido_na_descricao"):
+        linhas += ["", "## Lido na descrição e no cabeçalho", *[f"- {x}" for x in rel["lido_na_descricao"]]]
     ajustes = [a for x in rel["tentativas"] for a in x.get("ajustes", [])]
     if ajustes:
         linhas += ["", "## Ajustes automáticos", *[f"- {a}" for a in ajustes]]

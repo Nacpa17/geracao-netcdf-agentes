@@ -133,6 +133,7 @@ print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=Fa
             >> "$HOME/.tentativas.lst"
         incluir+=("$pasta"/comparacao.* "$pasta"/*/resumo.*)
         [ -d "$pasta/logs" ] && incluir+=("$pasta/logs")
+        [ -d "$pasta/descricoes" ] && incluir+=("$pasta/descricoes")      # o que cada modelo leu nas frases da prova
     done
     incluir+=(modelos/*/treino.log)      # a perda do treino, passo a passo (sem os pesos)
     tar czf "$HOME/resultados_sdumont.tar.gz" "${incluir[@]}" -T "$HOME/.tentativas.lst" || exit 1
@@ -171,9 +172,9 @@ ficha)
     echo "Acompanhe com: squeue -u $USER"
     ;;
 treino)
-    # Ajuste fino do modelo da ficha (sdumont/treino.srm): dados sintéticos com exemplos de
-    # correção, LoRA e avaliação nos 18 formatos (benchmark, novos e inéditos), ao lado do
-    # modelo base e do da rodada anterior. RODADA=r2 por padrão (modelo em modelos/ficha-7b-r2).
+    # Ajuste fino do modelo da ficha (sdumont/treino.srm): dados sintéticos, LoRA e avaliação nas
+    # 232 descrições da prova e nos 18 formatos (benchmark, novos e inéditos), ao lado do modelo
+    # base e do da 1ª rodada. RODADA=r3 por padrão (modelo em modelos/ficha-7b-r3).
     # Precisa do peft no ambiente (instala, se faltar).
     source sdumont/ambiente.sh
     if ! python -c "import peft" 2>/dev/null; then

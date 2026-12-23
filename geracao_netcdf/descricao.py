@@ -65,7 +65,7 @@ _DUVIDA = (r"\?|\b(?:acho|ach[ao]mos|suponho|supomos|supost\w+|imagino|creio|cre
            r"(?:nao (?:tenho|temos|ha)|sem) certeza|not certain|no estoy segur[oa])\b")
 # "qualquer dúvida, me escreva" é cortesia, não dúvida
 _CORTESIA = (r"\b(?:qualquer|quaisquer|em caso de|caso (?:haja|tenha\w*)|se (?:houver|tiver\w*|surgir\w*)|para|sem)\s+(?:alguma\s+|mais\s+)?"
-             r"(?:duvidas?|questao|questoes)\b|\bduvidas?\s*[:(]|\bduvidas?\s+(?:com|falar|para|escrev\w+|me\b)"
+             r"(?:duvidas?|questao|questoes)\b|\b(?:tudo (?:bem|bom|certo|joia)|como vai|how are you|que tal|como estas?)\b\s*\??|\bduvidas?\s*[:(]|\bduvidas?\s+(?:com|falar|para|escrev\w+|me\b)"
              r"|\b(?:any|for)\s+questions?\b[^.;\n]{0,40}\?|\bquestions\?")
 # "estação em Tefé", "station at Lamont": um lugar, conhecido ou não
 _ONDE = (r"\b(?:estacao|estacion|station|sitio|site|torre|tower|aparelho|instrumento|instrument|sensor|disdrom\w+|rd-?80)\s+"
@@ -82,6 +82,9 @@ _CONTAS = [(rf"{_N_HORAS}[^.;\d]{{0,20}}?\b{_ANTES}\b[^.;]{{0,25}}?\b{_UTC}\b", 
            # "o UTC está 4 horas à frente"; "em UTC (4 horas a mais que Manaus)" é outra coisa
            (rf"\b{_UTC}\s+(?:esta|fica|e|eh|is)\s+{_N_HORAS}[^.;\d]{{0,12}}?\b{_ANTES}\b", 1),
            (rf"\b{_UTC}\s+(?:esta|fica|e|eh|is)\s+{_N_HORAS}[^.;\d]{{0,12}}?\b{_DEPOIS}\b", -1),
+           # "some 4 horas ao UTC" parte do UTC; "some 4 horas para ter UTC" chega nele
+           (rf"{_SOMAR}[^.;\d]{{0,20}}?{_N_HORAS}\s+(?:ao|no|to|a la|al)\s+(?:horario\s+|tempo\s+|hora\s+)?{_UTC}\b", 1),
+           (rf"{_TIRAR}[^.;\d]{{0,20}}?{_N_HORAS}\s+(?:do|de|from|del)\s+(?:horario\s+|tempo\s+|hora\s+)?{_UTC}\b", -1),
            (rf"{_SOMAR}[^.;\d]{{0,20}}?{_N_HORAS}[^.;]{{0,45}}?\b{_UTC}\b", -1),
            (rf"\b(?:para|to|into|ao)\b[^.;,\d]{{0,20}}?\b{_UTC}\b[^.;\d]{{0,20}}?{_SOMAR}[^.;\d]{{0,20}}?{_N_HORAS}", -1),
            (rf"{_TIRAR}[^.;\d]{{0,20}}?{_N_HORAS}[^.;]{{0,45}}?\b{_UTC}\b", 1),
@@ -101,8 +104,14 @@ _DUAS_HORAS = [
 # "14:00 UTC" é um instante, não o relógio do arquivo; "das 00:00 às 23:59 UTC" são os horários dele
 _INSTANTE = (rf"(?<!\d)(?<!\d:)(?<!\d (?:a|e) )(?<!\d as )(?<!\d ate )(?<!\d to )(?<!\d - )(?<!\d-)"
              rf"\b\d{{1,2}}(?:[:h]\d{{2}}(?::\d{{2}})?|\s*h(?:oras?)?)?(?:\s*[ap]m|\s+d[ae] (?:manha|tarde|noite|madrugada))?{_EM}{_UTC}\b")
+# "a reunião foi às 10:00, hora de Manaus": o lugar explica esse horário
+_INSTANTE_LOCAL = (r"\b\d{1,2}(?:[:h]\d{2}(?::\d{2})?|\s*h(?:oras?)?)\s*[,(]?\s*(?:em\s+|na\s+|no\s+|in\s+)?(?:hora|horario)\s+(?:local\s+|oficial\s+)?"
+                   r"d[eoa]\s+\w+(?:\s\w+)?")
+# "4 horas" ao lado de "UTC" é uma conta, a menos que seja a quantidade de dados
+_HORAS_DE_CONTA = r"\b\d{1,2}\s*h(?:oras?|ours?|rs?)?\b(?!\s+(?:de|of)\s+(?:dados|data|medid|registr|chuva|medic|grava)|\s+(?:por|per|a|cada)\s)"
 # "das 00:00 às 23:59": a faixa dos horários do arquivo
-_FAIXA = (r"\b\d{1,2}[:h]\d{2}(?::\d{2})?\s*h?\s*(?:a|as|ate|ate as|to|until|till|and|e|-)\s*\d{1,2}[:h]\d{2}(?::\d{2})?\b")
+_FAIXA = (r"\b\d{1,2}(?:[:h]\d{2}(?::\d{2})?|\s*h(?:oras?)?)?\s*(?:a|as|ate|ate as|to|until|till|and|e|-)\s*"
+          r"\d{1,2}(?:[:h]\d{2}(?::\d{2})?|\s*h(?:oras?)?)\b")
 # o relógio de outro aparelho não é o deste arquivo
 _OUTRO = (r"\b(?:radar|pluviometros?|pluviografo|estac[ai]on? meteorologica|estacao meteorologica|met station|weather station|rain gauges?|"
           r"parsivel|mrr|ceilometro|ceilometer|anemometro|anemometer|outr[oa]s? (?:data)?(?:logger|aparelho|instrumento|sensor|arquivo|estacao)\w*|"
@@ -203,13 +212,14 @@ def _fuso(descricao: str) -> str | None:
             dif = (int(m[1]) - int(m[3])) * sinal
             achados.append((m.start(), _etc((dif + 12) % 24 - 12)))
             texto = texto[:m.start()] + " " * (m.end() - m.start()) + texto[m.end():]
-    texto = re.sub(_INSTANTE, _vazio, re.sub(_FAIXA, _vazio, texto))
+    texto = re.sub(_FAIXA, _vazio, texto)
     # "4 horas atrás do UTC", "some 3 horas para ter UTC": o UTC da frase não é o relógio do arquivo
     for conta, sinal in _CONTAS:
         m = re.search(conta, texto)
         if m and 0 < int(m[1]) <= 14:
             achados.append((m.start(), _etc(sinal * int(m[1]))))
             texto = texto[:m.start()] + " " * (m.end() - m.start()) + texto[m.end():]
+    texto = re.sub(_INSTANTE_LOCAL, _vazio, re.sub(_INSTANTE, _vazio, texto))
     m = re.search(_CONVERTIDO, texto)
     if m:
         frase = texto[max(texto.rfind(x, 0, m.start()) for x in ".;\n") + 1:m.start()]
@@ -265,7 +275,8 @@ def _fuso(descricao: str) -> str | None:
 
 def _na_oracao_de_um_horario(achados: list[tuple[int, str]], texto: str) -> list[str]:
     cortes = [0, *(m.end() for m in re.finditer(r"[.,;()\n]", texto)), len(texto)]
-    com_hora = [(i, j) for i, j in zip(cortes, cortes[1:]) if re.search(r"\b\d{1,2}(?:[:h]\d{2}|\s*h)\b", texto[i:j])]
+    com_hora = [(i, j) for i, j in zip(cortes, cortes[1:])
+                if re.search(rf"\b\d{{1,2}}(?:[:h]\d{{2}}|\s*h)\b|{_HORAS_DE_CONTA}", texto[i:j])]
     return [f for k, f in achados if any(i <= k < j for i, j in com_hora)]
 
 
@@ -397,18 +408,34 @@ def _ordem(descricao: str) -> str | None:
 def ler(descricao: str) -> dict:
     """{"fuso", "marca", "ordem"}, só com o que a descrição diz de um jeito só. `ordem` é o que
     vem primeiro na data: "dia" ou "mes"."""
+    descricao = _frases(descricao)
     achados = {"fuso": _fuso(descricao), "marca": _marca(descricao), "ordem": _ordem(descricao)}
     return {k: v for k, v in achados.items() if v and k not in _duvidas(descricao)}
 
 
+def _frases(texto: str) -> str:
+    """Uma linha nova é outra frase ("Station: Campina" e, embaixo, "Time zone: UTC-4"), a menos que o
+    e-mail tenha quebrado a linha no meio dela."""
+    saida = ""
+    for linha in str(texto).splitlines():
+        antes = saida.rstrip()
+        meio = len(antes) - antes.rfind("\n") > 50 and antes[-1:] not in ".;:!?" and linha.strip()[:1].islower()
+        saida += linha if not saida else (" " if meio else " ;\n") + linha
+    return saida
+
+
 def _duvidas(descricao: str) -> set[str]:
     """Do que quem escreveu não tem certeza. "Não sei se é o início ou o fim do minuto" põe em dúvida
-    a marca, não o fuso; "preciso confirmar", sem dizer o quê, põe tudo."""
+    a marca, não o fuso; "está em UTC, mas não tenho certeza", o que veio antes na frase; "preciso
+    confirmar", sem dizer o quê, põe tudo."""
     incertos: set[str] = set()
-    for frase in re.split(r"(?<=[.;?\n,])", re.sub(_CORTESIA, " ", _simples(descricao))):
-        if re.search(_DUVIDA, frase):
-            sobre = {campo for campo, palavras in _ASSUNTO.items() if re.search(palavras, frase)}
-            incertos |= sobre or {"fuso", "marca", "ordem"}
+    for frase in re.split(r"(?<=[.;?\n])", re.sub(_CORTESIA, " ", _simples(descricao))):
+        antes: set[str] = set()
+        for parte in re.split(r"(?<=[,:])", frase):
+            sobre = {campo for campo, palavras in _ASSUNTO.items() if re.search(palavras, parte)}
+            if re.search(_DUVIDA, parte):
+                incertos |= sobre or antes or {"fuso", "marca", "ordem"}
+            antes |= sobre
     return incertos
 
 

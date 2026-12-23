@@ -2,6 +2,31 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.11.0] - 2026-12-23
+
+O modelo de linguagem deixa de receber a ficha: só lê a descrição e mostra onde ela diz cada coisa. Detalhes em `docs/ficha.md`, "Quem lê a descrição".
+
+### Adicionado
+
+- `pergunta.py`: a pergunta curta. O modelo responde o fuso, o início ou fim do intervalo e a ordem da data, com o trecho da descrição que os diz; o programa confere o trecho e compara com o que as regras leram. O relatório ganha "Lido na descrição e no cabeçalho".
+- 3ª rodada de treino pronta para o SDumont2nd (`sdumont/treino.srm`): perguntas curtas, formatos de campo com gabarito conferido e validação em frases e formatos que o treino não vê, para parar no melhor ponto. O job mede antes se o 7B sem treino já basta.
+- `scripts/avaliar_descricoes.py --llm`: o que um modelo lê nas 232 descrições da prova, sozinho e junto com as regras. No Windows, o atalho `12-ler-descricoes-no-pc.cmd` faz isso com o Ollama.
+- O pedido da ficha inteira, agora o último recurso, mostra as linhas numeradas como a ficha as conta.
+- `scripts/avaliar_campo.py --secos`: só dias sem chuva. Resultados em `benchmarks/results/campo_2026-12-23_v1.11.0/`.
+
+### Mudado
+
+- A ficha inteira só vai para o modelo quando nem os detectores nem a correção pela física acham uma leitura que passe na conferência.
+- O cabeçalho do arquivo é lido com as mesmas regras da descrição. Se os dois discordam, vale a descrição, com aviso.
+
+### Corrigido
+
+- Qualquer "UTC" num comentário do arquivo valia como relógio em UTC, sem aviso, mesmo em `# time zone: UTC-4`; qualquer "start" ou "início" valia como início do intervalo.
+- Data ISO sem fuso (`2024-12-15 13:53:00`) contava como UTC certo; agora fica anotado que o arquivo não diz.
+- Dias sem chuva: o número da linha, o do registro, a duração e o acumulado podiam passar por taxa e contagens; a coluna da data ou da hora sem nome deslocava os outros nomes; e colunas achadas sem a física agora viram aviso, não só nota.
+- Em janeiro, a data em partes com o mês antes do dia ("1, 9, 2019") podia sair como 1º de setembro, mesmo com a descrição dizendo a ordem.
+- Regras da descrição: "tire 4 horas do UTC" (o contrário de "tire 4 horas para ter UTC"), "faltam 5 horas para alcançar o UTC", "a reunião foi às 10:00, hora de Manaus" e "Tudo bem?", que parecia dúvida.
+
 ## [1.10.0] - 2026-12-23
 
 O agente lê os arquivos reais de RD-80 de outras estações: 31 de 31 dos servidores públicos do CPTEC e da NOAA, registro por registro, sem modelo (a versão 1.9.0 acertava 6). Detalhes em `docs/ficha.md`.

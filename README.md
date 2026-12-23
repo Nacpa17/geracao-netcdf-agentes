@@ -51,7 +51,8 @@ Situação em 23/12/2026, com os dados do ATTO-Campina, os formatos sintéticos 
 | **Rotina diária do ATTO-Campina** (versão 1.9.0, dado de 23/11 a 21/12/2026) | nenhum alerta falso (a versão anterior daria 4 em 21/12); o dia que chega pela metade se completa sozinho; Parsivel² lido dos blocos brutos, igual ao arquivo diário do grupo; relatório da semana em PDF; do NetCDF de volta ao bruto, idêntico nos três aparelhos ([detalhes](docs/atto.md)) |
 | **Ficha sem modelo: correção pela física e descrição lida por regras** (versão 1.9.0) | 18/18 nos formatos conhecidos, com ou sem pontos de controle (escrita com eles à vista); em 300 formatos aleatórios nunca vistos, 95% certos (só os detectores: 27%), e os 5% errados saem com o aviso de dia e mês trocados ([análise](docs/ficha.md#com-a-correção-pela-física-e-a-descrição-22122026-versão-190)) |
 | **Arquivos reais de RD-80 de outras estações, sem modelo** (versão 1.10.0) | **31 de 31** conjuntos do CPTEC (CHUVA, GoAmazon, SOS-CHUVA, RELAMPAGO) e da NOAA iguais, registro por registro, a uma leitura independente; 18 deles foram escolhidos depois das correções e rodados uma vez só. A versão 1.9.0 acertava 6 e recusava 25 ([detalhes](docs/ficha.md#arquivos-reais-de-outras-estações-23122026-versão-1100)) |
-| **Formatos de campo sorteados, sem modelo** (versão 1.10.0) | 399 de 400 certos, com semente nova; o outro é uma data em que nada decide entre dia e mês, e o relatório avisa. A versão 1.9.0 acertava 29% |
+| **Formatos de campo sorteados, sem modelo** (versão 1.11.0) | 796 de 800 certos, com semente nova; nos outros 4 nada decide entre dia e mês ou entre colunas sem nome, e o relatório avisa. A versão 1.9.0 acertava 29% ([detalhes](docs/ficha.md#a-pergunta-curta-e-o-cabeçalho-23122026-versão-1110)) |
+| **Descrição lida por regras** (versão 1.11.0) | em 232 frases escritas de muitos jeitos, 241 de 284 informações lidas e nenhuma errada (a versão 1.9.0 lia 153 e errava 21); a medida limpa, com frases nunca vistas, tem 8 erros em 79 leituras, já corrigidos: por isso o relatório mostra o trecho lido, e o modelo serve de segundo leitor |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
@@ -60,20 +61,20 @@ Situação em 23/12/2026, com os dados do ATTO-Campina, os formatos sintéticos 
 
 ```mermaid
 flowchart LR
-    A["Arquivos brutos<br/>+ descrição"] --> B["Detectores<br/>propõem a ficha"]
-    B --> M{{"Modelo de linguagem<br/>confere a ficha (JSON, sem código)"}}
-    M --> L["Leitor genérico<br/>+ física validada do aparelho"]
+    A["Arquivos brutos"] --> B["Detectores<br/>propõem a ficha"]
+    D["Descrição"] --> G["Regras e, se houver,<br/>modelo de linguagem<br/>fuso · início ou fim · dia e mês"]
+    G --> L
+    B --> L["Leitor genérico<br/>+ física validada do aparelho"]
     L --> F["Núcleo<br/>grade UTC · qc_time · escrita CF/ARM"]
     F --> H["Conferência<br/>prévia · coerência física · validador · pontos de controle"]
     H -->|leitura errada| R["Correção pela física<br/>a leitura cuja chuva bate com a do aparelho"]
     R --> L
-    H -->|falhou: o que corrigir| M
     H -->|aprovado| I["NetCDFs + ficha.json + relatório"]
 ```
 
 1. **Núcleo**: monta a grade diária em UTC no passo nominal, cria `base_time`, `time_offset`, `time`, `time_bounds` e `qc_time`, e grava o NetCDF com os metadados do esquema, no mesmo formato do `input/support/netCDF_info.json` do RD80-Processing.
 2. **Física por aparelho**: `dimensoes` e `calcular`, escritas e conferidas uma vez contra o manual (RD-80 e Parsivel²), ou uma ficha da física, para conversões simples (estação meteorológica).
-3. **Ficha de leitura**: um JSON que diz como os arquivos estão gravados (separador, decimal, cabeçalho, colunas de data e hora, fuso, início ou fim do intervalo, nomes das colunas). Detectores propõem a ficha; um modelo de linguagem a confere contra a descrição de quem conhece o aparelho; um leitor genérico a aplica. O modelo não escreve nem executa código.
+3. **Ficha de leitura**: um JSON que diz como os arquivos estão gravados (separador, decimal, cabeçalho, colunas de data e hora, fuso, início ou fim do intervalo, nomes das colunas). Detectores propõem a ficha, a física do aparelho a corrige e um leitor genérico a aplica. O que o arquivo não diz (o fuso, o início ou fim do intervalo) sai da descrição, lida por regras e, se houver, por um modelo de linguagem, que mostra o trecho em que se apoiou. O modelo não vê os dados, não mexe na ficha e não escreve código.
 4. **Conferência**: prévia da tabela, coerência física com o que o próprio aparelho grava (no RD-80, a chuva calculada das contagens contra a coluna RI), validador do esquema e pontos de controle, que também corrigem sozinhos fuso e início/fim. Nada é entregue sem passar por todas as que houver.
 5. **Correção pela física**: a leitura que falha é refeita a partir do próprio arquivo. Só serve a divisão em que o relógio anda de um em um minuto e a chuva das 20 contagens bate com a que o aparelho gravou.
 6. **Validador**: confere o esquema, o padrão ARM 1.3, os pontos de controle e, se houver, um gabarito. Nota = 100 − 15 × erros − 3 × avisos.
@@ -143,7 +144,7 @@ python -m geracao_netcdf.bench --modo ficha_sem_modelo --conjunto novos --agente
 python -m geracao_netcdf.comparar benchmarks/results/*/ --saida benchmarks/results/comparacao   # tabela de várias rodadas
 ```
 
-Modelos aceitos (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<modelo>[@url]` (OpenAI e servidores compatíveis, como vLLM e Ollama), `anthropic:<modelo>` (com `ANTHROPIC_API_KEY`) e `roteiro:<pasta>` (respostas gravadas). Na ficha (`geracao_netcdf.novo`), o modelo só devolve JSON. No agente do plug-in (`geracao_netcdf.agente`), o código que o modelo escreve é executado: rode-o num ambiente descartável, como o Colab.
+Modelos aceitos (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<modelo>[@url]` (OpenAI e servidores compatíveis, como vLLM e Ollama), `anthropic:<modelo>` (com `ANTHROPIC_API_KEY`) e `roteiro:<pasta>` (respostas gravadas). Na ficha (`geracao_netcdf.novo`), o modelo só lê a descrição e responde em JSON, com o trecho que prova cada resposta. No agente do plug-in (`geracao_netcdf.agente`), o código que o modelo escreve é executado: rode-o num ambiente descartável, como o Colab.
 
 **Equivalência com o `JOSS_gen_netCDF.py` do grupo**
 
@@ -191,8 +192,9 @@ geracao-netcdf-agentes/
 │   ├── novo.py                   dar o aparelho e receber o NetCDF (ficha + conferência)
 │   ├── ficha.py, deteccao.py     ficha de leitura, leitor genérico e detectores
 │   ├── conferencia.py            prévia, coerência física, validador e pontos de controle
-│   ├── reparo.py, descricao.py   correção pela física; o horário que a descrição diz, por regras
-│   ├── agente_ficha.py           o modelo confere a ficha (só JSON)
+│   ├── reparo.py, tempo.py       correção pela física; descoberta da data e da hora
+│   ├── agente_ficha.py           a ficha, da proposta ao NetCDF aprovado
+│   ├── descricao.py, pergunta.py o que a descrição diz do horário: regras e modelo
 │   ├── agente.py, llm.py         agente do plug-in e clientes de modelos de linguagem
 │   ├── bench.py, sintetico.py    benchmark: 7 formatos de arquivo com gabarito
 │   ├── sintetico_novos.py        6 formatos novos, fora do desenvolvimento dos detectores
@@ -250,7 +252,9 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Treino do modelo da ficha no SDumont2nd (09/12/2026): o 7B treinado chega ao nível do 14B.
 - [x] O 7B treinado sem GPU: comprimido (Q8_0) no Ollama, o mesmo resultado num PC comum (16/12/2026).
 - [x] Exemplos de correção no treino, mais variedade no gerador e cinco formatos inéditos para a avaliação (versão 1.8.0, [`docs/ficha.md`](docs/ficha.md)).
-- [x] 2ª rodada de treino no SDumont2nd (20/12/2026): não superou a 1ª; o modelo em uso continua o `ficha-7b`, e não há 3ª rodada prevista.
+- [x] 2ª rodada de treino no SDumont2nd (20/12/2026): não superou a 1ª; o modelo em uso continua o `ficha-7b`.
+- [x] O modelo só lê a descrição e mostra o trecho em que se apoiou; o arquivo é lido e conferido pelo programa (versão 1.11.0).
+- [ ] 3ª rodada de treino, com perguntas curtas (pronta em `sdumont/treino.srm`): o job mede antes se o 7B sem treino já basta.
 - [x] Parsivel² do ATTO: telegrama do logger lido e conferido (versão 1.6.0); blocos brutos divididos por dia (versão 1.9.0).
 - [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1 e os testes de qualidade (botão TEST na classe 7, ruído de vento e tempo morto).
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).

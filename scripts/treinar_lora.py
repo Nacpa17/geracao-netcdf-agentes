@@ -1,8 +1,8 @@
 """Ajuste fino (LoRA) de um Qwen2.5-Coder para preencher a ficha de leitura.
 
-    python -m geracao_netcdf.treino --n 3000 --correcoes 0.35 --saida treino/fichas-r2.jsonl
-    python scripts/treinar_lora.py --dados treino/fichas-r2.jsonl \
-        --modelo Qwen/Qwen2.5-Coder-7B-Instruct --saida modelos/ficha-7b-r2 --fundir
+    python -m geracao_netcdf.treino --rodada r3 --saida treino/fichas-r3.jsonl --validacao treino/validacao-r3.jsonl
+    python scripts/treinar_lora.py --dados treino/fichas-r3.jsonl --validar-em treino/validacao-r3.jsonl \
+        --modelo Qwen/Qwen2.5-Coder-7B-Instruct --saida modelos/ficha-7b-r3 --lr 5e-5 --epocas 1 --fundir
 
 Precisa de GPU (no SDumont2nd: bash sdumont/preparar.sh treino). Treina só os
 adaptadores LoRA, com a perda só na última resposta: a ficha em JSON e, nos exemplos de
@@ -10,6 +10,11 @@ correção (ficha errada, retorno da conferência, ficha certa), só a ficha cer
 grava também o modelo completo em <saida>/fundido, que o bench e o agente usam
 como --llm hf:<saida>/fundido. Para rodar em CPU, converta o modelo fundido para
 GGUF com o llama.cpp e sirva pelo Ollama (docs/atto.md).
+
+Com --validar-em, a perda é medida a cada --validar-cada passos em exemplos que não se parecem com
+os do treino (outras frases, outros formatos de data), e fica o ponto em que ela foi menor; se ela
+para de cair por --paciencia medidas, o treino acaba. Na 2ª rodada a perda do treino já era 0,004 no
+passo 60 de 713: o resto foi decorar, e o modelo ficou pior nos formatos inéditos.
 
 Os formatos da avaliação (benchmark, novos e inéditos) não estão nos dados de treino.
 """
@@ -45,6 +50,9 @@ def main(argv=None) -> int:
     ap.add_argument("--max-len", type=int, default=6144,
                     help="tokens por exemplo (os de correção chegam a uns 5 mil)")
     ap.add_argument("--validacao", type=float, default=0.05, help="fração separada para a perda de validação")
+    ap.add_argument("--validar-em", help="exemplos de validação (.jsonl) diferentes dos de treino: fica o melhor ponto neles")
+    ap.add_argument("--validar-cada", type=int, default=25, help="passos entre duas validações, com --validar-em")
+    ap.add_argument("--paciencia", type=int, default=5, help="para depois de tantas validações sem melhorar")
     ap.add_argument("--fundir", action="store_true", help="grava o modelo completo em <saida>/fundido")
     ap.add_argument("--semente", type=int, default=0)
     a = ap.parse_args(argv)
@@ -55,10 +63,16 @@ def main(argv=None) -> int:
 
     random.seed(a.semente)
     torch.manual_seed(a.semente)
-    exemplos = [json.loads(l) for l in Path(a.dados).read_text(encoding="utf-8").splitlines() if l.strip()]
+    def carregar(caminho):
+        return [json.loads(l) for l in Path(caminho).read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    exemplos = carregar(a.dados)
     random.shuffle(exemplos)
-    n_val = max(1, int(len(exemplos) * a.validacao))
-    val, trein = exemplos[:n_val], exemplos[n_val:]
+    if a.validar_em:
+        val, trein = carregar(a.validar_em), exemplos
+    else:
+        n_val = max(1, int(len(exemplos) * a.validacao))
+        val, trein = exemplos[:n_val], exemplos[n_val:]
     import transformers
 
     tok = AutoTokenizer.from_pretrained(a.modelo)
@@ -100,6 +114,18 @@ def main(argv=None) -> int:
     log = Path(a.saida) / "treino.log"
     Path(a.saida).mkdir(parents=True, exist_ok=True)
     print(f"{len(dados_t)} exemplos de treino, {len(dados_v)} de validação, {passos} passos")
+    def anotar(texto):
+        print(texto, flush=True)
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(texto + "\n")
+
+    def pesos():
+        return {n: p.detach().to("cpu", copy=True) for n, p in modelo.named_parameters() if p.requires_grad}
+
+    melhor, guardado, sem_melhorar = None, None, 0
+    if a.validar_em:                                  # o ponto de partida também conta: o modelo sem treino
+        melhor, guardado = (validar(), 0), pesos()
+        anotar(f"passo 0/{passos} | validação {melhor[0]:.4f}")
     modelo.train()
     ordem = list(range(len(dados_t)))
     passo, acum, soma, ini = 0, 0, 0.0, time.time()
@@ -117,17 +143,32 @@ def main(argv=None) -> int:
                 otim.zero_grad()
                 passo += 1
                 acum = 0
-                if passo % 20 == 0 or passo == passos:
-                    n_passos = 20 if passo % 20 == 0 else passo % 20
+                cada = a.validar_cada if a.validar_em else 20
+                if passo % cada == 0 or passo == passos:
+                    n_passos = cada if passo % cada == 0 else passo % cada
                     texto = f"passo {passo}/{passos} perda {soma * 1.0 / n_passos:.4f} ({time.time() - ini:.0f} s)"
-                    if passo % 100 == 0 or passo == passos:
+                    if a.validar_em:
+                        v = validar()
+                        if v < melhor[0]:
+                            melhor, guardado, sem_melhorar = (v, passo), pesos(), 0
+                        else:
+                            sem_melhorar += 1
+                        texto += f" | validação {v:.4f} (melhor: {melhor[0]:.4f}, no passo {melhor[1]})"
+                    elif passo % 100 == 0 or passo == passos:
                         texto += f" | validação {validar():.4f}"
-                    print(texto)
-                    with open(log, "a", encoding="utf-8") as f:
-                        f.write(texto + "\n")
+                    anotar(texto)
                     soma = 0.0
-                if passo >= passos:
+                if passo >= passos or sem_melhorar >= a.paciencia:
                     break
+        if sem_melhorar >= a.paciencia:
+            anotar(f"parou no passo {passo}: {sem_melhorar} validações sem melhorar")
+            break
+    if guardado is not None:
+        with torch.no_grad():
+            for n, p in modelo.named_parameters():
+                if n in guardado:
+                    p.copy_(guardado[n].to(p.device))
+        anotar(f"fica o do passo {melhor[1]} (validação {melhor[0]:.4f})")
     modelo.save_pretrained(Path(a.saida) / "lora")
     tok.save_pretrained(Path(a.saida) / "lora")
     if a.fundir:

@@ -74,6 +74,29 @@ def _resposta_de_arquivo(p: Path) -> str:
     return f"```python\n{texto}\n```" if p.suffix == ".py" else texto
 
 
+def extrair_json(texto: str) -> dict | None:
+    blocos = re.findall(r"```(?:json)?\s*(\{.*?\})\s*```", texto, re.S)
+    candidatos = blocos or []
+    if not candidatos:                                # o primeiro {...} balanceado
+        i = texto.find("{")
+        while i != -1:
+            nivel = 0
+            for j in range(i, len(texto)):
+                nivel += {"{": 1, "}": -1}.get(texto[j], 0)
+                if nivel == 0:
+                    candidatos.append(texto[i:j + 1])
+                    break
+            i = texto.find("{", i + 1) if not candidatos else -1
+    for c in candidatos:
+        try:
+            obj = json.loads(c)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            return obj
+    return None
+
+
 ESPERA_CONEXAO_S = 2.0
 
 

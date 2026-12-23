@@ -246,12 +246,45 @@ def test_quando_nao_da_diz_o_que_mandar(tmp_path):
         assert not rel["aprovado"] and not rel["netcdfs"] and esperado in rel["problemas"][0], rel["problemas"]
 
 
+def test_janeiro_nao_engana_o_dia_do_ano(tmp_path):
+    """9 de janeiro é o dia 9 do ano: "mês 1, dia 9" não pode sumir como repetição de "dia 9 do ano"."""
+    linhas = ["\t".join([str(i + 1), "1", "9", "2019", str(9 + i // 60), str(i % 60), *["0"] * 20, "0.0000"]) for i in range(300)]
+    df = pd.DataFrame([x.split("\t") for x in linhas])
+    nomes = [f"c{j}" for j in range(df.shape[1])]
+    por_ordem = {o: T.descobrir([T.Tabela("a.txt", df, [])], nomes, None, o)[0] for o in ("mes", "dia", None)}
+    assert por_ordem["mes"].tempos[0] == pd.Timestamp("2019-01-09 09:00") and por_ordem["dia"].tempos[0] == pd.Timestamp("2019-09-01 09:00")
+    assert "os dados não decidem" in por_ordem[None].obs
+
+
+def test_contador_nao_e_chuva_nem_gota(tmp_path):
+    """Num dia seco, o número da linha e o do registro "batem" entre si como se fossem taxa e gotas."""
+    n = 600
+    linhas = ["\t".join(["DateTime", "RECORD", *(f"Class_{i:02d}" for i in range(1, 21)), "RainRate"])]
+    for i in range(n):
+        t = pd.Timestamp("2020-11-17 13:08") + pd.Timedelta(i, "min")
+        linhas.append("\t".join([f'"{i + 1}"', f"{t:%Y-%m-%dT%H:%M:%SZ}", str(i + 1), *["0"] * 20, "0.0000"]))
+    a = tmp_path / "a.txt"
+    a.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    rel = novo.processar("rd80", [str(a)], tmp_path / "nc", descricao="em UTC, início do minuto", log=mudo)
+    assert rel["aprovado"] and rel["ficha"]["leitura"]["colunas"]["contagens"] == "Class_01..Class_20"
+    assert any("confira com um dia de chuva" in x for x in rel["avisos"])
+
+
+def test_coluna_da_hora_sem_nome_e_classes_ao_contrario(tmp_path):
+    linhas = ["Date: 2019-12-18", "          " + "  ".join(f"canal{i}" for i in range(20, 0, -1)) + "  taxa"]
+    linhas += [f"{i // 60:02d}:{i % 60:02d}:00  " + "  ".join(["0"] * 19 + [str(int(i == 7))]) + "  0.0000" for i in range(300)]
+    a = tmp_path / "a.dat"
+    a.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    rel = novo.processar("rd80", [str(a)], tmp_path / "nc", descricao="em UTC, início do minuto", log=mudo)
+    assert rel["aprovado"] and rel["ficha"]["leitura"]["colunas"]["contagens"] == "canal1..canal20"
+
+
 def test_formatos_sorteados_saem_todos_certos():
     """Uma amostra da medida de scripts/avaliar_campo.py: a tabela lida é a que gerou os arquivos."""
     spec = importlib.util.spec_from_file_location("avaliar_campo", RAIZ / "scripts" / "avaliar_campo.py")
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
-    notas = [modulo.um((2027, i, 240, False)) for i in range(24)]
+    notas = [modulo.um((2027, i, 240, False, i % 3 == 0)) for i in range(24)]      # um em cada três, sem chuva
     assert not [x for x in notas if x["nota"] not in ("certo", "errado com aviso")], notas
     assert sum(x["nota"] == "certo" for x in notas) >= 22
     assert len({x["tempo"] for x in notas}) >= 9

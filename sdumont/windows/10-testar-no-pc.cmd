@@ -7,7 +7,7 @@ set "PYTHONUNBUFFERED=1"
 set "PIP_DISABLE_PIP_VERSION_CHECK=1"
 set "VENV=pc\.venv"
 set "PACOTE="
-for %%W in (pc\geracao_netcdf-*.whl) do set "PACOTE=%%W"
+for /f "delims=" %%W in ('dir /b /o:d "pc\geracao_netcdf-*.whl" 2^>nul') do set "PACOTE=pc\%%W"
 if not defined PACOTE (
   echo Falta o pacote pc\geracao_netcdf-*.whl nesta pasta. Peca ao Claude para copiar de novo.
   pause & exit /b 1

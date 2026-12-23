@@ -654,9 +654,11 @@ def descobrir(tabelas: list[Tabela], nomes: list[str], preferido: str | None = N
         return []
     menos = min(a.saltos for a in achados)
     resto = sorted((a for a in achados if a.saltos > menos), key=lambda a: a.saltos)
-    # leituras que dão os mesmos horários são uma só: fica a de menos colunas
+    # leituras que dão os mesmos horários são uma só: fica a de menos colunas, mas "mês 1, dia 9" vale mais que
+    # "dia 9 do ano", que dá a mesma data em janeiro e perde na escolha logo abaixo
     bons: list[Achado] = []
-    for a in sorted((a for a in achados if a.saltos == menos), key=lambda a: (len(a.colunas), a.base is not None)):
+    for a in sorted((a for a in achados if a.saltos == menos),
+                    key=lambda a: (-a.pista, "%y" in _da_data(a), "%j" in _da_data(a), len(a.colunas), a.base is not None)):
         if not any(a.tempos.equals(b.tempos) for b in bons):
             bons.append(a)
     # um número de série também pode parecer data: vale a base que o texto diz que é; o ano de 4

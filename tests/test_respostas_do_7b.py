@@ -54,15 +54,16 @@ def test_2a_rodada_o_agente_completo_conserta_o_que_o_modelo_errou(rodada_2, tmp
     gravado = json.loads((RODADA_2 / "ficha-7b-r2_ineditos_com_controle" / "resumo.json").read_text(encoding="utf-8"))
     assert {x["variante"]: x["correto"] for x in r["linhas"]} == {x["variante"]: x["correto"] for x in gravado["linhas"]}
     assert r["corretas"] == 2
-    # com a correção pela física, os cinco, já na 1ª tentativa e sem pontos de controle
+    # no agente completo ele só diz o fuso e a marca, e a leitura do arquivo é do programa: os cinco, já na
+    # 1ª tentativa e sem pontos de controle. Só um deles os detectores leem sem a correção pela física
     r = bench.rodar(f"roteiro:{respostas}", "ficha", pasta=tmp_path / "completo", max_iteracoes=3, controle=False,
                     conjunto="ineditos", n_minutos=1440, agente_completo=True, log=lambda *a: None)
     assert [(x["correto"], x["iteracoes"]) for x in r["linhas"]] == [(True, 1)] * 5
-    assert sum(x["corrigida_pela_fisica"] for x in r["linhas"]) == 3
+    assert sum(x["corrigida_pela_fisica"] for x in r["linhas"]) == 4
 
 
 def test_o_erro_que_o_7b_base_aprovou_e_corrigido_pela_descricao(rodada_2, tmp_path):
-    # sem pontos de controle, ele leu "FIM do minuto" como início: valem as regras da descrição, com aviso
+    # sem pontos de controle, ele leu "FIM do minuto" como início: valem as regras, com aviso
     prep = bench.preparar(tmp_path / "p", n_minutos=720, minutos_por_arquivo=720)
     v = "fim_hora_local"
     const = carregar_constantes(prep["constantes"][v])
@@ -71,4 +72,4 @@ def test_o_erro_que_o_7b_base_aprovou_e_corrigido_pela_descricao(rodada_2, tmp_p
                 const, tmp_path / "s", descricao=bench.VARIANTES_NOVAS[v].descricao,
                 cliente=ClienteRoteirizado(respostas), log=lambda *a: None, reparo=True, ler_descricao=True)
     assert r.sucesso and r.iteracoes == 1 and r.ficha["leitura"]["tempo"]["marca"] == "fim"
-    assert any("marca o fim do intervalo, e o modelo leu inicio: valeu a descrição" in a for a in r.avisos)
+    assert any("as regras leram fim na descrição, e o modelo leu inicio: valeram as regras" in a for a in r.avisos)

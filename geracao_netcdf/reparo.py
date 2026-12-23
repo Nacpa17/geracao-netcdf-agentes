@@ -38,6 +38,11 @@ MAX_LINHAS = 20000             # bastam para reconhecer o formato
 SEM_VALOR = ("NAN", "NA", "INF", "-INF", "+INF", "NULL", "NONE", "N/A", "ND")
 
 
+# o que vai também para os avisos do relatório
+SEM_FISICA = "falta chuva, ou uma coluna de chuva, para a física conferir; confira com um dia de chuva"
+OS_NOMES_DISCORDAM = "mas os nomes das colunas dizem que as contagens são outras; confira"
+
+
 @dataclass
 class Estrutura:
     """Um jeito de dividir o arquivo em colunas que faz sentido."""
@@ -88,6 +93,40 @@ SO_DATA = re.compile(r"\d{1,4}[-/.]\d{1,3}(?:[-/.]\d{1,4})?")
 SO_HORA = re.compile(r"\d{1,2}:\d{2}")
 
 
+def _contagens_em_inteiros(nomes: list[str | None], dados: list[list[str]], n: int = 20) -> bool:
+    """Os nomes numerados de 1 a n (n1, canal07, Class_20) caem em colunas de números inteiros, e a coluna
+    sem nome não cai em uma?"""
+    grupos: dict[str, dict[int, int]] = {}
+    for j, x in enumerate(nomes):
+        m = re.fullmatch(r"(.*?)[\s_\-(\[.]*0*(\d+)[)\]]?", x.strip()) if x else None
+        if m:
+            grupos.setdefault(m[1].lower(), {})[int(m[2])] = j
+    certos = [g for g in grupos.values() if all(i in g for i in range(1, n + 1))]
+
+    def inteira(j: int) -> bool:
+        return all(re.fullmatch(r"\d+", d[j]) or d[j].upper() in ("", *SEM_VALOR) for d in dados[:200] if j < len(d))
+    return len(certos) == 1 and all(inteira(certos[0][i]) for i in range(1, n + 1)) and not inteira(nomes.index(None))
+
+
+def _nomes_a_menos(campos: list[str], k: int, dados: list[list[str]]) -> list[str] | None:
+    """Uma linha com um nome a menos que as colunas: qual coluna ficou sem nome?"""
+    if len(campos) != k - 1 or sum(_tem_letra(c) for c in campos) < 0.5 * len(campos):
+        return None
+    # a data e a hora de uma coluna só, partidas pelo espaço
+    j = next((j for j, c in enumerate(campos) if DE_TEMPO.search(c)), None)
+    if j is not None and all(SO_DATA.fullmatch(d[j]) and SO_HORA.match(d[j + 1]) for d in dados[:5]) \
+            and not (j + 2 < k and DE_TEMPO.search(campos[j + 1])):
+        return F.nomear([*campos[:j + 1], f"{campos[j]} (2)", *campos[j + 1:]])
+    seguidas = [d[0] for d in dados[:5]]
+    if all(x.isdigit() for x in seguidas) and all(int(b) - int(a) == 1 for a, b in zip(seguidas, seguidas[1:])):
+        return F.nomear(["c0", *campos])              # o R não dá nome à coluna dos números das linhas
+    if all(not d[-1] for d in dados[:20]):            # separador sobrando só nos dados
+        return F.nomear([*campos, ""])
+    # a coluna da data ou da hora sem nome (o índice do pandas): as contagens têm de cair em inteiros
+    serve = [nomes for nomes in ([None, *campos], [*campos, None]) if _contagens_em_inteiros(nomes, dados)]
+    return F.nomear([x or "" for x in serve[0]]) if len(serve) == 1 else None
+
+
 def _nomes_em_outro_lugar(antes: list[str], comentadas: list[str], sep: str, k: int, dados: list[list[str]]) -> list[str] | None:
     """Os nomes quando nenhuma linha os traz do jeito normal."""
     for linha in reversed(antes[-4:]):                # nomes com um espaço dentro, em tabela por espaços
@@ -95,22 +134,13 @@ def _nomes_em_outro_lugar(antes: list[str], comentadas: list[str], sep: str, k: 
             achados = _nomes_de([x.strip() for x in re.split(r"\s{2,}|\t", linha.strip())], k)
             if achados:
                 return achados
-        campos = F.nomes_da_linha(linha, sep)
-        if len(campos) == k - 1 and sum(_tem_letra(c) for c in campos) >= 0.5 * len(campos):
-            # a data e a hora de uma coluna só, partidas pelo espaço
-            j = next((j for j, c in enumerate(campos) if DE_TEMPO.search(c)), None)
-            if j is not None and all(SO_DATA.fullmatch(d[j]) and SO_HORA.match(d[j + 1]) for d in dados[:5]) \
-                    and not (j + 2 < k and DE_TEMPO.search(campos[j + 1])):
-                return F.nomear([*campos[:j + 1], f"{campos[j]} (2)", *campos[j + 1:]])
-            seguidas = [d[0] for d in dados[:5]]
-            if all(x.isdigit() for x in seguidas) and all(int(b) - int(a) == 1 for a, b in zip(seguidas, seguidas[1:])):
-                return F.nomear(["c0", *campos])      # o R não dá nome à coluna dos números das linhas
-            if all(not d[-1] for d in dados[:20]):    # separador sobrando só nos dados
-                return F.nomear([*campos, ""])
+        achados = _nomes_a_menos(F.nomes_da_linha(linha, sep), k, dados)
+        if achados:
+            return achados
     for linha in reversed(comentadas[-3:]):           # numpy.savetxt: os nomes dentro de um comentário
         limpa = re.sub(r"^\s*(?:[#%!*;]+|//|--|REM)\s*", "", linha)
         for campos in (F.nomes_da_linha(limpa, sep), [x.strip() for x in re.split(r"\s{2,}|\t", limpa.strip())]):
-            achados = _nomes_de(campos, k)
+            achados = _nomes_de(campos, k) or _nomes_a_menos(campos, k, dados)
             if achados:
                 return achados
     return None
@@ -190,6 +220,13 @@ def colunas_pela_fisica(numeros: np.ndarray, livres: list[int], const: dict,
     with np.errstate(invalid="ignore"):
         inteira = np.isfinite(X).all(axis=0) & (X >= 0).all(axis=0) & (X == np.round(X)).all(axis=0)
         finita = np.isfinite(X).mean(axis=0) > 0.99
+        # num dia seco, colunas que não são gota nem chuva batem entre si: o número do registro anda de um em
+        # um, a duração é sempre a mesma e o acumulado nunca diminui
+        passos = np.diff(X, axis=0)
+        contador = {j for j in livres if finita[j] and np.median(passos[:, j]) != 0
+                    and np.mean(passos[:, j] == np.median(passos[:, j])) > 0.95}
+        contador |= {j for j in livres if finita[j] and np.median(X[:, j]) != 0 and np.mean(X[:, j] == np.median(X[:, j])) > 0.95}
+        acumulado = {j for j in livres if finita[j] and len(X) >= 60 and (passos[:, j] >= 0).all()}
     # a duração do intervalo: a coluna que vale o passo quase sempre
     intervalos = [j for j in livres if inteira[j] and abs(np.median(X[:, j]) - passo) <= 1
                   and np.mean(np.abs(X[:, j] - passo) <= 1) > 0.9]
@@ -198,12 +235,12 @@ def colunas_pela_fisica(numeros: np.ndarray, livres: list[int], const: dict,
     achados, parecidos = [], []
     for i in range(len(livres) - n_classes + 1):
         janela = livres[i:i + n_classes]
-        if janela[-1] - janela[0] != n_classes - 1 or not inteira[janela].all():
+        if janela[-1] - janela[0] != n_classes - 1 or not inteira[janela].all() or contador & set(janela):
             continue
         for ordem in (janela, janela[::-1]):               # da menor classe para a maior, ou ao contrário
             calc = fator * (X[:, ordem] * D3).sum(axis=1) * passo / dur
             for j in livres:
-                if j in janela or not finita[j] or j in intervalos:
+                if j in janela or not finita[j] or j in intervalos or j in contador | acumulado:
                     continue
                 ri = X[:, j]
                 ok = np.isfinite(ri) & (ri > 0.1) & (calc > 0.1)
@@ -412,6 +449,10 @@ def _candidatas(ficha: dict, arquivos: list[Path], rec: F.Receita, const: dict, 
                     papeis, porque = fisica
                     break
             conferida = papeis is not None
+            if conferida and e.com_nomes:             # a física vale, mas os nomes podem dizer outra coisa
+                dizem = colunas_pelos_nomes(e.nomes, livres, matrizes[0], const, a.passo, tabelas[0].dados)
+                if dizem and dizem["contagens"] != papeis["contagens"]:
+                    porque += f"; {OS_NOMES_DISCORDAM}: {F._resumo([e.nomes[j] for j in dizem['contagens']], 2)}"
             if papeis is None:
                 papeis = colunas_pelos_nomes(e.nomes, livres, matrizes[0], const, a.passo, tabelas[0].dados)
                 if papeis is None:
@@ -456,7 +497,8 @@ def _montar(e: Estrutura, a: T.Achado, papeis: dict, porque: str, conferida: boo
     else:
         notas.append(f"contagens em {F._resumo([nomes[j] for j in papeis['contagens']], 2)}, "
                      + ("pelos nomes" if e.com_nomes else "as únicas 20 colunas inteiras seguidas")
-                     + ": falta chuva, ou uma coluna de chuva, para a física conferir; confira com um dia de chuva")
+                     + f": {SEM_FISICA}"
+                     + ("" if e.com_nomes else ", inclusive se a 1ª é a das gotas menores"))
     if a.passo != int(const.get("integration_time", 60)):
         notas.append(f"cada registro dura {a.passo} s (as constantes do aparelho dizem {const.get('integration_time', 60)} s)")
     if a.obs:

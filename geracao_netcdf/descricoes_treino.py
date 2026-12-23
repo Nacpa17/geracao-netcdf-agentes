@@ -6,7 +6,8 @@ aparelho, uma frase sobre o fuso, uma sobre a marca, às vezes uma sobre a ordem
 não interessam. Parte delas não diz o fuso ou a marca, e traz no lugar uma armadilha: o relógio de
 outro aparelho, o fuso em que se quer a saída, uma dúvida, a cidade da estação sem falar do relógio.
 
-As frases da prova (`benchmarks/geracao/descricoes.json`) ficam de fora.
+As frases da prova (`benchmarks/geracao/descricoes.json`) ficam de fora. Uma em cada seis frases de
+cada lista só aparece na parte "validacao": é nelas que se escolhe o ponto em que o treino para.
 """
 from __future__ import annotations
 
@@ -30,11 +31,14 @@ UTC = {
            "o relógio segue o GPS, em UTC", "o PC da torre fica em UTC", "tudo em UTC", "o aparelho já grava em UTC",
            "hora UTC, sincronizada por NTP", "horário: UTC", "fuso: UTC", "já vem em UTC e não precisa converter",
            "o horário é UTC, não o local", "não é hora local, é UTC", "o relógio foi acertado pelo GPS e está em UTC",
-           "os horários foram convertidos para UTC antes do envio", "deixamos o computador em UTC desde o começo"],
+           "os horários foram convertidos para UTC antes do envio", "deixamos o computador em UTC desde o começo",
+           "o relógio não acompanha a hora local, fica no UTC", "os carimbos são UTC, como nos arquivos da ARM",
+           "o aparelho ignora o fuso daqui e trabalha em UTC", "nada foi convertido, porque ele já nasce em UTC"],
     "en": ["clock in UTC", "all times are UTC", "times given in GMT", "the logger clock runs on UTC", "UTC time",
            "date and time in Universal Time", "clock synchronized to UTC", "the site computer is set to UTC",
            "everything is recorded in UTC", "time zone: UTC", "times are already in UTC, no conversion needed",
-           "the clock follows the GPS, so it is UTC", "it is UTC, not local time", "times were converted to UTC before delivery"],
+           "the clock follows the GPS, so it is UTC", "it is UTC, not local time", "times were converted to UTC before delivery",
+           "the instrument ignores the local zone and works in UTC", "no conversion was made because it logs UTC natively"],
     "es": ["hora UTC", "el reloj está en UTC", "fecha y hora en GMT", "todos los horarios en tiempo universal",
            "el registrador trabaja en UTC", "horario: UTC"]}
 LUGAR = {
@@ -42,20 +46,28 @@ LUGAR = {
            "data e hora de {l}", "relógio acertado pela hora oficial de {l}", "estação em {l}, tudo em hora local",
            "o horário é o de {l}, não é UTC", "o relógio não está em UTC, está na hora de {l}", "está em hora de {l}, ainda sem converter",
            "o PC do sítio usa a hora de {l}", "fuso horário: {l}", "o relógio é o de {l} mesmo, sem correção",
-           "o aparelho fica em {l} e grava na hora local", "os horários são de {l}", "mandamos na hora de {l}, como sempre"],
+           "o aparelho fica em {l} e grava na hora local", "os horários são de {l}", "mandamos na hora de {l}, como sempre",
+           "o relógio do aparelho mostra a mesma hora de um relógio de parede em {l}", "a hora é a que se usa em {l}",
+           "quem ligou o aparelho acertou pela hora de {l}", "usamos a hora oficial de {l} em tudo",
+           "eu sei que o certo seria UTC, mas o relógio ficou na hora de {l}"],
     "en": ["clock in {l} local time", "{l} local time", "station at {l}; times are local", "the PC was set to {l} time",
            "local time ({l})", "timestamps follow {l} time, not UTC", "recorded in the local time of {l}",
-           "the clock was never moved from {l} time", "time zone: {l}", "the instrument is in {l} and logs local time"],
+           "the clock was never moved from {l} time", "time zone: {l}", "the instrument is in {l} and logs local time",
+           "the clock shows the same time as a wall clock in {l}", "whoever set the clock used {l} time",
+           "UTC would have been better, but the clock stayed on {l} time"],
     "es": ["hora local de {l}", "el reloj está en la hora de {l}", "estación en {l}, hora local", "horario de {l}, no UTC"]}
 ATRAS = {
     "pt": ["relógio em UTC-{n}", "horário UTC\u2212{n}", "GMT-{n}", "fuso -0{n}:00", "o relógio está {h} horas atrás do UTC",
            "{n} horas a menos que o UTC", "para chegar ao UTC, some {n} horas", "hora local, {h} horas atrasada em relação ao UTC",
            "é preciso somar {n} h para ter o horário em UTC", "quando são 12:00 em UTC, o arquivo marca {m}:00",
            "12:00 no arquivo são {p}:00 em UTC", "o UTC está {n} horas à frente do relógio", "UTC menos {h} horas",
-           "o arquivo está {n} h atrás de Greenwich"],
+           "o arquivo está {n} h atrás de Greenwich", "a diferença do relógio para o UTC é de -{n} h",
+           "tire {n} horas do UTC e você tem a hora do arquivo", "quando em Greenwich é meio-dia, o relógio daqui marca {m}:00",
+           "faltam {h} horas para o relógio alcançar o UTC"],
     "en": ["clock in UTC-{n}", "times are GMT-{n}", "time zone -0{n}00", "the clock is {h} hours behind UTC", "UTC minus {n} hours",
            "to convert to UTC add {n} h", "local standard time, UTC-0{n}:00", "add {h} hours to obtain UTC",
-           "when it is 12:00 UTC the file says {m}:00", "12:00 in the file is {p}:00 UTC", "UTC is {n} hours ahead of the clock"],
+           "when it is 12:00 UTC the file says {m}:00", "12:00 in the file is {p}:00 UTC", "UTC is {n} hours ahead of the clock",
+           "subtract {n} hours from UTC to get the time in the file", "at noon in Greenwich the logger reads {m}:00"],
     "es": ["reloj en UTC-{n}", "hora local, {h} horas menos que UTC", "GMT-{n}", "sumar {n} horas para obtener UTC",
            "el reloj está {n} horas detrás de UTC"]}
 MARCA = {
@@ -66,12 +78,16 @@ MARCA = {
         "as gotas contadas são as que caem depois do horário", "o aparelho grava a hora e só então conta por um minuto",
         "o tempo indica quando começou a acumulação", "marca o instante inicial", "timestamp = início",
         "cada linha vale dali para a frente, por um minuto", "o minuto 10:00 é o que começa às 10:00",
-        "a hora é a de abertura do minuto", "o horário vem antes da chuva que ele conta", "a linha das 10:00 fecha às 10:01"],
+        "a hora é a de abertura do minuto", "o horário vem antes da chuva que ele conta", "a linha das 10:00 fecha às 10:01",
+        "o horário é de quando o minuto abre", "cada registro vale a partir da hora dele", "primeiro sai a hora, depois vêm as gotas do minuto",
+        "leia cada linha como \"a partir de\"", "na linha das 10:00 está o que caiu até as 10:01", "ele anota a hora, espera um minuto e fecha a linha"],
     ("inicio", "en"): [
         "timestamps at the start of each interval", "time stamps mark the beginning of the sample", "the time is when each measurement starts",
         "stamped at the start of the integration", "start-of-interval times", "the 10:00 record runs from 10:00 to 10:01",
         "drops are counted from the time shown onwards", "each row covers the minute that follows its time",
-        "the time is written first and the minute is counted afterwards", "times are when the accumulation began"],
+        "the time is written first and the minute is counted afterwards", "times are when the accumulation began",
+        "read each row as \"from this time on\"", "a row is opened at its time and closed one minute later",
+        "the stamp is taken before the counting", "the 10:00 row holds what fell until 10:01"],
     ("inicio", "es"): ["la hora marca el inicio del intervalo", "hora del comienzo de cada registro", "cada fila cubre el minuto que sigue a su hora"],
     ("fim", "pt"): [
         "horário no fim do intervalo", "o horário marca o final de cada minuto", "carimbo no término da integração",
@@ -81,13 +97,18 @@ MARCA = {
         "as gotas contadas são as que caíram antes do horário", "ele conta por um minuto e grava com a hora em que terminou",
         "o tempo indica quando terminou a acumulação", "marca o instante final", "timestamp = fim",
         "o valor é o acumulado até o horário do registro", "o minuto 10:00 é o que termina às 10:00", "a hora é a de fechamento do minuto",
-        "o horário vem depois da chuva que ele conta", "a linha das 10:00 começou às 09:59"],
+        "o horário vem depois da chuva que ele conta", "a linha das 10:00 começou às 09:59",
+        "a chuva de cada linha já tinha caído quando ele anotou a hora", "cada registro vale até a hora dele",
+        "primeiro ele conta, depois anota a hora", "leia cada linha como \"até\"", "na linha das 10:00 está o que caiu desde as 09:59",
+        "a hora só aparece quando o minuto fecha"],
     ("fim", "en"): [
         "timestamps at the END of each interval", "time stamps mark the end of the sample", "the time is when each measurement finishes",
         "stamped at the end of the integration", "each row covers the period just before its time",
         "end-of-interval times, as Campbell loggers do", "the 10:00 record runs from 09:59 to 10:00",
         "drops are counted up to the time shown", "the row is written when the minute is over, with that time",
-        "each row covers the minute that led up to its time", "times are when the accumulation finished"],
+        "each row covers the minute that led up to its time", "times are when the accumulation finished",
+        "read each row as \"up to this time\"", "by the time a row is written its minute is over",
+        "the counting comes first and the stamp afterwards", "the 10:00 row holds what fell since 09:59"],
     ("fim", "es"): ["la hora marca el final del intervalo", "hora de término de cada registro", "cada fila cubre el minuto que precede a su hora"]}
 ORDEM = {
     ("dia", "pt"): ["data em dd/mm/aaaa", "o dia vem antes do mês", "data no formato brasileiro", "data: dia, mês e ano"],
@@ -101,7 +122,8 @@ SEM_FUSO = {
            "não sei em que fuso o relógio ficou", "metade dos arquivos está em UTC e metade em hora de {l}", "o radar ao lado está em UTC",
            "arquivo baixado às 14 h UTC", "hora local, mas ninguém anotou de onde", "o relógio atrasava uns 2 minutos por mês",
            "os horários precisam ser convertidos para UTC", "não está em UTC", "o técnico de {l} trocou a bateria",
-           "o pluviômetro está em hora de {l} e não faz parte deste envio"],
+           "o pluviômetro está em hora de {l} e não faz parte deste envio", "falta alguém confirmar o fuso",
+           "a reunião foi às 10:00, hora de {l}", "o servidor que guarda os arquivos fica em {l}"],
     "en": ["the station is in {l}", "please deliver the NetCDF in UTC", "the clock was probably in UTC, not sure",
            "nobody wrote down the time zone", "half of the files are in UTC and half in {l} time", "the nearby radar runs on UTC",
            "file downloaded at 14:00 UTC", "the clock drifted about 2 minutes per month", "it is not in UTC"],
@@ -109,7 +131,8 @@ SEM_FUSO = {
 SEM_MARCA = {
     "pt": ["o arquivo vai do início ao fim do dia", "no fim do mês trocamos o sensor", "choveu forte no início da tarde",
            "não sei se o horário é o do início ou o do fim do minuto", "o outro logger marca o fim do minuto", "um registro por minuto",
-           "a medição começou em março e terminou em junho", "a primeira linha traz o começo da chuva", "o sensor foi limpo no fim do período seco"],
+           "a medição começou em março e terminou em junho", "a primeira linha traz o começo da chuva", "o sensor foi limpo no fim do período seco",
+           "os horários vão de minuto em minuto", "a chuva costuma começar no fim da tarde", "o último registro marca o fim da campanha"],
     "en": ["one record per minute", "the file covers the day from start to end", "not sure whether times are the start or the end of the minute",
            "the sensor was replaced at the end of the month", "the other logger stamps the end of the minute"],
     "es": ["un registro por minuto", "el archivo cubre todo el día"]}
@@ -160,25 +183,30 @@ def sortear_fuso(rng) -> str:
     return FUSOS[int(rng.choice(len(FUSOS), p=p))]
 
 
-def _um(rng, opcoes):
+def _um(rng, opcoes, parte: str | None = None):
+    """Uma das opções; das listas com seis ou mais, a 6ª, a 12ª... só saem na validação."""
+    if parte and len(opcoes) >= 6:
+        opcoes = [x for i, x in enumerate(opcoes) if (i % 6 == 5) == (parte == "validacao")]
     return opcoes[int(rng.integers(len(opcoes)))]
 
 
-def _frase_do_fuso(rng, fuso: str, i: int) -> str:
+def _frase_do_fuso(rng, fuso: str, i: int, parte: str | None) -> str:
     lingua = LINGUAS[i]
     if fuso == "UTC":
         if rng.random() < 0.08:
             return _um(rng, CONTRASTE_UTC[lingua]).format(l=_um(rng, LUGARES[_um(rng, list(LUGARES))]))
-        return _um(rng, UTC[lingua])
+        return _um(rng, UTC[lingua], parte)
     if fuso in LUGARES:
-        return _um(rng, (CONTRASTE if rng.random() < 0.1 else LUGAR)[lingua]).format(l=_um(rng, LUGARES[fuso]))
+        return _um(rng, (CONTRASTE if rng.random() < 0.1 else LUGAR)[lingua], parte).format(l=_um(rng, LUGARES[fuso]))
     n = int(fuso.split("+")[1])
-    frase = _um(rng, ATRAS[lingua]).format(n=n, h=HORAS[n][i], m=f"{12 - n:02d}", p=12 + n)
+    frase = _um(rng, ATRAS[lingua], parte).format(n=n, h=HORAS[n][i], m=f"{12 - n:02d}", p=12 + n)
     return frase if n > 1 else frase.replace("horas", "hora").replace("hours", "hour")
 
 
-def sortear(rng, fuso: str | None = "?", marca: str | None = "?", colunas: str = "", com_armadilhas: bool = True) -> Descricao:
-    """Uma descrição. Com "?", o fuso e a marca são sorteados, e às vezes faltam (None)."""
+def sortear(rng, fuso: str | None = "?", marca: str | None = "?", colunas: str = "", com_armadilhas: bool = True,
+            parte: str | None = None) -> Descricao:
+    """Uma descrição. Com "?", o fuso e a marca são sorteados, e às vezes faltam (None). `parte`:
+    "treino" ou "validacao", que não têm frases em comum nas listas longas."""
     i = int(rng.choice(3, p=PESO_LINGUA))
     lingua = LINGUAS[i]
     if fuso == "?":
@@ -188,13 +216,13 @@ def sortear(rng, fuso: str | None = "?", marca: str | None = "?", colunas: str =
     ordem = _um(rng, ["dia", "mes"]) if rng.random() < 0.15 else None
     ditos, soltas = {}, []
     if fuso:
-        ditos["fuso"] = _frase_do_fuso(rng, fuso, i)
+        ditos["fuso"] = _frase_do_fuso(rng, fuso, i, parte)
     elif com_armadilhas and rng.random() < 0.75:
-        soltas.append(_um(rng, SEM_FUSO[lingua]).format(l=_um(rng, LUGARES[_um(rng, list(LUGARES))])))
+        soltas.append(_um(rng, SEM_FUSO[lingua], parte).format(l=_um(rng, LUGARES[_um(rng, list(LUGARES))])))
     if marca:
-        ditos["marca"] = _um(rng, MARCA[marca, lingua])
+        ditos["marca"] = _um(rng, MARCA[marca, lingua], parte)
     elif com_armadilhas and rng.random() < 0.6:
-        soltas.append(_um(rng, SEM_MARCA[lingua]))
+        soltas.append(_um(rng, SEM_MARCA[lingua], parte))
     if ordem:
         ditos["ordem"] = _um(rng, ORDEM[ordem, lingua])
     frases = [*ditos.values(), *soltas]

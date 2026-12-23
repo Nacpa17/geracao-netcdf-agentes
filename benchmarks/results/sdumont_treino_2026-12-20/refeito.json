@@ -22,8 +22,10 @@
   "total": 5,
   "na_1a_tentativa": 5,
   "corrigidos_pela_fisica": [
+   "dia_do_ano",
    "matlab_mes_abreviado",
-   "diametros_nas_colunas"
+   "diametros_nas_colunas",
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -36,8 +38,10 @@
   "total": 5,
   "na_1a_tentativa": 5,
   "corrigidos_pela_fisica": [
+   "dia_do_ano",
    "matlab_mes_abreviado",
-   "diametros_nas_colunas"
+   "diametros_nas_colunas",
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -63,9 +67,7 @@
   "corretas": 7,
   "total": 7,
   "na_1a_tentativa": 7,
-  "corrigidos_pela_fisica": [
-   "cabecalho_longo"
-  ],
+  "corrigidos_pela_fisica": [],
   "errados": {}
  },
  {
@@ -76,9 +78,7 @@
   "corretas": 7,
   "total": 7,
   "na_1a_tentativa": 7,
-  "corrigidos_pela_fisica": [
-   "cabecalho_longo"
-  ],
+  "corrigidos_pela_fisica": [],
   "errados": {}
  },
  {
@@ -104,9 +104,10 @@
   "total": 5,
   "na_1a_tentativa": 5,
   "corrigidos_pela_fisica": [
+   "dia_do_ano",
    "matlab_mes_abreviado",
    "diametros_nas_colunas",
-   "hora_antes_da_data"
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -119,8 +120,10 @@
   "total": 5,
   "na_1a_tentativa": 5,
   "corrigidos_pela_fisica": [
+   "dia_do_ano",
    "matlab_mes_abreviado",
-   "diametros_nas_colunas"
+   "diametros_nas_colunas",
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -151,8 +154,7 @@
   "corrigidos_pela_fisica": [
    "toa5_campbell",
    "espacos_sem_cabecalho",
-   "epoca_unix",
-   "brasilia_ingles"
+   "epoca_unix"
   ],
   "errados": {}
  },
@@ -228,7 +230,10 @@
   "total": 5,
   "na_1a_tentativa": 5,
   "corrigidos_pela_fisica": [
-   "dia_do_ano"
+   "dia_do_ano",
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas",
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -241,7 +246,10 @@
   "total": 5,
   "na_1a_tentativa": 5,
   "corrigidos_pela_fisica": [
-   "dia_do_ano"
+   "dia_do_ano",
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas",
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -270,7 +278,8 @@
   "na_1a_tentativa": 6,
   "corrigidos_pela_fisica": [
    "toa5_campbell",
-   "espacos_sem_cabecalho"
+   "espacos_sem_cabecalho",
+   "epoca_unix"
   ],
   "errados": {}
  },
@@ -284,7 +293,8 @@
   "na_1a_tentativa": 6,
   "corrigidos_pela_fisica": [
    "toa5_campbell",
-   "espacos_sem_cabecalho"
+   "espacos_sem_cabecalho",
+   "epoca_unix"
   ],
   "errados": {}
  },
@@ -310,9 +320,7 @@
   "corretas": 7,
   "total": 7,
   "na_1a_tentativa": 7,
-  "corrigidos_pela_fisica": [
-   "cabecalho_longo"
-  ],
+  "corrigidos_pela_fisica": [],
   "errados": {}
  },
  {
@@ -323,9 +331,7 @@
   "corretas": 7,
   "total": 7,
   "na_1a_tentativa": 7,
-  "corrigidos_pela_fisica": [
-   "cabecalho_longo"
-  ],
+  "corrigidos_pela_fisica": [],
   "errados": {}
  },
  {
@@ -355,7 +361,8 @@
   "corrigidos_pela_fisica": [
    "dia_do_ano",
    "matlab_mes_abreviado",
-   "diametros_nas_colunas"
+   "diametros_nas_colunas",
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -370,7 +377,8 @@
   "corrigidos_pela_fisica": [
    "dia_do_ano",
    "matlab_mes_abreviado",
-   "diametros_nas_colunas"
+   "diametros_nas_colunas",
+   "ano_2_digitos_am_pm"
   ],
   "errados": {}
  },
@@ -394,7 +402,11 @@
   "corretas": 6,
   "total": 6,
   "na_1a_tentativa": 6,
-  "corrigidos_pela_fisica": [],
+  "corrigidos_pela_fisica": [
+   "toa5_campbell",
+   "espacos_sem_cabecalho",
+   "epoca_unix"
+  ],
   "errados": {}
  },
  {
@@ -405,7 +417,11 @@
   "corretas": 6,
   "total": 6,
   "na_1a_tentativa": 6,
-  "corrigidos_pela_fisica": [],
+  "corrigidos_pela_fisica": [
+   "toa5_campbell",
+   "espacos_sem_cabecalho",
+   "epoca_unix"
+  ],
   "errados": {}
  }
 ]

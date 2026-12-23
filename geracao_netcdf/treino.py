@@ -20,6 +20,19 @@ arquivo: a ficha certa, aplicada pelo leitor genérico, tem de devolver exatamen
 tabela que gerou o arquivo, e a ficha errada tem de ser reprovada pela conferência.
 
     python -m geracao_netcdf.treino --n 3000 --correcoes 0.35 --saida treino/fichas-r2.jsonl
+
+A 3ª rodada (`--rodada r3`) mistura três tipos de exemplo:
+
+- a pergunta curta (`pergunta`): só a descrição, e a resposta com o trecho que a diz. É o que o
+  agente pede ao modelo desde a versão 1.11.0;
+- a ficha inteira, nos formatos acima, com poucos exemplos de correção (10%);
+- a ficha inteira nos formatos de campo (`sintetico_campo`), com o gabarito achado pela correção
+  pela física e conferido registro por registro contra a tabela que gerou o arquivo.
+
+A validação (`--validacao`) sai de frases e de formatos de data que não estão no treino: é nela que o
+`scripts/treinar_lora.py` escolhe onde parar.
+
+    python -m geracao_netcdf.treino --rodada r3 --saida treino/fichas-r3.jsonl --validacao treino/validacao-r3.jsonl
 """
 from __future__ import annotations
 
@@ -33,7 +46,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from geracao_netcdf import agente_ficha as A, conferencia as C, deteccao, ficha as F
+from geracao_netcdf import (agente_ficha as A, conferencia as C, deteccao, descricoes_treino as DT, ficha as F,
+                            pergunta as PE, reparo as R, sintetico_campo as SC)
 from geracao_netcdf.sintetico import CONTAGENS, constantes_rd80, simular_minutos
 
 FUSOS = [("UTC", "em UTC", "in UTC"), ("America/Manaus", "em hora local de Manaus (UTC-4)",
@@ -373,6 +387,153 @@ def exemplos(n: int, semente: int = 2026, n_minutos: int = 240, correcoes: float
         "descartado(s) na conferência")
 
 
+def _valor_do_fuso(fuso: str) -> str:
+    """"Etc/GMT+4" -> "UTC-4", que é como se pede ao modelo (na IANA o sinal é ao contrário)."""
+    if not fuso.startswith("Etc/GMT"):
+        return fuso
+    n = int(fuso[len("Etc/GMT"):])
+    return f"UTC{'-' if n > 0 else '+'}{abs(n)}"
+
+
+def resposta_da_pergunta(d: DT.Descricao) -> str:
+    itens = {}
+    for campo in PE.CAMPOS:
+        valor = getattr(d, campo)
+        itens[campo] = None if valor is None else {"valor": _valor_do_fuso(valor) if campo == "fuso" else valor,
+                                                   "trecho": d.trechos[campo]}
+    return f"```json\n{json.dumps(itens, ensure_ascii=False)}\n```"
+
+
+def _pergunta_errada(rng, certa: str) -> str:
+    """Um erro que a conferência da resposta pega: o trecho mudado, um fuso que não existe, o sinal trocado."""
+    itens = json.loads(certa.strip("`").removeprefix("json"))
+    ditos = [k for k in PE.CAMPOS if itens[k]]
+    if not ditos:
+        return certa
+    alvo = itens[ditos[int(rng.integers(len(ditos)))]]
+    erro = int(rng.integers(3))
+    if erro == 0 and itens["fuso"]:
+        itens["fuso"]["valor"] = "America/Brasilia" if "/" in itens["fuso"]["valor"] else "hora local"
+    elif erro == 1 and itens["fuso"] and "UTC-" in itens["fuso"]["valor"]:
+        itens["fuso"]["valor"] = itens["fuso"]["valor"].replace("-", "+")
+    else:                                             # palavras trocadas em vez de copiadas
+        alvo["trecho"] = "o texto diz que " + alvo["trecho"].lower()
+    return f"```json\n{json.dumps(itens, ensure_ascii=False)}\n```"
+
+
+def perguntas(n: int, semente: int, correcoes: float = 0.1, parte: str = "treino", proibidas: frozenset = frozenset()):
+    """`n` exemplos da pergunta curta, todos conferidos pelo mesmo código que confere a resposta do modelo."""
+    rng, feitos = np.random.default_rng(semente), 0
+    while feitos < n:
+        d = DT.sortear(rng, parte=parte)
+        if PE._plano(d.texto) in proibidas:
+            continue
+        certa = resposta_da_pergunta(d)
+        lido = PE.interpretar(certa, d.texto)
+        if lido.problemas and all("em dúvida" in p for p in lido.problemas):
+            continue                                  # a dúvida de uma frase pegou a vizinha
+        if lido.problemas or any(not PE.iguais(k, lido.dito.get(k), getattr(d, k)) for k in PE.CAMPOS):
+            raise ValueError(f"resposta certa recusada: {lido.problemas} | {certa} | {d.texto}")
+        mensagens = [{"role": "user", "content": PE.montar(d.texto)}]
+        if rng.random() < correcoes:
+            errada = _pergunta_errada(rng, certa)
+            recusa = PE.interpretar(errada, d.texto)
+            if recusa.problemas:
+                mensagens += [{"role": "assistant", "content": errada}, {"role": "user", "content": PE.montar_retorno(recusa)}]
+        mensagens.append({"role": "assistant", "content": certa})
+        feitos += 1
+        yield {"messages": mensagens, "tipo": "pergunta", "correcao": len(mensagens) > 2}
+
+
+# formatos de data que só a validação vê: o treino não pode decorá-los
+RESERVADOS = ("matlab", "mes_escrito", "data_e_partes")
+RAROS = {"leitura": ("integracao_s", "formato"), "tempo": ("base", "faixa")}      # A.CAMPOS_RAROS
+
+
+def ficha_de_campo(rng, pasta: Path, rec, const, reservados: bool = False, minutos: int = 240) -> dict | None:
+    """Um exemplo de ficha inteira num formato de campo; None se ele não serve para ensinar.
+
+    O gabarito é a ficha que a correção pela física acha, com o fuso e a marca sorteados, e só vale se
+    ler exatamente a tabela que gerou os arquivos. Ficam de fora as fichas com campos que o pedido só
+    explica quando a proposta já os traz."""
+    c = SC.sortear(rng, pasta, minutos=minutos)
+    if (c.escolhas["tempo"] in RESERVADOS) != reservados:
+        return None
+    proposta, notas = deteccao.propor_ficha(c.arquivos, rec)
+    ordem = {"dmy": "dia", "mdy": "mes"}.get(c.escolhas["ordem_partes"]) if c.escolhas["tempo"] == "partes" else \
+        ("mes" if c.escolhas["data"].startswith("%m") else "dia" if c.escolhas["data"].startswith("%d") else None)
+    achada = R.reparar(proposta, c.arquivos, rec, const, ordem=ordem)
+    certa = deepcopy(achada[0] if achada else proposta)
+    L = certa.get("leitura") or {}
+    if any(k in L for k in RAROS["leitura"]) or any(k in (L.get("tempo") or {}) for k in RAROS["tempo"]):
+        return None
+    L["tempo"].update(fuso=c.fuso, marca=c.marca)
+    try:
+        t = F.ler(certa, c.arquivos, rec, const)
+    except Exception:                                 # noqa: BLE001 - não serve de gabarito
+        return None
+    if len(t) != len(c.certo) or not (t.index == c.certo.index).all() or not np.allclose(
+            t[CONTAGENS].to_numpy(float), c.certo[CONTAGENS].to_numpy(float), equal_nan=True):
+        return None
+    texto = c.descricao
+    if rng.random() < 0.6:                            # o mesmo formato, descrito com outras palavras
+        d = DT.sortear(rng, c.fuso, c.marca, com_armadilhas=False, parte="validacao" if reservados else "treino",
+                       colunas=c.descricao.split(". ", 1)[-1])
+        if d.ordem in (None, ordem):
+            texto = d.texto
+    pedido = A.montar_pedido(texto, c.arquivos, rec, proposta, notas)
+    return {"messages": [{"role": "user", "content": pedido}, {"role": "assistant", "content": _resposta(certa)}],
+            "tipo": "campo", "correcao": None, "formato": {"tempo": c.escolhas["tempo"], "sep": c.escolhas["sep"]}}
+
+
+def _lote_de_campo(args: tuple[int, int, bool]) -> list[dict]:
+    n, semente, reservados = args
+    rng, const = np.random.default_rng(semente), constantes_rd80()
+    rec, feitos = F.receita("rd80", const), []
+    with tempfile.TemporaryDirectory() as tmp:
+        i = 0
+        while len(feitos) < n:
+            i += 1
+            if i > 60 * n:                            # um defeito no gerador não pode virar laço sem fim
+                raise RuntimeError(f"só {len(feitos)} de {n} formatos serviram, em {i - 1} sorteios")
+            pasta = Path(tmp) / f"c{i}"
+            ex = ficha_de_campo(rng, pasta, rec, const, reservados)
+            shutil.rmtree(pasta, ignore_errors=True)
+            if ex:
+                feitos.append(ex)
+    return feitos
+
+
+def fichas_de_campo(n: int, semente: int, reservados: bool = False, processos: int = 1) -> list[dict]:
+    """`n` exemplos, em lotes de sementes próprias: o resultado não depende de quantos processos há."""
+    lotes = [(min(20, n - i), semente * 1000 + k, reservados) for k, i in enumerate(range(0, n, 20))]
+    if processos <= 1:
+        return [ex for lote in lotes for ex in _lote_de_campo(lote)]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(processos) as ex:
+        return [e for lote in ex.map(_lote_de_campo, lotes) for e in lote]
+
+
+def frases_da_prova() -> frozenset:
+    """As descrições da avaliação, que não podem entrar no treino."""
+    arq = Path(__file__).resolve().parents[1] / "benchmarks" / "geracao" / "descricoes.json"
+    return frozenset(PE._plano(x["texto"]) for x in json.loads(arq.read_text(encoding="utf-8"))) if arq.exists() else frozenset()
+
+
+def rodada_3(semente: int = 2027, n_perguntas: int = 2000, n_fichas: int = 500, n_campo: int = 500,
+             processos: int = 1, log=print) -> tuple[list[dict], list[dict]]:
+    """Os exemplos de treino e os de validação da 3ª rodada."""
+    prova = frases_da_prova()
+    treino = [*perguntas(n_perguntas, semente, proibidas=prova),
+              *({**e, "tipo": "ficha"} for e in exemplos(n_fichas, semente + 1, correcoes=0.1, log=log)),
+              *fichas_de_campo(n_campo, semente + 2, processos=processos)]
+    validacao = [*perguntas(max(8, n_perguntas // 20), semente + 3, correcoes=0.0, parte="validacao", proibidas=prova),
+                 *fichas_de_campo(max(4, n_campo // 12), semente + 4, reservados=True, processos=processos)]
+    log(f"[treino] 3ª rodada: {n_perguntas} perguntas curtas, {n_fichas} fichas, {n_campo} fichas de campo; "
+        f"{len(validacao)} de validação")
+    return treino, validacao
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n", type=int, default=3000)
@@ -380,9 +541,22 @@ def main(argv=None) -> int:
                     help="fração de exemplos de correção (ficha errada, retorno, ficha certa)")
     ap.add_argument("--semente", type=int, default=2026)
     ap.add_argument("--saida", default="treino/fichas-r2.jsonl")
+    ap.add_argument("--rodada", choices=["r2", "r3"], default="r2")
+    ap.add_argument("--validacao", default="treino/validacao-r3.jsonl", help="onde gravar a validação (só na r3)")
+    ap.add_argument("--perguntas", type=int, default=2000, help="r3: quantas perguntas curtas")
+    ap.add_argument("--fichas", type=int, default=500, help="r3: quantas fichas dos formatos simples")
+    ap.add_argument("--campo", type=int, default=500, help="r3: quantas fichas dos formatos de campo")
+    ap.add_argument("--processos", type=int, default=1, help="r3: processos para as fichas de campo")
     a = ap.parse_args(argv)
     destino = Path(a.saida)
     destino.parent.mkdir(parents=True, exist_ok=True)
+    if a.rodada == "r3":
+        for arquivo, lista in zip((destino, Path(a.validacao)),
+                                  rodada_3(a.semente, a.perguntas, a.fichas, a.campo, a.processos)):
+            arquivo.parent.mkdir(parents=True, exist_ok=True)
+            arquivo.write_text("".join(json.dumps(ex, ensure_ascii=False) + "\n" for ex in lista), encoding="utf-8")
+            print(f"{len(lista)} exemplos em {arquivo}")
+        return 0
     with open(destino, "w", encoding="utf-8") as f:
         for ex in exemplos(a.n, a.semente, correcoes=a.correcoes):
             f.write(json.dumps(ex, ensure_ascii=False) + "\n")

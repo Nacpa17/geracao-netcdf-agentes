@@ -16,10 +16,10 @@ if errorlevel 1 (
 )
 echo Conexao ok. Este atalho faz o TREINO do modelo da ficha no SDumont:
 echo   1. atualiza o codigo e confere o peft no ambiente;
-echo   2. submete o job da 2a rodada: gera os dados de treino, agora com exemplos de
-echo      correcao, ajusta o 7B com LoRA e avalia o modelo novo nos 18 formatos
-echo      (benchmark, novos e ineditos), ao lado do 7B base e do modelo da 1a rodada.
-echo      Leva umas 2 a 3 horas, no maximo 6.
+echo   2. submete o job da 3a rodada: mede quanto o 7B sem treino e o da 1a rodada
+echo      leem das descricoes, treina o modelo novo com perguntas curtas e formatos
+echo      variados, parando no melhor ponto, e avalia tudo nas 232 descricoes e nos
+echo      18 formatos. Leva umas 2 horas, no maximo 6.
 echo   3. mostra o comeco do job, por uns 2 minutos, para ver se ele arrancou bem.
 echo Depois disso pode fechar esta janela: o job continua la.
 echo Para acompanhar: 4-painel. Para baixar no fim: 3-baixar-resultados.

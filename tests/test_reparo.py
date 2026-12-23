@@ -293,9 +293,10 @@ def test_modelo_fora_do_ar_fica_a_ficha_dos_detectores(prep, tmp_path):
     rel = novo.processar("rd80", prep["dados"]["original"], tmp_path / "a", descricao="relógio em UTC",
                          cliente=ClienteRoteirizado(cai, nome="ollama"), log=mudo)
     assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["modelo", "ok"]
-    assert "o modelo não deu uma ficha" in rel["origem_da_ficha"]
+    assert "(o modelo não respondeu)" in rel["origem_da_ficha"]
     assert any("sem conexão com o servidor do modelo (localhost:11434)" in a for a in rel["avisos"])
-    assert any("valeu a dos detectores; da descrição, sem modelo, foi lido o fuso (UTC)" in a for a in rel["avisos"])
+    assert rel["lido_na_descricao"] == ["o fuso: UTC (regras)"]
+    assert any("nem o arquivo nem a descrição dizem o início/fim do intervalo" in a for a in rel["avisos"])
     md = (tmp_path / "a" / "RELATORIO.md").read_text(encoding="utf-8")
     assert "2 (ficha dos detectores): ok" in md
     # no benchmark o modelo que cai derruba a rodada: ninguém confunde os detectores com ele
@@ -306,8 +307,8 @@ def test_modelo_fora_do_ar_fica_a_ficha_dos_detectores(prep, tmp_path):
 
 
 def test_sem_coluna_de_chuva_as_contagens_saem_pelos_nomes(prep, tmp_path, monkeypatch):
-    # sem a coluna do RI no arquivo a física não acha as contagens; o modelo leu o fuso e
-    # estragou o resto: valem os nomes das colunas, com o fuso que ele leu e o aviso
+    # sem a coluna do RI no arquivo a física não acha as contagens: valem os nomes das colunas, com o
+    # aviso. O modelo só diz o fuso: o resto da ficha que ele manda, e está errado, não entra
     arqs = copiar(prep, "hora_local", tmp_path / "dados")
     for a in arqs:
         linhas = [x.split("\t") for x in a.read_text(encoding="utf-8").splitlines()]
@@ -321,14 +322,14 @@ def test_sem_coluna_de_chuva_as_contagens_saem_pelos_nomes(prep, tmp_path, monke
     assert rel["aprovado"], rel["problemas"]
     assert rel["ficha"]["leitura"]["tempo"]["fuso"] == "America/Manaus"
     assert rel["ficha"]["leitura"]["colunas"]["contagens"] == "n1..n20"
-    assert rel["tentativas"][0]["corrigida_de"] == "leitura" and any("pelos nomes" in a for a in rel["tentativas"][0]["ajustes"])
+    assert len(rel["tentativas"]) == 1
     assert any("sem a coluna RI" in a for a in rel["avisos"])
-    # e, se nem isso desse certo, a dos detectores com o fuso que o modelo leu
+    # e sem a correção, com o fuso que só o modelo leu: vale, com o aviso de que ele não mostrou onde
     monkeypatch.setattr(R, "reparar", lambda *a, **k: None)
     rel = novo.processar("rd80", [str(a) for a in arqs], tmp_path / "nc2", descricao="arquivos do logger",
                          cliente=ComTemperatura([errada] * 3), log=mudo)
     assert rel["aprovado"] and rel["ficha"]["leitura"]["tempo"]["fuso"] == "America/Manaus"
-    assert any("com o fuso e a marca que o modelo leu" in a for a in rel["avisos"])
+    assert any("o modelo leu o fuso (America/Manaus) sem mostrar onde a descrição o diz" in a for a in rel["avisos"])
 
 
 def test_sem_reparo_reprova_como_antes_e_vazio_e_erro_de_uso(prep, tmp_path, capsys):

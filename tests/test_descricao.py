@@ -36,6 +36,12 @@ FRASES = [
     ("Timestamps follow Manaus time, not UTC", "America/Manaus", None, None),
     ("Os horários já foram convertidos para UTC", "UTC", None, None),
     ("Relógio na hora de Manaus; os dados devem ser convertidos para UTC", "America/Manaus", None, None),
+    ("Tire 4 horas do UTC e você tem a hora do arquivo", "Etc/GMT+4", None, None),
+    ("Subtract 9 hours to get UTC", "Etc/GMT-9", None, None),
+    ("Faltam cinco horas para o relógio alcançar o UTC", None, None, None),
+    ("Relógio em UTC, 4 horas de dados por arquivo", "UTC", None, None),
+    ("A reunião foi às 10:00, hora de Manaus", None, None, None),
+    ("Medimos entre 10:00 e 12:00, hora de Brasília", "America/Sao_Paulo", None, None),
     # exemplos com horas, "quando", cortesia
     ("10:01 é a chuva entre 10:00 e 10:01", None, "fim", None),
     ("O registro das 10:00 cobre o que vem depois das 10:00", None, "inicio", None),
@@ -57,6 +63,10 @@ FRASES = [
     ("Relógio em UTC. Não sei se o horário é o do início ou o do fim do minuto", "UTC", None, None),
     ("Não sei o fuso, mas o carimbo é do fim do minuto", None, "fim", None),
     ("Horário em UTC. Preciso confirmar.", None, None, None),
+    ("Olá! Tudo bem? Relógio em UTC.", "UTC", None, None),
+    # linhas: um cabeçalho, e uma frase que o e-mail quebrou
+    ("Station: Campina\nTime zone: UTC-3\nTimestamp: end of interval", "Etc/GMT+3", "fim", None),
+    ("Seguem os arquivos do disdrômetro da torre, com o relógio do computador em hora\nde Manaus.", "America/Manaus", None, None),
     # o que não dá para afirmar
     ("Não está em UTC ou GMT", None, None, None),
     ("Não está em UTC nem em hora de Manaus", None, None, None),
@@ -121,7 +131,7 @@ def test_as_descricoes_do_treino_nunca_sao_lidas_errado():
         assert dito.get("marca") in (None, d.marca) and dito.get("ordem") in (None, d.ordem), d
         assert "fuso" not in dito or d.fuso and DE._deslocamento(dito["fuso"]) == DE._deslocamento(d.fuso), d
         lidos, ditos = lidos + len(dito), ditos + len(d.trechos)
-    assert lidos > 0.85 * ditos
+    assert lidos > 0.7 * ditos                                # o resto é o trabalho do modelo
 
 
 def test_sem_modelo_e_sem_pontos_de_controle_a_descricao_basta(tmp_path):
@@ -151,8 +161,8 @@ def test_a_ficha_do_modelo_que_contraria_a_descricao_sai_com_aviso(tmp_path):
     assert rel["aprovado"]
     assert (rel["ficha"]["leitura"]["tempo"]["fuso"], rel["ficha"]["leitura"]["tempo"]["marca"]) == ("America/Manaus", "fim")
     avisos = " | ".join(rel["avisos"])
-    assert "o relógio está em America/Manaus, e o modelo leu UTC: valeu a descrição; confira" in avisos
-    assert "marca o fim do intervalo, e o modelo leu inicio: valeu a descrição; confira" in avisos
+    assert "o fuso: as regras leram America/Manaus na descrição, e o modelo leu UTC: valeram as regras; confira" in avisos
+    assert "as regras leram fim na descrição, e o modelo leu inicio: valeram as regras; confira" in avisos
     # a mesma descrição, sem modelo: as regras leem os dois
     rel = novo.processar("rd80", prep["dados"]["hora_local"], tmp_path / "nc2", log=lambda *a: None,
                          descricao="relógio em hora de Manaus, horário no fim do minuto")

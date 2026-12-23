@@ -311,10 +311,10 @@ def _descricao(e: dict, frase: str) -> str:
     return texto
 
 
-def sortear(rng, pasta: Path, minutos: int = 720) -> Campo:
-    """Um formato ao acaso, com 1 a 3 arquivos seguidos."""
+def sortear(rng, pasta: Path, minutos: int = 720, **forcar) -> Campo:
+    """Um formato ao acaso, com 1 a 3 arquivos seguidos. `forcar`: escolhas fixas, ex.: seco=True."""
     pasta.mkdir(parents=True, exist_ok=True)
-    e = _escolher(rng)
+    e = {**_escolher(rng), **forcar}
     passo, por_arquivo = e["passo"], max(60, minutos * 60 // e["passo"])
     inicio = pd.Timestamp("2019-01-01") + pd.Timedelta(int(rng.integers(0, 2100 * 1440)), "min")
     if e["tempo"] == "hora_no_cabecalho":             # um arquivo por hora cheia

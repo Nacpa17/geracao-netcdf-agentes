@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from geracao_netcdf import descricao as DE
 from geracao_netcdf.ficha import FichaInvalida, Receita, _linhas_uteis, _texto
 
 COMENTARIOS = ("#", "%", "//", "!")
@@ -22,6 +23,8 @@ CANDIDATOS_SEP = {"\t": "\t", ";": ";", ",": ",", "|": "|"}
 FORMATOS_DATA = ["%Y-%m-%d", "%d/%m/%Y", "%d.%m.%Y", "%Y/%m/%d", "%d-%m-%Y", "%m/%d/%Y", "%Y%m%d"]
 FORMATOS_HORA = ["%H:%M:%S", "%H:%M", "%H%M%S", "%H%M"]
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$")
+COM_FUSO = re.compile(r"(?:Z|[+-]\d{2}:?\d{2})$")
+DE_TEMPO = re.compile(r"(?i)time|hora|data|date|tempo|stamp|utc|gmt")
 
 # nomes como aparecem nos arquivos, já normalizados (ver _chave)
 SINONIMOS = {
@@ -178,30 +181,38 @@ def expandir_lista(faixa) -> list[str]:
     return expandir_intervalo(faixa) or []
 
 
-def pistas_de_tempo(comentarios: list[str], nomes_tempo: list[str],
-                    formato: str | None) -> tuple[str | None, str | None, list[str]]:
-    """Fuso e início/fim que o próprio arquivo diz (comentários, nome da coluna, 'Z')."""
-    fuso = marca = None
+NO_CABECALHO = {"fuso": "cabeçalho do arquivo: relógio em ", "marca": "cabeçalho do arquivo: horário no intervalo: "}
+
+
+def dito_no_cabecalho(notas: list[str]) -> dict[str, str]:
+    """O fuso e a marca que o próprio arquivo diz, a partir das notas de `propor_ficha`."""
+    return {campo: n[len(inicio):] for campo, inicio in NO_CABECALHO.items() for n in notas if n.startswith(inicio)}
+
+
+def pistas_de_tempo(cabecalho: list[str], nomes_tempo: list[str], formato: str | None,
+                    com_fuso: bool = False) -> tuple[str | None, str | None, list[str]]:
+    """Fuso e início/fim que o próprio arquivo diz: nas linhas de cabeçalho, com as mesmas regras da
+    descrição (`descricao.ler`), no nome da coluna de tempo e no "Z" da data (`com_fuso`)."""
     notas = []
-    texto = _sem_acento(" ".join(comentarios)).lower()
-    if formato == "ISO8601":
-        fuso = "UTC"
-    m = re.search(r"\b([A-Z][a-z]+/[A-Z][A-Za-z_]+)\b", " ".join(comentarios))
-    if m:
-        fuso = m.group(1)
-    elif re.search(r"(fuso|time ?zone|timezone|hora)[^\n]{0,30}\butc\b", texto) or \
-            re.search(r"\butc\b", texto):
-        fuso = fuso or "UTC"
-    if re.search(r"\b(inicio|start|begin)\b", texto):
-        marca = "inicio"
-    if re.search(r"\b(fim|final|end)\b do intervalo|end of (the )?interval", texto):
-        marca = "fim"
+    dito = DE.ler("\n".join(cabecalho))
+    # "Hora (UTC-4)", "time_utc": cada nome é uma frase
+    for nome in nomes_tempo:
+        for campo, valor in DE.ler(re.sub(r"[_.]+", " ", nome)).items():
+            dito.setdefault(campo, valor)
+    fuso, marca = dito.get("fuso"), dito.get("marca")
+    if fuso:
+        notas.append(NO_CABECALHO["fuso"] + fuso)
+    if marca:
+        notas.append(NO_CABECALHO["marca"] + marca)
+    if com_fuso or formato == "unix":
+        fuso = "UTC"                                  # o deslocamento está escrito em cada linha
     nomes = " ".join(_sem_acento(n).lower() for n in nomes_tempo)
-    if re.search(r"(end|fim|final)", nomes):
+    if marca is None and re.search(r"(?<![a-z])(?:(?:end|fim|final)(?![a-z])|end(?=time|date|stamp|hour))", nomes):
         marca = "fim"
         notas.append(f"a coluna de tempo {nomes_tempo} sugere o FIM do intervalo")
-    elif re.search(r"(start|inicio|begin)", nomes):
+    elif marca is None and re.search(r"(?<![a-z])(?:(?:start|inicio|begin)(?![a-z])|start(?=time|date|stamp|hour))", nomes):
         marca = "inicio"
+        notas.append(f"a coluna de tempo {nomes_tempo} sugere o INÍCIO do intervalo")
     return fuso, marca, notas
 
 
@@ -270,8 +281,15 @@ def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
     notas += n_tempo
     mapa, n_mapa = mapear_colunas(nomes, rec)
     notas += n_mapa
-    fuso, marca, n_pistas = pistas_de_tempo(comentarios, (tempo or {}).get("colunas", []),
-                                            (tempo or {}).get("formato"))
+    colunas_t, formato_t = (tempo or {}).get("colunas", []), (tempo or {}).get("formato")
+    cabecalho = [l.lstrip()[len(comentario):] for l in comentarios] if comentario else []
+    # e as linhas soltas antes dos dados, fora a dos nomes e a das unidades (que têm tantos campos quanto os dados)
+    largura = Counter(len(c) for c in dados[:30]).most_common(1)[0][0] if dados else 0
+    cabecalho += [l for l, c in zip(linhas[:inicio + depois], campos) if len(c) != largura]
+    com_fuso = formato_t == "ISO8601" and all(COM_FUSO.search(c[nomes.index(colunas_t[0])].strip()) for c in dados[:30]
+                                              if len(c) > nomes.index(colunas_t[0]))
+    fuso, marca, n_pistas = pistas_de_tempo(cabecalho, colunas_t or [n for n in nomes if DE_TEMPO.search(_sem_acento(n))],
+                                            formato_t, com_fuso)
     notas += n_pistas
     if fuso is None:
         notas.append("fuso: o arquivo não diz; suposto UTC (confira na descrição)")

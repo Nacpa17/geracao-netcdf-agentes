@@ -57,12 +57,12 @@ def diferenca(t: pd.DataFrame, certo: pd.DataFrame) -> str:
     return ""
 
 
-def um(tarefa: tuple[int, int, int, bool]) -> dict:
-    semente, i, minutos, passo_dado = tarefa
+def um(tarefa: tuple[int, int, int, bool, bool]) -> dict:
+    semente, i, minutos, passo_dado, secos = tarefa
     rng = np.random.default_rng([semente, i])
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix="campo_") as tmp:
-        c = SC.sortear(rng, Path(tmp) / "dados", minutos)
+        c = SC.sortear(rng, Path(tmp) / "dados", minutos, **({"seco": True} if secos else {}))
         const = constantes_rd80()
         if passo_dado:
             const["integration_time"] = c.passo
@@ -91,11 +91,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--minutos", type=int, default=720, help="minutos por arquivo (padrão: 720)")
     ap.add_argument("--processos", type=int, default=2)
     ap.add_argument("--passo-dado", action="store_true", help="dá a integração certa nas constantes")
+    ap.add_argument("--secos", action="store_true", help="só dias sem chuva, em que a física não confere as colunas")
     ap.add_argument("--so", type=int, nargs="+", help="só estes formatos (pelo número)")
     ap.add_argument("--saida", help="grava o resultado em JSON")
     a = ap.parse_args(argv)
     t0 = time.time()
-    tarefas = [(a.semente, i, a.minutos, a.passo_dado) for i in (a.so or range(a.n))]
+    tarefas = [(a.semente, i, a.minutos, a.passo_dado, a.secos) for i in (a.so or range(a.n))]
     if a.processos > 1 and len(tarefas) > 4:
         with ProcessPoolExecutor(a.processos) as ex:
             linhas = list(ex.map(um, tarefas, chunksize=4))
@@ -104,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     notas = Counter(x["nota"] for x in linhas)
     por_tempo = {k: f"{sum(x['nota'] == 'certo' for x in g)}/{len(g)}" for k, g in
                  ((k, [x for x in linhas if x["tempo"] == k]) for k in SC.TEMPOS) if g}
-    r = {"semente": a.semente, "formatos": len(linhas), "minutos_por_arquivo": a.minutos, "passo_dado": a.passo_dado,
+    r = {"semente": a.semente, "formatos": len(linhas), "minutos_por_arquivo": a.minutos, "passo_dado": a.passo_dado, "secos": a.secos,
          "notas": dict(notas), "certos_por_tipo_de_tempo": por_tempo, "segundos": round(time.time() - t0, 1),
          "falhas": [x for x in linhas if x["nota"] != "certo"]}
     print(json.dumps({k: v for k, v in r.items() if k != "falhas"}, ensure_ascii=False, indent=1))
