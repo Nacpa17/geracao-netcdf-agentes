@@ -21,12 +21,56 @@ FRASES = [
     ("Data dd/mm/aaaa, hora hh:mm (hora de Manaus)", "America/Manaus", None, "dia"),
     ("O horário marca o início do minuto, não o fim", None, "inicio", None),
     ("sem linha de nomes; relógio em UTC, uma coluna a mais no fim", "UTC", None, None),
+    # contas com o UTC, e a saída que se quer em UTC, que não é o relógio do arquivo
+    ("RD-80 da torre; o computador estava 4 horas atrás do UTC", "Etc/GMT+4", None, None),
+    ("É preciso somar três horas para ter UTC", "Etc/GMT+3", None, None),
+    ("Para passar para UTC, some 3 horas", "Etc/GMT+3", None, None),
+    ("O UTC está 4 horas à frente", "Etc/GMT+4", None, None),
+    ("Relógio em hora de Manaus. Quero o NetCDF em UTC.", "America/Manaus", None, None),
+    ("RD-80 em Manacapuru, hora local; cada linha é o minuto anterior", "America/Manaus", "fim", None),
+    ("fuso -03:00; o horário indica o final da média", "Etc/GMT+3", "fim", None),
+    ("Horário de Cuiabá, final de cada período de 60 s", "America/Cuiaba", "fim", None),
+    ("O horário é o do término; fuso de Manaus", "America/Manaus", "fim", None),
+    # negação com o fuso certo ao lado, conversão já feita e conversão pedida
+    ("O relógio não está em UTC, e sim em hora de Manaus", "America/Manaus", None, None),
+    ("Timestamps follow Manaus time, not UTC", "America/Manaus", None, None),
+    ("Os horários já foram convertidos para UTC", "UTC", None, None),
+    ("Relógio na hora de Manaus; os dados devem ser convertidos para UTC", "America/Manaus", None, None),
+    # exemplos com horas, "quando", cortesia
+    ("10:01 é a chuva entre 10:00 e 10:01", None, "fim", None),
+    ("O registro das 10:00 cobre o que vem depois das 10:00", None, "inicio", None),
+    ("The time stamp is when the integration ends", None, "fim", None),
+    ("Horário inicial de cada registro, UTC. Qualquer dúvida, me escreva.", "UTC", "inicio", None),
+    # o mesmo instante nos dois relógios, e um instante solto
+    ("12:00 no arquivo são 15:00 em UTC", "Etc/GMT+3", None, None),
+    ("When it is 12:00 UTC the file says 08:00", "Etc/GMT+4", None, None),
+    ("22:00 no arquivo são 02:00 UTC", "Etc/GMT+4", None, None),
+    ("A bateria foi trocada às 14:00 UTC", None, None, None),
+    ("O arquivo das 10:00 é de 13:00 UTC", None, None, None),
+    # o relógio de outro aparelho não é o deste arquivo
+    ("O radar está em UTC; o disdrômetro, na hora de Manaus", "America/Manaus", None, None),
+    ("RD-80, o radar ao lado está em UTC; horário no fim do minuto", None, "fim", None),
+    ("O pluviômetro está em hora de Lima e não faz parte deste envio", None, None, None),
+    ("O radar e o disdrômetro estão em UTC", "UTC", None, None),
+    ("Dear all, the nearby radar runs on UTC", None, None, None),
+    # a dúvida vale para o assunto dela
+    ("Relógio em UTC. Não sei se o horário é o do início ou o do fim do minuto", "UTC", None, None),
+    ("Não sei o fuso, mas o carimbo é do fim do minuto", None, "fim", None),
+    ("Horário em UTC. Preciso confirmar.", None, None, None),
     # o que não dá para afirmar
-    ("O relógio não está em UTC, e sim em hora de Manaus", None, None, None),
+    ("Não está em UTC ou GMT", None, None, None),
+    ("Não está em UTC nem em hora de Manaus", None, None, None),
+    ("Os horários precisam ser convertidos para UTC", None, None, None),
+    ("Está em UTC, mas tenho dúvidas", None, None, None),
+    ("Estação Campina, em Tabatinga, hora local", None, None, None),
+    ("Medimos das 10:00 às 10:05 e o registro das 10:00 sumiu", None, None, None),
+    ("Quando a chuva começa, o aparelho grava a hora", None, None, None),
+    ("Coluna 1: data (AAAA-MM-DD); colunas 2 a 4: ano, mês, dia", None, None, None),
+    ("Arquivo gerado às 14 h UTC de 3 de maio", None, None, None),
+    ("tempo em UTC (4 horas a mais que a hora de Manaus)", None, None, None),
     ("Horário em hora local", None, None, None),
     ("Logger configurado em UTC até julho e em hora de Manaus depois", None, None, None),
-    ("RD-80 da torre; o computador estava 4 horas atrás do UTC", None, None, None),
-    ("tempo em UTC (4 horas a mais que a hora de Manaus)", None, None, None),
+    ("O outro logger marca o fim do minuto; este, o início", None, None, None),
     ("relógio no horário de verão de Brasília", None, None, None),
     ("não sei o fuso, acho que UTC", None, None, None),
     ("UTC?", None, None, None),
@@ -43,6 +87,41 @@ FRASES = [
 @pytest.mark.parametrize("frase, fuso, marca, ordem", FRASES)
 def test_frases(frase, fuso, marca, ordem):
     assert DE.ler(frase) == {k: v for k, v in (("fuso", fuso), ("marca", marca), ("ordem", ordem)) if v}
+
+
+def test_a_prova_das_descricoes_nao_tem_leitura_errada():
+    """As 232 frases de benchmarks/geracao/descricoes.json: não ler é aceitável; ler errado, não."""
+    import importlib.util
+    raiz = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("avaliar_descricoes", raiz / "scripts" / "avaliar_descricoes.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    import json
+    r = modulo.avaliar_regras(json.loads(modulo.FRASES.read_text(encoding="utf-8")))
+    assert r["errados"] == 0 and r["certos"] >= 235, r["falhas"]
+
+
+def test_as_descricoes_do_treino_nunca_sao_lidas_errado():
+    """O gerador de descrições do treino, com as armadilhas dele, usado contra as regras: achou leituras
+    erradas e caladas ("12:00 no arquivo são 15:00 em UTC" era UTC) que as frases escritas à mão não tinham."""
+    import json
+
+    import numpy as np
+
+    from geracao_netcdf import descricoes_treino as DT
+    raiz = Path(__file__).resolve().parents[1]
+    prova = {f["texto"].lower() for f in json.loads((raiz / "benchmarks" / "geracao" / "descricoes.json").read_text("utf-8"))}
+    rng, lidos, ditos = np.random.default_rng(20261223), 0, 0
+    for _ in range(1500):
+        d = DT.sortear(rng)
+        assert d.texto.lower() not in prova                   # a prova fica fora do treino
+        assert all(t in d.texto for t in d.trechos.values()) and set(d.trechos) == {
+            k for k in ("fuso", "marca", "ordem") if getattr(d, k)}
+        dito = DE.ler(d.texto)
+        assert dito.get("marca") in (None, d.marca) and dito.get("ordem") in (None, d.ordem), d
+        assert "fuso" not in dito or d.fuso and DE._deslocamento(dito["fuso"]) == DE._deslocamento(d.fuso), d
+        lidos, ditos = lidos + len(dito), ditos + len(d.trechos)
+    assert lidos > 0.85 * ditos
 
 
 def test_sem_modelo_e_sem_pontos_de_controle_a_descricao_basta(tmp_path):
@@ -68,10 +147,12 @@ def test_a_ficha_do_modelo_que_contraria_a_descricao_sai_com_aviso(tmp_path):
     resposta = '```json\n{"leitura": {"tempo": {"fuso": "UTC", "marca": "inicio"}}}\n```'
     rel = novo.processar("rd80", prep["dados"]["hora_local"], tmp_path / "nc", cliente=ClienteRoteirizado([resposta]),
                          descricao="relógio em hora de Manaus, horário no fim do minuto", log=lambda *a: None)
+    # as regras só leem o que o texto diz de um jeito só: valem mais que o modelo, e o aviso diz
     assert rel["aprovado"]
+    assert (rel["ficha"]["leitura"]["tempo"]["fuso"], rel["ficha"]["leitura"]["tempo"]["marca"]) == ("America/Manaus", "fim")
     avisos = " | ".join(rel["avisos"])
-    assert "parece dizer que o relógio está em America/Manaus, e a ficha ficou com UTC" in avisos
-    assert "marca o fim do intervalo, e a ficha ficou com inicio" in avisos
+    assert "o relógio está em America/Manaus, e o modelo leu UTC: valeu a descrição; confira" in avisos
+    assert "marca o fim do intervalo, e o modelo leu inicio: valeu a descrição; confira" in avisos
     # a mesma descrição, sem modelo: as regras leem os dois
     rel = novo.processar("rd80", prep["dados"]["hora_local"], tmp_path / "nc2", log=lambda *a: None,
                          descricao="relógio em hora de Manaus, horário no fim do minuto")

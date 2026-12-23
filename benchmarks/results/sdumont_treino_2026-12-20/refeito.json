@@ -120,8 +120,7 @@
   "na_1a_tentativa": 5,
   "corrigidos_pela_fisica": [
    "matlab_mes_abreviado",
-   "diametros_nas_colunas",
-   "hora_antes_da_data"
+   "diametros_nas_colunas"
   ],
   "errados": {}
  },
@@ -162,18 +161,15 @@
   "conjunto": "novos",
   "pontos_de_controle": false,
   "agente_completo": true,
-  "corretas": 5,
+  "corretas": 6,
   "total": 6,
-  "na_1a_tentativa": 5,
+  "na_1a_tentativa": 6,
   "corrigidos_pela_fisica": [
    "toa5_campbell",
    "espacos_sem_cabecalho",
-   "epoca_unix",
-   "brasilia_ingles"
+   "epoca_unix"
   ],
-  "errados": {
-   "fim_hora_local": "ok"
-  }
+  "errados": {}
  },
  {
   "modelo": "ficha-7b",

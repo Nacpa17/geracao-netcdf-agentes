@@ -1,7 +1,8 @@
 """Agente da ficha: o modelo confere e corrige a ficha proposta pelos detectores.
 
     arquivos ──> detectores ──> ficha proposta (+ notas do que ficou suposto)
-                                     │
+                                     │   a estrutura do arquivo, o relógio e a física a conferem
+                                     │   e corrigem antes de o modelo a ver (`reparo`)
     descrição da pessoa ──> modelo de linguagem (só JSON, nada de código)
                                      │
                          ficha ──> conferência (leitura, prévia, coerência física,
@@ -20,11 +21,11 @@ jeito. Nenhum código escrito por modelo é executado.
 Quatro proteções, ligadas no comando `novo` e desligadas no benchmark (que mede o modelo
 sozinho; `--agente-completo` liga as três primeiras):
 
-- `reparo`: a correção pela física e, se nenhuma ficha do modelo passar, a ficha dos
-  detectores com o fuso e a marca que o modelo leu na descrição;
+- `reparo`: a correção pela física, na proposta que o modelo recebe e na ficha que ele devolve;
+  se nenhuma ficha do modelo passar, a ficha dos detectores com o fuso e a marca que ele leu;
 - `ler_descricao`: o fuso, o início ou fim do intervalo e a ordem do dia e do mês que a
-  descrição diz sem ambiguidade, lidos com regras (`descricao`): completam a ficha dos
-  detectores e avisam quando a do modelo diz outra coisa;
+  descrição diz sem ambiguidade, lidos com regras (`descricao`): completam a proposta e, sem
+  pontos de controle, valem mais que a leitura do modelo, com um aviso;
 - `anti_repeticao`: ficha igual à de uma tentativa que falhou volta com o aviso, e o modelo
   passa a amostrar (0,7; na segunda repetição, 1,0);
 - `seguir_sem_modelo`: modelo fora do ar não derruba o processo; o relatório avisa que a
@@ -61,6 +62,11 @@ CAMPOS = """\
 - tempo.marca: "inicio" se o horário marca o começo do intervalo de integração, "fim" se marca o fim
 - colunas: para cada coluna do aparelho, o nome exato dela no arquivo; "contagens" aceita um intervalo como "n01..n20\""""
 # só entra no pedido quando o arquivo tem um código desses: o modelo treinado não o conhece
+CAMPOS_RAROS = {
+    "faixa": "- tempo.faixa: true quando a coluna de tempo traz o início e o fim do intervalo; não mude",
+    "base": "- tempo.base: onde está a parte da data que a linha não tem (o nome do arquivo ou o cabeçalho); não mude",
+    "integracao_s": "- integracao_s: quantos segundos dura cada registro deste arquivo; não mude",
+    "formato": "- formato: \"gotas\" é o dado cru do RD-80, que tem leitor próprio; não mude, só confira o fuso e a marca"}
 CAMPO_AUSENTES = """\
 - ausentes: os códigos com que o logger marca a falta de medição (ex.: ["-9999"]); tire da lista o que for valor de verdade"""
 
@@ -107,6 +113,8 @@ def montar_pedido(descricao: str, arquivos: list[Path], rec: F.Receita, proposta
         *([f"- {n}" for n in notas] or ["- (nada)"]),
         "", "## Campos da ficha", CAMPOS,
         *([CAMPO_AUSENTES] if proposta.get("leitura", {}).get("ausentes") else []),
+        *[texto for campo, texto in CAMPOS_RAROS.items()
+          if campo in proposta.get("leitura", {}) or campo in (proposta.get("leitura", {}).get("tempo") or {})],
         "", "## O que fazer",
         "Confira cada campo contra a descrição e a amostra. Corrija o que estiver errado; o fuso e "
         "o início ou fim do intervalo, em geral, só a descrição diz. Se a descrição diz que o "
@@ -192,6 +200,13 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
     F.salvar(proposta, pasta / "ficha_proposta.json")
     dito = DE.ler(descricao) if ler_descricao else {}
     com_o_dito, notas_da_descricao = DE.aplicar(proposta, dito)
+    crua = com_o_dito                                 # a dos detectores, sem correção
+    if reparo:
+        melhor = _melhorar(com_o_dito, arquivos, rec, const, dito.get("ordem"))
+        if melhor:                                    # o arquivo mostra que a proposta lê errado, ou não lê
+            com_o_dito, porque = melhor
+            notas = [n for n in notas if n.startswith(("fuso:", "início ou fim"))] + porque
+            F.salvar(com_o_dito, pasta / "ficha_proposta_corrigida.json")
     (pasta / "notas_detectores.txt").write_text("\n".join(notas) + "\n", encoding="utf-8")
     tentativas: list[TentativaFicha] = []
     vistas: dict[str, tuple] = {}                     # ficha -> (tentativa, resultado da conferência)
@@ -228,10 +243,16 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
         return final, conf, t
 
     ficha, conf, lida = proposta, None, False
+    if ler_descricao:                                 # o que a descrição já respondeu não é mais dúvida
+        notas = [n for n in notas if not ("fuso" in dito and n.startswith("fuso:"))
+                 and not ("marca" in dito and n.startswith("início ou fim"))] + notas_da_descricao
     if cliente is None:
-        ficha, conf, fim = tentar(com_o_dito, 0.0, "detectores")
-        notas = notas + notas_da_descricao
+        # a dos detectores, se ela nem passa na conferência: a correção fica registrada na tentativa
+        reprova = com_o_dito is not crua and C.conferir_leitura(crua, arquivos, rec, const)[0] is not None
+        ficha, conf, fim = tentar(crua if reprova else com_o_dito, 0.0, "detectores")
     else:
+        if reparo or ler_descricao:
+            ficha = proposta = com_o_dito
         mensagens = [{"role": "user", "content": montar_pedido(descricao, arquivos, rec, proposta, notas)}]
         (pasta / "pedido.md").write_text(mensagens[0]["content"], encoding="utf-8")
         for _ in range(max_iteracoes):
@@ -259,7 +280,11 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
                 continue
             ficha = mesclar(ficha, obj)
             ficha["aparelho"] = rec.nome
+            contra = [] if pontos else DE.conflitos(ficha, dito)      # com pontos de controle, os dados decidem
+            if contra:
+                ficha = DE.aplicar(ficha, dito)[0]
             ficha, conf, t = tentar(ficha, dur, "modelo")
+            t.ajustes[:0] = contra
             lida = True
             if conf.ok:
                 break
@@ -282,9 +307,13 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
                 if c2.ok:
                     avisos_do_agente.append("nenhuma ficha do modelo passou; valeu a dos detectores" + de_onde)
                     break
-        if conf and conf.ok and fim.ficha_de == "modelo" and not pontos:
-            avisos_do_agente += DE.conflitos(ficha, dito)      # com pontos de controle, os dados já decidiram
+        if conf and conf.ok and fim.ficha_de == "modelo":
+            avisos_do_agente += [a for a in fim.ajustes if a.startswith("a descrição ")]
     F.salvar(ficha, pasta / "ficha.json")
+    if reparo and fim.etapa in ("leitura", "previa") and not (conf and conf.ok):
+        faltou = R.por_que_nao(arquivos, rec, const)
+        if faltou:
+            fim.problemas.insert(0, faltou)
     res = ResultadoFicha(
         sucesso=bool(conf and conf.ok), iteracoes=len(tentativas),
         etapa_final=fim.etapa, ficha=ficha,
@@ -294,6 +323,22 @@ def _laco(arquivos, rec, esquema, const, pasta, descricao, cliente, pontos, max_
     (pasta / "relatorio.json").write_text(json.dumps(res.to_dict(), ensure_ascii=False, indent=2,
                                                      default=str), encoding="utf-8")
     return res
+
+
+def _melhorar(proposta: dict, arquivos: list[Path], rec: F.Receita, const: dict, ordem: str | None
+              ) -> tuple[dict, list[str]] | None:
+    """A ficha que o próprio arquivo sustenta (estrutura, relógio e física), se ela lê uma tabela
+    diferente da proposta; None se a proposta já está certa ou se não há outra."""
+    achada = R.reparar(proposta, arquivos, rec, const, ordem=ordem)
+    if achada is None:
+        return None
+    reprovada, tabela, _ = C.conferir_leitura(proposta, arquivos, rec, const)
+    if reprovada is None:
+        outra = F.ler(achada[0], arquivos, rec, const)
+        colunas = [c for c in [*rec.contagens, "Interval"] if c in tabela and c in outra]
+        if tabela.index.equals(outra.index) and tabela[colunas].equals(outra[colunas]):
+            return None
+    return achada
 
 
 def lido_sem_modelo(dito: dict) -> str:

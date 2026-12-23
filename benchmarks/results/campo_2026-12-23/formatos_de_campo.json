@@ -1,0 +1,77 @@
+{
+ "semente": 173205,
+ "formatos": 400,
+ "minutos_por_arquivo": 720,
+ "passo_dado": false,
+ "notas": {
+  "certo": 399,
+  "errado com aviso": 1
+ },
+ "certos_por_tipo_de_tempo": {
+  "data_hora": "77/77",
+  "juntas": "34/35",
+  "iso": "22/22",
+  "iso_deslocamento": "17/17",
+  "partes": "45/45",
+  "partes_dia_do_ano": "39/39",
+  "excel": "17/17",
+  "matlab": "20/20",
+  "unix": "26/26",
+  "unix_ms": "7/7",
+  "data_no_nome": "29/29",
+  "data_no_cabecalho": "19/19",
+  "hora_no_cabecalho": "23/23",
+  "mes_escrito": "9/9",
+  "data_e_partes": "14/14",
+  "faixa": "1/1"
+ },
+ "segundos": 489.8,
+ "falhas": [
+  {
+   "i": 204,
+   "nota": "errado com aviso",
+   "erro": "horários errados (144 de 144; o primeiro está -2112.000 h)",
+   "avisos": [
+    "5 minuto(s) sem medição (código de ausente no arquivo)",
+    "o dia e o mês podem estar trocados: os dados leem dos dois jeitos com o formato '%d/%m/%Y %H:%M:%S.%f'; confira uma data conhecida"
+   ],
+   "segundos": false,
+   "descricao": "One RD-80 record every 5 minutes; clock in Manaus local time (UTC-4); timestamps at the END of each interval. 0.359 to 5.373 are the drop counts of the 20 classes and rr the rain rate.",
+   "tempo": "juntas",
+   "sep": ";",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S.000",
+   "passo": 300,
+   "marca": "fim",
+   "decimal": ".",
+   "cabecalho": "normal",
+   "nomes": 6,
+   "ordem_partes": "ymd",
+   "hhmm": true,
+   "ano_curto": false,
+   "em_espanhol_ou_pt": true,
+   "preambulo": null,
+   "comentario": null,
+   "n_comentarios": 4,
+   "unidades": true,
+   "sobra_no_fim": false,
+   "ausente": "NAN",
+   "extras": [
+    "bateria"
+   ],
+   "colunas": "todas",
+   "bloco_trocado": false,
+   "decrescente": false,
+   "gz": false,
+   "crlf": false,
+   "latin1": true,
+   "bom": false,
+   "ingles": true,
+   "seco": false,
+   "arquivos": 1,
+   "segundo_inicial": 0,
+   "colunas_de_tempo": 1,
+   "fuso": "America/Manaus"
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "semente": 23122027,
+ "minutos_por_arquivo": 720,
+ "estragos": true,
+ "com a correção: certos": 297,
+ "com a correção: errados com aviso": 3,
+ "com estrago": 247,
+ "detectores: certos": 80,
+ "detectores: errados com aviso": 3,
+ "detectores: reprovados": 217,
+ "formatos": 300,
+ "segundos": 205.8,
+ "falhas": [
+  {
+   "formato": 71,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [
+    "cabeçalho repetido"
+   ],
+   "nome_sep": ";",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 135,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [
+    "ausente ''"
+   ],
+   "nome_sep": "|",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 293,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [
+    "ausente 'NAN'",
+    "arquivo vazio junto"
+   ],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  }
+ ]
+}

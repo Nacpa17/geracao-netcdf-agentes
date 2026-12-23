@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from geracao_netcdf import agente_ficha as A, bench, conferencia as C, deteccao as D, ficha as F, novo, reparo as R
+from geracao_netcdf import (agente_ficha as A, bench, conferencia as C, deteccao as D, ficha as F, novo, reparo as R,
+                            tempo as T)
 from geracao_netcdf.agente import PontoControle
 from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
 from geracao_netcdf.llm import ClienteRoteirizado
@@ -244,9 +245,12 @@ def test_medida_do_futuro_decide_o_dia_e_o_mes():
     # 5 de janeiro escrito mm/dd: lido ao contrário seria 1º de maio, que ainda não chegou
     dia = pd.Timestamp("2027-01-05 10:00")
     e = R.estruturas("t;a;b\n" + "\n".join(f"{dia + pd.Timedelta(k, 'min'):%m/%d/%Y %H:%M};1;2" for k in range(30)), 3)[0]
-    formato = lambda agora: R.achar_tempo(e, 60, Path("x.csv"), agora=pd.Timestamp(agora))      # noqa: E731
-    assert formato("2027-01-06")[1:] == ("%m/%d/%Y %H:%M", "")
-    assert formato("2027-08-01")[1] == "%d/%m/%Y %H:%M" and "confira" in formato("2027-08-01")[2]
+
+    def melhor(agora):
+        a = T.descobrir([T.Tabela("x.csv", e.dados, [])], e.nomes, agora=pd.Timestamp(agora))[0]
+        return a.formato, a.obs
+    assert melhor("2027-01-06") == ("%m/%d/%Y %H:%M", "")
+    assert melhor("2027-08-01")[0] == "%d/%m/%Y %H:%M" and "confira" in melhor("2027-08-01")[1]
 
 
 # --------------------------------------------------------------------------
@@ -301,9 +305,9 @@ def test_modelo_fora_do_ar_fica_a_ficha_dos_detectores(prep, tmp_path):
                 cliente=ClienteRoteirizado(cai), log=mudo, reparo=True, anti_repeticao=True)
 
 
-def test_ficha_do_modelo_sem_conserto_vale_a_dos_detectores_com_o_fuso_dele(prep, tmp_path):
+def test_sem_coluna_de_chuva_as_contagens_saem_pelos_nomes(prep, tmp_path, monkeypatch):
     # sem a coluna do RI no arquivo a física não acha as contagens; o modelo leu o fuso e
-    # estragou o resto: ficam os nomes que os detectores acharam, com o fuso que ele leu
+    # estragou o resto: valem os nomes das colunas, com o fuso que ele leu e o aviso
     arqs = copiar(prep, "hora_local", tmp_path / "dados")
     for a in arqs:
         linhas = [x.split("\t") for x in a.read_text(encoding="utf-8").splitlines()]
@@ -317,6 +321,13 @@ def test_ficha_do_modelo_sem_conserto_vale_a_dos_detectores_com_o_fuso_dele(prep
     assert rel["aprovado"], rel["problemas"]
     assert rel["ficha"]["leitura"]["tempo"]["fuso"] == "America/Manaus"
     assert rel["ficha"]["leitura"]["colunas"]["contagens"] == "n1..n20"
+    assert rel["tentativas"][0]["corrigida_de"] == "leitura" and any("pelos nomes" in a for a in rel["tentativas"][0]["ajustes"])
+    assert any("sem a coluna RI" in a for a in rel["avisos"])
+    # e, se nem isso desse certo, a dos detectores com o fuso que o modelo leu
+    monkeypatch.setattr(R, "reparar", lambda *a, **k: None)
+    rel = novo.processar("rd80", [str(a) for a in arqs], tmp_path / "nc2", descricao="arquivos do logger",
+                         cliente=ComTemperatura([errada] * 3), log=mudo)
+    assert rel["aprovado"] and rel["ficha"]["leitura"]["tempo"]["fuso"] == "America/Manaus"
     assert any("com o fuso e a marca que o modelo leu" in a for a in rel["avisos"])
 
 

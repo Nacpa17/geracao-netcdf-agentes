@@ -27,7 +27,7 @@ Iniciação Científica · PIBIC INPE/CNPq · dados do ATTO (Amazon Tall Tower O
 
 ## Resultados
 
-Situação em 22/12/2026, com os dados do ATTO-Campina e os formatos sintéticos do benchmark.
+Situação em 23/12/2026, com os dados do ATTO-Campina, os formatos sintéticos do benchmark e arquivos reais de outras estações.
 
 | Verificação | Resultado |
 |---|---|
@@ -50,6 +50,8 @@ Situação em 22/12/2026, com os dados do ATTO-Campina e os formatos sintéticos
 | **2ª rodada de treino** (SDumont2nd, 20/12/2026) | não superou a 1ª: 14/18 contra 15/18 (7B sem treino: 13/18), e só 2 de 5 nos formatos inéditos. Com o agente da versão 1.9.0 e pontos de controle, os três modelos e o agente sem modelo dão o mesmo resultado, 18/18: o ganho veio da correção pela física, não de mais treino ([análise](docs/ficha.md#a-2ª-rodada-de-treino-sdumont2nd-20122026)) |
 | **Rotina diária do ATTO-Campina** (versão 1.9.0, dado de 23/11 a 21/12/2026) | nenhum alerta falso (a versão anterior daria 4 em 21/12); o dia que chega pela metade se completa sozinho; Parsivel² lido dos blocos brutos, igual ao arquivo diário do grupo; relatório da semana em PDF; do NetCDF de volta ao bruto, idêntico nos três aparelhos ([detalhes](docs/atto.md)) |
 | **Ficha sem modelo: correção pela física e descrição lida por regras** (versão 1.9.0) | 18/18 nos formatos conhecidos, com ou sem pontos de controle (escrita com eles à vista); em 300 formatos aleatórios nunca vistos, 95% certos (só os detectores: 27%), e os 5% errados saem com o aviso de dia e mês trocados ([análise](docs/ficha.md#com-a-correção-pela-física-e-a-descrição-22122026-versão-190)) |
+| **Arquivos reais de RD-80 de outras estações, sem modelo** (versão 1.10.0) | **31 de 31** conjuntos do CPTEC (CHUVA, GoAmazon, SOS-CHUVA, RELAMPAGO) e da NOAA iguais, registro por registro, a uma leitura independente; 18 deles foram escolhidos depois das correções e rodados uma vez só. A versão 1.9.0 acertava 6 e recusava 25 ([detalhes](docs/ficha.md#arquivos-reais-de-outras-estações-23122026-versão-1100)) |
+| **Formatos de campo sorteados, sem modelo** (versão 1.10.0) | 399 de 400 certos, com semente nova; o outro é uma data em que nada decide entre dia e mês, e o relatório avisa. A versão 1.9.0 acertava 29% |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
@@ -243,6 +245,7 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
 - [ ] Os outros aparelhos do FTP (ceilômetro, GNSS, MRR...). O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
 - [x] Correção da ficha pela física e descrição lida por regras, sem modelo (versão 1.9.0, [`docs/ficha.md`](docs/ficha.md)).
+- [x] Teste com arquivos reais de RD-80 de outras estações (versão 1.10.0): 31 de 31, sem modelo.
 - [x] Aparelho novo pelo agente para física simples: ficha da física conferida (versão 1.7.0).
 - [x] Treino do modelo da ficha no SDumont2nd (09/12/2026): o 7B treinado chega ao nível do 14B.
 - [x] O 7B treinado sem GPU: comprimido (Q8_0) no Ollama, o mesmo resultado num PC comum (16/12/2026).
@@ -260,6 +263,9 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - ARM Standards Committee. *ARM Data File Standards*, versão 1.3. DOE/SC-ARM-15-004, 2020.
 - Zhu, Z.; Wang, D. *Laser Disdrometer (LDIS) Instrument Handbook*. DOE/SC-ARM-TR-137, 2025.
 - Wang, D.; Bartholomew, M. J.; Giangrande, S. E.; Hardin, J. C. *Analysis of Three Types of Collocated Disdrometer Measurements at the ARM Southern Great Plains Observatory*. DOE/SC-ARM-TR-275, 2021.
+- Machado, L. A. T. et al. The CHUVA Project: how does convection vary across Brazil? *Bulletin of the American Meteorological Society*, v. 95, p. 1365–1380, 2014. Dados: [CPTEC/INPE](https://ftp.cptec.inpe.br/chuva/).
+- NOAA Physical Sciences Laboratory. [Dados do disdrômetro RD-80](https://downloads.psl.noaa.gov/psd2/data/realtime/DisdrometerDistromet/DropSizeDistribution/), 2003–2026.
+- [DISDRODB](https://github.com/ltelab/disdrodb): a lista de estações públicas de disdrômetros que levou a esses arquivos.
 - Tokay, A.; Kruger, A.; Krajewski, W. F. Comparison of drop size distribution measurements by impact and optical disdrometers. *Journal of Applied Meteorology*, v. 40, p. 2083–2097, 2001.
 - Serviços oficiais da ARM (DOD em pcm.arm.gov) e a biblioteca [ACT](https://github.com/ARM-DOE/ACT).
 

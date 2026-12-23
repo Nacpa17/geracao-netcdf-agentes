@@ -53,31 +53,47 @@ flowchart TD
 ```
 
 1. **Detectores** ([`deteccao.py`](../geracao_netcdf/deteccao.py)): separador, decimal, cabeçalho, colunas de tempo e formato, colunas do aparelho por nome. O que o arquivo não diz (o fuso; se o horário marca o início ou o fim do intervalo) vai como nota.
-2. **Modelo** ([`agente_ficha.py`](../geracao_netcdf/agente_ficha.py)): recebe a ficha proposta, as notas, a descrição e uma amostra, e devolve a ficha corrigida em JSON. Nenhum código escrito por modelo é executado.
+2. **Modelo** ([`agente_ficha.py`](../geracao_netcdf/agente_ficha.py)): recebe a ficha proposta (desde a versão 1.10.0, já conferida e corrigida pelo item 5), as notas, a descrição e uma amostra, e devolve a ficha corrigida em JSON. Nenhum código escrito por modelo é executado.
 3. **Leitor genérico** ([`ficha.py`](../geracao_netcdf/ficha.py)): aplica a ficha e devolve a tabela canônica do aparelho, com o tempo em UTC no início do intervalo. Uma ficha inválida volta com todos os problemas de uma vez, em português, prontos para o modelo ou para a pessoa corrigir.
 4. **Conferência** ([`conferencia.py`](../geracao_netcdf/conferencia.py)), em camadas, e nada é entregue sem passar por todas as que houver:
    - prévia da tabela (passo de tempo, datas plausíveis, contagens inteiras e não negativas, intervalo de integração);
    - coerência física com o que o próprio aparelho grava. No RD-80, a taxa de chuva calculada das contagens, R = (π/6)·3,6×10⁻³/(A·Δt)·Σ nᵢ·Dᵢ³, tem de bater com a coluna RI (mediana da razão a até 5% e correlação ≥ 0,98). Isso pega coluna trocada ou contagens deslocadas sem precisar de gabarito;
    - NetCDF gerado pelo núcleo, com a física já validada, e conferido pelo validador do esquema;
    - pontos de controle. Se o valor esperado aparece deslocado de horas inteiras, a ficha ganha o fuso (ex.: `Etc/GMT+4`); se aparece deslocado de um intervalo, troca início por fim. Depois confere tudo de novo.
-5. **Correção pela física** ([`reparo.py`](../geracao_netcdf/reparo.py), versão 1.9.0): quando a ficha falha na leitura, na prévia ou na coerência, o programa procura outra que o arquivo sustente (seção abaixo).
+5. **Correção pela física** ([`reparo.py`](../geracao_netcdf/reparo.py) e [`tempo.py`](../geracao_netcdf/tempo.py)): o programa procura a ficha que o próprio arquivo sustenta, para corrigir a proposta dos detectores e a do modelo quando elas falham (seção abaixo).
 6. **Reuso**: a ficha aprovada (`ficha.json`) serve para os próximos arquivos do mesmo aparelho, sem modelo e sem detectores, passando pela mesma conferência.
 
-## A correção pela física (versão 1.9.0)
+## Os campos que só aparecem quando o arquivo precisa
+
+Nem todo arquivo cabe em "uma coluna de data e uma de hora". Estes campos descrevem os outros, e quem os preenche é o programa:
+
+| Campo | Para quê | Exemplo |
+|---|---|---|
+| `tempo.colunas` com até 7 colunas | ano, mês, dia, hora e minuto separados | `["ano", "dia_do_ano", "hhmm"]`, formato `%Y %j %H%M` |
+| `tempo.formato` especial | número de série de planilha ou do MATLAB, segundos ou milésimos desde 1970 | `excel`, `matlab`, `unix`, `unix_ms` |
+| `tempo.faixa` | a coluna traz o início e o fim do intervalo | `00:00:000-02:00:000` |
+| `tempo.base` | a linha só tem a hora; a data está no nome do arquivo ou no cabeçalho | `{"de": "cabecalho", "padrao": "\\(YYJJJHH\\): (\\d{7})", "formato": "%y%j%H"}` |
+| `integracao_s` | o registro não dura o que as constantes do aparelho dizem | `120` |
+| `ausentes` | os códigos de falta de medição | `["-9999"]` |
+| `formato: "gotas"` | o dado cru do RD-80, um código por gota ([`gotas.py`](../geracao_netcdf/aparelhos/rd80/gotas.py)) | `10:03:21:21:00:00= 48 59 38` |
+
+Arquivo `.gz` é lido direto.
+
+## A correção pela física (versões 1.9.0 e 1.10.0)
 
 O 7B treinado errava dois formatos por contar mal as colunas ou insistir na linha errada do cabeçalho, e o retorno não o ajudava. Mas a resposta certa está no próprio arquivo, e dá para achá-la sem modelo:
 
-1. **A estrutura:** para cada separador, em que linha começam os dados (a partir dela, quase todas as linhas têm o mesmo número de campos e são números) e qual linha acima dá os nomes.
-2. **O relógio:** entre os formatos de data conhecidos (e as colunas em que cabem), o que faz o horário andar de um em um intervalo.
-3. **As colunas:** o RD-80 grava as 20 contagens e também a intensidade de chuva que ele mesmo calcula (RI). A chuva calculada das contagens, R = (π/6)·3,6×10⁻³/(A·Δt)·Σ nᵢ·Dᵢ³, só bate com uma das outras colunas se as 20 estiverem na posição certa. Deslocar uma coluna já não bate.
+1. **A estrutura:** para cada separador, em que linha começam os dados (a partir dela, quase todas as linhas têm o mesmo número de campos e são números) e qual linha acima dá os nomes. Os nomes também podem estar num comentário, ter um espaço dentro ou ser um a menos que as colunas, como o R e o pandas gravam.
+2. **O relógio:** a leitura certa da data e da hora é a que faz o horário andar de passo em passo em todos os arquivos, inclusive de um para o outro. O programa experimenta uma coluna, duas ou várias, o número de série, o "início-fim" e a data tirada do nome ou do cabeçalho. Daí sai também a duração do intervalo.
+3. **As colunas:** o RD-80 grava as 20 contagens e também a intensidade de chuva que ele mesmo calcula (RI). A chuva calculada das contagens, R = (π/6)·3,6×10⁻³/(A·Δt)·Σ nᵢ·Dᵢ³, só bate com uma das outras colunas se as 20 estiverem na posição certa. Deslocar uma coluna já não bate. Se não choveu, ou se não há coluna de chuva, valem os nomes das colunas, e o relatório avisa.
 
-A ficha achada passa pela mesma conferência que a do modelo, em todos os arquivos; se não passa, nada muda. O fuso e o início/fim do intervalo ficam como estavam: o arquivo não os diz. Um fuso que não se entende ("hora local") volta ao modelo, em vez de virar UTC. Sem chuva no arquivo, não há com que conferir, e a correção não tenta adivinhar.
+A ficha achada passa pela mesma conferência que a do modelo, em todos os arquivos; se não passa, nada muda. O fuso e o início/fim do intervalo ficam como estavam: o arquivo não os diz. Um fuso que não se entende ("hora local") volta ao modelo, em vez de virar UTC. Se nada serve, o relatório diz o que faltou e o que mandar (por exemplo, um dia de chuva).
 
-**Dia e mês.** 05/03 lê como 5 de março ou 3 de maio. Decidem, nesta ordem: um dia maior que 12, uma data que cairia no futuro, a descrição ou a ficha do modelo, o nome do arquivo, um ponto de controle. Se nada decide, vale o dia antes do mês, e o relatório avisa.
+**Dia e mês.** 05/03 lê como 5 de março ou 3 de maio. Decidem, nesta ordem: um dia maior que 12, uma data que cairia no futuro, a virada da meia-noite ou de um arquivo para o outro (na leitura errada, o relógio salta um mês), a descrição, a ficha do modelo e o nome do arquivo. Um ponto de controle corrige qualquer uma. Se nada decide, vale o dia antes do mês, e o relatório avisa. Com o ano na frente (2024-03-05) não há dúvida.
 
 **Dado estragado do campo.** Logger que perde a energia corta a linha ou enche o fim do arquivo de bytes nulos; o que reinicia escreve o cabeçalho de novo ou deixa um arquivo vazio; o que perde a medição grava -9999. Umas poucas linhas assim ficam de fora, com aviso; muitas são sinal de ficha errada, e reprovam. Os códigos de ausente vão no campo `ausentes` da ficha, que os detectores preenchem.
 
-**A descrição, sem modelo** ([`descricao.py`](../geracao_netcdf/descricao.py)). O fuso ("hora de Manaus", "UTC-4"), o início ou fim do intervalo e a ordem da data são lidos por regras, quando a descrição os diz de um jeito só. Dois fusos, uma negação ou uma dúvida ("acho que UTC") não decidem nada. Com modelo, servem para avisar quando a ficha dele diz outra coisa.
+**A descrição, sem modelo** ([`descricao.py`](../geracao_netcdf/descricao.py)). O fuso ("hora de Manaus", "UTC-4"), o início ou fim do intervalo e a ordem da data são lidos por regras, quando a descrição os diz de um jeito só. Elas fazem a conta de "4 horas atrás do UTC" e de "some 3 horas para ter UTC", e sabem que "quero o NetCDF em UTC" fala da saída. Entendem também o mesmo instante nos dois relógios ("12:00 no arquivo são 15:00 em UTC"), a negação com o fuso certo ao lado e o relógio de outro aparelho. Dois fusos, uma dúvida ("acho que UTC") ou outro horário na mesma oração não decidem nada. Sem pontos de controle, o que elas leem vale mais que a leitura do modelo, com aviso: nas 59 fichas gravadas no SDumont2nd em 20/12, elas acertaram todas, e o modelo errou uma.
 
 **O modelo que repete ou cai.** Uma ficha igual à de uma tentativa que falhou volta com o aviso, e o modelo passa a sortear a resposta (temperatura 0,7 e depois 1,0). Se ele não responde, ou se nenhuma ficha dele passa, vale a dos detectores, com o fuso e a marca que ele leu, e o relatório diz isso.
 
@@ -228,11 +244,11 @@ São só 18 formatos, e 14 contra 15 é quase um empate; mas, para valer a troca
 |---|---|---|---|
 | Só os detectores | 7/7 · 6/7 | 3/6 · 1/6 | 1/5 · 0/5 |
 | **Detectores + correção + descrição, sem modelo** | **7/7 · 7/7** | **6/6 · 6/6** | **5/5 · 5/5** |
-| 7B base + agente completo | 7/7 · 7/7 | 6/6 · 5/6 | 5/5 · 5/5 |
+| 7B base + agente completo | 7/7 · 7/7 | 6/6 · 6/6 (na 1.9.0, 5/6) | 5/5 · 5/5 |
 | 7B da 1ª rodada + agente completo | 7/7 · 7/7 | 6/6 · 6/6 | 5/5 · 5/5 |
 | 7B da 2ª rodada + agente completo | 7/7 · 7/7 | 6/6 · 6/6 | 5/5 · 5/5 |
 
-As três últimas linhas são as respostas que cada modelo deu no SDumont em 20/12, refeitas com o agente de hoje ([`scripts/refazer_respostas.py`](../scripts/refazer_respostas.py)); sem a correção, elas dão exatamente o resultado do SDumont. Os acertos são todos na 1ª tentativa. O único erro é do 7B base, sem pontos de controle: ele leu "fim do minuto" como início, e o relatório avisa, porque as regras leem o contrário na descrição. Nas 58 fichas certas, esse aviso não apareceu nenhuma vez.
+As três últimas linhas são as respostas que cada modelo deu no SDumont em 20/12, refeitas com o agente de hoje ([`scripts/refazer_respostas.py`](../scripts/refazer_respostas.py)); sem a correção, elas dão exatamente o resultado do SDumont. Os acertos são todos na 1ª tentativa. Na versão 1.9.0 restava um erro, do 7B base sem pontos de controle: ele leu "fim do minuto" como início. As regras liam o contrário na descrição, mas o relatório só avisava. Desde a 1.10.0, vale a descrição, com o aviso. Nas 58 fichas certas, regra e modelo concordam.
 
 **Como ler isto.** A correção e as regras da descrição foram escritas depois desses 18 formatos e com eles à vista, então o 18/18 mostra que ela cobre o que se conhecia, não o que vai aparecer. A medida mais honesta são formatos aleatórios do gerador de treino, com sementes nunca usadas no desenvolvimento ([`scripts/avaliar_reparo.py`](../scripts/avaliar_reparo.py), dados em [`benchmarks/results/reparo_2026-12-22/`](../benchmarks/results/reparo_2026-12-22/)); aqui a descrição não entra, e o fuso e a marca são dados certos:
 
@@ -245,7 +261,49 @@ As três últimas linhas são as respostas que cada modelo deu no SDumont em 20/
 
 Os 30 errados são todos a mesma dúvida: data americana (mm/dd) em que nenhum dia passa de 12. Os dados não decidem, o relatório avisa, e a descrição, um modelo ou um ponto de controle resolvem. Mesmo assim, os arquivos são sintéticos e o gerador é nosso: o teste que falta é com arquivos reais de outra estação.
 
-**O papel do modelo encolheu.** Com o agente completo e pontos de controle, o 7B sem treino, o da 1ª rodada, o da 2ª e o agente sem modelo dão o mesmo resultado. O ganho veio do programa, não de mais treino: não há motivo para uma 3ª rodada. Para o RD-80, o modelo agora só faz falta quando a descrição diz o horário de um jeito que as regras não pegam. Num aparelho sem uma grandeza calculada por ele mesmo (sem RI), a correção não existe, e o modelo continua necessário. O benchmark continua medindo o modelo sozinho, para as rodadas do SDumont2nd serem comparáveis; `--agente-completo` mede o agente como ele roda no `novo`.
+**O papel do modelo encolheu.** Com o agente completo, o 7B sem treino, o da 1ª rodada, o da 2ª e o agente sem modelo dão o mesmo resultado, 18/18 (na versão 1.10.0, também sem pontos de controle). O ganho veio do programa, não de mais treino: não há motivo para uma 3ª rodada. Para o RD-80, o modelo agora só faz falta quando a descrição diz o horário de um jeito que as regras não pegam. Num aparelho sem uma grandeza calculada por ele mesmo (sem RI), a correção não existe, e o modelo continua necessário. O benchmark continua medindo o modelo sozinho, para as rodadas do SDumont2nd serem comparáveis; `--agente-completo` mede o agente como ele roda no `novo`.
+
+
+### Arquivos reais de outras estações (23/12/2026, versão 1.10.0)
+
+O 18/18 acima é com formatos que nós mesmos escrevemos. O teste que faltava era com arquivos reais de outros lugares, e ele mudou a conversa. Os servidores públicos do CPTEC/INPE (projetos CHUVA, GoAmazon, SOS-CHUVA e RELAMPAGO) e da NOAA/PSL guardam o dado bruto de RD-80 de vários lugares do Brasil, dos Estados Unidos e do México, de 2003 até hoje. O [`scripts/testar_estacoes_reais.py`](../scripts/testar_estacoes_reais.py) entrega esses arquivos ao agente com uma descrição em texto livre, sem modelo e sem pontos de controle, e compara o NetCDF, registro por registro, com uma leitura independente escrita à mão.
+
+| Sem modelo, sem pontos de controle | Versão 1.9.0 | Versão 1.10.0 |
+|---|---|---|
+| 11 estações, usadas para corrigir o agente | 3 certas, 8 recusadas | **11 certas** |
+| 18 da prova, escolhidas depois e rodadas uma vez só | 3 certas, 15 recusadas | **18 certas** |
+| 2 com o dado cru, um código por gota | 2 recusadas | **2 certas** |
+| 300 formatos de campo sorteados (semente guardada desde antes das correções) | 86 certos, 202 recusados, 9 errados com aviso, 2 errados sem aviso, 1 queda | 299 certos, 1 errado sem aviso (corrigido em seguida) |
+| 400 outros, semente nova, com o código final | — | **399 certos**, 1 errado com aviso |
+| 232 descrições escritas de muitos jeitos (284 informações) | 153 lidas, 21 lidas errado, o resto não lido | **241 lidas**, 43 não lidas, nenhuma errada |
+
+As 31 estações somam 220 mil registros. O que a versão 1.9.0 não lia:
+
+- **Arquivo compactado** (`.gz`), que é como o CPTEC publica.
+- **Registro que começa fora do minuto cheio.** O programa do fabricante começa quando a pessoa o liga: 13:32:10, 13:33:10. O validador reprovava o NetCDF inteiro porque o minuto nominal ficava até 30 s fora do intervalo observado. Até meio passo é o arredondamento da grade, e agora vira aviso.
+- **A hora na 1ª linha do arquivo** (`Time (YYJJJHH): 0536523 UTC`), com o começo e o fim do intervalo em cada linha e registros de 2 minutos. É o formato da NOAA desde 2005.
+- **O dado cru**, um código hexadecimal por gota a cada 10 s (Alcântara, 2010; costa da Virgínia, 2004). A tabela que leva os 127 canais às 20 classes é a do guia do fabricante. Conferida com o dia 21/03/2010 de Alcântara, que o CPTEC publica já convertido: 317 de 317 minutos iguais nas 20 classes, 119.105 gotas.
+
+**Os formatos de campo** ([`sintetico_campo.py`](../geracao_netcdf/sintetico_campo.py)) foram escritos antes do código que os lê, com as manias que aparecem nesses arquivos e nas ferramentas que as pessoas usam. Eles pegaram o que as estações não pegaram, inclusive erros calados: `-Inf` virava contagem, e "é preciso somar 4 horas para ter UTC" era lido como UTC.
+
+**As descrições** ([`descricoes.json`](../benchmarks/geracao/descricoes.json)) são seis provas, cada uma escrita antes de ajustar as regras com ela, então o número da tabela é depois dos ajustes. A medida limpa é a primeira leitura das três últimas:
+
+| Primeira leitura | Lidas certo | Não lidas | Lidas errado |
+|---|---|---|---|
+| 4ª prova: e-mails de colegas (49 informações) | 35 | 14 | 0 |
+| 5ª prova: outras 30 frases (40 informações) | 24 | 14 | 3 |
+| 6ª prova: 28 frases feitas para derrubar as regras (24 informações) | 12 | 10 | 5 |
+
+Os oito erros têm duas causas, e as duas foram corrigidas pela estrutura da frase, não caso a caso: outro horário na mesma oração ("às 08:15 do arquivo correspondem 12:15 do UTC") e o início ou o fim de outra coisa ("no fim do minuto o aparelho zera os contadores"). O gerador de descrições ([`descricoes_treino.py`](../geracao_netcdf/descricoes_treino.py)) tem armadilhas desse tipo (o relógio do radar ao lado, a saída pedida em UTC, uma dúvida), e em 40 mil descrições sorteadas não sai nenhuma leitura errada. Ainda assim, **regra de palavras não basta sozinha**: uma frase nova pode enganá-la. Por isso o relatório sempre diz o que foi lido da descrição, e, quando há um modelo, avisa se ele leu outra coisa.
+
+**O que este teste não prova:**
+
+- **O fuso e o início/fim do intervalo.** O arquivo não os diz. Aqui, UTC e início do intervalo foram supostos dos dois lados da comparação. Num aparelho de verdade, eles continuam vindo da descrição ou dos pontos de controle.
+- **Data como 03/05 num arquivo só**, sem virada de meia-noite e sem descrição: vale o dia antes do mês, com aviso.
+- **Sem chuva e sem nomes de coluna**, o agente recusa e pede um dia de chuva.
+- **Outros aparelhos.** A prova pela física existe para o RD-80, que grava a chuva que ele mesmo calcula.
+
+Os resultados estão em [`benchmarks/results/campo_2026-12-23/`](../benchmarks/results/campo_2026-12-23/). Os dados das estações não vão para o repositório: o script os baixa, e o resultado guarda o SHA-256 de cada arquivo.
 
 ## Limites
 

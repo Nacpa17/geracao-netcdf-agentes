@@ -29,22 +29,35 @@ Exemplo (o formato `cabecalho_longo` do benchmark do RD-80):
   os comentários, da linha com os nomes das colunas; null se o arquivo não tem nomes
   (aí `nomes` lista os nomes, na ordem).
 - `linhas_depois_dos_nomes`: linhas a pular depois dos nomes (ex.: 1 para uma linha de unidades).
-- `tempo.colunas`: uma coluna (data e hora juntas) ou duas (data e hora), juntadas com um espaço.
-- `tempo.formato`: formato do `strftime` (ex.: "%Y-%m-%d %H:%M:%S"), "ISO8601" ou "unix"
-  (segundos desde 1970-01-01 UTC).
+- `tempo.colunas`: uma coluna (data e hora juntas), duas (data e hora) ou uma por parte (ano, mês,
+  dia, hora, minuto...), juntadas com um espaço.
+- `tempo.formato`: formato do `strftime` (ex.: "%Y-%m-%d %H:%M:%S", "%Y %j %H%M"), "ISO8601", "unix"
+  (segundos desde 1970-01-01 UTC), "unix_ms", "excel" (número de série de planilha) ou "matlab"
+  (datenum).
+- `tempo.faixa` (opcional): true se a coluna traz o início e o fim do intervalo ("00:00-02:00");
+  a duração sai daí.
+- `tempo.base` (opcional): onde está a parte da data que a linha não tem. {"de": "nome"} (do arquivo)
+  ou {"de": "cabecalho"}, com "padrao" (expressão regular com um grupo) e "formato" (ver `tempo`).
 - `tempo.fuso`: "UTC" ou um fuso da IANA (ex.: "America/Manaus"); o leitor converte para UTC.
 - `tempo.marca`: "inicio" ou "fim" do intervalo; no fim, o leitor volta o horário em `Interval`.
 - `colunas`: para cada coluna canônica do aparelho, o nome dela no arquivo. As contagens
   aceitam uma lista ou um intervalo como "n01..n20".
 - `ausentes` (opcional): os códigos com que o logger marca a falta de medição, como
   ["-9999", "NAN"]; viram ausentes no NetCDF. O que não é número já vira ausente sozinho.
+- `integracao_s` (opcional): a duração do intervalo, quando não é a das constantes do aparelho.
+- `formato` (opcional): "gotas" para o dado cru do RD-80, um código por gota (ver
+  `aparelhos/rd80/gotas.py`); aí só valem `codificacao`, `tempo.fuso` e `tempo.marca`.
+
+Arquivo compactado (.gz) é lido direto.
 """
 from __future__ import annotations
 
 import csv
+import gzip
 import io
 import json
 import re
+import zlib
 from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -53,6 +66,8 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from geracao_netcdf import tempo as T
 
 SEPARADORES = {"\t": "\t", "tab": "\t", "\\t": "\t", ";": ";", ",": ",", "|": "|", " ": " ",
                "espacos": r"\s+", "espaços": r"\s+"}
@@ -135,6 +150,14 @@ def normalizar(ficha: dict) -> dict:
     f = deepcopy(ficha)
     L = f["leitura"]
     p: list[str] = []
+    if L.get("formato") == "gotas":                    # não é uma tabela: só o relógio fica em aberto
+        L["tempo"] = {"fuso": "UTC", "marca": "inicio", **(L["tempo"] if isinstance(L.get("tempo"), dict) else {})}
+        L.setdefault("codificacao", "utf-8")
+        L["colunas"] = {}
+        p = _problemas_do_fuso(L["tempo"])
+        if p:
+            raise FichaInvalida(p)
+        return f
     L.setdefault("codificacao", "utf-8")
     L.setdefault("comentario", None)
     L.setdefault("linha_dos_nomes", 0)
@@ -160,21 +183,19 @@ def normalizar(ficha: dict) -> dict:
         cols = t.get("colunas")
         if isinstance(cols, str):
             t["colunas"] = cols = [cols]
-        if not cols or not all(isinstance(c, str) for c in cols) or len(cols) > 2:
-            p.append("tempo.colunas deve listar 1 ou 2 colunas (data e hora)")
+        if not cols or not isinstance(cols, list) or not all(isinstance(c, str) for c in cols) or len(cols) > 7:
+            p.append("tempo.colunas deve listar 1 ou 2 colunas (data e hora), ou uma por parte (ano, mês, dia, "
+                     "hora, minuto)")
         if not isinstance(t.get("formato"), str) or not t["formato"].strip():
             p.append("tempo.formato deve ser um formato do strftime (ex.: \"%Y-%m-%d %H:%M:%S\"), "
                      "\"ISO8601\" ou \"unix\"")
         t.setdefault("fuso", "UTC")
         t.setdefault("marca", "inicio")
-        try:
-            if str(t["fuso"]).upper() != "UTC":
-                pd.Timestamp("2024-01-01").tz_localize(t["fuso"])
-        except Exception:
-            p.append(f"fuso {t['fuso']!r} desconhecido; use \"UTC\" ou um nome da IANA, "
-                     "como \"America/Manaus\"")
-        if t.get("marca") not in MARCAS:
-            p.append(f"tempo.marca {t.get('marca')!r} inválida; use \"inicio\" ou \"fim\"")
+        p += _problemas_do_fuso(t)
+        if t.get("base") is not None:
+            p += _problemas_da_base(t["base"])
+        if t.get("faixa") and isinstance(cols, list) and len(cols) != 1:
+            p.append("com tempo.faixa, tempo.colunas deve ter uma coluna só (a do início e fim)")
     cols = L.get("colunas")
     if not isinstance(cols, dict):
         p.append("a leitura precisa de 'colunas' (coluna canônica -> nome no arquivo)")
@@ -183,20 +204,69 @@ def normalizar(ficha: dict) -> dict:
         if not all(isinstance(a, (str, int, float)) for a in aus):
             p.append("ausentes deve ser uma lista de códigos, como [\"-9999\", \"NAN\"]")
         L["ausentes"] = [str(a) for a in aus]
+    if L.get("integracao_s") is not None:
+        s = L["integracao_s"]
+        if not isinstance(s, (int, float)) or isinstance(s, bool) or s < 1 or s != int(s) or 86400 % int(s):
+            p.append(f"integracao_s {s!r} inválida; use os segundos do intervalo (ex.: 120)")
     # as contagens só são obrigatórias para aparelho que conta gotas (confere o `ler`)
     if p:
         raise FichaInvalida(p)
     return f
 
 
+def _problemas_do_fuso(t: dict) -> list[str]:
+    p = []
+    try:
+        if str(t["fuso"]).upper() != "UTC":
+            pd.Timestamp("2024-01-01").tz_localize(t["fuso"])
+    except Exception:                                 # noqa: BLE001 - nome que não é da IANA
+        p.append(f"fuso {t['fuso']!r} desconhecido; use \"UTC\" ou um nome da IANA, "
+                 "como \"America/Manaus\"")
+    if t.get("marca") not in MARCAS:
+        p.append(f"tempo.marca {t.get('marca')!r} inválida; use \"inicio\" ou \"fim\"")
+    return p
+
+
+def _problemas_da_base(base) -> list[str]:
+    if not isinstance(base, dict) or base.get("de") not in ("nome", "cabecalho") \
+            or not all(isinstance(base.get(k), str) and base[k] for k in ("padrao", "formato")):
+        return ["tempo.base precisa de \"de\" (\"nome\" ou \"cabecalho\"), \"padrao\" e \"formato\""]
+    try:
+        grupos = re.compile(base["padrao"]).groups
+    except re.error as e:
+        return [f"tempo.base.padrao não é uma expressão regular válida: {e}"]
+    return [] if grupos == 1 else [f"tempo.base.padrao precisa de um grupo entre parênteses, e tem {grupos}"]
+
+
+def constantes(ficha: dict, const: dict | None) -> dict:
+    """As constantes do aparelho com a integração que a ficha diz, se ela diz."""
+    L = ficha.get("leitura") if isinstance(ficha, dict) and isinstance(ficha.get("leitura"), dict) else {}
+    s = L.get("integracao_s")
+    return {**(const or {}), "integration_time": int(s)} if s else dict(const or {})
+
+
 # --------------------------------------------------------------------------
 # leitura
 # --------------------------------------------------------------------------
 
+def conteudo(arquivo: str | Path) -> bytes:
+    """Os bytes do arquivo, descompactados se for um .gz (pelo conteúdo, não pelo nome)."""
+    dados = Path(arquivo).read_bytes()
+    if dados[:2] != b"\x1f\x8b":
+        return dados
+    try:
+        return gzip.decompress(dados)
+    except (EOFError, OSError, zlib.error):           # cópia interrompida: o que deu para ler
+        try:
+            return zlib.decompressobj(31).decompress(dados)
+        except zlib.error:
+            return b""
+
+
 def _texto(arquivo: Path, codificacao: str) -> str:
     """O texto do arquivo, sem a marca de codificação do Windows (BOM) e sem os bytes nulos
     que a queda de energia deixa no fim dos arquivos."""
-    dados = Path(arquivo).read_bytes()
+    dados = conteudo(arquivo)
     if dados[:2] in (b"\xff\xfe", b"\xfe\xff"):          # "Texto Unicode" do Windows
         codificacao = "utf-16"
     try:
@@ -228,10 +298,24 @@ def nomes_da_linha(linha: str, sep: str) -> list[str]:
     return [p.strip().strip('"').strip("'").strip() for p in partes]
 
 
+def nomear(nomes: list[str]) -> list[str]:
+    """Um nome para cada coluna: a sem nome (o índice do pandas, o separador que sobra no fim da
+    linha) vira c0, c1...; a repetida ganha um número."""
+    saida: list[str] = []
+    for j, n in enumerate(nomes):
+        n = n or f"c{j}"
+        k, novo = 2, n
+        while novo in saida:
+            novo, k = f"{n} ({k})", k + 1
+        saida.append(novo)
+    return saida
+
+
 def parece_dado(campos: list[str]) -> bool:
     """Linha de dados: quase todo campo é número, data ou hora."""
     cheios = [c for c in campos if c and c.upper() not in ("NAN", "NA", "INF", "-INF", "NULL")]
-    bons = sum(bool(re.fullmatch(r"[-+]?[\d.,:/\-TZ+ ]*\d[\d.,:/\-TZ+ ]*([eE][-+]?\d+)?( ?[AaPp][Mm])?", c))
+    bons = sum(bool(re.fullmatch(r"[-+]?[\d.,:/\-TZ+ ]*\d[\d.,:/\-TZ+ ]*([eE][-+]?\d+)?( ?[AaPp][Mm])?", c)
+                    or re.search(r"\d", c) and T.UM_MES.search(c))          # 29 Jul 2022 05:08
                for c in cheios)
     return len(cheios) > 0 and bons >= 0.7 * len(cheios)
 
@@ -302,7 +386,7 @@ def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tup
             raise FichaInvalida([f"{arquivo.name}: linha_dos_nomes={i}, mas o arquivo só tem "
                                  f"{len(linhas)} linha(s) fora os comentários: "
                                  f"{_linhas_numeradas(linhas, sep, None, len(linhas))}"])
-        nomes = nomes_da_linha(linhas[i], sep)
+        nomes = nomear(nomes_da_linha(linhas[i], sep))
         if len(nomes) == 1:
             vistos = [nome for nome, s in (("\\t", "\t"), (";", ";"), (",", ","), ("|", "|"))
                       if s in linhas[i]]
@@ -359,16 +443,25 @@ def _numero(serie: pd.Series, decimal: str, ausentes: list[str] | None = None) -
         s = s.str.replace(".", "", regex=False).str.replace(",", ".", regex=False) \
             if s.str.contains(r"\d\.\d{3},", regex=True).any() else s.str.replace(",", ".", regex=False)
     x = pd.to_numeric(s.where(s != ""), errors="coerce")
+    x = x.where(np.isfinite(x))                        # -Inf (o dBZ sem chuva, por exemplo) não é medida
     if ausentes:                                       # -9999, -9999.0 e -9999,00 são o mesmo código
         codigos = pd.to_numeric(pd.Series(ausentes).str.replace(",", ".", regex=False), errors="coerce").dropna()
         x = x.where(~x.isin(codigos))
     return x
 
 
-def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path
-            ) -> tuple[pd.DatetimeIndex, bool, np.ndarray]:
-    """(horários, se já estão em UTC, linhas que ficam). Linha sem horário só fica de fora se
-    não é dado (cabeçalho repetido no meio do arquivo); dado que o formato não lê é erro."""
+def cabecalho_de(texto: str, linhas: list[str], inicio: int) -> list[str]:
+    """Tudo o que vem antes da 1ª linha de dados, comentários inclusive."""
+    todas = texto.splitlines()
+    if inicio >= len(linhas):
+        return todas
+    return todas[:todas.index(linhas[inicio])] if linhas[inicio] in todas else []
+
+
+def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path, cabecalho: list[str]
+            ) -> tuple[T.Horarios, np.ndarray]:
+    """(horários, linhas que ficam). Linha sem horário só fica de fora se não é dado (cabeçalho
+    repetido no meio do arquivo); dado que o formato não lê é erro."""
     reais = []
     for c in t["colunas"]:
         achado = _achar(c, nomes)
@@ -376,35 +469,26 @@ def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path
             raise FichaInvalida([f"{arquivo.name}: a coluna de tempo {c!r} não existe; "
                                  f"as colunas do arquivo são {nomes}"])
         reais.append(achado)
-    texto = df[reais[0]].astype(str).str.strip()
-    for c in reais[1:]:
-        texto = texto + " " + df[c].astype(str).str.strip()
-    fmt = t["formato"]
+    fica = np.ones(len(df), dtype=bool)
 
-    def ler_texto(x: pd.Series) -> tuple[pd.Series, bool]:
-        if fmt.lower() in ("unix", "epoch"):          # segundos desde 1970-01-01 UTC
-            return pd.to_datetime(pd.to_numeric(x, errors="raise"), unit="s"), True
-        if fmt.upper() == "ISO8601":
-            tempos = pd.to_datetime(x, format="ISO8601", utc=True).dt.tz_convert("UTC").dt.tz_localize(None)
-            # se o texto já diz o fuso, não reaplicar o da ficha
-            return tempos, bool(x.str.contains(r"(?:Z|[+-]\d{2}:?\d{2})$", regex=True).all())
-        return pd.to_datetime(x, format=fmt), False
+    def ler_linhas() -> T.Horarios:
+        return T.horarios([df[c][fica].reset_index(drop=True) for c in reais], t, arquivo.name, cabecalho)
 
-    fica = np.ones(len(texto), dtype=bool)
     try:
         try:
-            tempos, ja_utc = ler_texto(texto)
-        except (ValueError, TypeError):
+            h = ler_linhas()
+        except (ValueError, TypeError, OverflowError):
             ruins = [k for k in range(1, len(df)) if not parece_dado([str(c).strip() for c in df.iloc[k]])] \
                 if len(df) <= 200000 else []
             if not ruins or not poucas(len(ruins), len(df)):
                 raise
             fica[ruins] = False
-            tempos, ja_utc = ler_texto(texto[fica])
-    except (ValueError, TypeError) as e:
-        raise FichaInvalida([f"{arquivo.name}: o formato de tempo {fmt!r} não lê "
-                             f"{texto.iloc[0]!r} (colunas {reais}): {e}"]) from e
-    return pd.DatetimeIndex(tempos, name="time"), ja_utc, fica
+            h = ler_linhas()
+    except (ValueError, TypeError, OverflowError) as e:
+        junto = " ".join(str(df[c].iloc[0]).strip() for c in reais)
+        raise FichaInvalida([f"{arquivo.name}: o formato de tempo {t['formato']!r} não lê "
+                             f"{junto!r} (colunas {reais}): {e}"]) from e
+    return h, fica
 
 
 def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = None) -> pd.DataFrame:
@@ -412,12 +496,15 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
     cada intervalo em UTC (sem fuso) e as colunas canônicas da receita."""
     f = normalizar(ficha)
     L, t, cols = f["leitura"], f["leitura"]["tempo"], f["leitura"]["colunas"]
-    passo = float((const or {}).get("integration_time", 60))
+    passo = float(constantes(f, const).get("integration_time", 60))
+    if L.get("formato") == "gotas":
+        return _ler_gotas(L, t, list(map(Path, arquivos)), int(passo))
     partes, vazios, sem_hora, fora = [], [], 0, {}
     for arquivo in map(Path, arquivos):
         # o logger reiniciado deixa arquivo vazio ou só com o cabeçalho: um deles não pode
         # reprovar os outros
-        linhas = _linhas_uteis(_texto(arquivo, L["codificacao"]), L.get("comentario"))
+        texto = _texto(arquivo, L["codificacao"])
+        linhas = _linhas_uteis(texto, L.get("comentario"))
         if len(linhas) <= _primeira_de_dados(L):
             vazios.append(arquivo)
             continue
@@ -473,11 +560,12 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
                 final = f"as colunas do arquivo são {nomes}"
             raise FichaInvalida([f"{arquivo.name}: {x}" for x in problemas]
                                 + [f"{arquivo.name}: {final}"])
-        tempos, ja_utc, fica = _tempos(df, nomes, t, arquivo)
+        h, fica = _tempos(df, nomes, t, arquivo, cabecalho_de(texto, linhas, _primeira_de_dados(L))
+                          if t.get("base") else [])
         if n_fora := df.attrs.get("fora", 0) + int((~fica).sum()):
             fora[arquivo.name] = n_fora
         df = df[fica]
-        saida = pd.DataFrame(index=tempos)
+        saida = pd.DataFrame(index=h.inicio.rename("time"))
         for canon in [*rec.canonicas, *rec.contagens]:
             if canon not in mapa:
                 continue
@@ -488,12 +576,12 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
             else:
                 saida[canon] = _numero(serie, L["decimal"], L.get("ausentes")).to_numpy()
         if "Interval" not in saida:
-            saida["Interval"] = passo
-        if not ja_utc and str(t["fuso"]).upper() != "UTC":
+            saida["Interval"] = passo if h.duracao is None else h.duracao
+        if not h.ja_utc and str(t["fuso"]).upper() != "UTC":
             saida.index = _para_utc(saida.index, t["fuso"])
             sem_hora += int(saida.index.isna().sum())
             saida = saida[saida.index.notna()]
-        if t["marca"] == "fim":
+        if t["marca"] == "fim" and not t.get("faixa"):     # a faixa já traz o início
             dur = pd.to_timedelta(saida["Interval"].fillna(passo).to_numpy(), unit="s")
             saida.index = saida.index - dur
         saida.index.name = "time"
@@ -514,6 +602,24 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
           + ", ".join(f"{a} ({n})" for a, n in list(fora.items())[:3])] if fora else []) + \
         ([f"{sem_hora} registro(s) na virada do horário de verão ficaram de fora: a hora se repete ou não existe"]
          if sem_hora else [])
+    return tabela
+
+
+def _ler_gotas(L: dict, t: dict, arquivos: list[Path], passo: int) -> pd.DataFrame:
+    """O dado cru do RD-80 (um código por gota) somado em intervalos de `passo` segundos."""
+    from geracao_netcdf.aparelhos.rd80 import gotas
+    tabela, ruins = gotas.ler([_texto(a, L["codificacao"]) for a in arquivos], passo)
+    if not len(tabela):
+        raise FichaInvalida(["nenhuma linha do dado cru do RD-80 (aa:mm:dd:hh:mm:ss= códigos) nos arquivos"])
+    if str(t["fuso"]).upper() != "UTC":
+        tabela.index = _para_utc(tabela.index, t["fuso"])
+        tabela = tabela[tabela.index.notna()]
+    if t["marca"] == "fim":
+        tabela.index = tabela.index - pd.Timedelta(passo, "s")
+    tabela.index.name = "time"
+    tabela = tabela[["Interval", *[c for c in tabela if c != "Interval"]]].astype(float)
+    tabela.attrs["avisos"] = ["dado cru do RD-80: as 20 classes vêm da tabela de canais do fabricante"] + (
+        [f"{ruins} linha(s) cortada(s) ou ilegível(is) ficaram de fora"] if ruins else [])
     return tabela
 
 

@@ -2,16 +2,38 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.10.0] - 2026-12-23
+
+O agente lê os arquivos reais de RD-80 de outras estações: 31 de 31 dos servidores públicos do CPTEC e da NOAA, registro por registro, sem modelo (a versão 1.9.0 acertava 6). Detalhes em `docs/ficha.md`.
 
 ### Adicionado
 
+- `tempo.py`: data e hora em até 7 colunas, número de série de planilha ou do MATLAB, "início-fim" do intervalo, data no nome do arquivo ou no cabeçalho, mês escrito em português, inglês ou espanhol, 24:00. A leitura certa é a que faz o relógio andar em todos os arquivos.
+- Duração do intervalo descoberta no arquivo (`integracao_s`): 30 s, 2 min, 5 min.
+- Dado cru do RD-80, um código por gota (`aparelhos/rd80/gotas.py`), com a tabela de canais do fabricante; igual ao que o CPTEC publica em 317 de 317 minutos de Alcântara.
+- Arquivos `.gz` lidos direto, inclusive os cortados no meio.
+- Nomes das colunas dentro de um comentário, com espaço dentro, repetidos, vazios ou um a menos que as colunas. Sem chuva, as contagens saem pelos nomes, com aviso.
+- Regras da descrição que fazem contas ("4 horas atrás do UTC", "some 3 horas para ter UTC"), conhecem mais cidades, separam o que se quer na saída e o relógio de outro aparelho do que o arquivo tem, e entendem exemplos ("10:01 é a chuva entre 10:00 e 10:01"). Em 232 frases, leem 241 de 284 informações sem errar nenhuma (a versão 1.9.0 lia 153 e errava 21).
+- `descricoes_treino.py`: descrições sorteadas, com armadilhas, em português, inglês e espanhol, para o próximo treino do modelo e para testar as regras.
+- Quando recusa, o agente diz o que faltou e o que mandar.
+- `scripts/testar_estacoes_reais.py`, `scripts/avaliar_campo.py` e `scripts/avaliar_descricoes.py`, com os resultados em `benchmarks/results/campo_2026-12-23/`.
 - Resultado da 2ª rodada de treino (`benchmarks/results/sdumont_treino_2026-12-20/`): 14/18 com o modelo sozinho, contra 15/18 da 1ª; nos formatos inéditos, 2 de 5. O modelo em uso continua o `ficha-7b`. Análise em `docs/ficha.md`.
 - `scripts/refazer_respostas.py`: refaz sem GPU as respostas gravadas no SDumont, com o modelo sozinho e com o agente completo.
 
 ### Mudado
 
+- O modelo recebe a ficha já conferida e corrigida, com o que as regras leram na descrição.
+- Sem pontos de controle, o que a descrição diz de um jeito só vale mais que a leitura do modelo, com aviso. Com isso, os modelos gravados no SDumont acertam todos os formatos também sem pontos de controle.
+- A virada da meia-noite, ou de um arquivo para o outro, decide entre dia e mês; com o ano na frente não há mais o aviso de dúvida.
+- Validador: um intervalo que começa até meio passo depois do minuto nominal é aviso, não erro.
 - `3-baixar-resultados.cmd`: não atualiza o código do SDumont com job na fila ou rodando, e traz o estado dos jobs junto dos logs.
+
+### Corrigido
+
+- `-Inf` virava contagem de gotas.
+- "É preciso somar 4 horas para ter UTC" era lido como UTC.
+- Uma descrição com "dd/mm" trocava o mês pelo dia numa data `aaaa-mm-dd`.
+- Uma ficha com o dia trocado com o mês passava na conferência quando o arquivo cruzava a meia-noite.
 
 ## [1.9.0] - 2026-12-22
 

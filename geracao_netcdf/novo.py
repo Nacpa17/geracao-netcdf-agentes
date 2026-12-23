@@ -235,8 +235,10 @@ def relatorio_md(rel: dict[str, Any], saida: Path) -> str:
               "", f"- Gerado em: {rel['quando']}",
               f"- Arquivos de entrada: {len(rel['entradas'])}",
               f"- Ficha: {rel['origem_da_ficha']}; {len(rel['tentativas'])} tentativa(s)",
-              f"- Tempo lido: colunas {t.get('colunas')}, formato `{t.get('formato')}`, "
-              f"fuso {t.get('fuso')}, horário no {'FIM' if t.get('marca') == 'fim' else 'INÍCIO'} "
+              ("- Dado cru do RD-80 (um código por gota), " if L.get("formato") == "gotas" else
+               f"- Tempo lido: colunas {t.get('colunas')}, formato `{t.get('formato')}`, ")
+              + (f"data do {'nome do arquivo' if t['base'].get('de') == 'nome' else 'cabeçalho'}, " if t.get("base") else "")
+              + f"fuso {t.get('fuso')}, horário no {'FIM' if t.get('marca') == 'fim' else 'INÍCIO'} "
               "do intervalo"]
     if rel["pontos_de_controle"]:
         linhas.append(f"- Pontos de controle: {rel['pontos_de_controle']} "

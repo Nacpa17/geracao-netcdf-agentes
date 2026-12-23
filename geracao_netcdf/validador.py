@@ -325,7 +325,10 @@ def _checar_limites_tempo(nc, t: np.ndarray, out: list[Problema]) -> None:
     fora = (tt < lo - 1) | (tt > hi + 1)
     if fora.any():
         longe = np.max(np.abs(np.where(tt < lo, lo - tt, tt - hi))[fora])
-        grave = longe > 86400 or fora.mean() > 0.05
+        # um aparelho que começa às 13:32:10 cai no passo nominal mais próximo, 13:32: até meio
+        # passo de distância é o arredondamento da grade, não uma referência errada
+        passo = float(np.median(np.diff(t))) if t.shape[0] > 1 else 0.0
+        grave = longe > 86400 or fora.mean() > 0.05 and longe > passo / 2 + 1
         out.append(Problema("E_TEMPO_LIMITES" if grave else "A_TEMPO_LIMITES",
                             "erro" if grave else "aviso",
                             f"{int(fora.sum())} intervalo(s) não contêm o time (até "

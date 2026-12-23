@@ -1,0 +1,125 @@
+{
+ "semente": 23122026,
+ "minutos_por_arquivo": 720,
+ "estragos": false,
+ "com a correção: certos": 290,
+ "com a correção: errados com aviso": 10,
+ "com estrago": 0,
+ "detectores: certos": 96,
+ "detectores: errados com aviso": 1,
+ "detectores: reprovados": 203,
+ "formatos": 300,
+ "segundos": 165.1,
+ "falhas": [
+  {
+   "formato": 34,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "espacos",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 51,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "espacos",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": true,
+   "decimal": "."
+  },
+  {
+   "formato": 121,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ";",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 133,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": true,
+   "decimal": "."
+  },
+  {
+   "formato": 151,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ";",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": false,
+   "decimal": ","
+  },
+  {
+   "formato": 184,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ";",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": ","
+  },
+  {
+   "formato": 187,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 200,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": ",",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M:%S",
+   "sem_cabecalho": false,
+   "decimal": "."
+  },
+  {
+   "formato": 203,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "tab",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": true,
+   "decimal": "."
+  },
+  {
+   "formato": 296,
+   "erro": "horários errados",
+   "aviso": true,
+   "estragos": [],
+   "nome_sep": "tab",
+   "data": "%m/%d/%Y",
+   "hora": "%H:%M",
+   "sem_cabecalho": false,
+   "decimal": "."
+  }
+ ]
+}

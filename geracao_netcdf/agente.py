@@ -176,7 +176,8 @@ def _linha_curta(s: str, n: int = 400) -> str:
 def amostra_de_arquivo(caminho: Path, n_linhas: int = 12, n_sinal: int = 4) -> str:
     """Primeiras linhas + algumas linhas "com sinal" (mais dígitos 1-9), para
     o modelo ver valores não nulos mesmo se o começo do arquivo for seco."""
-    bruto = caminho.read_bytes()
+    from geracao_netcdf.ficha import conteudo
+    bruto = conteudo(caminho)
     try:
         texto, cod = bruto.decode("utf-8"), "utf-8"
     except UnicodeDecodeError:

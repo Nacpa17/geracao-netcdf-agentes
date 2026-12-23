@@ -1,17 +1,16 @@
 """Correção da ficha pela estrutura do arquivo e pela física do aparelho, sem modelo.
 
-Quando a ficha (dos detectores ou do modelo) é reprovada na leitura, na prévia ou na
-coerência, o próprio arquivo ainda tem quase tudo o que falta:
+O próprio arquivo tem quase tudo o que uma ficha precisa:
 
-1. estrutura: o separador é o que divide os dados em linhas do mesmo tamanho; as linhas
-   de cabeçalho são as que vêm antes dos dados; a dos nomes é a que tem um nome diferente
-   para cada coluna;
-2. tempo: das colunas que podem ser data e hora, o formato certo é o que lê todas as linhas
-   e faz o relógio andar de um em um minuto;
-3. colunas: no RD-80, a chuva calculada de 20 colunas de contagem tem de bater com a coluna
-   RI do próprio aparelho. Uma coluna de deslocamento já muda a conta em 20% a 50%: só o
-   conjunto certo passa. Daí saem também o RA (RI x duração), o acumulado (soma do RA) e a
-   duração do intervalo. Os nomes das colunas não entram nessa conta.
+1. estrutura: o separador é o que divide os dados em linhas do mesmo tamanho; as linhas de cabeçalho
+   são as que vêm antes dos dados; a dos nomes é a que tem um nome diferente para cada coluna (ou
+   está num comentário, ou tem uma coluna a menos, como o R grava);
+2. tempo: a leitura certa é a que faz o relógio andar de passo em passo em todos os arquivos (ver
+   `tempo`). Daí sai também a duração do intervalo;
+3. colunas: no RD-80, a chuva calculada de 20 colunas de contagem tem de bater com a coluna RI do
+   próprio aparelho. Uma coluna de deslocamento já muda a conta em 20% a 50%: só o conjunto certo
+   passa. Daí saem também o RA (RI x duração) e o acumulado (soma do RA). Os nomes das colunas não
+   entram nessa conta; eles só valem quando não choveu, e o relatório avisa.
 
 O que o arquivo não mostra (o fuso e se o horário marca o início ou o fim do intervalo)
 fica como estava na ficha: vem da descrição ou dos pontos de controle. A ficha corrigida
@@ -29,17 +28,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from geracao_netcdf import conferencia as C, descricao as DE, ficha as F
-from geracao_netcdf.deteccao import detectar_ausentes
+from geracao_netcdf import conferencia as C, ficha as F, tempo as T
+from geracao_netcdf.aparelhos.rd80 import gotas
+from geracao_netcdf.deteccao import SINONIMOS, _chave, detectar_ausentes
 
 SEPARADORES = [",", ";", "\t", "|", "espacos"]
-COMENTARIOS = ("#", "%", "//", "!", "*")
-DATAS = ["%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d", "%d.%m.%Y", "%d-%m-%Y", "%Y%m%d", "%Y%j",
-         "%d-%b-%Y", "%d %b %Y", "%d/%m/%y", "%m/%d/%y", "%y%m%d", "%y/%m/%d", "%d.%m.%y", "%Y.%m.%d",
-         "%Y-%j", "%d%m%Y"]
-HORAS = ["%H:%M:%S", "%H:%M", "%H%M%S", "%H%M", "%I:%M:%S %p", "%I:%M %p", "%H:%M:%S.%f"]
+COMENTARIOS = ("#", "%", "//", "!", "*", ";", "--", "REM")
 MAX_LINHAS = 20000             # bastam para reconhecer o formato
-ISO = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$")
+SEM_VALOR = ("NAN", "NA", "INF", "-INF", "+INF", "NULL", "NONE", "N/A", "ND")
 
 
 @dataclass
@@ -51,27 +47,85 @@ class Estrutura:
     linhas_depois: int
     nomes: list[str]
     dados: pd.DataFrame                   # tudo texto, colunas 0..n-1
+    com_nomes: bool = True                # os nomes vieram do arquivo
+
+    def leitura(self, codificacao: str = "utf-8", decimal: str = ".") -> dict:
+        """A parte da ficha que divide o arquivo em colunas."""
+        L = {"codificacao": codificacao, "comentario": self.comentario, "separador": self.separador, "decimal": decimal,
+             "linha_dos_nomes": self.linha_dos_nomes, "linhas_depois_dos_nomes": self.linhas_depois}
+        if self.linha_dos_nomes is None:
+            L["nomes"] = list(self.nomes)
+        return L
 
 
 # --------------------------------------------------------------------------
 # 1. estrutura
 # --------------------------------------------------------------------------
 
+def _tem_letra(x: str) -> bool:
+    return bool(re.search(r"[A-Za-zÀ-ÿ]", x)) and x.upper() not in SEM_VALOR and not re.fullmatch(
+        r"[\d.,]+[eE][+-]?\d+|[AaPp]\.?[Mm]\.?", x)
+
+
+def _e_cabecalho(campos: list[str], seguintes: list[list[str]]) -> bool:
+    """Uma linha de nomes que parece dado (0.359, 0.455...): tem letra onde as de baixo têm número."""
+    return bool(seguintes) and any(
+        _tem_letra(x) and all(j < len(s) and s[j] and not _tem_letra(s[j]) for s in seguintes) for j, x in enumerate(campos))
+
+
+def _nomes_de(campos: list[str], k: int) -> list[str] | None:
+    """Os campos servem de nomes para k colunas? Um nome diferente para cada, com letra em algum."""
+    cheios = [c for c in campos if c]
+    if len(campos) != k or len(cheios) < k - 2 or len(set(cheios)) < len(cheios) - 1:
+        return None
+    letras = sum(_tem_letra(c) for c in cheios)
+    numerados = sum(bool(re.fullmatch(r"\d+([.,]\d+)?", c)) for c in cheios)      # o diâmetro como nome
+    return F.nomear(campos) if letras >= 0.5 * len(cheios) or letras >= 2 and letras + numerados == len(cheios) else None
+
+
+DE_TEMPO = re.compile(r"(?i)time|date|data|hora|stamp|tempo|horario")
+SO_DATA = re.compile(r"\d{1,4}[-/.]\d{1,3}(?:[-/.]\d{1,4})?")
+SO_HORA = re.compile(r"\d{1,2}:\d{2}")
+
+
+def _nomes_em_outro_lugar(antes: list[str], comentadas: list[str], sep: str, k: int, dados: list[list[str]]) -> list[str] | None:
+    """Os nomes quando nenhuma linha os traz do jeito normal."""
+    for linha in reversed(antes[-4:]):                # nomes com um espaço dentro, em tabela por espaços
+        if sep == r"\s+":
+            achados = _nomes_de([x.strip() for x in re.split(r"\s{2,}|\t", linha.strip())], k)
+            if achados:
+                return achados
+        campos = F.nomes_da_linha(linha, sep)
+        if len(campos) == k - 1 and sum(_tem_letra(c) for c in campos) >= 0.5 * len(campos):
+            # a data e a hora de uma coluna só, partidas pelo espaço
+            j = next((j for j, c in enumerate(campos) if DE_TEMPO.search(c)), None)
+            if j is not None and all(SO_DATA.fullmatch(d[j]) and SO_HORA.match(d[j + 1]) for d in dados[:5]) \
+                    and not (j + 2 < k and DE_TEMPO.search(campos[j + 1])):
+                return F.nomear([*campos[:j + 1], f"{campos[j]} (2)", *campos[j + 1:]])
+            seguidas = [d[0] for d in dados[:5]]
+            if all(x.isdigit() for x in seguidas) and all(int(b) - int(a) == 1 for a, b in zip(seguidas, seguidas[1:])):
+                return F.nomear(["c0", *campos])      # o R não dá nome à coluna dos números das linhas
+            if all(not d[-1] for d in dados[:20]):    # separador sobrando só nos dados
+                return F.nomear([*campos, ""])
+    for linha in reversed(comentadas[-3:]):           # numpy.savetxt: os nomes dentro de um comentário
+        limpa = re.sub(r"^\s*(?:[#%!*;]+|//|--|REM)\s*", "", linha)
+        for campos in (F.nomes_da_linha(limpa, sep), [x.strip() for x in re.split(r"\s{2,}|\t", limpa.strip())]):
+            achados = _nomes_de(campos, k)
+            if achados:
+                return achados
+    return None
+
+
 def estruturas(texto: str, minimo: int) -> list[Estrutura]:
     """As divisões possíveis do arquivo, com pelo menos `minimo` colunas, da mais provável
     para a menos: a que explica mais linhas; no empate, um separador escrito vale mais que os
     espaços (que também cortam uma data com a hora) e, depois, a de mais colunas."""
-    todas = [x for x in texto.splitlines() if x.strip()]
-    if not todas:
-        return []
-    comeco = todas[0].lstrip()
-    comentario = next((c for c in COMENTARIOS if comeco.startswith(c)), None)
-    linhas = F._linhas_uteis(texto, comentario)[:MAX_LINHAS]
+    todas = [x for x in texto.splitlines() if x.strip()][:MAX_LINHAS]
     achadas = []
     for nome in SEPARADORES:
         sep = F.SEPARADORES[nome]
-        campos = [F.nomes_da_linha(x, sep) for x in linhas]
-        if len(campos) < 3:
+        campos = [F.nomes_da_linha(x, sep) for x in todas]
+        if len(campos) < 2:
             continue
         # o tamanho mais comum, do meio para o fim: o cabeçalho não atrapalha
         k, _ = Counter(len(c) for c in campos[len(campos) // 3:]).most_common(1)[0]
@@ -81,98 +135,34 @@ def estruturas(texto: str, minimo: int) -> list[Estrutura]:
         inicio = next((i for i in range(len(serve)) if all(serve[i:i + 5])), None)
         if inicio is None or not F.poucas(serve[inicio:].count(False), len(serve) - inicio):
             continue
-        cabecalho = [i for i in range(inicio) if len(campos[i]) == k and len(set(campos[i])) == k
-                     and all(campos[i]) and sum(bool(re.search(r"[A-Za-zÀ-ÿ]", c)) for c in campos[i]) >= 0.5 * k]
-        i_nomes = cabecalho[0] if cabecalho else None
-        achadas.append((sum(serve[inicio:]), nome != "espacos", k, Estrutura(
+        while inicio + 1 < len(campos) and _e_cabecalho(campos[inicio], [c for c, bom in zip(campos[inicio + 1:inicio + 6], serve[inicio + 1:inicio + 6]) if bom]):
+            inicio += 1
+        dados = [c for c, bom in zip(campos[inicio:], serve[inicio:]) if bom]
+        # comentário: o começo que as linhas de cima têm e nenhuma de dados tem
+        marcas = Counter(m for x in todas[:inicio] for m in COMENTARIOS if x.lstrip().startswith(m))
+        comentario = next((m for m, _ in marcas.most_common()
+                           if not any(x.lstrip().startswith(m) for x in todas[inicio:inicio + 2000])), None)
+        comentadas = [x for x in todas[:inicio] if comentario and x.lstrip().startswith(comentario)]
+        antes = [x for x in todas[:inicio] if x not in comentadas]
+        i_nomes, nomes = None, None
+        for i, x in enumerate(antes):
+            nomes = _nomes_de(F.nomes_da_linha(x, sep), k)
+            if nomes:
+                i_nomes = i
+                break
+        nomes = nomes or _nomes_em_outro_lugar(antes, comentadas, sep, k, dados)
+        achadas.append((len(dados), nome != "espacos", k, Estrutura(
             separador=nome, comentario=comentario, linha_dos_nomes=i_nomes,
-            linhas_depois=inicio if i_nomes is None else inicio - i_nomes - 1,
-            nomes=campos[i_nomes] if i_nomes is not None else [f"c{j}" for j in range(k)],
-            dados=pd.DataFrame([c for c, bom in zip(campos[inicio:], serve[inicio:]) if bom]))))
-    achadas.sort(key=lambda x: x[:3], reverse=True)
+            linhas_depois=len(antes) if i_nomes is None else len(antes) - i_nomes - 1,
+            nomes=nomes or [f"c{j}" for j in range(k)], dados=pd.DataFrame(dados), com_nomes=bool(nomes))))
+    # poucas linhas a mais não valem: num arquivo por TAB, os espaços da data também "explicam" tudo
+    mais = max((x[0] for x in achadas), default=0)
+    achadas.sort(key=lambda x: (x[0] >= 0.95 * mais, x[1], x[0], x[2]), reverse=True)
     return [e for *_, e in achadas]
 
 
 # --------------------------------------------------------------------------
-# 2. data e hora
-# --------------------------------------------------------------------------
-
-def _anda_certo(t: pd.DatetimeIndex, passo: float) -> bool:
-    """O que a prévia da conferência pede: datas plausíveis, andando de passo em passo."""
-    if t.isna().any() or len(t) < 3 or t.min().year < 1990 or t.max() > pd.Timestamp.now() + pd.Timedelta(400, "D"):
-        return False
-    return float(np.mean((t[1:] - t[:-1]).total_seconds().to_numpy() == passo)) >= 0.9
-
-
-def _ler_tempo(texto: pd.Series, formato: str) -> pd.DatetimeIndex | None:
-    try:
-        if formato == "unix":
-            seg = pd.to_numeric(texto, errors="coerce")
-            if seg.isna().any() or not seg.between(6.3e8, 4.1e9).all():        # de 1990 a 2100
-                return None
-            return pd.DatetimeIndex(pd.to_datetime(seg, unit="s"))
-        if formato == "ISO8601":
-            if not texto.head(50).map(lambda x: bool(ISO.match(x))).all():
-                return None
-            return pd.DatetimeIndex(pd.to_datetime(texto, format="ISO8601", utc=True)).tz_localize(None)
-        pd.to_datetime(texto.head(20), format=formato)             # falha depressa
-        return pd.DatetimeIndex(pd.to_datetime(texto, format=formato))
-    except (ValueError, TypeError, OverflowError):
-        return None
-
-
-def _data_no_nome(arquivo: Path, t: pd.DatetimeIndex) -> bool:
-    """O nome do arquivo traz a data do começo ou do fim dos dados?"""
-    formas = ("%Y%m%d", "%Y-%m-%d", "%Y_%m_%d", "%d-%m-%Y", "%y%m%d", "%Y%j")
-    return any(d.strftime(f) in arquivo.name for d in (t[0], t[-1]) for f in formas)
-
-
-def achar_tempo(e: Estrutura, passo: float, arquivo: Path, preferido: str | None = None,
-                agora: pd.Timestamp | None = None, ordem: str | None = None) -> tuple[list[int], str, str] | None:
-    """(colunas, formato, observação). Dia e mês que os dados não decidem: vale o formato que
-    a ficha já tinha, se também serve (o modelo leu a descrição); depois, a `ordem` que a
-    descrição diz ("dia" ou "mes") e o nome do arquivo; senão, dia antes do mês, como no
-    Brasil, e a observação diz."""
-    df = e.dados
-    amostra = df.head(50)
-    suspeitas = [j for j in df.columns if (amostra[j].str.len() >= 4).all()
-                 and amostra[j].str.fullmatch(r"[\d:/.\-TZ+ ]+( ?[AaPp][Mm])?|\d{1,2}[- ][A-Za-z]{3}[- ]\d{2,4}.*").all()]
-    certos: list[tuple[list[int], str, pd.DatetimeIndex]] = []
-    for j in suspeitas:
-        for f in ("ISO8601", "unix", *[f"{d}{s}{h}" for d in DATAS for h in HORAS for s in (" ", "T", "", "_")]):
-            t = _ler_tempo(df[j], f)
-            if t is not None and _anda_certo(t, passo):
-                certos.append(([j], f, t))
-    datas = [(j, d) for j in suspeitas for d in DATAS if _ler_tempo(df[j].head(20), d) is not None]
-    horas = [(j, h) for j in suspeitas for h in HORAS if _ler_tempo(df[j].head(20), h) is not None]
-    for jd, d in datas:
-        for jh, h in horas:
-            if jd == jh or certos and len(certos[0][0]) == 1:
-                continue
-            t = _ler_tempo(df[jd] + " " + df[jh], f"{d} {h}")
-            if t is not None and _anda_certo(t, passo):
-                certos.append(([jd, jh], f"{d} {h}", t))
-    # medida do futuro não existe: em janeiro, 05/01 lido como 1º de maio já se denuncia
-    limite = (agora or pd.Timestamp.now()) + pd.Timedelta(2, "D")
-    certos = [c for c in certos if c[2].max() <= limite] or certos
-    if not certos:
-        return None
-    outras = [c for c in certos if not c[2].equals(certos[0][2])]
-    if not outras:
-        return certos[0][0], certos[0][1], ""
-    da_ficha = [c for c in certos if c[1] == preferido] if not ordem else \
-        [c for c in certos if DE.ordem_do_formato(c[1]) == ordem]
-    if da_ficha:
-        return da_ficha[0][0], da_ficha[0][1], ""
-    pelo_nome = [c for c in certos if _data_no_nome(arquivo, c[2])]
-    if pelo_nome:
-        return pelo_nome[0][0], pelo_nome[0][1], "a data no nome do arquivo decidiu entre dia e mês"
-    return certos[0][0], certos[0][1], (f"os dados não decidem entre {certos[0][1]!r} e {outras[0][1]!r}; "
-                                        "supus o primeiro: confira")
-
-
-# --------------------------------------------------------------------------
-# 3. colunas pela física (RD-80)
+# 2. colunas: pela física (RD-80) ou, sem chuva, pelos nomes
 # --------------------------------------------------------------------------
 
 def _decimal(df: pd.DataFrame, separador: str) -> str:
@@ -188,12 +178,13 @@ def colunas_pela_fisica(numeros: np.ndarray, livres: list[int], const: dict,
                         passo: float) -> tuple[dict, str] | None:
     """Acha as 20 colunas de contagem e o RI pela conta da chuva, e daí RA, RAT e Interval.
     Devolve ({papel: índice ou lista de índices}, explicação); None se nada bate ou se há
-    chuva de menos para decidir."""
+    chuva de menos para decidir. Sem uma coluna em mm/h, serve uma proporcional à chuva (mm no
+    intervalo, mm/min): aí as contagens saem sem o RI."""
     D3 = np.asarray(const["drop_mean_diam"], float) ** 3
     n_classes = len(D3)
     fator = (np.pi / 6.0) * 3.6e-3 / (float(const["sensor_area"]) * passo)
     # os minutos sem medição (NAN, -9999) não entram na conta
-    X = numeros[np.isfinite(numeros[:, livres]).mean(axis=1) > 0.8] if livres else numeros
+    X = numeros[np.isfinite(numeros[:, livres]).mean(axis=1) > 0.7] if livres else numeros
     if len(X) < 5:
         return None
     with np.errstate(invalid="ignore"):
@@ -204,7 +195,7 @@ def colunas_pela_fisica(numeros: np.ndarray, livres: list[int], const: dict,
                   and np.mean(np.abs(X[:, j] - passo) <= 1) > 0.9]
     dur = X[:, intervalos[0]] if intervalos else np.full(len(X), passo)
     dur = np.where(dur > 0, dur, passo)
-    achados = []
+    achados, parecidos = [], []
     for i in range(len(livres) - n_classes + 1):
         janela = livres[i:i + n_classes]
         if janela[-1] - janela[0] != n_classes - 1 or not inteira[janela].all():
@@ -216,21 +207,35 @@ def colunas_pela_fisica(numeros: np.ndarray, livres: list[int], const: dict,
                     continue
                 ri = X[:, j]
                 ok = np.isfinite(ri) & (ri > 0.1) & (calc > 0.1)
-                if ok.sum() < 5:
-                    continue
-                razao = float(np.median(calc[ok] / ri[ok]))
-                corr = float(np.corrcoef(calc[ok], ri[ok])[0, 1]) if ri[ok].std() > 0 else 0.0
-                if abs(razao - 1) <= 0.05 and corr >= 0.98:
-                    achados.append((abs(razao - 1) + 1 - corr, ordem, j, razao, corr, int(ok.sum())))
-    if not achados:
+                if ok.sum() >= 5:
+                    razao = float(np.median(calc[ok] / ri[ok]))
+                    varia = ri[ok].std() > 0 and calc[ok].std() > 0
+                    corr = float(np.corrcoef(calc[ok], ri[ok])[0, 1]) if varia else 0.0
+                    if abs(razao - 1) <= 0.05 and corr >= 0.98:
+                        achados.append((abs(razao - 1) + 1 - corr, ordem, j, razao, corr, int(ok.sum())))
+                        continue
+                ok = np.isfinite(ri) & (ri > 0.02) & (calc > 0.1)
+                if ok.sum() >= 5:
+                    r = calc[ok] / ri[ok]
+                    razao, dispersao = float(np.median(r)), float(np.median(np.abs(r / np.median(r) - 1)))
+                    if dispersao <= 0.01:                  # a janela errada varia com o tamanho das gotas
+                        parecidos.append((dispersao, ordem, j, razao, 1 - dispersao, int(ok.sum())))
+    # a chuva em outra unidade: mm no intervalo, mm/min, mm/s, m/s, décimos ou centésimos de mm/h, pol/h
+    fatores = (3600.0 / passo, 60.0, 3600.0, 3.6e6, 0.1, 0.01, 25.4)
+    parecidos = [x for x in parecidos if x[5] >= 10 and any(abs(x[3] / f - 1) <= 0.01 for f in fatores)]
+    if not achados and not parecidos:
         return None
+    achados = achados or parecidos
     achados.sort(key=lambda x: x[0])
     _, contagens, j_ri, razao, corr, n = achados[0]
-    papeis: dict = {"contagens": contagens, "RI": j_ri}
+    papeis: dict = {"contagens": contagens}
+    em_mm_h = abs(razao - 1) <= 0.05
+    if em_mm_h:
+        papeis["RI"] = j_ri
     if intervalos:
         papeis["Interval"] = intervalos[0]
-    resto = [j for j in livres if j not in contagens and j != j_ri and j not in intervalos and finita[j]]
-    ri = np.nan_to_num(X[:, j_ri])
+    resto = [j for j in livres if j not in contagens and (j != j_ri or not em_mm_h) and j not in intervalos and finita[j]]
+    ri = np.nan_to_num(X[:, j_ri]) if em_mm_h else fator * (X[:, contagens] * D3).sum(axis=1) * passo / dur
     ra = ri * dur / 3600.0
     for j in resto:                                       # RA: a chuva do intervalo
         if ra.sum() > 0 and np.abs(X[:, j] - ra).max() <= max(2e-3, 0.02 * ra.max()) \
@@ -245,8 +250,76 @@ def colunas_pela_fisica(numeros: np.ndarray, livres: list[int], const: dict,
                 abs(d[d > 0].sum() / ra[1:].sum() - 1) < 0.05 and np.corrcoef(d, ra[1:])[0, 1] > 0.9:
             papeis["RAT"] = j
             break
-    return papeis, (f"a chuva calculada das contagens bate com ela em {n} minutos (razão "
-                    f"{razao:.3f}, correlação {corr:.4f})")
+    if em_mm_h:
+        return papeis, (f"a chuva calculada das contagens bate com ela em {n} minutos (razão "
+                        f"{razao:.3f}, correlação {corr:.4f})")
+    return papeis, (f"a chuva calculada das contagens é proporcional à coluna {j_ri + 1} em {n} registros "
+                    f"({razao:.4g} mm/h para cada unidade dela)")
+
+
+MAIS_NOMES = {"RI": ["r", "rr", "taxa", "taxadechuva", "i", "intensity", "rainrate", "rrate", "precipitationrate"],
+              "Interval": ["inttime", "tint", "secs", "integrationtime", "sampleinterval", "integracaos"],
+              "RAT": ["sumra", "raintotal", "raintot", "acumulado", "accum", "psum", "rainaccum"],
+              "RA": ["rainmm", "amount", "p", "precip", "rainfall"], "Status": ["stat", "situacao", "st"]}
+
+
+def colunas_pelos_nomes(nomes: list[str], livres: list[int], numeros: np.ndarray, const: dict,
+                        passo: float, textos: pd.DataFrame | None = None) -> dict | None:
+    """As 20 contagens quando não choveu: numeradas de 1 a 20, com o diâmetro no nome ou, sem nomes, as
+    únicas 20 colunas inteiras seguidas. O resto, pelos nomes de sempre."""
+    diam = np.asarray(const["drop_mean_diam"], float)
+    n = len(diam)
+    with np.errstate(invalid="ignore"):
+        inteira = {j for j in livres if np.isfinite(numeros[:, j]).any()
+                   and np.nanmin(numeros[:, j]) >= 0 and np.nanmax(np.abs(numeros[:, j] - np.round(numeros[:, j]))) == 0}
+    if textos is not None:                            # 0.0000 é uma taxa seca, e não uma contagem
+        inteira -= {j for j in inteira if textos[j].head(400).str.fullmatch(r"\d+[.,]\d{2,}").mean() > 0.5}
+    grupos: dict[str, dict[int, int]] = {}
+    for j in livres:
+        m = re.fullmatch(r"(.*?)[\s_\-(\[.]*0*(\d+)[)\]]?", nomes[j].strip())
+        if m and j in inteira and not re.fullmatch(r"c\d+", nomes[j]):
+            grupos.setdefault(m[1].strip().lower(), {})[int(m[2])] = j
+    certos = [g for g in grupos.values() if all(i in g for i in range(1, n + 1))]
+    if len(certos) == 1:
+        contagens = [certos[0][i] for i in range(1, n + 1)]
+    else:
+        achadas: dict[int, int] = {}
+        for j in livres:                              # D_0.359, 0.455: o diâmetro médio da classe
+            m = re.search(r"(\d+[.,]\d+)\D*$", nomes[j])
+            if m and j in inteira:
+                d = float(m[1].replace(",", "."))
+                i = int(np.argmin(np.abs(diam - d)))
+                if abs(diam[i] - d) <= 0.02 * d:
+                    achadas[i] = j
+        if len(achadas) == n:
+            contagens = [achadas[i] for i in range(n)]
+        else:
+            seguidas, atual = [], []
+            for j in sorted(livres):
+                atual = [*atual, j] if j in inteira and (not atual or j == atual[-1] + 1) else [j] if j in inteira else []
+                if atual and (j + 1 not in inteira or j + 1 not in livres):
+                    seguidas.append(atual)
+            def sobra(j: int) -> bool:                # a duração do intervalo ou o número do registro, ao lado
+                x = numeros[:, j][np.isfinite(numeros[:, j])]
+                return bool(len(x) > 2 and ((x == passo).all() or (np.diff(x) == 1).all()))
+
+            seguidas = [x[1:] if len(x) == n + 1 and sobra(x[0]) else x[:-1] if len(x) == n + 1 and sobra(x[-1]) else x
+                        for x in seguidas]
+            seguidas = [x for x in seguidas if len(x) == n]
+            if len(seguidas) != 1 or any(not re.fullmatch(r"c\d+", nomes[j]) for j in seguidas[0]):
+                return None
+            contagens = seguidas[0]
+    papeis: dict = {"contagens": contagens}
+    chaves = {j: _chave(nomes[j]) for j in livres if j not in contagens}
+    for papel, sinonimos in SINONIMOS.items():
+        serve = [j for j, k in chaves.items() if k in sinonimos or k in MAIS_NOMES.get(papel, [])]
+        if len(serve) == 1:
+            papeis[papel] = serve[0]
+    if "Interval" in papeis:                          # o nome diz, mas o valor tem de ser uma duração
+        x = numeros[:, papeis["Interval"]]
+        if not (np.isfinite(x).any() and 1 <= np.nanmedian(x) <= 3600):
+            del papeis["Interval"]
+    return papeis
 
 
 # --------------------------------------------------------------------------
@@ -258,51 +331,139 @@ def _nome_ou_intervalo(nomes: list[str]):
     return faixa if F.expandir_intervalo(faixa) == nomes else nomes
 
 
-def _candidatas(ficha: dict, arquivo: Path, rec: F.Receita, const: dict, passo: float, fuso: str, marca: str,
-                ordem: str | None = None):
-    """As fichas que este arquivo sustenta, da mais provável para a menos, com o porquê."""
+def _tabelas(L: dict, arquivos: list[Path]) -> list[T.Tabela] | None:
+    """Os arquivos divididos em colunas com a mesma leitura; None se algum não se divide assim."""
+    saida = []
+    for a in arquivos:
+        texto = F._texto(a, L["codificacao"])
+        linhas = F._linhas_uteis(texto, L["comentario"])
+        inicio = F._primeira_de_dados(L)
+        if len(linhas) <= inicio:
+            continue
+        try:
+            df, _ = F.tabela_bruta(L, a, linhas)
+        except F.FichaInvalida:
+            return None
+        df = df.copy()
+        df.columns = range(df.shape[1])
+        df = df.apply(lambda c: c.str.strip())
+        # o cabeçalho que o logger repetiu no meio não é dado
+        letras = sum(df[j].str.contains(r"[A-Za-z]{2}", regex=True).to_numpy(int) for j in df.columns[:6])
+        estranhas = np.flatnonzero(letras > np.median(letras))
+        fora = [i for i in estranhas if not F.parece_dado(list(df.iloc[i]))] if len(estranhas) <= max(20, len(df) // 50) else []
+        if fora:
+            df = df.drop(index=df.index[fora]).reset_index(drop=True)
+        saida.append(T.Tabela(a.name, df, F.cabecalho_de(texto, linhas, inicio)))
+    return saida or None
+
+
+def _amostra(arquivos: list[Path], n: int = T.MAX_TABELAS) -> list[Path]:
+    """Os arquivos que decidem o formato: os maiores, e uma sequência, para ver a virada de um para o outro."""
+    cheios = [Path(a) for a in arquivos if Path(a).stat().st_size]
+    if len(cheios) <= n:
+        return cheios
+    maiores = set(sorted(cheios, key=lambda a: -a.stat().st_size)[:n // 4])
+    return [a for i, a in enumerate(cheios) if a in maiores or i < n // 2 or i >= len(cheios) - n // 4]
+
+
+def _candidatas(ficha: dict, arquivos: list[Path], rec: F.Receita, const: dict, fuso: str, marca: str, ordem: str | None = None):
+    """As fichas que os arquivos sustentam, da mais provável para a menos: (ficha, porquê, conferida
+    pela física)."""
     L0 = ficha.get("leitura") if isinstance(ficha.get("leitura"), dict) else {}
     t0 = L0.get("tempo") if isinstance(L0.get("tempo"), dict) else {}
     codificacao = L0.get("codificacao") or "utf-8"
+    amostra = _amostra(arquivos)
+    if not amostra:
+        return
+    maior = _maiores(amostra, 1)[0]
     try:
-        texto = F._texto(arquivo, codificacao)
+        texto = F._texto(maior, codificacao)
     except LookupError:                               # codificação inventada
-        codificacao, texto = "utf-8", F._texto(arquivo, "utf-8")
-    for e in estruturas(texto, minimo=len(rec.contagens) + 2):
-        tempo = achar_tempo(e, passo, arquivo, t0.get("formato"), ordem=ordem)
-        if tempo is None:
+        codificacao, texto = "utf-8", F._texto(maior, "utf-8")
+    if rec.nome == "rd80" and gotas.e_gotas(texto):
+        yield ({"aparelho": rec.nome, "leitura": {"formato": "gotas", "codificacao": codificacao,
+                                                  "tempo": {"fuso": fuso, "marca": marca}}},
+               ["é o dado cru do RD-80: uma linha a cada poucos segundos, com um código por gota; as gotas são "
+                "somadas nas 20 classes da tabela do fabricante"], True)
+        return
+    proporcionais, pelos_nomes = [], []
+    for e in estruturas(texto, minimo=len(rec.contagens) + 1):
+        tabelas = _tabelas(e.leitura(codificacao), [maior, *[a for a in amostra if a != maior]])
+        if tabelas is None:
             continue
-        cols_t, formato, obs = tempo
+        achados = T.descobrir(tabelas, e.nomes, t0.get("formato"), ordem)
+        if not achados:
+            continue
+        tabelas.sort(key=lambda t: -len(t.dados))
         decimal = _decimal(e.dados, e.separador)
         ausentes = L0.get("ausentes") or detectar_ausentes(e.dados.to_numpy().tolist())
-        numeros = np.column_stack([F._numero(e.dados[j], decimal, ausentes).to_numpy(float)
-                                   for j in e.dados.columns])
-        fisica = colunas_pela_fisica(numeros, [j for j in e.dados.columns if j not in cols_t], const, passo)
-        if fisica is None:
-            continue
-        papeis, porque = fisica
-        nomes = list(e.nomes)
-        leitura = {
-            "codificacao": codificacao, "comentario": e.comentario, "separador": e.separador, "decimal": decimal,
-            "linha_dos_nomes": e.linha_dos_nomes, "linhas_depois_dos_nomes": e.linhas_depois,
-            "tempo": {"colunas": [nomes[j] for j in cols_t], "formato": formato, "fuso": fuso, "marca": marca},
-            "colunas": {k: _nome_ou_intervalo([nomes[j] for j in v]) if k == "contagens" else nomes[v]
-                        for k, v in papeis.items()}}
-        if e.linha_dos_nomes is None:
-            leitura["nomes"] = nomes
-        if ausentes:
-            leitura["ausentes"] = list(ausentes)
-        cab = (f"nomes na linha {e.linha_dos_nomes}" if e.linha_dos_nomes is not None else "sem linha de nomes")
-        notas = [f"correção pela física: separador {e.separador!r}, {cab}, {e.linhas_depois} linha(s) entre "
-                 f"{'os nomes' if e.linha_dos_nomes is not None else 'o começo'} e os dados; tempo em "
-                 f"{leitura['tempo']['colunas']} como {formato!r}",
-                 f"contagens em {F._resumo([nomes[j] for j in papeis['contagens']], 2)}, RI em "
-                 f"{nomes[papeis['RI']]!r}: {porque}"]
-        if obs:
-            notas.append(f"tempo: {obs}")
-        if t0.get("fuso") not in (None, fuso) or t0.get("marca") not in (None, marca):
-            notas.append(f"fuso {t0.get('fuso')!r} e marca {t0.get('marca')!r} lidos como {fuso!r} e {marca!r}")
-        yield {"aparelho": rec.nome, "leitura": leitura}, notas
+        matrizes = {}
+        for a in achados[:4]:
+            if a.saltos > achados[0].saltos and a is not achados[0]:
+                break                                 # o relógio anda pior: só a melhor leitura vale
+            livres = [j for j in e.dados.columns if j not in a.colunas]
+            papeis, porque = None, ""
+            for i, tab in enumerate(tabelas[:5]):     # um arquivo sem chuva não decide: tenta o seguinte
+                if i not in matrizes:
+                    matrizes[i] = np.column_stack([F._numero(tab.dados[j], decimal, ausentes).to_numpy(float)
+                                                   for j in tab.dados.columns])
+                fisica = colunas_pela_fisica(matrizes[i], livres, const, a.passo)
+                if fisica:
+                    papeis, porque = fisica
+                    break
+            conferida = papeis is not None
+            if papeis is None:
+                papeis = colunas_pelos_nomes(e.nomes, livres, matrizes[0], const, a.passo, tabelas[0].dados)
+                if papeis is None:
+                    continue
+            pronta = _montar(e, a, papeis, porque, conferida, codificacao, decimal, ausentes, rec, const, fuso, marca, t0)
+            if conferida and "RI" in papeis:
+                yield *pronta, True
+            else:
+                (proporcionais if conferida else pelos_nomes).append(pronta)
+    for ficha_nova, notas in proporcionais:
+        yield ficha_nova, notas, True
+    for ficha_nova, notas in pelos_nomes:
+        yield ficha_nova, notas, False
+
+
+def _montar(e: Estrutura, a: T.Achado, papeis: dict, porque: str, conferida: bool, codificacao: str, decimal: str,
+            ausentes: list, rec: F.Receita, const: dict, fuso: str, marca: str, t0: dict) -> tuple[dict, list[str]]:
+    nomes = list(e.nomes)
+    leitura = e.leitura(codificacao, decimal)
+    if a.ja_utc:                                      # o texto do horário já diz que é UTC
+        fuso = "UTC"
+    if a.faixa:                                       # e a faixa já diz o início
+        marca = "inicio"
+    leitura["tempo"] = {**a.ficha(nomes), "fuso": fuso, "marca": marca}
+    leitura["colunas"] = {k: _nome_ou_intervalo([nomes[j] for j in v]) if k == "contagens" else nomes[v]
+                          for k, v in papeis.items()}
+    if ausentes:
+        leitura["ausentes"] = list(ausentes)
+    if a.passo != int(const.get("integration_time", 60)):
+        leitura["integracao_s"] = a.passo
+    cab = (f"nomes na linha {e.linha_dos_nomes}" if e.linha_dos_nomes is not None else
+           "nomes tirados do cabeçalho" if e.com_nomes else "sem linha de nomes")
+    notas = [f"correção pela física: separador {e.separador!r}, {cab}, {e.linhas_depois} linha(s) entre "
+             f"{'os nomes' if e.linha_dos_nomes is not None else 'o começo'} e os dados; tempo em "
+             f"{leitura['tempo']['colunas']} como {a.formato!r}"
+             + (", início e fim do intervalo" if a.faixa else "")
+             + (f", com a data d{'o nome do arquivo' if a.base['de'] == 'nome' else 'o cabeçalho'} ({a.base['formato']!r})"
+                if a.base else "")]
+    if conferida:
+        ri = f", RI em {nomes[papeis['RI']]!r}" if "RI" in papeis else ""
+        notas.append(f"contagens em {F._resumo([nomes[j] for j in papeis['contagens']], 2)}{ri}: {porque}")
+    else:
+        notas.append(f"contagens em {F._resumo([nomes[j] for j in papeis['contagens']], 2)}, "
+                     + ("pelos nomes" if e.com_nomes else "as únicas 20 colunas inteiras seguidas")
+                     + ": falta chuva, ou uma coluna de chuva, para a física conferir; confira com um dia de chuva")
+    if a.passo != int(const.get("integration_time", 60)):
+        notas.append(f"cada registro dura {a.passo} s (as constantes do aparelho dizem {const.get('integration_time', 60)} s)")
+    if a.obs:
+        notas.append(f"tempo: {a.obs}")
+    if t0.get("fuso") not in (None, fuso) or t0.get("marca") not in (None, marca):
+        notas.append(f"fuso {t0.get('fuso')!r} e marca {t0.get('marca')!r} lidos como {fuso!r} e {marca!r}")
+    return {"aparelho": rec.nome, "leitura": leitura}, notas
 
 
 # o que o modelo escreve no lugar do nome da IANA e de inicio/fim
@@ -344,22 +505,37 @@ def _maiores(arquivos, n: int) -> list[Path]:
 
 
 def reparar(ficha: dict, arquivos: list[Path], rec: F.Receita, const: dict,
-            max_arquivos: int = 5, ordem: str | None = None) -> tuple[dict, list[str]] | None:
+            ordem: str | None = None) -> tuple[dict, list[str]] | None:
     """Uma ficha que passa na leitura, na prévia e na coerência em TODOS os arquivos, com o
-    que mudou; None se não há. Um arquivo sem chuva não serve para achar as colunas: tenta os
-    seguintes."""
+    que mudou; None se não há."""
     if rec.nome not in C.COERENCIA or not rec.contagens:
         return None                                   # sem a física para conferir, seria adivinhar
     lidos = fuso_e_marca((ficha.get("leitura") if isinstance(ficha.get("leitura"), dict) else {}).get("tempo"))
     if lidos is None:
         return None
-    passo = float(const.get("integration_time", 60))
-    for arquivo in _maiores(arquivos, max_arquivos):
-        for nova, notas in _candidatas(ficha, arquivo, rec, const, passo, *lidos, ordem):
-            reprovada, _, avisos = C.conferir_leitura(nova, list(arquivos), rec, const)
-            if reprovada is None and not any("poucos minutos" in a for a in avisos):
-                return deepcopy(nova), notas
+    for nova, notas, _ in _candidatas(ficha, [Path(a) for a in arquivos], rec, const, *lidos, ordem):
+        if C.conferir_leitura(nova, list(arquivos), rec, const)[0] is None:
+            return deepcopy(nova), notas
     return None
+
+
+def por_que_nao(arquivos: list[Path], rec: F.Receita, const: dict) -> str:
+    """O que faltou para achar uma ficha, em palavras que digam a uma pessoa o que mandar."""
+    cheios = _maiores([a for a in arquivos if Path(a).stat().st_size], 1)
+    if not cheios or not rec.contagens:
+        return ""
+    achadas = estruturas(F._texto(cheios[0], "utf-8"), minimo=len(rec.contagens) + 1)
+    if not achadas:
+        return (f"{cheios[0].name}: nenhum separador divide os dados em linhas de pelo menos {len(rec.contagens) + 1} colunas iguais "
+                f"(o horário e as {len(rec.contagens)} contagens); confira se é o arquivo dos dados")
+    e = achadas[0]
+    tabelas = _tabelas(e.leitura(), _amostra(arquivos)) or []
+    achados = T.descobrir(tabelas, e.nomes)
+    if not achados:
+        return (f"dividi os dados em {len(e.nomes)} colunas (separador {e.separador!r}), mas nenhuma leitura da data e da hora, "
+                "nem com o nome do arquivo ou o cabeçalho, faz o relógio andar de passo em passo; diga na descrição como elas estão")
+    return (f"achei a data e a hora ({achados[0].formato!r}), mas não quais colunas são as {len(rec.contagens)} contagens: os nomes não "
+            "dizem e falta chuva para a física conferir; mande junto um arquivo com chuva")
 
 
 def conferir_sem_ri(ficha: dict, arquivos: list[Path], rec: F.Receita, const: dict,
@@ -368,8 +544,10 @@ def conferir_sem_ri(ficha: dict, arquivos: list[Path], rec: F.Receita, const: di
     arquivo pode ser o RI mesmo assim. Se 20 outras colunas batem com ela, e não as da ficha,
     as contagens estão trocadas: sem esta conferência, a ficha passaria errada."""
     f = F.normalizar(ficha)
+    if f["leitura"].get("formato") == "gotas":
+        return None, None                              # a tabela de canais é a do fabricante
     L, cols = f["leitura"], f["leitura"]["colunas"]
-    passo = float(const.get("integration_time", 60))
+    passo = float(F.constantes(f, const).get("integration_time", 60))
     lista = cols.get("contagens")
     lista = F.expandir_intervalo(lista) if isinstance(lista, str) else [str(x) for x in lista or []]
     for arquivo in _maiores(arquivos, max_arquivos):
@@ -387,6 +565,11 @@ def conferir_sem_ri(ficha: dict, arquivos: list[Path], rec: F.Receita, const: di
             continue
         papeis, porque = fisica
         certas = [nomes[j] for j in papeis["contagens"]]
+        if "RI" not in papeis:                        # só uma coluna proporcional à chuva
+            if certas == [F._achar(str(n), nomes) for n in lista or []]:
+                return None, porque
+            return (f"as contagens apontadas ({F._resumo(lista or [], 2)}) não batem com a chuva do arquivo; as de "
+                    f"{F._resumo(certas, 2)} batem ({porque}): corrija 'contagens'"), None
         ri = nomes[papeis["RI"]]
         if certas == [F._achar(str(n), nomes) for n in lista or []]:
             return None, f"a coluna {ri!r} é o RI do aparelho ({porque}); a ficha não a apontava"

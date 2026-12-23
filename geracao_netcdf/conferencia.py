@@ -26,6 +26,7 @@ import pandas as pd
 from geracao_netcdf import ficha as F
 from geracao_netcdf.esquema import Esquema
 from geracao_netcdf.gerar import gerar
+from geracao_netcdf.tempo import ordem_do_formato
 from geracao_netcdf.validador import validar
 
 
@@ -64,7 +65,9 @@ def previa(tabela: pd.DataFrame, rec: F.Receita, const: dict) -> tuple[list[str]
     dt = (idx[1:] - idx[:-1]).total_seconds().to_numpy() if len(idx) > 1 else np.array([])
     if len(dt):
         certos = float(np.mean(dt == passo))
-        if certos < 0.9:
+        # um logger que só grava quando chove pula minutos, mas de passo em passo
+        so_chuva = certos >= 0.6 and bool(np.allclose(dt % passo, 0))
+        if certos < 0.9 and not so_chuva:
             comuns = pd.Series(dt).value_counts().head(3)
             problemas.append(
                 f"só {certos:.0%} dos passos de tempo são de {passo:g} s (os mais comuns: "
@@ -219,15 +222,22 @@ def corrigir_tempo(ficha: dict, desloc: pd.Timedelta, passo_s: float) -> tuple[d
 
 
 def trocar_dia_e_mes(ficha: dict) -> dict | None:
-    """A mesma ficha com %d e %m trocados, se o formato tem os dois lado a lado."""
+    """A mesma ficha com %d e %m trocados, se o formato os tem lado a lado, sem o ano na frente
+    (aaaa-mm-dd só se lê de um jeito)."""
     f = deepcopy(ficha)
     t = f["leitura"]["tempo"]
-    novo = re.sub(r"%([dm])([/.\- ]?)%([dm])",
-                  lambda m: f"%{m.group(3)}{m.group(2)}%{m.group(1)}", str(t.get("formato")), count=1)
-    if novo == t.get("formato"):
+    onde = t["base"] if isinstance(t.get("base"), dict) else t
+    if ordem_do_formato(onde.get("formato")) is None:
         return None
-    t["formato"] = novo
+    onde["formato"] = re.sub(r"%([dm])([/.\- _]?)%([dm])",
+                             lambda m: f"%{m.group(3)}{m.group(2)}%{m.group(1)}", str(onde["formato"]), count=1)
     return f
+
+
+def saltos(tabela: pd.DataFrame, passo: float) -> int:
+    """Quantas vezes o relógio não andou um passo, na ordem do tempo."""
+    d = tabela.index.sort_values()
+    return int(((d[1:] - d[:-1]).total_seconds().to_numpy(float) != passo).sum()) if len(d) > 1 else 0
 
 
 def dia_ou_mes(ficha: dict, tabela: pd.DataFrame) -> bool:
@@ -250,12 +260,25 @@ def conferir_leitura(ficha: dict, arquivos: list[Path], rec: F.Receita, const: d
                      ) -> tuple[Conferencia | None, pd.DataFrame | None, list[str]]:
     """As etapas que não gravam NetCDF: leitura, prévia e coerência física. Devolve a
     reprovação (None, se passou), a tabela lida e os avisos."""
+    const = F.constantes(ficha, const)
     try:
         tabela = F.ler(ficha, arquivos, rec, const)
     except F.FichaInvalida as e:
         return Conferencia(False, "leitura", e.problemas), None, []
     probs, avisos = previa(tabela, rec, const)
     avisos += tabela.attrs.get("avisos", [])
+    if not probs and dia_ou_mes(ficha, tabela):
+        # os dois jeitos leem: a virada da meia-noite, ou de um arquivo para o outro, diz qual é
+        passo, trocada = float(const.get("integration_time", 60)), trocar_dia_e_mes(ficha)
+        try:
+            agora, outros = saltos(tabela, passo), saltos(F.ler(trocada, arquivos, rec, const), passo)
+        except F.FichaInvalida:
+            agora = outros = 0
+        tabela.attrs["dia_ou_mes"] = outros <= agora      # senão, o relógio já decidiu
+        if outros < agora:
+            t = trocada["leitura"]["tempo"]
+            probs = [f"o dia e o mês estão trocados: o relógio dá {agora} salto(s) com este formato e {outros} com "
+                     f"{(t.get('base') or t)['formato']!r}"]
     if probs:
         return Conferencia(False, "previa", probs, avisos, linhas=len(tabela)), tabela, avisos
     coer = COERENCIA.get(rec.nome)
@@ -275,6 +298,7 @@ def conferir_leitura(ficha: dict, arquivos: list[Path], rec: F.Receita, const: d
 
 def conferir(ficha: dict, arquivos: list[Path], rec: F.Receita, esquema: Esquema, const: dict,
              saida: Path, pontos: list | None = None) -> Conferencia:
+    const = F.constantes(ficha, const)
     reprovada, tabela, avisos = conferir_leitura(ficha, arquivos, rec, const)
     if reprovada:
         return reprovada
@@ -302,9 +326,10 @@ def conferir(ficha: dict, arquivos: list[Path], rec: F.Receita, esquema: Esquema
     else:
         avisos.append("sem pontos de controle: fuso e início/fim do intervalo não foram "
                       "conferidos nos dados (vêm da ficha)")
-        if dia_ou_mes(ficha, tabela):
+        if tabela.attrs.get("dia_ou_mes"):
+            t = ficha["leitura"]["tempo"]
             avisos.append("o dia e o mês podem estar trocados: os dados leem dos dois jeitos com o formato "
-                          f"{ficha['leitura']['tempo']['formato']!r}; confira uma data conhecida")
+                          f"{(t.get('base') or t)['formato']!r}; confira uma data conhecida")
     return Conferencia(True, "ok", [], avisos, arquivos_nc, linhas=len(tabela))
 
 
@@ -315,15 +340,16 @@ def conferir_e_ajustar(ficha: dict, arquivos: list[Path], rec: F.Receita, esquem
     início/fim, ou o dia trocado com o mês, corrige a ficha e confere de novo."""
     ajustes: list[str] = []
     res = conferir(ficha, arquivos, rec, esquema, const, saida, pontos)
-    passo = float(const.get("integration_time", 60))
+    passo = float(F.constantes(ficha, const).get("integration_time", 60))
     if not res.ok and res.etapa == "controle" and res.deslocamento is None:
         # nenhum valor esperado por perto: com dias até 12, trocar dia e mês passa na prévia
         trocada = trocar_dia_e_mes(ficha)
         if trocada is not None:
             outra = conferir(trocada, arquivos, rec, esquema, const, saida, pontos)
             if outra.ok or outra.deslocamento is not None:
+                t = trocada["leitura"]["tempo"]
                 ajustes.append("ajuste pelos pontos de controle: dia e mês estavam trocados (formato "
-                               f"{trocada['leitura']['tempo']['formato']!r})")
+                               f"{(t.get('base') or t)['formato']!r})")
                 log(ajustes[-1])
                 ficha, res = trocada, outra
                 max_ajustes += 1

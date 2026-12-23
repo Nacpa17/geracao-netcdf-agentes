@@ -1,0 +1,343 @@
+{
+ "llm": "nenhum",
+ "frases": 232,
+ "certos": 241,
+ "não lidos": 43,
+ "errados": 0,
+ "por_prova": {
+  "1": {
+   "certos": 78,
+   "não lidos": 1,
+   "errados": 0
+  },
+  "2": {
+   "certos": 33,
+   "não lidos": 6,
+   "errados": 0
+  },
+  "3": {
+   "certos": 46,
+   "não lidos": 5,
+   "errados": 0
+  },
+  "4": {
+   "certos": 46,
+   "não lidos": 4,
+   "errados": 0
+  },
+  "5": {
+   "certos": 26,
+   "não lidos": 15,
+   "errados": 0
+  },
+  "6": {
+   "certos": 12,
+   "não lidos": 12,
+   "errados": 0
+  }
+ },
+ "sem_decidir_quando_nao_da": 36,
+ "falhas": [
+  {
+   "texto": "O outro logger marca o fim do minuto; este, o início.",
+   "campo": "marca",
+   "certo": "inicio",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "relogio atrasado 2 minutos; UTC",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Hora de Brasília menos uma hora (Manaus).",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Os dados do pluviômetro estão em UTC e os do disdrômetro também, com o horário marcando o começo do minuto.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Local time (Boulder, CO), start of each minute.",
+   "campo": "fuso",
+   "certo": "America/Denver",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Times in EST, end of the averaging interval.",
+   "campo": "fuso",
+   "certo": "Etc/GMT+5",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Intervalo de 60 s; início 13:53 UTC, fim 14:53 UTC.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Horário final das medidas do dia: 18:00 UTC.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "RD-80 em Tefé, hora local.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Estação Campina, em Tabatinga, hora local.",
+   "campo": "fuso",
+   "certo": "America/Eirunepe",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Station at Lamont, Oklahoma, local time. Data sent to Manaus.",
+   "campo": "fuso",
+   "certo": "America/Chicago",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O relógio marca 4 horas a mais que Manaus.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O técnico disse que o relógio é o do notebook dele, que é de São Paulo.",
+   "campo": "fuso",
+   "certo": "America/Sao_Paulo",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Hora do computador = hora de Manaus. Ele acumula durante um minuto e só então escreve a linha com a hora.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "No arquivo de log o horário está certo em relação ao UTC, sem diferença.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Tudo três horas adiantado em relação à hora de Brasília, ou seja, UTC.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Eduardo, os arquivos do JWD estão na pasta. Lembra que o horário é o universal, e que o programa carimba a linha quando fecha o minuto.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Eduardo, os arquivos do JWD estão na pasta. Lembra que o horário é o universal, e que o programa carimba a linha quando fecha o minuto.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Arquivos de 2023 da Campina. Horário do notebook: Manaus. O minuto anotado é o de início.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Arquivos de 2023 da Campina. Horário do notebook: Manaus. O minuto anotado é o de início.",
+   "campo": "marca",
+   "certo": "inicio",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "A coluna de hora é a hora de Brasília. Diferença para o UTC: 3 horas.",
+   "campo": "fuso",
+   "certo": "America/Sao_Paulo",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Hora: local. Local: Santa Maria, RS. Intervalo: 1 minuto terminando no horário.",
+   "campo": "fuso",
+   "certo": "America/Sao_Paulo",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O radar usa UTC, a gente usa a hora daqui, de Belém.",
+   "campo": "fuso",
+   "certo": "America/Belem",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Amostras de 1 min identificadas pelo instante de início, em tempo universal coordenado.",
+   "campo": "marca",
+   "certo": "inicio",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O pico das 15:32 (hora do arquivo) aparece às 19:32 UTC no radar.",
+   "campo": "fuso",
+   "certo": "Etc/GMT+4",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Clock: local (BRT). Label: right edge of the bin.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Bins are labeled with their left edge, times in UTC.",
+   "campo": "marca",
+   "certo": "inicio",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Timestamps correspond to the time at which the one-minute sample was completed.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Time is Amazon Time (AMT, UTC-4) all year round, sample start.",
+   "campo": "marca",
+   "certo": "inicio",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Each line gives the drops recorded since the previous line; the hour is UTC.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "El equipo guarda en UTC y rotula cada minuto con la hora en que termina.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O servidor onde os arquivos ficam está em UTC, mas o aparelho tem relógio próprio, na hora de Manaus.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O nome do arquivo usa a hora UTC; dentro dele, a hora é a de Manaus.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Comparamos com o satélite, que é em UTC, e deu 4 horas de diferença para menos.",
+   "campo": "fuso",
+   "certo": "Etc/GMT+4",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O aparelho não aceita UTC, só hora local; ficou na de Belém.",
+   "campo": "fuso",
+   "certo": "America/Belem",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Trabalho em Brasília, mas a estação é a do ATTO e o relógio é o de lá.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O cabeçalho traz a hora UTC e as linhas, a hora local de Manaus.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Zero hora do arquivo é 4 da manhã em UTC.",
+   "campo": "fuso",
+   "certo": "Etc/GMT+4",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Local time here is UTC-4 but the logger was left at UTC-3 after moving from Brasília.",
+   "campo": "fuso",
+   "certo": "Etc/GMT+3",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "It should have been UTC, but the technician set it to Manaus time.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "The clock is one hour ahead of Manaus.",
+   "campo": "fuso",
+   "certo": "Etc/GMT+3",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Dados em UTC? Não: hora de Brasília.",
+   "campo": "fuso",
+   "certo": "America/Sao_Paulo",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O início do intervalo é o que o programa antigo gravava; o novo grava o fim, e estes são do novo.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  }
+ ]
+}

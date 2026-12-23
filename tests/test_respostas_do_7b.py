@@ -61,8 +61,8 @@ def test_2a_rodada_o_agente_completo_conserta_o_que_o_modelo_errou(rodada_2, tmp
     assert sum(x["corrigida_pela_fisica"] for x in r["linhas"]) == 3
 
 
-def test_o_erro_que_o_7b_base_aprovou_sai_com_aviso(rodada_2, tmp_path):
-    # sem pontos de controle, ele leu "FIM do minuto" como início: as regras da descrição avisam
+def test_o_erro_que_o_7b_base_aprovou_e_corrigido_pela_descricao(rodada_2, tmp_path):
+    # sem pontos de controle, ele leu "FIM do minuto" como início: valem as regras da descrição, com aviso
     prep = bench.preparar(tmp_path / "p", n_minutos=720, minutos_por_arquivo=720)
     v = "fim_hora_local"
     const = carregar_constantes(prep["constantes"][v])
@@ -70,5 +70,5 @@ def test_o_erro_que_o_7b_base_aprovou_sai_com_aviso(rodada_2, tmp_path):
     r = A.rodar([Path(a) for a in prep["dados"][v]], F.receita("rd80", const), carregar_esquema(bench.ESQUEMA_RD80),
                 const, tmp_path / "s", descricao=bench.VARIANTES_NOVAS[v].descricao,
                 cliente=ClienteRoteirizado(respostas), log=lambda *a: None, reparo=True, ler_descricao=True)
-    assert r.sucesso and r.ficha["leitura"]["tempo"]["marca"] == "inicio"
-    assert any("parece dizer que o horário marca o fim do intervalo" in a for a in r.avisos)
+    assert r.sucesso and r.iteracoes == 1 and r.ficha["leitura"]["tempo"]["marca"] == "fim"
+    assert any("marca o fim do intervalo, e o modelo leu inicio: valeu a descrição" in a for a in r.avisos)
