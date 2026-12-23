@@ -35,10 +35,10 @@ DEPOIS, COM A VPN LIGADA:
    4-painel e baixe com o 3-baixar-resultados, como no passo 5.
 
 7. TREINO do modelo da ficha: 6-rodar-treino.cmd põe o peft no ambiente e submete o
-   job da 3ª rodada: mede o que o 7B sem treino e o da 1ª rodada leem nas 232
-   descrições da prova, treina o modelo novo com perguntas curtas e formatos variados,
-   parando no melhor ponto, e avalia tudo (umas 2 horas). O modelo novo fica em
-   modelos/ficha-7b-r3; os das rodadas anteriores continuam onde estão.
+   job da 3ª rodada: mede o que o 7B sem treino e o da 1ª rodada leem nas 399
+   descrições da prova. Se o sem treino já basta, para aí; se não, treina o modelo novo
+   com perguntas curtas e formatos variados, no melhor ponto, e avalia tudo (umas
+   2 horas). O modelo novo fica em modelos/ficha-7b-r3; os outros continuam onde estão.
    Acompanhe pelo 4-painel e baixe com o 3-baixar-resultados.
 
 8. SEM GPU: 7-testar-sem-gpu.cmd roda a avaliação com o 7B treinado só no processador
@@ -61,8 +61,9 @@ DEPOIS, COM A VPN LIGADA:
     ficha-7b na placa (a opção 2 do 10, sem precisar digitar). Usa o ambiente que o 10
     criou; com uma placa de 12 GB leva poucos minutos.
 
-13. O QUE O MODELO LÊ NAS DESCRIÇÕES: 12-ler-descricoes-no-pc.cmd mostra as 232
-    descrições da prova ao ficha-7b, na placa de vídeo, e confere o que ele lê. É o que
-    o agente pede ao modelo desde a versão 1.11.0. Leva uns 10 minutos, sem VPN.
+13. O QUE O MODELO LÊ NAS DESCRIÇÕES: 12-ler-descricoes-no-pc.cmd mostra as 399
+    descrições da prova ao Qwen2.5-Coder 7B sem treino (baixa 4,7 GB na primeira vez) e
+    ao ficha-7b, na placa de vídeo, e confere o que cada um lê. É o que o agente pede ao
+    modelo desde a versão 1.11.0. Leva uns 15 minutos por modelo, sem VPN.
 
 Passo a passo completo: https://github.com/Nacpa17/geracao-netcdf-agentes/blob/main/sdumont/README.md

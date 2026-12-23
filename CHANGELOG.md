@@ -2,6 +2,30 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.12.0] - 2026-12-23
+
+O Qwen2.5-Coder-7B sem treino vira o segundo leitor da descrição: 18/18 nos formatos conhecidos, com e sem pontos de controle, sem placa de vídeo. Tudo o que só ele lê sai com um pedido de conferência. Detalhes em `docs/ficha.md`, "O 7B sem treino como segundo leitor".
+
+### Adicionado
+
+- Conferência do que o modelo cita: o trecho, além de estar na descrição, não pode falar do relógio de outro aparelho, de como era antes, do cabeçalho, do que se quer na saída, do fim do dia ou do início da chuva, nem vir depois de uma negação. Cada conferência nasceu de um erro do 7B.
+- Aviso em tudo o que só o modelo leu, com o trecho.
+- Regras da descrição: conta com uma cidade ("uma hora à frente de Manaus", "ao meio-dia de Manaus o arquivo marca 16:00"), conversão já feita ("já somei 4 horas"), metadados ("tz=UTC; stamp=end; date=DMY"), data de exemplo ("02/05/2024 é 5 de fevereiro"), "4 da manhã", pergunta respondida ("Em UTC? Não: hora de Brasília") e mais estados e cidades.
+- Quatro provas novas de descrições, com 167 frases, 13 delas da documentação de outras redes: `benchmarks/geracao/descricoes.json` tem agora 399. Resultados em `benchmarks/results/descricoes_7b_2026-12-23/`.
+- `12-ler-descricoes-no-pc.cmd` mede o Qwen2.5-Coder 7B sem treino do Ollama ao lado do `ficha-7b`.
+
+### Mudado
+
+- Na resposta do modelo, o trecho vem antes do valor.
+- O que passou na primeira resposta do modelo vale, mesmo que a segunda, ao corrigir outro item, desista dele.
+- O job da 3ª rodada pula o treino se as regras e o 7B sem treino já bastam (`TREINAR=sim` treina assim mesmo). O treino grava em disco o melhor ponto de cada validação.
+
+### Corrigido
+
+- Regras da descrição: "o técnico acha que está em UTC, mas não garante" e "se piden en UTC, pero el archivo está en hora de Leticia" eram lidos como UTC; "o produto final sai em UTC, no início do minuto", como início do minuto no arquivo; "vieram em hora de Brasília, mas já somaram 3 horas", como Brasília.
+- Num aparelho novo, "o pluviômetro grava em UTC" não era lido: as regras tomavam o pluviômetro por outro aparelho.
+- "America/Belém", com acento, era recusado, e o modelo desistia da resposta certa.
+
 ## [1.11.0] - 2026-12-23
 
 O modelo de linguagem deixa de receber a ficha: só lê a descrição e mostra onde ela diz cada coisa. Detalhes em `docs/ficha.md`, "Quem lê a descrição".

@@ -4,8 +4,9 @@ Cada frase de `benchmarks/geracao/descricoes.json` traz a resposta de uma pessoa
 ou fim do intervalo, ordem do dia e do mês), e null onde ela não diz ou não se decide. Ler errado é o
 que não pode acontecer; não ler é aceitável, porque o relatório avisa.
 
-São 232 frases em seis provas, cada uma escrita antes de ajustar as regras com ela; a 6ª foi feita
-para derrubá-las. A primeira leitura de cada uma está em docs/ficha.md.
+São 399 frases em dez provas, cada uma escrita antes de ajustar o código com ela. A 6ª foi feita para
+derrubar as regras; a 8ª tem frases da documentação de outras redes (o campo "fonte" diz qual). A
+primeira leitura de cada uma está em docs/ficha.md.
 
 Com um modelo, saem três notas: a dele sozinho na pergunta curta (`geracao_netcdf.pergunta`), a do
 agente (as regras e, onde elas não leem, o modelo) e a dos avisos: quantas vezes os dois discordam, e

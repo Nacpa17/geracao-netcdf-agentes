@@ -101,24 +101,31 @@ A ficha achada passa pela mesma conferência que a do modelo, em todos os arquiv
 
 O fuso, o início ou fim do intervalo e a ordem do dia e do mês não estão no arquivo: só a descrição os diz. Nas rodadas gravadas no SDumont2nd, **todos** os erros dos modelos foram na leitura do arquivo (contar colunas, pular linhas), e nenhum na descrição. A leitura do arquivo passou para o programa na versão 1.9.0; na 1.11.0 o modelo deixou de receber a ficha e ficou só com a parte que faz bem.
 
-**As regras** ([`descricao.py`](../geracao_netcdf/descricao.py)) leem as três coisas quando a descrição as diz de um jeito só. Fazem a conta de "4 horas atrás do UTC", de "some 3 horas para ter UTC" e do mesmo instante nos dois relógios ("12:00 no arquivo são 15:00 em UTC"); sabem que "quero o NetCDF em UTC" fala da saída e que o relógio do radar ao lado não é o deste arquivo. Dois fusos, uma dúvida ("acho que UTC") ou outro horário na mesma oração não decidem nada.
+**As regras** ([`descricao.py`](../geracao_netcdf/descricao.py)) leem as três coisas quando a descrição as diz de um jeito só. Fazem a conta de "4 horas atrás do UTC", de "uma hora à frente de Manaus", de "some 3 horas para ter UTC" e do mesmo instante nos dois relógios ("12:00 no arquivo são 15:00 em UTC"); sabem que "quero o NetCDF em UTC" fala da saída e que o relógio do radar ao lado não é o deste arquivo. Dois fusos, uma dúvida ("acho que UTC"), a hora de um lugar que a tabela não tem ou outro horário na mesma oração não decidem nada.
 
 **O modelo** ([`pergunta.py`](../geracao_netcdf/pergunta.py)) recebe só a descrição e responde assim:
 
 ```json
-{"fuso": {"valor": "UTC-3", "trecho": "três horas atrás do UTC"}, "marca": {"valor": "fim", "trecho": "as gotas do minuto que acabou"}, "ordem": null}
+{"fuso": {"trecho": "três horas atrás do UTC", "valor": "UTC-3"}, "marca": {"trecho": "as gotas do minuto que acabou", "valor": "fim"}, "ordem": null}
 ```
 
-O programa confere cada resposta antes de usá-la: o fuso tem de existir; o trecho tem de estar na descrição, palavra por palavra, e falar do assunto; e, se as regras leem no trecho outra coisa (o sinal trocado, por exemplo), a resposta não vale. O que não passa volta uma vez, com o motivo, e depois fica sem resposta.
+O programa confere cada resposta antes de usá-la:
 
-**Quando os dois leem**, valem as regras, e o relatório avisa se o modelo leu outra coisa. O que só o modelo leu vale, com o trecho à vista. O que ninguém leu fica como os detectores supuseram, com o aviso. O `RELATORIO.md` traz tudo isso em "Lido na descrição e no cabeçalho", para a pessoa conferir em segundos:
+- o fuso tem de existir;
+- o trecho tem de estar na descrição (uma preposição trocada ao copiar passa; uma palavra, um número ou um sinal, não) e falar do assunto;
+- o trecho não pode ser de outra coisa: o relógio do radar ao lado, o fuso que se pede para a saída, o que a frase nega, o fim do dia no lugar do fim do minuto, a hora de antes de alguém somar as 4 horas;
+- se as regras leem no trecho outra coisa (o sinal trocado, por exemplo), a resposta não vale.
+
+O que não passa volta uma vez, com o motivo, e depois fica sem resposta. O que já tinha passado fica.
+
+**Quando os dois leem**, valem as regras, e o relatório avisa se o modelo leu outra coisa. O que só o modelo leu vale, com o trecho à vista e um pedido de conferência. O que ninguém leu fica como os detectores supuseram, com o aviso. O `RELATORIO.md` traz tudo isso em "Lido na descrição e no cabeçalho", para a pessoa conferir em segundos:
 
 ```
 - o fuso: America/Manaus (regras e modelo), em "o relógio ficou na hora de Manaus"
 - o início/fim do intervalo: fim (só o modelo), em "a linha sai quando o minuto acaba"
 ```
 
-Modelo que não responde não para o processo: segue com as regras, e o relatório avisa. Com pontos de controle, os dados conferem os dois leitores.
+Modelo que não responde não para o processo: segue com as regras, e o relatório avisa. Com pontos de controle, os dados conferem os dois leitores. Não é preciso treinar nada nem ter placa de vídeo: basta o Qwen2.5-Coder 7B do Ollama (`ollama pull qwen2.5-coder:7b`, 4,7 GB, e `--llm openai:qwen2.5-coder:7b@http://localhost:11434/v1`). A pergunta é feita uma vez por formato novo.
 
 **A ficha inteira** continua a ir para o modelo quando a correção pela física não acha nenhuma leitura que passe, e no benchmark que mede o modelo sozinho. Nessa conversa, uma ficha igual à de uma tentativa que falhou volta com o aviso, e o modelo passa a sortear a resposta (temperatura 0,7 e depois 1,0).
 
@@ -311,7 +318,7 @@ As 31 estações somam 220 mil registros. O que a versão 1.9.0 não lia:
 
 **Os formatos de campo** ([`sintetico_campo.py`](../geracao_netcdf/sintetico_campo.py)) foram escritos antes do código que os lê, com as manias que aparecem nesses arquivos e nas ferramentas que as pessoas usam. Eles pegaram o que as estações não pegaram, inclusive erros calados: `-Inf` virava contagem, e "é preciso somar 4 horas para ter UTC" era lido como UTC.
 
-**As descrições** ([`descricoes.json`](../benchmarks/geracao/descricoes.json)) são seis provas, cada uma escrita antes de ajustar as regras com ela, então o número da tabela é depois dos ajustes. A medida limpa é a primeira leitura das três últimas:
+**As descrições** ([`descricoes.json`](../benchmarks/geracao/descricoes.json)) eram então seis provas, cada uma escrita antes de ajustar as regras com ela, e o número da tabela é depois dos ajustes. A medida limpa é a primeira leitura das três últimas:
 
 | Primeira leitura | Lidas certo | Não lidas | Lidas errado |
 |---|---|---|---|
@@ -338,18 +345,54 @@ O que mudou no papel do modelo está em [Quem lê a descrição](#quem-lê-a-des
 - **O cabeçalho do arquivo também era lido sem cuidado.** Qualquer "UTC" num comentário valia como relógio em UTC, mesmo em `# time zone: UTC-4`: quatro horas de erro, sem aviso. Agora valem as mesmas regras da descrição.
 - **Mais formatos, mais casos raros.** Uma semente nova de 400 formatos mostrou dois erros sem aviso que as anteriores não tinham, os dois em dias sem chuva, quando a física não tem o que conferir: o número da linha e o do registro "batiam" entre si como se fossem taxa e gotas, e um arquivo com as classes em ordem inversa era lido sem olhar os nomes. Outro caso só aparece em janeiro: "mês 1, dia 9" e "dia 9 do ano" dão a mesma data, e a leitura certa sumia. Corrigidos, uma campanha de 800 formatos inéditos deu **796 certos e 4 errados com aviso**, e outra de 300, só de dias secos, 296 e 4. Nenhum erro calado e nenhum recusado. Os que restam são indecidíveis: dia e mês trocados, ou colunas sem nome num dia seco.
 
-O que falta medir é o modelo em uso (`ficha-7b`) com a pergunta curta: o atalho `12-ler-descricoes-no-pc.cmd` faz isso no PC, e o job da 3ª rodada, no SDumont2nd.
+### O 7B sem treino como segundo leitor (23/12/2026, versão 1.12.0)
 
-### A 3ª rodada de treino (pronta, ainda não rodada)
+Faltava saber se o modelo precisa de mais treino para ler a descrição. Os pesos oficiais do Qwen2.5-Coder-7B-Instruct, sem treino nenhum e em 4 bits (4,5 GB), responderam à pergunta curta em 399 descrições, numa máquina de 2 núcleos, sem placa de vídeo, em uns 15 s cada.
 
-As duas primeiras rodadas ensinaram a ler o arquivo, que hoje é trabalho do programa. A 3ª ensina o que sobrou, e o job ([`sdumont/treino.srm`](../sdumont/treino.srm)) mede antes se ela é necessária:
+A medida limpa é a primeira leitura de cada prova nova, feita uma vez só, com frases que o código daquele momento não tinha visto. A 8ª tem 13 frases tiradas da documentação de outras redes (NOAA, NASA, AmeriFlux, SIAR...; a fonte está em [`descricoes.json`](../benchmarks/geracao/descricoes.json)) e descrições compridas, como um e-mail; a 9ª imita um colega descrevendo o arquivo; a 10ª foi escrita com o código já fechado.
 
-1. **Antes de treinar**, o 7B sem treino e o `ficha-7b` respondem à pergunta curta nas 232 descrições da prova. Se o 7B sem treino já ler bem, a resposta certa é não treinar.
+| Primeira leitura: certas, não lidas, erradas | Regras | 7B sozinho | Agente (regras e, onde elas não leem, o 7B) |
+|---|---|---|---|
+| 7ª prova: 60 frases, 89 informações | 51, 37, 2 | 72, 12, 6 | |
+| 8ª prova: 37 frases, 51 informações | 25, 24, 2 | 42, 4, 6 | |
+| 9ª prova: 40 frases, 62 informações | 50, 12, 0 | 52, 5, 5 | 57, 1, 4 |
+| 10ª prova: 30 frases, 36 informações | 15, 21, 0 | 21, 13, 2 | 22, 12, 2 |
+
+O modelo lê muito do que as regras não leem, e erra parte disso. Daí as três decisões da versão 1.12.0:
+
+1. **As regras continuam na frente.** Na 9ª e na 10ª provas elas deixaram 33 informações sem ler, mas não erraram nenhuma.
+2. **O que só o modelo lê sai sempre com um pedido de conferência**, com o trecho ao lado. Um erro dele não passa calado.
+3. **Cada erro dele virou uma conferência nova, e não mais treino.** O trecho citado existia, mas falava de outra coisa: o relógio do radar ao lado, o programa antigo, o cabeçalho, o fim do dia, o início da chuva, o horário de verão, a hora de Brasília de antes de alguém somar 3 horas. Quando a conta está no trecho, quem a faz é o programa: "uma hora à frente de Manaus" é UTC-3.
+
+Com o código final, nas 399 descrições das dez provas (522 informações; ler o que a frase não diz também conta como erro):
+
+| | Lidas certo | Não lidas | Lidas errado |
+|---|---|---|---|
+| Regras | 416 | 106 | 0 |
+| 7B sozinho | 457 | 58 | 8 |
+| **Agente** | **487** | 32 | 4, todas com aviso |
+
+Esta tabela é depois dos ajustes, com quase todas as frases à vista: vale como teste de que nada quebrou, não como previsão. A previsão é a tabela de cima.
+
+**Os 18 formatos, com esse 7B respondendo de verdade:** 7/7 no benchmark, 6/6 nos novos e 5/5 nos inéditos, com e sem pontos de controle, tudo na 1ª tentativa. O resto continua igual: as 31 estações reais, registro por registro, e 398 de 400 formatos de campo com uma semente nova (1 recusado e 1 com aviso; nenhum erro calado).
+
+O que mais se testou:
+
+- **Copiar antes de responder** (o trecho antes do valor) ajudou pouco: em 33 descrições sorteadas, os erros da resposta crua foram de 12 para 8. A conferência fez o resto.
+- **Uma segunda pergunta, com um exemplo concreto** ("o registro das 10:00 guarda a chuva de que minuto?"), não serviu: o 7B escolhe quase sempre a primeira opção e contradisse 30 de 40 leituras certas. Ficou de fora.
+
+**O que isto não prova.** As frases são nossas, fora as 13 de documentação. E os pesos em 4 bits usados aqui não são o mesmo arquivo que o Ollama baixa (`ollama pull qwen2.5-coder:7b`): o atalho [`12-ler-descricoes-no-pc.cmd`](../sdumont/windows/12-ler-descricoes-no-pc.cmd) mede o do Ollama. Os resultados estão em [`benchmarks/results/descricoes_7b_2026-12-23/`](../benchmarks/results/descricoes_7b_2026-12-23/).
+
+### A 3ª rodada de treino (pronta, e deixou de ser necessária)
+
+As duas primeiras rodadas ensinaram a ler o arquivo, que hoje é trabalho do programa. A 3ª ensinaria o que sobrou: ler a descrição. Com o 7B sem treino no papel de segundo leitor, e com aviso em tudo o que só ele lê, ela não muda o resultado dos 18 formatos nem das 31 estações. O job ([`sdumont/treino.srm`](../sdumont/treino.srm)) continua pronto, e mede antes de gastar a placa:
+
+1. **Antes de treinar**, o 7B sem treino e o `ficha-7b` respondem à pergunta curta nas descrições da prova. Se as regras e o 7B sem treino já leem quase tudo sem errar, o job pula o treino (`TREINAR=sim` treina assim mesmo).
 2. **Os dados** ([`treino.py`](../geracao_netcdf/treino.py)): 2000 perguntas curtas sobre descrições sorteadas, com armadilhas (o relógio do radar ao lado, a saída pedida em UTC, uma dúvida); 500 fichas inteiras dos formatos simples; e 500 dos formatos de campo, com o gabarito que a física achou e que lê exatamente a tabela que gerou o arquivo. As frases da prova ficam de fora.
 3. **Onde parar**: na 2ª rodada, a perda já era 0,004 no passo 60 de 713, e o resto foi decorar. Agora a validação usa frases e formatos de data que o treino não vê, a cada 25 passos; fica o melhor ponto, e o treino acaba quando ela deixa de cair.
-4. **Depois**, o modelo novo passa pelas 232 descrições e pelos 18 formatos, sozinho e com o agente completo, ao lado do 7B base e do `ficha-7b`; o 14B, só pelas descrições.
+4. **Depois**, o modelo novo passa pelas descrições e pelos 18 formatos, sozinho e com o agente completo, ao lado do 7B base e do `ficha-7b`; o 14B, só pelas descrições.
 
-O script de treino foi ensaiado de ponta a ponta com o modelo de 0,5B, na CPU.
+O script de treino foi ensaiado de ponta a ponta com o modelo de 0,5B, na CPU, em poucos exemplos. Num ensaio maior, de 560 perguntas, a perda nas frases que o treino não vê caiu de 0,272 para 0,061 em 60 passos, sem subir. Ele parou no passo 80, por falta de memória na máquina do ensaio, e o modelo não chegou a ser medido; por isso o script agora grava no disco o melhor ponto de cada validação.
 
 ## Limites
 

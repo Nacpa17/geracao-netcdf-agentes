@@ -151,6 +151,7 @@ def main(argv=None) -> int:
                         v = validar()
                         if v < melhor[0]:
                             melhor, guardado, sem_melhorar = (v, passo), pesos(), 0
+                            modelo.save_pretrained(Path(a.saida) / "lora")     # se o job cair, o melhor até aqui está no disco
                         else:
                             sem_melhorar += 1
                         texto += f" | validação {v:.4f} (melhor: {melhor[0]:.4f}, no passo {melhor[1]})"

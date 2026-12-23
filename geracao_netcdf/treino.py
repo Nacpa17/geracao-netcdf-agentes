@@ -399,8 +399,8 @@ def resposta_da_pergunta(d: DT.Descricao) -> str:
     itens = {}
     for campo in PE.CAMPOS:
         valor = getattr(d, campo)
-        itens[campo] = None if valor is None else {"valor": _valor_do_fuso(valor) if campo == "fuso" else valor,
-                                                   "trecho": d.trechos[campo]}
+        itens[campo] = None if valor is None else {"trecho": d.trechos[campo],
+                                                   "valor": _valor_do_fuso(valor) if campo == "fuso" else valor}
     return f"```json\n{json.dumps(itens, ensure_ascii=False)}\n```"
 
 
@@ -413,7 +413,7 @@ def _pergunta_errada(rng, certa: str) -> str:
     alvo = itens[ditos[int(rng.integers(len(ditos)))]]
     erro = int(rng.integers(3))
     if erro == 0 and itens["fuso"]:
-        itens["fuso"]["valor"] = "America/Brasilia" if "/" in itens["fuso"]["valor"] else "hora local"
+        itens["fuso"]["valor"] = "America/Amazonia" if "/" in itens["fuso"]["valor"] else "hora local"
     elif erro == 1 and itens["fuso"] and "UTC-" in itens["fuso"]["valor"]:
         itens["fuso"]["valor"] = itens["fuso"]["valor"].replace("-", "+")
     else:                                             # palavras trocadas em vez de copiadas

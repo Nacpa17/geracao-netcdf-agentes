@@ -1,0 +1,311 @@
+{
+  "llm": "Qwen2.5-Coder-7B-Instruct sem treino, 4 bits (OpenVINO), CPU",
+  "modo": "ficha",
+  "conjunto": "ineditos",
+  "controle": true,
+  "historico": "ultima",
+  "anti_repeticao": true,
+  "reparo": true,
+  "max_iteracoes": 3,
+  "variantes": 5,
+  "corretas": 5,
+  "taxa_acerto": 1.0,
+  "acerto_na_1a": 5,
+  "media_iteracoes": 1.0,
+  "pasta": "7b-sem-treino_ineditos_com_controle_completo",
+  "linhas": [
+    {
+      "variante": "dia_do_ano",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 0.0,
+      "repeticoes": 0,
+      "corrigida_pela_fisica": 1,
+      "tempo_total_s": 1.6,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "AnoDia",
+              "HoraMin"
+            ],
+            "formato": "%Y%j %H%M",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "N01..N20",
+            "RI": "Intens",
+            "Interval": "Intervalo",
+            "RA": "Chuva",
+            "RAT": "Acum"
+          }
+        }
+      },
+      "ajustes": [
+        "correção pela física: separador ',', nomes na linha 0, 0 linha(s) entre os nomes e os dados; tempo em ['AnoDia', 'HoraMin'] como '%Y%j %H%M'",
+        "contagens em 'N01', 'N02' ... 'N20' (20), RI em 'Intens': a chuva calculada das contagens bate com ela em 477 minutos (razão 1.000, correlação 1.0000)"
+      ]
+    },
+    {
+      "variante": "matlab_mes_abreviado",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 0.0,
+      "repeticoes": 0,
+      "corrigida_pela_fisica": 1,
+      "tempo_total_s": 1.6,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": "%",
+          "separador": "\t",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "tempo"
+            ],
+            "formato": "%d-%b-%Y %H:%M:%S",
+            "fuso": "UTC",
+            "marca": "fim"
+          },
+          "colunas": {
+            "contagens": "bin_01..bin_20",
+            "RI": "R",
+            "Interval": "intervalo",
+            "RA": "P",
+            "RAT": "Ptot"
+          }
+        }
+      },
+      "ajustes": [
+        "correção pela física: separador '\\t', nomes na linha 0, 0 linha(s) entre os nomes e os dados; tempo em ['tempo'] como '%d-%b-%Y %H:%M:%S'",
+        "contagens em 'bin_01', 'bin_02' ... 'bin_20' (20), RI em 'R': a chuva calculada das contagens bate com ela em 477 minutos (razão 1.000, correlação 1.0000)"
+      ]
+    },
+    {
+      "variante": "diametros_nas_colunas",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 0.0,
+      "repeticoes": 0,
+      "corrigida_pela_fisica": 1,
+      "tempo_total_s": 1.3,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "datetime_utc"
+            ],
+            "formato": "ISO8601",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": [
+              "D_0.359",
+              "D_0.455",
+              "D_0.551",
+              "D_0.656",
+              "D_0.771",
+              "D_0.913",
+              "D_1.116",
+              "D_1.331",
+              "D_1.506",
+              "D_1.665",
+              "D_1.912",
+              "D_2.259",
+              "D_2.584",
+              "D_2.869",
+              "D_3.198",
+              "D_3.544",
+              "D_3.916",
+              "D_4.350",
+              "D_4.859",
+              "D_5.373"
+            ],
+            "RI": "rain_rate",
+            "Interval": "integration_s",
+            "RA": "rain_amount",
+            "RAT": "rain_accum"
+          }
+        }
+      },
+      "ajustes": [
+        "correção pela física: separador ',', nomes na linha 0, 0 linha(s) entre os nomes e os dados; tempo em ['datetime_utc'] como 'ISO8601'",
+        "contagens em 'D_0.359', 'D_0.455' ... 'D_5.373' (20), RI em 'rain_rate': a chuva calculada das contagens bate com ela em 477 minutos (razão 1.000, correlação 1.0000)"
+      ]
+    },
+    {
+      "variante": "hora_antes_da_data",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 0.0,
+      "repeticoes": 0,
+      "corrigida_pela_fisica": 0,
+      "tempo_total_s": 1.4,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": "|",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "Data",
+              "Hora"
+            ],
+            "formato": "%d.%m.%Y %H:%M:%S",
+            "fuso": "America/Sao_Paulo",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "C1..C20",
+            "Interval": "Integracao",
+            "RAT": "Total"
+          }
+        }
+      },
+      "ajustes": []
+    },
+    {
+      "variante": "ano_2_digitos_am_pm",
+      "agente_ok": true,
+      "correto": true,
+      "iteracoes": 1,
+      "etapa_final": "ok",
+      "variaveis": "78/78",
+      "dias": "3/3",
+      "tempo_modelo_s": 86.6,
+      "repeticoes": 0,
+      "corrigida_pela_fisica": 1,
+      "tempo_total_s": 88.1,
+      "avaliacao": {
+        "correto": true,
+        "dias_esperados": 3,
+        "faltando": [],
+        "extras": [],
+        "variaveis_identicas": 78,
+        "variaveis_comparadas": 78,
+        "erros_esquema": 0,
+        "erros_referencia": 0,
+        "diferentes": {}
+      },
+      "plugin": null,
+      "ficha": {
+        "aparelho": "rd80",
+        "leitura": {
+          "codificacao": "utf-8",
+          "comentario": null,
+          "separador": ",",
+          "decimal": ".",
+          "linha_dos_nomes": 0,
+          "linhas_depois_dos_nomes": 0,
+          "tempo": {
+            "colunas": [
+              "DateTime"
+            ],
+            "formato": "%m/%d/%y %I:%M:%S %p",
+            "fuso": "UTC",
+            "marca": "inicio"
+          },
+          "colunas": {
+            "contagens": "Bin_1..Bin_20",
+            "RI": "RainRate_mmh",
+            "Interval": "IntervalSec",
+            "RA": "RainInterval_mm",
+            "RAT": "RainTotal_mm"
+          }
+        }
+      },
+      "ajustes": [
+        "correção pela física: separador ',', nomes na linha 0, 0 linha(s) entre os nomes e os dados; tempo em ['DateTime'] como '%m/%d/%y %I:%M:%S %p'",
+        "contagens em 'Bin_1', 'Bin_2' ... 'Bin_20' (20), RI em 'RainRate_mmh': a chuva calculada das contagens bate com ela em 477 minutos (razão 1.000, correlação 1.0000)"
+      ]
+    }
+  ]
+}

@@ -19,9 +19,10 @@ where ollama >nul 2>nul || (
   echo O Ollama nao foi encontrado. Instale de ollama.com e rode antes o 9-modelo-no-ollama.cmd.
   pause & exit /b 1
 )
-echo Este atalho mostra 232 descricoes de arquivos ao ficha-7b, na placa de video, e confere o
-echo que ele le: o fuso, o inicio ou fim do intervalo e a ordem da data. Leva uns 10 minutos.
-echo Nao precisa da VPN. Fechar a janela interrompe o teste.
+echo Este atalho mostra 399 descricoes de arquivos ao Qwen2.5-Coder 7B sem treino e ao ficha-7b,
+echo na placa de video, e confere o que cada um le: o fuso, o inicio ou fim do intervalo e a
+echo ordem da data. Leva uns 15 minutos por modelo e nao precisa da VPN. Na primeira vez, baixa
+echo o modelo sem treino da biblioteca do Ollama: 4,7 GB. Fechar a janela interrompe o teste.
 echo.
 echo Atualizando o pacote...
 "pc\.venv\Scripts\python.exe" -m pip install -q --upgrade "%PACOTE%"
@@ -36,7 +37,13 @@ if errorlevel 1 (
   timeout /t 15 >nul
 )
 echo.
-"pc\.venv\Scripts\python.exe" ler_descricoes_no_pc.py --modelo ficha-7b
+ollama pull qwen2.5-coder:7b
+if errorlevel 1 (
+  echo Nao consegui baixar o qwen2.5-coder:7b; a mensagem esta acima. Copie a janela para o Claude.
+  pause & exit /b 1
+)
+echo.
+"pc\.venv\Scripts\python.exe" ler_descricoes_no_pc.py --modelo qwen2.5-coder:7b --modelo ficha-7b
 if errorlevel 1 (
   echo.
   echo Algo deu errado: a mensagem esta acima e no arquivo .log, na pasta resultados\pc. Avise o Claude.

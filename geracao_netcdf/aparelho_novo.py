@@ -376,7 +376,7 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
     leitura, cab, notas = propor_leitura(arquivos, nome)
     fisica, n2 = propor_fisica(nome, cab, titulo)
     notas += n2
-    dito = DE.ler(descricao)                          # o fuso e o início/fim, por regras
+    dito = DE.ler(descricao, nome)                    # o fuso e o início/fim, por regras
     com_o_dito, notas_da_descricao = DE.aplicar(leitura, dito)
     if cliente is None and descricao.strip():
         leitura = com_o_dito

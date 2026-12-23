@@ -23,7 +23,7 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 | Rodar num Linux, com `pip` e sem GPU | [`implantacao/instalar.sh`](../implantacao/instalar.sh), `atto-campina --verificar` | pronto; falta a máquina |
 | Painel com chat | `atto-campina-painel` ([`painel_atto.py`](../geracao_netcdf/painel_atto.py), [`chat_dados.py`](../geracao_netcdf/chat_dados.py)) | pronto; chat sem modelo ou com modelo em CPU ou por API |
 | Aparelho novo, criando o código | `aparelho-novo` ([`aparelho_novo.py`](../geracao_netcdf/aparelho_novo.py), [`fisica_ficha.py`](../geracao_netcdf/fisica_ficha.py)) | pronto para aparelhos de física simples (estação, pluviômetro...); a estação meteorológica do ATTO foi criada assim |
-| Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | treinado no SDumont2nd em 09/12/2026: o 7B chegou ao nível do 14B; comprimido (Q8_0) e servido pelo Ollama, dá o mesmo resultado num PC sem placa de vídeo (16/12/2026) |
+| Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | treinado no SDumont2nd em 09/12/2026: o 7B chegou ao nível do 14B; comprimido (Q8_0) e servido pelo Ollama, dá o mesmo resultado num PC sem placa de vídeo (16/12/2026). Desde a versão 1.12.0 não é preciso: o agente completo usa o 7B sem treino, só para ler a descrição |
 
 ## Instalar numa máquina Linux
 
@@ -208,5 +208,5 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 - **E-mail:** a conta que vai mandar os e-mails e o endereço do professor.
 - **Máquina:** o computador Linux que vai rodar o `instalar.sh`.
 - **Pluviômetro da estação:** por que ele não viu a chuva de janeiro de 2024, e se isso continua.
-- **Modelo treinado na máquina:** levar o `ficha-7b-q8_0.gguf` (8,1 GB) e o `Modelfile` para o computador Linux, quando ele existir.
+- **Modelo na máquina (opcional):** `ollama pull qwen2.5-coder:7b` (4,7 GB, sem treino e sem placa de vídeo) para o segundo leitor da descrição de um formato novo. Sem ele, o agente segue só com as regras; a rotina diária não usa modelo.
 - **Outros aparelhos do FTP:** o ceilômetro, o GNSS, o MRR. Os de física simples entram pelo `aparelho-novo`; os outros precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.

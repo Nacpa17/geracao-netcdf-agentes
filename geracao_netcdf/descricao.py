@@ -38,7 +38,13 @@ LUGARES = {"manaus": "America/Manaus", "amazonas": "America/Manaus", "manacapuru
            "natal": "America/Fortaleza",
            "recife": "America/Recife", "maceio": "America/Maceio", "aracaju": "America/Maceio", "salvador": "America/Bahia",
            "palmas": "America/Araguaina", "buenos aires": "America/Argentina/Buenos_Aires", "bogota": "America/Bogota",
-           "lima": "America/Lima"}
+           "lima": "America/Lima", "iquitos": "America/Lima", "leticia": "America/Bogota", "tabatinga": "America/Eirunepe",
+           "tefe": "America/Manaus", "maranhao": "America/Fortaleza", "ceara": "America/Fortaleza", "piaui": "America/Fortaleza",
+           "paraiba": "America/Fortaleza", "rio grande do norte": "America/Fortaleza", "pernambuco": "America/Recife",
+           "alagoas": "America/Maceio", "sergipe": "America/Maceio", "bahia": "America/Bahia", "tocantins": "America/Araguaina",
+           "amapa": "America/Belem", "goias": "America/Sao_Paulo", "minas gerais": "America/Sao_Paulo",
+           "espirito santo": "America/Sao_Paulo", "santa catarina": "America/Sao_Paulo",
+           "rio grande do sul": "America/Sao_Paulo", "mato grosso": "America/Cuiaba"}
 NUMEROS = {"uma": 1, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
            "onze": 11, "doze": 12, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
            "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "una": 1, "dos": 2, "cuatro": 4, "siete": 7, "ocho": 8,
@@ -59,7 +65,7 @@ _TERMINA = r"(?:termin\w+|acab\w+|ends?|ended|ending|finish\w*|finaliz\w+)"
 _HORA = r"(\d{1,2})[:h](\d{2})(?::\d{2})?(?:\s*h)?"
 _MEIO = r"(?:\s+[\w-]+){0,4}?\s+"
 _NEGA = r"\b(?:nao|nunca|nem|not|never|nor)\b"
-_DUVIDA = (r"\?|\b(?:acho|ach[ao]mos|suponho|supomos|supost\w+|imagino|creio|creo|deve(?:m|ria|riam)? (?:ser|estar) (?!convert|entreg|export|salv|grav|gerad|envi)|"
+_DUVIDA = (r"\?|\b(?:acho|ach[ao]mos|acham? que|n(?:ao|o) (?:posso |podemos |puedo )?garant\w+|(?:cannot|can't|not) guarantee\w*|suponho|supomos|supost\w+|imagino|creio|creo|deve(?:m|ria|riam)? (?:ser|estar) (?!convert|entreg|export|salv|grav|gerad|envi)|"
            r"(?:i|we) (?:think|believe|guess|assume|suppose)|assumed|apparently|presumably|aparentemente|incomplet\w*|talvez|provavel\w*|parece\w*|nao sei|duvidas?|conferir|confirmar|maybe|probably|perhaps|"
            r"unsure|not sure|(?:ninguem|nobody|no one) (?:sabe|lembra|anot\w+|confer\w+|registr\w+|knows|remembers|wrote|checked|recorded)|desconhecid\w+|unknown|"
            r"(?:nao (?:tenho|temos|ha)|sem) certeza|not certain|no estoy segur[oa])\b")
@@ -70,7 +76,7 @@ _CORTESIA = (r"\b(?:qualquer|quaisquer|em caso de|caso (?:haja|tenha\w*)|se (?:h
 # "estação em Tefé", "station at Lamont": um lugar, conhecido ou não
 _ONDE = (r"\b(?:estacao|estacion|station|sitio|site|torre|tower|aparelho|instrumento|instrument|sensor|disdrom\w+|rd-?80)\s+"
          r"(?:[\w-]+,?\s+){0,3}?(?:em|at|in|en)\s+(?:the\s+|el\s+|la\s+|o\s+|a\s+)?(?!hora|local|utc|gmt)([a-z][\w-]+)")
-_UTC = r"(?:utc|gmt|greenwich|tempo universal|tiempo universal|universal time)"
+_UTC = r"(?:utc|gmt|greenwich|(?:tempo|tiempo|hora|horario) universal|universal time)"
 _N_HORAS = r"(\d{1,2})\s*h(?:oras?|ours?|rs?)?\b"
 _ANTES = r"(?:atras|detras|atrasad\w*|(?:a )?menos|behind|earlier|less)"
 _DEPOIS = r"(?:adiantad\w*|adelantad\w*|a frente|adelante|a mais|ahead|later|more)"
@@ -89,18 +95,35 @@ _CONTAS = [(rf"{_N_HORAS}[^.;\d]{{0,20}}?\b{_ANTES}\b[^.;]{{0,25}}?\b{_UTC}\b", 
            (rf"\b(?:para|to|into|ao)\b[^.;,\d]{{0,20}}?\b{_UTC}\b[^.;\d]{{0,20}}?{_SOMAR}[^.;\d]{{0,20}}?{_N_HORAS}", -1),
            (rf"{_TIRAR}[^.;\d]{{0,20}}?{_N_HORAS}[^.;]{{0,45}}?\b{_UTC}\b", 1),
            (rf"\b(?:para|to|into|ao)\b[^.;,\d]{{0,20}}?\b{_UTC}\b[^.;\d]{{0,20}}?{_TIRAR}[^.;\d]{{0,20}}?{_N_HORAS}", 1),
-           (rf"\b{_UTC}\s+(?:minus|menos)\s+{_N_HORAS}", -1), (rf"\b{_UTC}\s+(?:plus|mais|mas)\s+{_N_HORAS}", 1)]
+           (rf"\b{_UTC}\s+(?:minus|menos)\s+{_N_HORAS}", -1), (rf"\b{_UTC}\s+(?:plus|mais|mas)\s+{_N_HORAS}", 1),
+           # "+4 h para chegar ao UTC"
+           *((rf"{sinal}\s*{_N_HORAS}\s+(?:para|to)\s+(?:(?:chegar|passar|ir|ter|obter|get|reach|obtain)\s+)?(?:(?:a|ao|o|em|to|the)\s+)*{_UTC}\b", s)
+             for sinal, s in ((r"\+", -1), ("-", 1)))]
+_LUGAR = "(" + "|".join(sorted(LUGARES, key=len, reverse=True)) + ")"
+# a mesma conta com uma cidade: "4 horas a mais que Manaus", "uma hora atrás de Brasília"
+_CONTAS_COM_LUGAR = [(re.sub("LUGAR", _LUGAR.replace("(", "(?P<lugar>", 1), conta), sinal) for conta, sinal in (
+    (rf"{_N_HORAS}[^.;\d]{{0,20}}?\b{_ANTES}\b[^.;,\d]{{0,30}}?\bLUGAR\b", -1),
+    (rf"{_N_HORAS}[^.;\d]{{0,20}}?\b{_DEPOIS}\b[^.;,\d]{{0,30}}?\bLUGAR\b", 1),
+    (rf"\b(?:atrasa|atrasava)\s+{_N_HORAS}[^.;,\d]{{0,40}}?\bLUGAR\b", -1),
+    (rf"\b(?:adianta|adiantava)\s+{_N_HORAS}[^.;,\d]{{0,40}}?\bLUGAR\b", 1),
+    # "para a hora de Brasília, subtraia 3 h": o arquivo está 3 horas à frente de Brasília
+    (rf"\b(?:para|to|into)\b[^.;,\d]{{0,35}}?\bLUGAR\b[^.;\d]{{0,25}}?{_TIRAR}\s+-?\s*{_N_HORAS}", 1),
+    (rf"\b(?:para|to|into)\b[^.;,\d]{{0,35}}?\bLUGAR\b[^.;\d]{{0,25}}?{_SOMAR}\s+\+?\s*{_N_HORAS}", -1),
+    (rf"{_TIRAR}\s+-?\s*{_N_HORAS}[^.;\d]{{0,20}}?\b(?:para|to|into)\b[^.;,\d]{{0,35}}?\bLUGAR\b", 1),
+    (rf"{_SOMAR}\s+\+?\s*{_N_HORAS}[^.;\d]{{0,20}}?\b(?:para|to|into)\b[^.;,\d]{{0,35}}?\bLUGAR\b", -1))]
 # "12:00 no arquivo são 15:00 em UTC", "quando são 12:00 em UTC, o arquivo marca 09:00"
-_AS = r"(\d{1,2})[:h](\d{2})?(?:\s*h(?:oras?)?)?"
+_AS = r"(\d{1,2})(?:[:h](\d{2})|\s*h(?:oras?)?\b)(?:\s*h(?:oras?)?\b)?"
 _EM = r"\s*(?:em\s+|in\s+|en\s+|d[oe]\s+|of\s+|\()?"
 _DO_RELOGIO = r"(?:arquivo|file|archivo|relogio|clock|reloj|computador|logger|datalogger|aparelho|local|registro|record|pc)"
-_DUAS_HORAS = [
-    (rf"\b{_AS}\b[^.;\d]{{0,30}}?\b{_DO_RELOGIO}\b[^.;\d]{{0,30}}?(?:\b(?:sao|is|are|es|son|e|equivale\w*|corresponde\w*)\b|=)"
-     rf"[^.;\d]{{0,8}}{_AS}{_EM}{_UTC}\b", 1),
-    (rf"\b{_AS}{_EM}{_UTC}\b[^.;\d]{{0,30}}?\b{_DO_RELOGIO}\b[^.;\d]{{0,20}}?\b(?:marca|mostra|diz|indica|esta em|says?|shows?|reads?|"
+_ERA = r"(?:era|eram|sao|is|was|it (?:is|was)|marca\w*|mostra\w*|diz\w*|says?|said|reads?|shows?|son|eran)"
+_DUAS_HORAS = [(conta.replace("ONDE", onde), sinal) for onde in (_UTC, _LUGAR.replace("(", "(?P<lugar>", 1)) for conta, sinal in (
+    (rf"\b{_AS}[^.;\d]{{0,30}}?\b{_DO_RELOGIO}\b[^.;\d]{{0,30}}?(?:\b(?:sao|is|are|es|son|e|equivale\w*|corresponde\w*)\b|=)"
+     rf"[^.;\d]{{0,8}}{_AS}{_EM}ONDE\b", 1),
+    (rf"\b{_AS}{_EM}ONDE\b[^.;\d]{{0,30}}?\b{_DO_RELOGIO}\b[^.;\d]{{0,20}}?\b(?:marca|mostra|diz|indica|esta em|says?|shows?|reads?|"
      rf"dice|muestra)\s+(?:as\s+)?{_AS}", -1),
-    (rf"\b{_DO_RELOGIO}\b[^.;\d]{{0,30}}?\b{_AS}\b[^.;\d]{{0,25}}?(?:\b(?:quando|when|cuando|sao|is|equivale\w*|corresponde\w*)\b|=)"
-     rf"[^.;\d]{{0,20}}?\b{_AS}{_EM}{_UTC}\b", 1)]
+    (rf"\b{_DO_RELOGIO}\b[^.;\d]{{0,30}}?\b{_AS}[^.;\d]{{0,25}}?(?:\b(?:quando|when|cuando|sao|is|equivale\w*|corresponde\w*)\b|=)"
+     rf"[^.;\d]{{0,20}}?\b{_AS}{_EM}ONDE\b", 1),
+    (rf"\bONDE\s+{_ERA}\s+{_AS}[^.;\d]{{0,12}}?\b(?:arquivo|file|archivo|datalogger|logger)\s+{_ERA}\s+{_AS}", -1))]
 # "14:00 UTC" é um instante, não o relógio do arquivo; "das 00:00 às 23:59 UTC" são os horários dele
 _INSTANTE = (rf"(?<!\d)(?<!\d:)(?<!\d (?:a|e) )(?<!\d as )(?<!\d ate )(?<!\d to )(?<!\d - )(?<!\d-)"
              rf"\b\d{{1,2}}(?:[:h]\d{{2}}(?::\d{{2}})?|\s*h(?:oras?)?)?(?:\s*[ap]m|\s+d[ae] (?:manha|tarde|noite|madrugada))?{_EM}{_UTC}\b")
@@ -136,9 +159,21 @@ _PEDIDO = (r"\b(?:dev\w+|precis\w+|tem que|temos que|falta\w*|quero|queremos|gos
            r"to be|serem|a ser|deben?|hay que|quiero)\b")
 # o que se pede para a saída não é o que o arquivo tem
 _SAIDA = (rf"\b(?:convert[ae]?m?|converter|converting|pass[ae]r?|transform[ae]r?|mud[ae]r?)\b{_PARA_UTC}"
-          r"|\b(?:quero|quiero|queremos|preciso d\w+|necesito|ger[ae]r?|entreg\w+|salv[ae]r?|grav[ae]r|want|need|write|produce)\b"
+          r"|\b(?:quero|quiero|queremos|preciso d\w+|necesito|ger[ae]r?|entreg\w+|salv[ae]r?|grav[ae]r|want|need|write|produce|"
+          r"(?:se )?pid\w+|ped\w+(?:-se)?|solicit\w+|request\w*|required)\b"
           r"[^.;]{0,40}?\b(?:em|in|en)\s+(?:utc|gmt)\b"
           r"|\b(?:netcdf|saida|salida|output|resultado|produto|producto)\b[^.;]{0,20}?\b(?:em|in|en)\s+(?:utc|gmt)\b")
+
+
+# o que vem depois disto, na mesma oração, é o que se quer na saída
+_SE_PEDE = (r"\b(?:quer(?:o|emos)|precis(?:o|amos)(?!\s+(?:de\s+)?(?:som|adicion|acrescent|subtra|tir|diminu))|gostari\w+|quiero|queremos|"
+            r"necesit(?:o|amos)(?!\s+(?:sum|rest))|(?:i|we) (?:want|need|would like)|saida|salida|output|netcdf|resultado|"
+            r"produto final|final product)\b")
+# "já somei 4 horas", "we shifted every record by +4 h": o arquivo não está mais na hora em que foi gravado
+_JA_MUDOU = (r"\b(?:som(?:ei|ou|amos|aram|ad[oa]s?)|adicion(?:ei|ou|amos|aram|ad[oa]s?)|acrescent(?:ei|ou|amos|aram|ad[oa]s?)|"
+             r"subtra(?:i|iu|imos|iram|id[oa]s?)|tir(?:ei|ou|amos|aram|ad[oa]s?)|deslo(?:quei|cou|camos|cad[oa]s?)|added|subtracted|shifted|moved|"
+             r"sum(?:e|o|amos|aron|ad[oa]s?)|rest(?:amos|aron|ad[oa]s?))\b[^.;\d]{0,40}?[+-]?\s*\d{1,2}\s*h(?:oras?|ours?|rs?)?\b"
+             r"(?!\s+(?:de|of)\s+(?:dados|data|medid|registr|chuva|medic|grava))")
 
 
 # "arquivo gerado às 14 h UTC" fala do arquivo, não do relógio da medida
@@ -149,6 +184,12 @@ _DO_ARQUIVO = (r"\b(?:arquivos?|planilhas?|files?)\s+(?:(?:foi|foram|was|were)\s
 _ASSUNTO = {"fuso": rf"\b(?:{_UTC}|fusos?|huso|time ?zones?|relogio|clock|reloj|local|de onde|donde|where|{'|'.join(LUGARES)})\b",
             "marca": r"\b(?:inicio|comeco|fim|final|termino|start|beginning|end|marca|carimbo|time ?stamps?|intervalo|interval)\b",
             "ordem": r"\b(?:datas?|dates?|dia|mes|day|month|formato)\b"}
+
+
+def _no_verao(texto: str) -> bool:
+    """Fala do horário de verão, e não de que ele não existe ("lá não tem horário de verão", "no DST")."""
+    return any(not re.search(r"\b(?:nao|sem|sin|no|not|never|nunca|without)\b[^.;,\n]{0,25}$", texto[:m.start()])
+               for m in re.finditer(r"\b(?:hora|horario) de vera(?:o|no)\b|\bdaylight\b|\bsummer time\b|\bdst\b", texto))
 
 
 def _simples(texto: str) -> str:
@@ -168,6 +209,15 @@ def _deslocamento(fuso: str) -> float | None:
 def _etc(horas: int) -> str:
     """-4 -> "Etc/GMT+4": na IANA o sinal é ao contrário."""
     return "UTC" if horas == 0 else f"Etc/GMT{'+' if horas < 0 else '-'}{abs(horas)}"
+
+
+def _em_numeros(texto: str) -> str:
+    """"Meio-dia", "zero hora" e "4 da manhã" em números, no mesmo espaço (menos em "noon"): as posições das outras
+    palavras não mudam."""
+    texto = re.sub(r"\b(?:meia[- ]noite|midnight|medianoche|zero horas?)\b", lambda m: "00:00".ljust(len(m[0])), texto)
+    texto = re.sub(r"\b(?:meio[- ]dia|noon|mediodia)\b", lambda m: "12:00".ljust(len(m[0])), texto)
+    return re.sub(r"\b(\d{1,2})(?::00|\s*h(?:oras?)?)? (?:da|de la) (manha|madrugada|tarde|noite|manana|noche)\b", lambda m: (
+        f"{int(m[1]) + (12 if m[2] in ('tarde', 'noite', 'noche') and int(m[1]) < 12 else 0)}:00".ljust(len(m[0]))), texto)
 
 
 def _vazio(m: re.Match) -> str:
@@ -197,19 +247,58 @@ def _sem_outros_aparelhos(texto: str) -> str:
     return "".join(partes)
 
 
+def _oracao_ate(texto: str, i: int) -> str:
+    """O começo da oração em que texto[i] está."""
+    return texto[max((m.end() for m in re.finditer(_CLAUSULA, texto) if m.end() <= i), default=0):i]
+
+
+def _sem_pedidos(texto: str) -> str:
+    """Tira o que se quer na saída: "o produto final sai em UTC, no início do minuto". Depois de uma vírgula, uma
+    oração nova volta a falar do arquivo."""
+    for m in reversed(list(re.finditer(_SE_PEDE, texto))):
+        fim = next((x.start() for x in re.finditer(_CLAUSULA, texto) if x.start() >= m.end()), len(texto))
+        nova = re.search(r",(?!\s*(?:com|e|with|and|no|na|em|in|at|on|do|da|con|y|en)\b)", texto[m.end():fim])
+        fim = m.end() + nova.start() if nova else fim
+        texto = texto[:m.start()] + " " * (fim - m.start()) + texto[fim:]
+    return texto
+
+
+_DO_LUGAR = rf"\b{_LUGAR}\s*\(\s*(?:utc|gmt)\s*-\s*0?(\d{{1,2}})(?::?00)?\s*\)"
+
+
+def _sem_o_fuso_do_lugar(texto: str) -> str:
+    """"A estação fica em Manaus (UTC-4), mas o logger está em UTC": o parêntese explica o lugar. Sai, se a oração não fala
+    de relógio e a descrição diz outro fuso adiante."""
+    for m in reversed(list(re.finditer(_DO_LUGAR, texto))):
+        resto = texto[:m.start()] + " " * (m.end() - m.start()) + texto[m.end():]
+        if _deslocamento(LUGARES[m[1]]) == -int(m[2]) and re.search(rf"\b{_UTC}\b", resto) and not re.search(
+                r"\b(?:horas?|horarios?|relogio|clock|reloj|time|times|fuso|logger|pc|computador)\b", _oracao_ate(texto, m.start())):
+            texto = resto
+    return texto
+
+
 def _fuso(descricao: str) -> str | None:
     texto = _simples(descricao)
     texto = re.sub(r"\b(" + "|".join(NUMEROS) + r")(?=\s+(?:horas?|hours?)\b)", lambda m: str(NUMEROS[m[1]]), texto)
-    texto = re.sub(r"\b(?:meia[- ]noite|midnight|medianoche)\b", "00:00", re.sub(r"\b(?:meio[- ]dia|noon|mediodia)\b", "12:00", texto))
+    texto = re.sub(rf"\b(utc|gmt)\s+(menos|minus|mais|mas|plus)\s+({'|'.join(NUMEROS)}|\d{{1,2}})\b(?!\s*h)",      # "UTC menos quatro"
+                   lambda m: f"{m[1]} {m[2]} {NUMEROS.get(m[3], m[3])} h", texto)
+    texto = _em_numeros(texto)
     texto = _sem_outros_aparelhos(re.sub(rf"\bhora em hora\b|{_DO_ARQUIVO}", _vazio, texto))
     achados: list[tuple[int, str]] = []
+    # "já somei 4 horas para ter UTC": está em UTC. "Vieram em hora de Brasília, mas já somaram 3 horas": não se sabe
+    mudou = next((m for m in re.finditer(_JA_MUDOU, texto) if not re.search(_PEDIDO, _oracao_ate(texto, m.start()))), None)
+    if mudou:
+        texto = texto[:mudou.start()] + " " * (mudou.end() - mudou.start()) + texto[mudou.end():]
     # o mesmo instante nos dois relógios
     for conta, sinal in _DUAS_HORAS:
         m = re.search(conta, texto)
         if m:
-            if (m[2] or "00") != (m[4] or "00"):
+            h1, m1, h2, m2 = (x for i, x in enumerate(m.groups(), start=1) if i != m.re.groupindex.get("lugar"))
+            if (m1 or "00") != (m2 or "00"):
                 return None                           # diferença que não é de horas inteiras
-            dif = (int(m[1]) - int(m[3])) * sinal
+            dif = (int(h1) - int(h2)) * sinal
+            if "lugar" in m.re.groupindex:            # "ao meio-dia de Manaus o arquivo marca 16:00"
+                dif += int(_deslocamento(LUGARES[m["lugar"]]))
             achados.append((m.start(), _etc((dif + 12) % 24 - 12)))
             texto = texto[:m.start()] + " " * (m.end() - m.start()) + texto[m.end():]
     texto = re.sub(_FAIXA, _vazio, texto)
@@ -219,16 +308,23 @@ def _fuso(descricao: str) -> str | None:
         if m and 0 < int(m[1]) <= 14:
             achados.append((m.start(), _etc(sinal * int(m[1]))))
             texto = texto[:m.start()] + " " * (m.end() - m.start()) + texto[m.end():]
+    for conta, sinal in _CONTAS_COM_LUGAR:
+        m = re.search(conta, texto)
+        horas = next((int(x) for x in m.groups() if x and x.isdigit()), 0) if m else 0
+        if 0 < horas <= 14:
+            achados.append((m.start(), _etc(int(_deslocamento(LUGARES[m["lugar"]])) + sinal * horas)))
+            texto = texto[:m.start()] + " " * (m.end() - m.start()) + texto[m.end():]
     texto = re.sub(_INSTANTE_LOCAL, _vazio, re.sub(_INSTANTE, _vazio, texto))
+    texto = _sem_o_fuso_do_lugar(texto)
     m = re.search(_CONVERTIDO, texto)
     if m:
         frase = texto[max(texto.rfind(x, 0, m.start()) for x in ".;\n") + 1:m.start()]
         if not re.search(rf"{_PEDIDO}|{_NEGA}", frase):
             achados.append((m.start(), "UTC"))
         texto = texto[:m.start()] + " " * (m.end() - m.start()) + texto[m.end():]
-    texto = re.sub(_SAIDA, _vazio, texto)
-    if re.search(r"\b(?:atras|atrasad\w*|adiantad\w*|h(?:oras?)? a (?:menos|mais)|behind|ahead|diferenca|defasad\w*)\b"
-                 r"|(?<!sem )\bhorario de verao\b|(?<!no )(?<!without )\bdaylight\b", texto):
+    texto = _sem_pedidos(re.sub(_SAIDA, _vazio, texto))
+    if _no_verao(texto) or re.search(
+            r"\b(?:atras|atrasad\w*|adiantad\w*|h(?:oras?)? a (?:menos|mais)|behind|ahead|diferenca|defasad\w*)\b", texto):
         return None                                   # uma conta que não deu para entender
     for m in re.finditer(r"\b(?:utc|gmt)\b(?:\s*([-+])\s*(\d{1,2})(?::?(\d{2}))?\b(?!-\d))?", texto):
         if m[1] and int(m[2]) and int(m[2]) <= 14:
@@ -246,7 +342,7 @@ def _fuso(descricao: str) -> str | None:
             achados.append((m.start(), _etc(int(m[2]) * (-1 if m[1] == "-" else 1))))
     achados += [(m.start(), "America/Sao_Paulo") for m in re.finditer(r"\bbrt\b", texto)]
     achados += [(m.start(), "UTC") for m in re.finditer(
-        r"\b(?:tempo|tiempo) universal\b|\buniversal time\b|\bgreenwich\b|\bzulu\b", texto)]
+        r"\b(?:tempo|tiempo|hora|horario) universal\b|\buniversal time\b|\bgreenwich\b|\bzulu\b", texto)]
     achados += [(m.start(), _etc(-SIGLAS[m[0]])) for m in re.finditer(r"\b(?:" + "|".join(SIGLAS) + r")\b", str(descricao))]
     for nome, horas in (("pacific", 8), ("mountain", 7), ("central", 6), ("eastern", 5)):
         achados += [(m.start(), _etc(-horas)) for m in re.finditer(rf"\b{nome} standard time\b", texto)]
@@ -264,13 +360,22 @@ def _fuso(descricao: str) -> str | None:
         achados = [(m.start(), fuso) for lugar, fuso in LUGARES.items() for m in re.finditer(rf"\b{lugar}\b", texto)]
         if any(all(i != j for j, _ in achados) for i in onde):
             return None
+    if achados and _lugar_desconhecido(descricao):    # "se piden en UTC, pero el archivo está en hora de Mocoa"
+        return None
     # outro horário na mesma oração: pode ser uma conta que não se entendeu ("às 9:00 da hora de Manaus, 13:00")
     if any(f == "UTC" or not f.startswith("Etc/") for f in _na_oracao_de_um_horario(achados, texto)):
         return None
     nomes = _sem_os_negados(achados, texto)           # "Manaus (UTC-4)": fica o nome do lugar
-    if len({_deslocamento(f) for f in nomes}) != 1:
+    if len({_deslocamento(f) for f in nomes}) != 1 or (mudou and set(nomes) != {"UTC"}):
         return None
     return next((f for f in nomes if f != "UTC" and not f.startswith("Etc/")), nomes[0])
+
+
+def _lugar_desconhecido(descricao: str) -> bool:
+    """"Hora de Mocoa": o relógio está na hora de um lugar que a tabela não tem. A maiúscula diz que é um nome."""
+    return any(not any(re.match(rf"{lugar}\b", _simples(descricao[m.start(1):])) for lugar in LUGARES)
+               for m in re.finditer(r"\b(?:[Hh]ora|[Hh]orário|[Hh]orario|[Ff]uso)\s+(?:(?:local|oficial|legal)\s+)?d[aeo]s?\s+"
+                                    r"(?!UTC|GMT|RD|Verão|Verano|Greenwich|PC|Windows|GPS|Pacífico|Atlântico|Leste|Este|Oeste)([A-ZÀ-Ý][a-zà-ÿ]{2,})", descricao))
 
 
 def _na_oracao_de_um_horario(achados: list[tuple[int, str]], texto: str) -> list[str]:
@@ -301,7 +406,7 @@ def _sem_os_negados(achados: list[tuple[int, str]], texto: str) -> list[str]:
 
 
 def _marca(descricao: str) -> str | None:
-    texto = _sem_outros_aparelhos(_simples(descricao))
+    texto = _sem_pedidos(_sem_outros_aparelhos(_simples(descricao)))
     marca_o = (rf"\b(?:{_TEMPO}|carimbo de tempo|registro|record|it|they|minute|minuto)\b[^.;]{{0,30}}?\b(?:marcam?|indican?|indicam?|"
                r"representam?|correspondem?|refere(?:m-se|-se|m)?|marks?|indicates?|represents?|refers?)\b[^.;]{0,12}?\b(?:%s)\b")
     e_o = (r"\b(?:horario|hora|carimbo|time ?stamps?)\s+(?:(?:e|eh|is|are|at)\s+)?(?:o\s+|the\s+|no\s+)?(?:d[oe]\s+)?\b(?:%s)\b"
@@ -316,23 +421,23 @@ def _marca(descricao: str) -> str | None:
     # "integração terminando no horário", "time = end time", "marca no fim"
     curta = (r"\b%s(?:ando|endo|indo|ing)\s+(?:no|na|at|on)\s+(?:the\s+)?(?:horario|hora|time|carimbo)\b"
              r"|\btime\s*(?:=|is|:)\s*(?:the\s+)?(?:%s)\s+time\b|\bmarca\s*(?::|=|no|e|o)\s*(?:[od]\s+|do\s+|no\s+)?(?:%s)\b"
-             r"|\b(?:time ?stamp|carimbo|horario|hora|tempo|time)\s*=\s*(?:%s)(?=\s*(?:$|[.,;)\n]|d[oe]\s+(?:minuto|intervalo)))"
+             r"|\b(?:(?:time ?)?stamp|carimbo|horario|hora|tempo|time|label|rotulo)\s*[=:]\s*(?:%s)(?=\s*(?:$|[.,;)\n]|d[oe]\s+(?:minuto|intervalo)))"
              r"|\b(?:instante|momento|instant)\s+(?:de\s+)?(?:%s)\b")
     formas = {
         "fim": ("fim|final|termino|fechamento|end|ending", "final", _TERMINA, "antes|before|prior to|anterior a",
                 r"\b(?:minuto|intervalo|periodo|segundos|s)\s+(?:anterior(?:es)?|previos?|precedentes?|passados?)\b"
                 r"|\b(?:previous|preceding|prior)\s+(?:\w+\s+)?(?:minute|interval|period|sample|seconds)\b|\binterval[- ]end(?:ing)?\b"
                 r"|\bperiod[- ]ending\b|\bend[- ]of[- ](?:the[- ])?(?:interval|period|minute|sample)\b|"
-                + curta % ("(?:termin|acab|end|finish)", "end", "fim|final|termino", "fim|final|termino|end", "final|termino")
+                + curta % ("(?:termin|acab|end|finish)", "end", "fim|final|termino", "fim|final|termino|end|right", "final|termino")
                 + r"|\bacumulad[oa]s? ate [oa] (?:horario|hora)\b|\b(?:counted|accumulated|summed) (?:up to|until) the time\b"
                 r"|\bque precede a su hora\b|\b(?:minute|interval|period) that (?:led up to|precedes) its time\b"
                 r"|\b(?:gotas|chuva|drops|rain)\b[^.;]{0,40}\b(?:antes d[oa] (?:horario|hora)|before the time)\b(?! de verao)"),
         "inicio": ("inicio|comeco|comienzo|abertura|start|beginning", "inicial", _COMECA, "depois|apos|after|seguinte a",
-                   r"\b(?:minuto|intervalo|periodo)\s+seguinte\b|\bproximo\s+(?:minuto|intervalo)\b"
-                   r"|\b(?:following|next)\s+(?:minute|interval|period)\b|\binterval[- ](?:start|beginning)\b|\bperiod[- ]beginning\b"
+                   r"\b(?:minutos?|intervalo|periodo|segundos|s)\s+seguintes?\b|\bproximos?\s+(?:minuto|intervalo|\d+\s*(?:segundos|s))\b"
+                   r"|\b(?:following|next)\s+(?:minute|interval|period|\d+\s*(?:seconds|s))\b|\binterval[- ](?:start|beginning)\b|\bperiod[- ]beginning\b"
                    r"|\b(?:start|beginning)[- ]of[- ](?:the[- ])?(?:interval|period|minute|sample)\b"
                    r"|\b(?:contad|acumulad|medid|somad)[oa]s? a partir d[oa] (?:horario|hora|carimbo)\b(?! (?:d[aeo]s? )?\d)|"
-                   + curta % ("(?:comec|inici|start|beginn)", "start|beginning", "inicio|comeco", "inicio|comeco|start", "inicial|inicio")
+                   + curta % ("(?:comec|inici|start|beginn)", "start|beginning", "inicio|comeco", "inicio|comeco|start|left", "inicial|inicio")
                    + r"|\b(?:counted|accumulated|summed) from the time\b|\bque sigue a su hora\b"
                    r"|\b(?:minute|interval|period) that follows its time\b"
                    r"|\b(?:gotas|chuva|drops|rain)\b[^.;]{0,40}\b(?:depois d[oa] (?:horario|hora)|after the time)\b(?! de verao)")}
@@ -344,6 +449,10 @@ def _marca(descricao: str) -> str | None:
             if m:
                 achados[marca] = m.start()
                 break
+    for marca, vale in (("fim", _ATE_O_HORARIO), ("inicio", _DESDE_O_HORARIO)):
+        m = re.search(vale, texto)
+        if m:
+            achados.setdefault(marca, m.start())
     m = _exemplo(texto)
     if m:
         if achados.keys() - {m}:
@@ -370,6 +479,14 @@ def _fala_do_horario(m: re.Match, texto: str) -> bool:
                           rf"media|total|soma|gotas|drops|utc|gmt)\b", oracao)) or len(oracao.split()) <= 8
 
 
+# "cada linha vale até o horário dela", "each row covers from its time on": o horário fecha a oração, para "o registro
+# vai até a hora da queda de energia" ficar de fora
+_SEU_HORARIO = r"(?:(?:seu|sua|its)\s+)?(?:own\s+)?(?:horario|hora|time|carimbo)\b(?:\s+(?:del[ae]|on|onwards?))?"
+_ATE_O_HORARIO = rf"\b{_LINHA}\b[^.;,]{{0,40}}?\b(?:ate|up to|until|till)\s+(?:[oa]s?\s+)?{_SEU_HORARIO}(?=\s*(?:$|[.,;:)]))"
+_DESDE_O_HORARIO = (rf"\b{_LINHA}\b[^.;,]{{0,30}}?\b(?:d[oa]|desde\s+[oa]|from(?=\s+(?:its|the)\b))\s+(?:the\s+)?{_SEU_HORARIO}"
+                    r"(?=\s*(?:$|[.,;:)]|ate\b|until\b|to\b|em diante))")
+
+
 def _exemplo(texto: str) -> str | None:
     """"10:01 é a chuva entre 10:00 e 10:01": o horário é o fim. O intervalo tem de ser curto."""
     achados = set()
@@ -378,6 +495,12 @@ def _exemplo(texto: str) -> str | None:
         h = [int(m[i]) * 60 + int(m[i + 1]) for i in (1, 3, 5)]
         if 0 < (h[2] - h[1]) % 1440 <= 10 and h[0] in h[1:]:
             achados.add("inicio" if h[0] == h[1] else "fim")
+    # "the drops between 10:00 and 10:01 are on the line labelled 10:00"
+    for m in re.finditer(rf"\b(?:entre|between|from|das|de)\s+(?:as\s+)?{_HORA}\s*(?:e|a|as|ate|ate as|to|and|until|till|-)\s*{_HORA}\b"
+                         rf"(?:(?!\se\s|\sand\s|\sy\s)[^.;\d]){{0,50}}?\b(?:{_LINHA}|label\w*|rotul\w*|carimb\w*|stamp\w*|marcad\w*|horario)\b[^.;\d]{{0,25}}?\b{_HORA}\b", texto):
+        h = [int(m[i]) * 60 + int(m[i + 1]) for i in (1, 3, 5)]
+        if 0 < (h[1] - h[0]) % 1440 <= 10 and h[2] in h[:2]:
+            achados.add("inicio" if h[2] == h[0] else "fim")
     # "o registro das 10:00 cobre o que veio antes das 10:00"
     for m in re.finditer(rf"\b(?:{_LINHA}|{_INTERVALO})\s+d[aeo]s?\s+{_HORA}\b[^.;]{{0,45}}?\b(antes|depois|apos|before|after)\s+"
                          rf"(?:d[aeo]s?\s+|as\s+)?{_HORA}\b", texto):
@@ -392,25 +515,84 @@ def _exemplo(texto: str) -> str | None:
     return achados.pop() if len(achados) == 1 else None
 
 
+_MESES = {nome: n for n, nomes in enumerate((
+    "jan janeiro january enero", "fev fevereiro feb february febrero", "mar marco march marzo", "abr abril apr april", "mai maio may mayo",
+    "jun junho june junio", "jul julho july julio", "ago agosto aug august", "set setembro sep sept september septiembre",
+    "out outubro oct october octubre", "nov novembro november noviembre", "dez dezembro dec december dic diciembre"), start=1)
+    for nome in nomes.split()}
+
+
+# aaaa-mm-dd não diz nada de 03/05: com o ano na frente, o mês vem sempre antes do dia
+_ANO_NA_FRENTE = r"\b(?:a{2,4}|y{2,4}|ano|year)\s*[/.,-]?\s*(?:mm|mes|month)\s*[/.,-]?\s*(?:dd|dia|day)\b|\b(?:19|20)\d\d[/.-]\d\d?[/.-]\d\d?\b"
+
+
+def _data_de_exemplo(texto: str) -> set[str]:
+    """"A data aparece como 05/02/2024 para 5 de fevereiro": a data por extenso diz qual número é o dia."""
+    achados, meses = set(), "|".join(sorted(_MESES, key=len, reverse=True))
+    # "03/11 quer dizer três de novembro"
+    texto = re.sub(rf"\b({'|'.join([*NUMEROS, 'primeiro'])})(?=\s+(?:de|of)\s+(?:{meses})\b)", lambda m: str(NUMEROS.get(m[1], 1)), texto)
+    for frase in re.split(r"[;\n]|\.(?!\d)", texto):
+        extenso = {(int(m[1]), _MESES[m[2]]) for m in re.finditer(rf"\b(\d{{1,2}})o?\s+(?:de\s+|of\s+)?({meses})\b", frase)}
+        extenso |= {(int(m[2]), _MESES[m[1]]) for m in re.finditer(rf"\b({meses})\s+(\d{{1,2}})(?:st|nd|rd|th)?\b(?![/:.-]\d)", frase)}
+        for m in re.finditer(r"(?<![\d/.-])(\d{1,2})[/.-](\d{1,2})(?:[/.-]\d{2,4})?(?![\d/-])", frase):
+            a, b = int(m[1]), int(m[2])
+            achados |= {"dia" if (a, b) == x else "mes" for x in extenso if a != b and x in ((a, b), (b, a))}
+    return achados
+
+
 def _ordem(descricao: str) -> str | None:
     texto = _simples(descricao)
-    # aaaa-mm-dd não diz nada de 03/05: com o ano na frente, o mês vem sempre antes do dia
-    texto = re.sub(r"\b(?:a{2,4}|y{2,4}|ano|year)\s*[/.,-]?\s*(?:mm|mes|month)\s*[/.,-]?\s*(?:dd|dia|day)\b", " ", texto)
+    texto = re.sub(_ANO_NA_FRENTE, " ", texto)
     mes = re.search(r"\bmm\s*[/.,-]\s*dd\b|\bmes\s*[/,-]\s*dia\b|\bmonth\s*[/,-]\s*day\b|\bmes (?:vem )?antes do dia\b"
                     r"|\b(?:data|formato) (?:norte-)?american[oa]\b|\bus(?:[- ]style)? dates?\b"
                     r"|\b(?:month (?:comes )?(?:first|before the day)|mes (?:vem )?primeiro|primeiro o mes)\b", texto)
     dia = re.search(r"\bdd\s*[/.,-]\s*mm\b|\bdia\s*[/,-]\s*mes\b|\bday\s*[/,-]\s*month\b|\bdia (?:vem )?antes do mes\b"
                     r"|\b(?:data|formato) brasileir[oa]\b"
                     r"|\b(?:day (?:comes )?(?:first|before the month)|dia (?:vem )?primeiro|primeiro o dia)\b", texto)
-    return None if bool(mes) == bool(dia) else "mes" if mes else "dia"
+    de_data = bool(re.search(r"\b(?:datas?|dates?|fechas?)\b", texto))
+    achados = _data_de_exemplo(texto) | ({"mes"} if mes or re.search(r"\bmdy\b", texto) else set()) | (
+        {"dia"} if dia or re.search(r"\bdmy\b", texto) else set())
+    if de_data and re.search(r"\b(?:padrao|estilo|convencao) (?:norte-)?american[oa]\b|\b(?:us|american) (?:convention|format|style|order)\b", texto):
+        achados.add("mes")
+    if de_data and re.search(r"\b(?:padrao|estilo|convencao) (?:brasileir[oa]|europeia?|europeu)\b"
+                             r"|\b(?:european|british|brazilian) (?:convention|format|style|order)\b", texto):
+        achados.add("dia")
+    return achados.pop() if len(achados) == 1 else None
 
 
-def ler(descricao: str) -> dict:
+def _respondidas(descricao: str) -> str:
+    """"Dados em UTC? Não: hora de Brasília": a pergunta que se responde com "não" sai, e a que se responde com "sim" fica."""
+    descricao = re.sub(r"[^.;?\n]*\?\s*(?:[Nn][ãa]o|[Nn]o)\s*[,:;.]", lambda m: " " * len(m[0]), descricao)
+    return re.sub(r"\?(?=\s*(?:[Ss]im|[Yy]es|[Ss][ií])\s*[,:;.])", ",", descricao)
+
+
+def ler(descricao: str, aparelho: str = "") -> dict:
     """{"fuso", "marca", "ordem"}, só com o que a descrição diz de um jeito só. `ordem` é o que
-    vem primeiro na data: "dia" ou "mes"."""
-    descricao = _frases(descricao)
+    vem primeiro na data: "dia" ou "mes". `aparelho` é o nome do aparelho do arquivo, se não é o disdrômetro."""
+    descricao = _frases(_deste_aparelho(_respondidas(descricao), aparelho))
     achados = {"fuso": _fuso(descricao), "marca": _marca(descricao), "ordem": _ordem(descricao)}
     return {k: v for k, v in achados.items() if v and k not in _duvidas(descricao)}
+
+
+def _deste_aparelho(descricao: str, aparelho: str) -> str:
+    """Na ficha de um pluviômetro, "o pluviômetro está em UTC" fala deste arquivo, e o disdrômetro é que é o outro. As
+    palavras do aparelho viram "este aparelho". Se o nome dado não ajuda ("estacao_2"), vale o primeiro que a
+    descrição cita."""
+    texto, nome = _simples(descricao), re.findall(r"[a-z]{3,}", _simples(aparelho))
+    if not nome or re.search(_ESTE, " ".join(nome)):
+        return descricao
+    citados = [m[0] for m in re.finditer(_OUTRO, texto)]
+    proprios = {c for c in citados if any(c.startswith(n[:6]) or n.startswith(c[:6]) for n in nome)} or set(citados[:1])
+    if not proprios:
+        return descricao
+    com_acento = {"a": "[aáàâã]", "e": "[eéèê]", "i": "[ií]", "o": "[oóòôõ]", "u": "[uúü]", "c": "[cç]", " ": r"\s+"}
+
+    def padrao(palavras):
+        return r"\b(?:" + "|".join("".join(com_acento.get(x, re.escape(x)) for x in p) for p in sorted(palavras, key=len, reverse=True)) + r")\b"
+    outros = set(re.findall(r"\b(?:disdrom\w+|rd-?80|joss)\b", texto))
+    if outros:
+        descricao = re.sub(padrao(outros), "outro aparelho", descricao, flags=re.IGNORECASE)
+    return re.sub(padrao(proprios), "este aparelho", descricao, flags=re.IGNORECASE)
 
 
 def _frases(texto: str) -> str:
@@ -426,12 +608,12 @@ def _frases(texto: str) -> str:
 
 def _duvidas(descricao: str) -> set[str]:
     """Do que quem escreveu não tem certeza. "Não sei se é o início ou o fim do minuto" põe em dúvida
-    a marca, não o fuso; "está em UTC, mas não tenho certeza", o que veio antes na frase; "preciso
+    a marca, não o fuso; "talvez seja hora de Manaus; vou confirmar", o que veio antes na frase; "preciso
     confirmar", sem dizer o quê, põe tudo."""
     incertos: set[str] = set()
-    for frase in re.split(r"(?<=[.;?\n])", re.sub(_CORTESIA, " ", _simples(descricao))):
+    for frase in re.split(r"(?<=[.?\n])", re.sub(_CORTESIA, " ", _simples(descricao))):
         antes: set[str] = set()
-        for parte in re.split(r"(?<=[,:])", frase):
+        for parte in re.split(r"(?<=[,:;])", frase):
             sobre = {campo for campo, palavras in _ASSUNTO.items() if re.search(palavras, parte)}
             if re.search(_DUVIDA, parte):
                 incertos |= sobre or antes or {"fuso", "marca", "ordem"}

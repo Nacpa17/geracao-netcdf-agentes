@@ -1,0 +1,628 @@
+{
+ "llm": "Qwen2.5-Coder-7B-Instruct sem treino, 4 bits (OpenVINO), CPU",
+ "frases": 30,
+ "modelo_sozinho": {
+  "certos": 21,
+  "não lidos": 13,
+  "errados": 2,
+  "por_prova": {
+   "10": {
+    "certos": 21,
+    "não lidos": 13,
+    "errados": 2
+   }
+  }
+ },
+ "agente": {
+  "certos": 22,
+  "não lidos": 12,
+  "errados": 2,
+  "por_prova": {
+   "10": {
+    "certos": 22,
+    "não lidos": 12,
+    "errados": 2
+   }
+  }
+ },
+ "regras_e_modelo_discordam": 0,
+ "erros_do_agente_com_aviso": 2,
+ "respostas_recusadas": 1,
+ "segundos_por_frase": 21.63,
+ "falhas_do_agente": [
+  {
+   "texto": "Relógio adiantado 4 horas em relação à hora de Manaus, de propósito, para coincidir com o UTC.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": "America/Manaus",
+   "nota": "errados",
+   "avisos": [
+    "só o modelo leu o fuso: America/Manaus (\"Relógio adiantado 4 horas em relação à hora de Manaus\"), e a descrição também cita UTC; confira"
+   ]
+  },
+  {
+   "texto": "Cada linha conta o que choveu do horário indicado em diante, até a linha seguinte.",
+   "campo": "marca",
+   "certo": "inicio",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "Os tempos são UTC; para comparar com a hora de Manaus, tire 4.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": "Etc/GMT+4",
+   "nota": "errados",
+   "avisos": [
+    "só o modelo leu o fuso: Etc/GMT+4 (\"Os tempos são UTC; para comparar com a hora de Manaus, tire 4.\"), e a conta é dele; confira"
+   ]
+  },
+  {
+   "texto": "datetime no formato ISO com Z no final.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "A primeira coluna vem como 3/14/2024 8:05 AM.",
+   "campo": "ordem",
+   "certo": "mes",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "A primeira coluna vem como 14/3/2024 08:05.",
+   "campo": "ordem",
+   "certo": "dia",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "Hora de Lima. Cada dato lleva la hora en que se cerró el minuto.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "Conferi com o celular em Manaus: o arquivo está 4 horas à frente.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "Conferi com o celular em Manaus: bate certinho.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "Não converta: já converti de Manaus para UTC ontem.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "Falta converter de Manaus para UTC.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "O nome do arquivo tem a hora UTC; dentro, a hora é a de Manaus.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  },
+  {
+   "texto": "O início de cada arquivo é às 00:00 UTC e cada registro traz a hora do seu término.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": [
+    "só o modelo leu o início/fim do intervalo: fim (\"cada registro traz a hora do seu término\"), e a descrição fala dos dois lados do intervalo; confira"
+   ]
+  },
+  {
+   "texto": "Aparelho instalado em Cuiabá por uma equipe de São Paulo, que deixou o relógio na hora dela.",
+   "campo": "fuso",
+   "certo": "America/Sao_Paulo",
+   "lido": null,
+   "nota": "não lidos",
+   "avisos": []
+  }
+ ],
+ "falhas_do_modelo": [
+  {
+   "texto": "Relógio adiantado 4 horas em relação à hora de Manaus, de propósito, para coincidir com o UTC.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": "America/Manaus",
+   "nota": "errados"
+  },
+  {
+   "texto": "Cada linha conta o que choveu do horário indicado em diante, até a linha seguinte.",
+   "campo": "marca",
+   "certo": "inicio",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Os tempos são UTC; para comparar com a hora de Manaus, tire 4.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": "Etc/GMT+4",
+   "nota": "errados"
+  },
+  {
+   "texto": "datetime no formato ISO com Z no final.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "A primeira coluna vem como 3/14/2024 8:05 AM.",
+   "campo": "ordem",
+   "certo": "mes",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "A primeira coluna vem como 14/3/2024 08:05.",
+   "campo": "ordem",
+   "certo": "dia",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Hora de Lima. Cada dato lleva la hora en que se cerró el minuto.",
+   "campo": "marca",
+   "certo": "fim",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Conferi com o celular em Manaus: o arquivo está 4 horas à frente.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Conferi com o celular em Manaus: bate certinho.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "As horas são as de Brasília até 2019 e, depois, UTC. O arquivo é de 2022.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Não converta: já converti de Manaus para UTC ontem.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Falta converter de Manaus para UTC.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O nome do arquivo tem a hora UTC; dentro, a hora é a de Manaus.",
+   "campo": "fuso",
+   "certo": "America/Manaus",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "O início de cada arquivo é às 00:00 UTC e cada registro traz a hora do seu término.",
+   "campo": "fuso",
+   "certo": "UTC",
+   "lido": null,
+   "nota": "não lidos"
+  },
+  {
+   "texto": "Aparelho instalado em Cuiabá por uma equipe de São Paulo, que deixou o relógio na hora dela.",
+   "campo": "fuso",
+   "certo": "America/Sao_Paulo",
+   "lido": null,
+   "nota": "não lidos"
+  }
+ ],
+ "respostas": [
+  {
+   "texto": "Boa tarde! Mando os arquivos do RD-80 que estavam no HD antigo do laboratório. O computador do campo sempre trabalhou em UTC. Na planilha, a hora que aparece é a de quando o minuto fechou.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"O computador do campo sempre trabalhou em UTC\", \"valor\": \"UTC\"}, \"marca\": {\"trecho\": \"a hora que aparece é a de quando o minuto fechou\", \"valor\": \"fim\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "trechos": {
+    "fuso": "O computador do campo sempre trabalhou em UTC",
+    "marca": "a hora que aparece é a de quando o minuto fechou"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Relógio adiantado 4 horas em relação à hora de Manaus, de propósito, para coincidir com o UTC.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Relógio adiantado 4 horas em relação à hora de Manaus\", \"valor\": \"America/Manaus\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "America/Manaus"
+   },
+   "trechos": {
+    "fuso": "Relógio adiantado 4 horas em relação à hora de Manaus"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Cada linha conta o que choveu do horário indicado em diante, até a linha seguinte.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": {\"trecho\": \"cada linha conta o que choveu do horário indicado em diante\", \"valor\": \"inicio\"}, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "Cada linha conta o que choveu da linha anterior até o horário indicado.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": {\"trecho\": \"até o horário indicado\", \"valor\": \"fim\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "marca": "fim"
+   },
+   "trechos": {
+    "marca": "até o horário indicado"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Dados em hora de Rondônia. No cabeçalho aparece \"GMT\", mas é só o padrão do programa.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Dados em hora de Rondônia\", \"valor\": \"America/Rondonia\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "America/Porto_Velho"
+   },
+   "trechos": {
+    "fuso": "Dados em hora de Rondônia"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "The PC clock follows Amazon time, which is UTC-4 all year.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"UTC-4 all year\", \"valor\": \"UTC-4\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "Etc/GMT+4"
+   },
+   "trechos": {
+    "fuso": "UTC-4 all year"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Local time in Belém, with the label placed at the left edge of each minute.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Local time in Belém\", \"valor\": \"America/Belem\"}, \"marca\": {\"trecho\": \"label placed at the left edge of each minute\", \"valor\": \"inicio\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "America/Belem",
+    "marca": "inicio"
+   },
+   "trechos": {
+    "fuso": "Local time in Belém",
+    "marca": "label placed at the left edge of each minute"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "We label each minute with the time at its right edge.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": {\"trecho\": \"We label each minute with the time at its right edge\", \"valor\": \"fim\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "marca": "fim"
+   },
+   "trechos": {
+    "marca": "We label each minute with the time at its right edge"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Os tempos são UTC; para comparar com a hora de Manaus, tire 4.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Os tempos são UTC; para comparar com a hora de Manaus, tire 4.\", \"valor\": \"UTC-4\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "Etc/GMT+4"
+   },
+   "trechos": {
+    "fuso": "Os tempos são UTC; para comparar com a hora de Manaus, tire 4."
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Fuso: Brasília (-03). Data: ano/mês/dia.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Brasília (-03)\", \"valor\": \"America/Sao_Paulo\"}, \"marca\": null, \"ordem\": {\"trecho\": \"Data: ano/mês/dia\", \"valor\": \"mes\"}}\n```",
+    "```json\n{\"fuso\": {\"trecho\": \"Brasília (-03)\", \"valor\": \"America/Sao_Paulo\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "America/Sao_Paulo"
+   },
+   "trechos": {
+    "fuso": "Brasília (-03)"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "datetime no formato ISO com Z no final.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "datetime no formato ISO, sem fuso; é hora local de Alcântara.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"hora local de Alcântara\", \"valor\": \"America/Alcântara\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "America/Fortaleza"
+   },
+   "trechos": {
+    "fuso": "hora local de Alcântara"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "A primeira coluna vem como 3/14/2024 8:05 AM.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": {\"trecho\": \"A primeira coluna vem como 3/14/2024 8:05 AM.\", \"valor\": \"mes\"}}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "A primeira coluna vem como 14/3/2024 08:05.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": {\"trecho\": \"A primeira coluna vem como 14/3/2024 08:05\", \"valor\": \"mes\"}}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "O horário é o que o operador viu no relógio ao terminar a coleta de cada minuto. Fuso: não informado.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"não informado\", \"valor\": null}, \"marca\": {\"trecho\": \"o operador viu no relógio ao terminar a coleta de cada minuto\", \"valor\": \"fim\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "marca": "fim"
+   },
+   "trechos": {
+    "marca": "o operador viu no relógio ao terminar a coleta de cada minuto"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Zulu time, stamped when each sample begins.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Zulu time\", \"valor\": \"UTC\"}, \"marca\": {\"trecho\": \"stamped when each sample begins\", \"valor\": \"inicio\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "trechos": {
+    "fuso": "Zulu time",
+    "marca": "stamped when each sample begins"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Hora de Lima. Cada dato lleva la hora en que se cerró el minuto.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Hora de Lima\", \"valor\": \"America/Lima\"}, \"marca\": {\"trecho\": \"cada dato lleva la hora en que se cerró el minuto\", \"valor\": \"fim\"}, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": {\"trecho\": \"Hora de Lima\", \"valor\": \"America/Lima\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "America/Lima"
+   },
+   "trechos": {
+    "fuso": "Hora de Lima"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Registros con la hora de inicio; reloj en UTC-5.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"reloj en UTC-5\", \"valor\": \"UTC-5\"}, \"marca\": {\"trecho\": \"Registros con la hora de inicio\", \"valor\": \"inicio\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "Etc/GMT+5",
+    "marca": "inicio"
+   },
+   "trechos": {
+    "fuso": "reloj en UTC-5",
+    "marca": "Registros con la hora de inicio"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "O disdrômetro não guarda fuso, mas conferi com o GPS e a hora bate com o UTC.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"a hora bate com o UTC\", \"valor\": \"UTC\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "UTC"
+   },
+   "trechos": {
+    "fuso": "a hora bate com o UTC"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Conferi com o celular em Manaus: o arquivo está 4 horas à frente.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"o arquivo está 4 horas à frente\", \"valor\": \"UTC+4\"}, \"marca\": null, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "Conferi com o celular em Manaus: bate certinho.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Conferi com o celular em Manaus\", \"valor\": \"America/Manaus\"}, \"marca\": null, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "O horário do arquivo é o do fim do período de 60 s, e não o do começo, como no Parsivel.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": {\"trecho\": \"O horário do arquivo é o do fim do período de 60 s\", \"valor\": \"fim\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "marca": "fim"
+   },
+   "trechos": {
+    "marca": "O horário do arquivo é o do fim do período de 60 s"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "As horas são as de Brasília até 2019 e, depois, UTC. O arquivo é de 2022.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"As horas são as de Brasília até 2019 e, depois, UTC\", \"valor\": \"America/Sao_Paulo\"}, \"marca\": null, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": {\"trecho\": \"As horas são as de Brasília até 2019 e, depois, UTC\", \"valor\": \"UTC\"}, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": [
+    "fuso: a descrição diz que o fuso mudou com o tempo; responda null, a menos que ela diga de quando é este arquivo"
+   ]
+  },
+  {
+   "texto": "Não converta: já converti de Manaus para UTC ontem.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Manaus\", \"valor\": \"America/Manaus\"}, \"marca\": null, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "Falta converter de Manaus para UTC.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"Falta converter de Manaus para UTC\", \"valor\": \"America/Manaus\"}, \"marca\": null, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "O nome do arquivo tem a hora UTC; dentro, a hora é a de Manaus.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"a hora UTC\", \"valor\": \"UTC\"}, \"marca\": null, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "O início de cada arquivo é às 00:00 UTC e cada registro traz a hora do seu término.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"O início de cada arquivo é às 00:00 UTC\", \"valor\": \"UTC\"}, \"marca\": {\"trecho\": \"cada registro traz a hora do seu término\", \"valor\": \"fim\"}, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": {\"trecho\": \"cada registro traz a hora do seu término\", \"valor\": \"fim\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "marca": "fim"
+   },
+   "trechos": {
+    "marca": "cada registro traz a hora do seu término"
+   },
+   "problemas": []
+  },
+  {
+   "texto": "Aparelho instalado em Cuiabá por uma equipe de São Paulo, que deixou o relógio na hora dela.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"na hora dela\", \"valor\": \"America/Sao_Paulo\"}, \"marca\": null, \"ordem\": null}\n```",
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "Sem informação de fuso. Pelo horário do nascer do sol, deve ser hora local.",
+   "respostas": [
+    "```json\n{\"fuso\": null, \"marca\": null, \"ordem\": null}\n```"
+   ],
+   "lido": {},
+   "trechos": {},
+   "problemas": []
+  },
+  {
+   "texto": "RI e contagens por minuto, minuto contado a partir do horário da linha, hora oficial de Mato Grosso.",
+   "respostas": [
+    "```json\n{\"fuso\": {\"trecho\": \"hora oficial de Mato Grosso\", \"valor\": \"America/Cuiaba\"}, \"marca\": {\"trecho\": \"minuto contado a partir do horário da linha\", \"valor\": \"inicio\"}, \"ordem\": null}\n```"
+   ],
+   "lido": {
+    "fuso": "America/Cuiaba",
+    "marca": "inicio"
+   },
+   "trechos": {
+    "fuso": "hora oficial de Mato Grosso",
+    "marca": "minuto contado a partir do horário da linha"
+   },
+   "problemas": []
+  }
+ ]
+}

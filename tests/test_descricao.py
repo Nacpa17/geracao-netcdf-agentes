@@ -63,6 +63,7 @@ FRASES = [
     ("Relógio em UTC. Não sei se o horário é o do início ou o do fim do minuto", "UTC", None, None),
     ("Não sei o fuso, mas o carimbo é do fim do minuto", None, "fim", None),
     ("Horário em UTC. Preciso confirmar.", None, None, None),
+    ("Talvez seja hora de Manaus; vou confirmar com o Alan. O carimbo é do início do minuto.", None, "inicio", None),
     ("Olá! Tudo bem? Relógio em UTC.", "UTC", None, None),
     # linhas: um cabeçalho, e uma frase que o e-mail quebrou
     ("Station: Campina\nTime zone: UTC-3\nTimestamp: end of interval", "Etc/GMT+3", "fim", None),
@@ -77,7 +78,49 @@ FRASES = [
     ("Quando a chuva começa, o aparelho grava a hora", None, None, None),
     ("Coluna 1: data (AAAA-MM-DD); colunas 2 a 4: ano, mês, dia", None, None, None),
     ("Arquivo gerado às 14 h UTC de 3 de maio", None, None, None),
-    ("tempo em UTC (4 horas a mais que a hora de Manaus)", None, None, None),
+    ("tempo em UTC (4 horas a mais que a hora de Manaus)", "UTC", None, None),
+    # a conta com uma cidade conhecida
+    ("O relógio está uma hora adiantado em relação a Manaus", "Etc/GMT+3", None, None),
+    ("The clock is one hour behind Brasília", "Etc/GMT+4", None, None),
+    ("Ao meio-dia de Manaus o arquivo marca 16:00", "UTC", None, None),
+    ("Para a hora de Brasília, subtraia 3 h do horário da tabela", "UTC", None, None),
+    ("O UTC está 4 horas adiantado em relação a Manaus", "Etc/GMT+4", None, None),
+    ("São Paulo fica uma hora à frente de Manaus; o relógio está em UTC", None, None, None),
+    # já convertido, e a saída que se pede
+    ("Já adicionei 4 horas para ter UTC", "UTC", None, None),
+    ("Vieram em hora de Brasília, mas o script já somou 3 horas a todas as linhas", None, None, None),
+    ("Tirei 3 horas de dados ruins; relógio em hora de Manaus", "America/Manaus", None, None),
+    ("Relógio em UTC. Quero a saída em hora de Manaus, com o horário no fim do minuto.", "UTC", None, None),
+    ("Los datos se piden en UTC, pero el archivo está en hora de Leticia", "America/Bogota", None, None),
+    ("Los datos se piden en UTC, pero el archivo está en hora de Mocoa", None, None, None),
+    ("O técnico acha que o relógio estava em UTC, mas não garante", None, None, None),
+    # metadados e datas de exemplo
+    ("tz=UTC; stamp=end; date=DMY", "UTC", "fim", "dia"),
+    ("timezone: America/Manaus, label: left", "America/Manaus", "inicio", None),
+    ("UTC menos quatro; carimbo: início", "Etc/GMT+4", "inicio", None),
+    ("02/05/2024 no arquivo é 5 de fevereiro", None, None, "mes"),
+    ("A data aparece como 05/02/2024 para 5 de fevereiro", None, None, "dia"),
+    ("Dados de 05/05/2024 (5 de maio)", None, None, None),
+    ("Dates follow the US convention", None, None, "mes"),
+    ("Nos arquivos, 03/11 quer dizer três de novembro", None, None, "dia"),
+    # o intervalo dito pelo horário da linha
+    ("Cada linha vale até o horário dela", None, "fim", None),
+    ("Cada linha vale do horário dela até o da linha de baixo", None, "inicio", None),
+    ("A linha vale do horário anterior até o horário dela", None, "fim", None),
+    ("Each row covers from its time on", None, "inicio", None),
+    ("O registro vai até a hora da queda de energia", None, None, None),
+    ("The record is written from time to time", None, None, None),
+    ("O produto final será entregue em UTC, no início do minuto", None, None, None),
+    ("Zero hora do arquivo é 4 da manhã em UTC", "Etc/GMT+4", None, None),
+    ("Se no relógio da parede em Manaus eram 9 h, no arquivo eram 13 h", "UTC", None, None),
+    ("Impact disdrometer at Campina: the 10:00 record runs from 10:00 to 10:01", None, "inicio", None),
+    ("The site is in Manacapuru (UTC-4) but the logger runs on UTC", "UTC", None, None),
+    ("Dados do ATTO, hora local de Manaus (UTC-4); preciso em UTC", "America/Manaus", None, None),
+    ("Cada registro corresponde aos 60 segundos seguintes", None, "inicio", None),
+    ("Dados em UTC? Não: hora de Brasília.", "America/Sao_Paulo", None, None),
+    ("Está em UTC? Sim, e o horário é o do fim do minuto.", "UTC", "fim", None),
+    ("Relógio em hora de Manaus; lá não tem horário de verão", "America/Manaus", None, None),
+    ("As gotas entre 10:00 e 10:01 ficam na linha das 10:01", None, "fim", None),
     ("Horário em hora local", None, None, None),
     ("Logger configurado em UTC até julho e em hora de Manaus depois", None, None, None),
     ("O outro logger marca o fim do minuto; este, o início", None, None, None),
@@ -99,8 +142,18 @@ def test_frases(frase, fuso, marca, ordem):
     assert DE.ler(frase) == {k: v for k, v in (("fuso", fuso), ("marca", marca), ("ordem", ordem)) if v}
 
 
+@pytest.mark.parametrize("aparelho, frase, fuso, marca", [
+    ("pluviometro_campina", "O pluviômetro grava em UTC, no fim do minuto", "UTC", "fim"),
+    ("mrr", "MRR em hora de Manaus, início do minuto; o disdrômetro ao lado está em UTC", "America/Manaus", "inicio"),
+    ("est2", "Estação meteorológica da Campina, em UTC, com o horário no fim do minuto", "UTC", "fim"),
+    ("rd80", "O pluviômetro grava em UTC, no fim do minuto", None, None),
+    ("", "O pluviômetro grava em UTC, no fim do minuto", None, None)])
+def test_o_aparelho_do_arquivo_nao_e_outro_aparelho(aparelho, frase, fuso, marca):
+    assert DE.ler(frase, aparelho) == {k: v for k, v in (("fuso", fuso), ("marca", marca)) if v}
+
+
 def test_a_prova_das_descricoes_nao_tem_leitura_errada():
-    """As 232 frases de benchmarks/geracao/descricoes.json: não ler é aceitável; ler errado, não."""
+    """As 399 frases de benchmarks/geracao/descricoes.json: não ler é aceitável; ler errado, não."""
     import importlib.util
     raiz = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location("avaliar_descricoes", raiz / "scripts" / "avaliar_descricoes.py")
@@ -108,7 +161,7 @@ def test_a_prova_das_descricoes_nao_tem_leitura_errada():
     spec.loader.exec_module(modulo)
     import json
     r = modulo.avaliar_regras(json.loads(modulo.FRASES.read_text(encoding="utf-8")))
-    assert r["errados"] == 0 and r["certos"] >= 235, r["falhas"]
+    assert r["errados"] == 0 and r["certos"] >= 410, r["falhas"]
 
 
 def test_as_descricoes_do_treino_nunca_sao_lidas_errado():

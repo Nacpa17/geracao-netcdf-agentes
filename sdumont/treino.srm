@@ -5,7 +5,9 @@
 #   1. antes de treinar: o 7B sem treino e o da 1ª rodada já leem bem as descrições da prova?
 #   2. o treino melhora a leitura das descrições?
 #   3. o modelo novo sozinho, com a ficha inteira, acerta os 18 formatos?
-# Se o 7B sem treino já ler bem, a resposta certa é não usar treino nenhum.
+# Se as regras e o 7B sem treino já lerem 90% das informações, sem erro calado, o job pula o treino e
+# mede só o agente com ele; TREINAR=sim treina assim mesmo. Em 23/12/2026, com os pesos em 4 bits numa
+# CPU, foi o que aconteceu (docs/ficha.md): esta rodada deixou de ser necessária.
 # Submissão: bash sdumont/preparar.sh treino   (RODADA=r3 por padrão; RODADA=r2 refaz a 2ª)
 #SBATCH -J geracao-treino
 #SBATCH -p lncc-h100_shared
@@ -41,15 +43,32 @@ fi
 [ -d "$HF_HOME/hub/models--${MODELO//\//--}" ] || { echo "ERRO: o modelo $MODELO não está em $HF_HOME neste nó."; exit 1; }
 python -c "import peft, torch, transformers; print('peft', peft.__version__, peft.__file__, '| torch', torch.__version__, '| transformers', transformers.__version__)"
 
-descricoes() {  # llm nome: o que o modelo lê nas 232 descrições da prova, com a pergunta curta
+descricoes() {  # llm nome: o que o modelo lê nas 399 descrições da prova, com a pergunta curta
     python scripts/avaliar_descricoes.py --llm "$1" --saida "$SAIDA_BASE/descricoes/$2.json" | sed -n 1p || true
 }
+basta() {  # json: o agente (regras e modelo) lê 90% das informações e não erra nenhuma sem aviso?
+    python - "$1" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1], encoding="utf-8"))
+a = r["agente"]
+total, sem_aviso = a["certos"] + a["não lidos"] + a["errados"], a["errados"] - r["erros_do_agente_com_aviso"]
+print(f"Regras e modelo sem treino: {a['certos']} de {total} informações lidas, {a['errados']} erradas, {sem_aviso} sem aviso.")
+sys.exit(0 if sem_aviso <= 0 and a["certos"] >= 0.9 * total else 1)
+PY
+}
+TREINAR="${TREINAR:-}"
 if [ "$RODADA" = r3 ]; then
     descricoes "hf:$MODELO" "$TAM-base"
     if [ -d "$ANTERIOR" ]; then descricoes "hf:$ANTERIOR" "ficha-$TAM"; fi
+    if [ -z "$TREINAR" ] && basta "$SAIDA_BASE/descricoes/$TAM-base.json"; then
+        echo "O modelo sem treino já basta: não vou treinar (TREINAR=sim treina assim mesmo)."
+        TREINAR=nao
+    fi
 fi
 
-if [ "$RODADA" = r2 ]; then
+if [ "$TREINAR" = nao ]; then
+    :
+elif [ "$RODADA" = r2 ]; then
     [ -f "$DADOS" ] || python -m geracao_netcdf.treino --n "${N_EXEMPLOS:-3000}" \
         --correcoes "${CORRECOES:-0.35}" --saida "$DADOS"
     python scripts/treinar_lora.py --dados "$DADOS" --modelo "$MODELO" --saida "modelos/$NOME" \
@@ -72,14 +91,16 @@ avaliar() {  # llm nome conjunto controle [agente completo]
     python -m geracao_netcdf.bench --modo ficha --conjunto "$3" --llm "$1" \
         --max-iteracoes 3 --saida "$SAIDA_BASE/${2}_${3}_${4}${5:+_$5}" $extra || true
 }
-for conjunto in benchmark novos ineditos; do
-    for controle in com_controle sem_controle; do
-        avaliar "hf:modelos/$NOME/fundido" "$NOME" "$conjunto" "$controle"
+if [ "$TREINAR" != nao ]; then
+    for conjunto in benchmark novos ineditos; do
+        for controle in com_controle sem_controle; do
+            avaliar "hf:modelos/$NOME/fundido" "$NOME" "$conjunto" "$controle"
+        done
     done
-done
+fi
 # O agente completo com o modelo novo e com o 7B sem treino: aqui o modelo só responde à pergunta curta.
 for conjunto in benchmark novos ineditos; do
-    avaliar "hf:modelos/$NOME/fundido" "$NOME" "$conjunto" sem_controle completo
+    if [ "$TREINAR" != nao ]; then avaliar "hf:modelos/$NOME/fundido" "$NOME" "$conjunto" sem_controle completo; fi
     avaliar "hf:$MODELO" "$TAM-base" "$conjunto" sem_controle completo
 done
 # O 7B base e o da 1ª rodada sozinhos: o pedido da ficha inteira mudou na versão 1.11.0 (linhas

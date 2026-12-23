@@ -173,7 +173,7 @@ ficha)
     ;;
 treino)
     # Ajuste fino do modelo da ficha (sdumont/treino.srm): dados sintéticos, LoRA e avaliação nas
-    # 232 descrições da prova e nos 18 formatos (benchmark, novos e inéditos), ao lado do modelo
+    # 399 descrições da prova e nos 18 formatos (benchmark, novos e inéditos), ao lado do modelo
     # base e do da 1ª rodada. RODADA=r3 por padrão (modelo em modelos/ficha-7b-r3).
     # Precisa do peft no ambiente (instala, se faltar).
     source sdumont/ambiente.sh

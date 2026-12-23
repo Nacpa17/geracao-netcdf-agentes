@@ -326,10 +326,15 @@ def test_sem_coluna_de_chuva_as_contagens_saem_pelos_nomes(prep, tmp_path, monke
     assert any("sem a coluna RI" in a for a in rel["avisos"])
     # e sem a correção, com o fuso que só o modelo leu: vale, com o aviso de que ele não mostrou onde
     monkeypatch.setattr(R, "reparar", lambda *a, **k: None)
-    rel = novo.processar("rd80", [str(a) for a in arqs], tmp_path / "nc2", descricao="arquivos do logger",
+    rel = novo.processar("rd80", [str(a) for a in arqs], tmp_path / "nc2", descricao="arquivos do logger de Manaus",
                          cliente=ComTemperatura([errada] * 3), log=mudo)
     assert rel["aprovado"] and rel["ficha"]["leitura"]["tempo"]["fuso"] == "America/Manaus"
     assert any("o modelo leu o fuso (America/Manaus) sem mostrar onde a descrição o diz" in a for a in rel["avisos"])
+    # se a descrição não cita lugar nenhum, o modelo inventou
+    rel = novo.processar("rd80", [str(a) for a in arqs], tmp_path / "nc3", descricao="arquivos do logger",
+                         cliente=ComTemperatura([errada] * 3), log=mudo)
+    assert rel["ficha"]["leitura"]["tempo"]["fuso"] == "UTC"
+    assert any("não diz de que lugar é a hora" in a for a in rel["avisos"])
 
 
 def test_sem_reparo_reprova_como_antes_e_vazio_e_erro_de_uso(prep, tmp_path, capsys):
