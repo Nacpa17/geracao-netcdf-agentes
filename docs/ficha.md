@@ -186,7 +186,7 @@ O mesmo 7B treinado, convertido para GGUF em Q8_0 (8,1 GB) com o llama.cpp no SD
 - **Tempo:** só no processador, uns 4 minutos de modelo por formato; os dois formatos que ele erra, com 3 tentativas, levam 9 a 10 minutos, e a rodada dos 13 formatos levou 61 minutos. Na RTX 4070, uns 10 s por formato e 3 minutos a rodada inteira, depois de 81 s para carregar o modelo na placa. A ficha é feita uma vez por formato novo; a conversão dos arquivos não passa pelo modelo. Então uma máquina sem placa de vídeo dá conta do 7B treinado.
 - O pacote rodou no Windows, com Python 3.14 e pandas 3. O CI passou a testar essa combinação, inclusive refazendo sem o modelo as 17 respostas gravadas no SDumont ([`tests/test_respostas_do_7b.py`](../tests/test_respostas_do_7b.py)).
 
-### A 2ª rodada de treino (preparada em 20/12/2026)
+### A 2ª rodada de treino (SDumont2nd, 20/12/2026)
 
 O 7B treinado errou dois formatos novos, e os dois pelo mesmo motivo: não sabia corrigir a leitura com o retorno que recebia. No TOA5, repetiu `linha_dos_nomes` 0 nas três tentativas; no arquivo por espaços, contou as colunas com uma a menos. A 2ª rodada ataca isso por três lados:
 
@@ -206,7 +206,21 @@ Com isso o TOA5 e o arquivo por espaços deixam de ser formatos nunca vistos. Pa
 
 As fichas certas (`benchmarks/geracao/fichas_ineditos/`) dão o gabarito nos cinco. Só com os detectores, sem modelo, sai certo apenas o `hora_antes_da_data`; nos outros quatro, o modelo precisa escrever o formato da data ou a lista das contagens. Os testes (`tests/test_treino.py`) conferem que o gerador nunca faz o que os inéditos têm.
 
-O job da 2ª rodada (`sdumont/treino.srm`) avalia o modelo novo nos três conjuntos. Avalia também o 7B base e o `ficha-7b` da 1ª rodada nos mesmos conjuntos, com o retorno novo, para separar o que veio do treino do que veio do retorno, e o 14B nos inéditos, para dar uma ideia de quão difíceis eles são.
+O job (`sdumont/treino.srm`, 1h18 numa H100) treinou com 3000 exemplos, 1083 deles de correção, e avaliou o modelo novo, o da 1ª rodada e o 7B base nos três conjuntos, com o mesmo retorno. **A 2ª rodada não superou a 1ª:**
+
+| Modelo sozinho, com pontos de controle | Benchmark (7) | Novos (6) | Inéditos (5) | Total | Corrigiu depois de errar a 1ª |
+|---|---|---|---|---|---|
+| 7B base | 6 | 3 | 4 | 13/18 | 3 de 8 |
+| **7B da 1ª rodada (`ficha-7b`)** | **7** | 4 | 4 | **15/18** | 0 de 3 |
+| 7B da 2ª rodada (`ficha-7b-r2`) | 6 | 6 | 2 | 14/18 | 0 de 4 |
+| 14B base | — | — | 4 | — | 1 de 2 |
+
+- **Aprendeu o que foi ensinado, e só isso.** Os dois formatos novos que a 1ª rodada errava saem certos, mas eles deixaram de ser novidade no treino. Nos inéditos, a medida honesta, o modelo novo acerta 2 de 5; o 7B sem treino nenhum acerta 4.
+- **Não aprendeu a corrigir.** Mesmo com 35% de exemplos de correção, nenhum dos dois modelos treinados consertou uma ficha com o retorno. O 7B base consertou 3 de 8. O ajuste deixou o modelo rígido: em 4 dos 7 formatos que os treinados erraram, a resposta foi a mesma nas três tentativas.
+- **Os 4 erros da 2ª rodada são todos de leitura:** a linha dos nomes contada com os comentários (duas vezes, onde os detectores já tinham acertado), o espaço que faltou no formato da data e um intervalo de colunas que não existe. É o que a correção pela física resolve.
+- Com pontos de controle, nenhum modelo aprovou um NetCDF errado. O da 2ª rodada acertou e errou os mesmos formatos com e sem eles, e as fichas erradas pararam na leitura: nenhum NetCDF errado saiu.
+
+São só 18 formatos, e 14 contra 15 é quase um empate; mas, para valer a troca, a 2ª rodada precisava ser claramente melhor, e nos inéditos foi pior. O modelo em uso continua o `ficha-7b`, da 1ª rodada. Os resumos, o log e as respostas estão em [`benchmarks/results/sdumont_treino_2026-12-20/`](../benchmarks/results/sdumont_treino_2026-12-20/).
 
 ### Com a correção pela física e a descrição (22/12/2026, versão 1.9.0)
 
@@ -214,8 +228,11 @@ O job da 2ª rodada (`sdumont/treino.srm`) avalia o modelo novo nos três conjun
 |---|---|---|---|
 | Só os detectores | 7/7 · 6/7 | 3/6 · 1/6 | 1/5 · 0/5 |
 | **Detectores + correção + descrição, sem modelo** | **7/7 · 7/7** | **6/6 · 6/6** | **5/5 · 5/5** |
-| 7B treinado (as respostas de 09/12) | 7/7 · 7/7 | 4/6 · 4/6 | — |
-| **7B treinado + correção** | **7/7 · 7/7** | **6/6 · 6/6** | — |
+| 7B base + agente completo | 7/7 · 7/7 | 6/6 · 5/6 | 5/5 · 5/5 |
+| 7B da 1ª rodada + agente completo | 7/7 · 7/7 | 6/6 · 6/6 | 5/5 · 5/5 |
+| 7B da 2ª rodada + agente completo | 7/7 · 7/7 | 6/6 · 6/6 | 5/5 · 5/5 |
+
+As três últimas linhas são as respostas que cada modelo deu no SDumont em 20/12, refeitas com o agente de hoje ([`scripts/refazer_respostas.py`](../scripts/refazer_respostas.py)); sem a correção, elas dão exatamente o resultado do SDumont. Os acertos são todos na 1ª tentativa. O único erro é do 7B base, sem pontos de controle: ele leu "fim do minuto" como início, e o relatório avisa, porque as regras leem o contrário na descrição. Nas 58 fichas certas, esse aviso não apareceu nenhuma vez.
 
 **Como ler isto.** A correção e as regras da descrição foram escritas depois desses 18 formatos e com eles à vista, então o 18/18 mostra que ela cobre o que se conhecia, não o que vai aparecer. A medida mais honesta são formatos aleatórios do gerador de treino, com sementes nunca usadas no desenvolvimento ([`scripts/avaliar_reparo.py`](../scripts/avaliar_reparo.py), dados em [`benchmarks/results/reparo_2026-12-22/`](../benchmarks/results/reparo_2026-12-22/)); aqui a descrição não entra, e o fuso e a marca são dados certos:
 
@@ -228,7 +245,7 @@ O job da 2ª rodada (`sdumont/treino.srm`) avalia o modelo novo nos três conjun
 
 Os 30 errados são todos a mesma dúvida: data americana (mm/dd) em que nenhum dia passa de 12. Os dados não decidem, o relatório avisa, e a descrição, um modelo ou um ponto de controle resolvem. Mesmo assim, os arquivos são sintéticos e o gerador é nosso: o teste que falta é com arquivos reais de outra estação.
 
-**O papel do modelo encolheu.** Para o RD-80, ele agora só faz falta quando a descrição diz o horário de um jeito que as regras não pegam. Num aparelho sem uma grandeza calculada por ele mesmo (sem RI), a correção não existe, e o modelo continua necessário. O benchmark continua medindo o modelo sozinho, para as rodadas do SDumont2nd serem comparáveis; `--agente-completo` mede o agente como ele roda no `novo`.
+**O papel do modelo encolheu.** Com o agente completo e pontos de controle, o 7B sem treino, o da 1ª rodada, o da 2ª e o agente sem modelo dão o mesmo resultado. O ganho veio do programa, não de mais treino: não há motivo para uma 3ª rodada. Para o RD-80, o modelo agora só faz falta quando a descrição diz o horário de um jeito que as regras não pegam. Num aparelho sem uma grandeza calculada por ele mesmo (sem RI), a correção não existe, e o modelo continua necessário. O benchmark continua medindo o modelo sozinho, para as rodadas do SDumont2nd serem comparáveis; `--agente-completo` mede o agente como ele roda no `novo`.
 
 ## Limites
 

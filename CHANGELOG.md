@@ -2,6 +2,17 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Resultado da 2ª rodada de treino (`benchmarks/results/sdumont_treino_2026-12-20/`): 14/18 com o modelo sozinho, contra 15/18 da 1ª; nos formatos inéditos, 2 de 5. O modelo em uso continua o `ficha-7b`. Análise em `docs/ficha.md`.
+- `scripts/refazer_respostas.py`: refaz sem GPU as respostas gravadas no SDumont, com o modelo sozinho e com o agente completo.
+
+### Mudado
+
+- `3-baixar-resultados.cmd`: não atualiza o código do SDumont com job na fila ou rodando, e traz o estado dos jobs junto dos logs.
+
 ## [1.9.0] - 2026-12-22
 
 A rotina diária do ATTO-Campina pronta para rodar sozinha numa máquina Linux, e a ficha que se corrige pela física, sem modelo. Detalhes em `docs/atto.md` e `docs/ficha.md`.

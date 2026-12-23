@@ -20,7 +20,7 @@ echo.
 echo A senha e pedida duas vezes, uma tentativa em cada: 5 senhas erradas bloqueiam a conta.
 echo Quando estiver pronto para digitar a senha, aperte uma tecla.
 pause >nul
-ssh -o NumberOfPasswordPrompts=1 %LOGIN%@%HOST% "cd geracao-netcdf-agentes && git fetch -q origin && git reset -q --hard origin/main && bash sdumont/preparar.sh resultados"
+ssh -o NumberOfPasswordPrompts=1 %LOGIN%@%HOST% "cd geracao-netcdf-agentes && n=$(squeue -h -u $USER | wc -l) && squeue -u $USER && if [ $n -gt 0 ]; then echo Ha job na fila ou rodando: o codigo de la nao foi atualizado.; else git fetch -q origin && git reset -q --hard origin/main; fi && for p in $(ls -1dt benchmarks/results/sdumont_treino_*/ | head -n 1); do sacct -u $USER -S now-7days -X --format=JobID,JobName%%30,Partition%%20,State%%20,Elapsed,Submit,Start,End,ExitCode > ${p}logs/estado_dos_jobs.txt; done; bash sdumont/preparar.sh resultados"
 if errorlevel 1 goto falhou
 echo.
 echo Agora o download (a senha de novo):

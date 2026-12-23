@@ -1,0 +1,415 @@
+[
+ {
+  "modelo": "14b-base",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 4,
+  "total": 5,
+  "na_1a_tentativa": 3,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "matlab_mes_abreviado": "leitura"
+  },
+  "corretas_no_sdumont": 4
+ },
+ {
+  "modelo": "14b-base",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "14b-base",
+  "conjunto": "ineditos",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "benchmark",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 6,
+  "total": 7,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "cabecalho_longo": "leitura"
+  },
+  "corretas_no_sdumont": 6
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "benchmark",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 7,
+  "total": 7,
+  "na_1a_tentativa": 7,
+  "corrigidos_pela_fisica": [
+   "cabecalho_longo"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "benchmark",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 7,
+  "total": 7,
+  "na_1a_tentativa": 7,
+  "corrigidos_pela_fisica": [
+   "cabecalho_longo"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 4,
+  "total": 5,
+  "na_1a_tentativa": 2,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "matlab_mes_abreviado": "leitura"
+  },
+  "corretas_no_sdumont": 4
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas",
+   "hora_antes_da_data"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "ineditos",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas",
+   "hora_antes_da_data"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "novos",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 3,
+  "total": 6,
+  "na_1a_tentativa": 2,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "toa5_campbell": "leitura",
+   "espacos_sem_cabecalho": "leitura",
+   "epoca_unix": "leitura"
+  },
+  "corretas_no_sdumont": 3
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "novos",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 6,
+  "total": 6,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [
+   "toa5_campbell",
+   "espacos_sem_cabecalho",
+   "epoca_unix",
+   "brasilia_ingles"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "7b-base",
+  "conjunto": "novos",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 6,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "toa5_campbell",
+   "espacos_sem_cabecalho",
+   "epoca_unix",
+   "brasilia_ingles"
+  ],
+  "errados": {
+   "fim_hora_local": "ok"
+  }
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "benchmark",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 7,
+  "total": 7,
+  "na_1a_tentativa": 7,
+  "corrigidos_pela_fisica": [],
+  "errados": {},
+  "corretas_no_sdumont": 7
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "benchmark",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 7,
+  "total": 7,
+  "na_1a_tentativa": 7,
+  "corrigidos_pela_fisica": [],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "benchmark",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 7,
+  "total": 7,
+  "na_1a_tentativa": 7,
+  "corrigidos_pela_fisica": [],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 4,
+  "total": 5,
+  "na_1a_tentativa": 4,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "dia_do_ano": "leitura"
+  },
+  "corretas_no_sdumont": 4
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "dia_do_ano"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "ineditos",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "dia_do_ano"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "novos",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 4,
+  "total": 6,
+  "na_1a_tentativa": 4,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "toa5_campbell": "leitura",
+   "espacos_sem_cabecalho": "leitura"
+  },
+  "corretas_no_sdumont": 4
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "novos",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 6,
+  "total": 6,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [
+   "toa5_campbell",
+   "espacos_sem_cabecalho"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b",
+  "conjunto": "novos",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 6,
+  "total": 6,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [
+   "toa5_campbell",
+   "espacos_sem_cabecalho"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "benchmark",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 6,
+  "total": 7,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "cabecalho_longo": "leitura"
+  },
+  "corretas_no_sdumont": 6
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "benchmark",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 7,
+  "total": 7,
+  "na_1a_tentativa": 7,
+  "corrigidos_pela_fisica": [
+   "cabecalho_longo"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "benchmark",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 7,
+  "total": 7,
+  "na_1a_tentativa": 7,
+  "corrigidos_pela_fisica": [
+   "cabecalho_longo"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 2,
+  "total": 5,
+  "na_1a_tentativa": 2,
+  "corrigidos_pela_fisica": [],
+  "errados": {
+   "dia_do_ano": "leitura",
+   "matlab_mes_abreviado": "leitura",
+   "diametros_nas_colunas": "leitura"
+  },
+  "corretas_no_sdumont": 2
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "ineditos",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "dia_do_ano",
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "ineditos",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 5,
+  "total": 5,
+  "na_1a_tentativa": 5,
+  "corrigidos_pela_fisica": [
+   "dia_do_ano",
+   "matlab_mes_abreviado",
+   "diametros_nas_colunas"
+  ],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "novos",
+  "pontos_de_controle": true,
+  "agente_completo": false,
+  "corretas": 6,
+  "total": 6,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [],
+  "errados": {},
+  "corretas_no_sdumont": 6
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "novos",
+  "pontos_de_controle": true,
+  "agente_completo": true,
+  "corretas": 6,
+  "total": 6,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [],
+  "errados": {}
+ },
+ {
+  "modelo": "ficha-7b-r2",
+  "conjunto": "novos",
+  "pontos_de_controle": false,
+  "agente_completo": true,
+  "corretas": 6,
+  "total": 6,
+  "na_1a_tentativa": 6,
+  "corrigidos_pela_fisica": [],
+  "errados": {}
+ }
+]

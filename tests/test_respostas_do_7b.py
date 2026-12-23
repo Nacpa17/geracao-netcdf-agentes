@@ -4,13 +4,19 @@ Conferem o caminho inteiro (detectores, conferência, física, NetCDF e avaliaç
 máquina: no Windows e com outras versões de Python, numpy e pandas o resultado tem de ser o
 mesmo do SDumont, formato por formato (7/7 no benchmark, 4/6 nos formatos novos).
 """
+import importlib.util
+import json
 from pathlib import Path
 
 import pytest
 
-from geracao_netcdf import bench
+from geracao_netcdf import agente_ficha as A, bench, ficha as F
+from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
+from geracao_netcdf.llm import ClienteRoteirizado
 
-RESPOSTAS = Path(__file__).resolve().parents[1] / "benchmarks" / "geracao" / "respostas_ficha-7b"
+RAIZ = Path(__file__).resolve().parents[1]
+RESPOSTAS = RAIZ / "benchmarks" / "geracao" / "respostas_ficha-7b"
+RODADA_2 = RAIZ / "benchmarks" / "results" / "sdumont_treino_2026-12-20"
 
 # formato -> (correto, tentativas), como no SDumont
 ESPERADO = {
@@ -29,3 +35,40 @@ def test_respostas_gravadas_do_7b_dao_o_resultado_do_sdumont(conjunto, tmp_path)
                     max_iteracoes=3, controle=True, conjunto=conjunto, log=lambda *a: None)
     obtido = {x["variante"]: (x["correto"], x["iteracoes"]) for x in r["linhas"]}
     assert obtido == ESPERADO[conjunto], [(x["variante"], x["etapa_final"]) for x in r["linhas"]]
+
+
+@pytest.fixture(scope="module")
+def rodada_2(tmp_path_factory):
+    """As respostas da 2ª rodada (20/12/2026), por (modelo, conjunto)."""
+    spec = importlib.util.spec_from_file_location("refazer_respostas", RAIZ / "scripts" / "refazer_respostas.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo.extrair(RODADA_2 / "tentativas.tar.gz", tmp_path_factory.mktemp("rodada_2"))
+
+
+def test_2a_rodada_o_agente_completo_conserta_o_que_o_modelo_errou(rodada_2, tmp_path):
+    # sozinho, o modelo da 2ª rodada acerta 2 dos 5 inéditos, como no SDumont
+    respostas = rodada_2["ficha-7b-r2", "ineditos"]
+    r = bench.rodar(f"roteiro:{respostas}", "ficha", pasta=tmp_path / "so", max_iteracoes=3, conjunto="ineditos",
+                    n_minutos=1440, log=lambda *a: None)
+    gravado = json.loads((RODADA_2 / "ficha-7b-r2_ineditos_com_controle" / "resumo.json").read_text(encoding="utf-8"))
+    assert {x["variante"]: x["correto"] for x in r["linhas"]} == {x["variante"]: x["correto"] for x in gravado["linhas"]}
+    assert r["corretas"] == 2
+    # com a correção pela física, os cinco, já na 1ª tentativa e sem pontos de controle
+    r = bench.rodar(f"roteiro:{respostas}", "ficha", pasta=tmp_path / "completo", max_iteracoes=3, controle=False,
+                    conjunto="ineditos", n_minutos=1440, agente_completo=True, log=lambda *a: None)
+    assert [(x["correto"], x["iteracoes"]) for x in r["linhas"]] == [(True, 1)] * 5
+    assert sum(x["corrigida_pela_fisica"] for x in r["linhas"]) == 3
+
+
+def test_o_erro_que_o_7b_base_aprovou_sai_com_aviso(rodada_2, tmp_path):
+    # sem pontos de controle, ele leu "FIM do minuto" como início: as regras da descrição avisam
+    prep = bench.preparar(tmp_path / "p", n_minutos=720, minutos_por_arquivo=720)
+    v = "fim_hora_local"
+    const = carregar_constantes(prep["constantes"][v])
+    respostas = [p.read_text(encoding="utf-8") for p in sorted((rodada_2["7b-base", "novos"] / v).glob("resposta_*.md"))]
+    r = A.rodar([Path(a) for a in prep["dados"][v]], F.receita("rd80", const), carregar_esquema(bench.ESQUEMA_RD80),
+                const, tmp_path / "s", descricao=bench.VARIANTES_NOVAS[v].descricao,
+                cliente=ClienteRoteirizado(respostas), log=lambda *a: None, reparo=True, ler_descricao=True)
+    assert r.sucesso and r.ficha["leitura"]["tempo"]["marca"] == "inicio"
+    assert any("parece dizer que o horário marca o fim do intervalo" in a for a in r.avisos)
