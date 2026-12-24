@@ -204,7 +204,8 @@ def _na_issue(msg: EmailMessage, cfg: dict) -> None:
         if marca in corpo:
             antes, depois = corpo.split(marca, 1)
             corpo = f"{antes}<details><summary>{marca[:-1]}</summary>\n\n{depois.strip()[:50_000]}\n\n</details>"
-    corpo = f"### {msg['Subject'].replace('[ATTO-Campina] ', '', 1)}\n\n{corpo}"
+    assunto = msg["Subject"].replace("[ATTO-Campina] ", "", 1)
+    corpo = f"### {assunto[:1].upper()}{assunto[1:]}\n\n{corpo}"
     issues = f"repos/{cfg['repositorio']}/issues"
     abertas = _github("GET", issues, params={"state": "open", "per_page": 100})
     numero = next((x["number"] for x in abertas if x["title"] == ISSUE and "pull_request" not in x), None)

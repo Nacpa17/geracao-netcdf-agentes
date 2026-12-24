@@ -96,7 +96,8 @@ def rodar(passos: list[Passo], log=print) -> list[str]:
     for p in passos:
         log(f"::group::{p.nome}" if no_github else f"\n===== {p.nome} =====")
         sys.stdout.flush()
-        codigo = subprocess.run([sys.executable, "-m", p.modulo, *p.opcoes]).returncode
+        # sem isto, o registro da rodada só mostra o que o agente disse depois que ele acaba
+        codigo = subprocess.run([sys.executable, "-m", p.modulo, *p.opcoes], env={**os.environ, "PYTHONUNBUFFERED": "1"}).returncode
         if no_github:
             log("::endgroup::")
         if codigo not in (0, 1):

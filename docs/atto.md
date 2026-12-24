@@ -88,7 +88,7 @@ atto-campina-rotina --de 2026-12-01 --ate 2026-12-23      # gera e audita també
 
 Quem clona o repositório tem tudo no computador: `atto-campina-painel`, rodado dentro da pasta, abre o painel, e `atto-campina --rastrear` refaz qualquer arquivo a partir do bruto.
 
-A primeira rodada, com 23 dias, levou 6 minutos no ensaio, e as outras devem ficar perto de 1. A conta grátis do GitHub inclui [12 dólares por mês](https://docs.github.com/en/billing/reference/product-usage-included) de uso em repositórios privados, uns 2.000 minutos, e a rotina gasta menos de 1 dólar.
+A primeira rodada, com 23 dias dos três aparelhos, levou 6 minutos, e as de todo dia levam cerca de 1. A conta grátis do GitHub inclui [12 dólares por mês](https://docs.github.com/en/billing/reference/product-usage-included) de uso em repositórios privados, uns 2.000 minutos, e a rotina gasta menos de 1 dólar.
 
 ## Como o dado chega ao FTP
 
