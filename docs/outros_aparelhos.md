@@ -18,7 +18,7 @@ Eles **não entram na rotina diária por padrão**: ela continua com o RD-80, o 
 | Campbell CS110, campo elétrico | `FieldMill/manual/`, copiado à mão | 1 min | 21, entre 10/09/2023 e 11/05/2026 |
 | GNSS, vapor d'água da coluna | `GNSS/timeSeries.ATTO.txt`, a série inteira | 10 min | 1.061, de 24/10/2022 a 04/01/2026 |
 | Ceilômetro Lufft CHM 15k, base das nuvens | `Ceilometer/AAAA/MM/`, um NetCDF do próprio aparelho por dia e um telegrama em texto | 15 s | 17, entre 09/09/2021 e 20/12/2026 |
-| Radar de chuva METEK MRR-2, perfil da chuva | `MRR/AveData/AAAAMM/`, um texto por dia, até junho de 2021 | 1 min | 19, entre 14/09/2018 e 24/05/2021 |
+| Radar de chuva METEK MRR-2, perfil da chuva | `MRR/AveData/AAAAMM/`, um texto por dia, até junho de 2021 | 1 min | 20, entre 13/09/2018 e 24/05/2021 |
 
 ## Como saber que a leitura está certa
 
@@ -54,9 +54,9 @@ atto-campina-validar --auditar --aparelhos picarro --de 2026-12-19 --ate 2026-12
 | Campo elétrico | 21 | 29.905 | 19 |
 | GNSS | 1.061 | 148.905 | 24 |
 | Ceilômetro | 17 | 84.343 | 43 |
-| Radar de chuva | 19 | 25.362 | 23 |
+| Radar de chuva | 20 | 25.607 | 23 |
 
-**Os 1.160 arquivos conferem com o bruto.** Nos quatro primeiros aparelhos, isso só depois das correções, porque a primeira rodada e a leitura dos resultados acharam seis erros do gerador e dois deste documento:
+**Os 1.161 arquivos conferem com o bruto.** Nos quatro primeiros aparelhos, isso só depois das correções, porque a primeira rodada e a leitura dos resultados acharam seis erros do gerador e dois deste documento:
 
 - **O MAAP dizia que o ar estava limpo com a bomba parada.** Sem vazão, ele continua gravando, com zero de carbono negro. São 310 registros, 26 horas, quase todas em 30/11 e 01/12/2026, e o arquivo os trazia como bons. Agora eles ganham uma marca: sem vazão não há medida. Pela mesma regra, os gases do Picarro dependem da pressão e da temperatura da cavidade, e o campo elétrico, da corrente de fuga; nos dias daqui, os dois estavam sempre em ordem.
 - **Dois dias do MAAP se perdiam.** Em 01/12/2026, a serial ligada no meio de uma linha deixou no servidor um arquivo com uma linha estragada e mais nada. Lido junto com os vizinhos, ele reprovava o dia inteiro: 253 registros, 21 horas. Agora um arquivo só com lixo fica de fora, com aviso.
@@ -112,6 +112,7 @@ Os testes põem 47 tipos de erro nos arquivos destes seis aparelhos e 8 no progr
 - **Em outubro de 2021 quase não há medida.** O detector estava sem alta tensão no começo dos dias 5 e 7 e de todos de 10 a 31. No dia 16, nenhum dos 5.142 registros foi avaliado.
 - **O laser dá sinais de desgaste desde junho de 2026.** Ele tem 46.400 horas, e às vezes a frequência cai de 6 para 5 kHz, o que o manual aponta como sinal de laser gasto. Isso não aparece em 21 dias de abril e maio; em novembro foram 2,4% dos registros, com até 9% num dia.
 - **Há duas cópias de alguns dias, e elas se completam.** Uma é a que o computador do sítio grava, e a outra vem da memória do aparelho. Em 01/12/2026, uma tem 31 registros que faltam na outra, que tem 281 que faltam na primeira. O NetCDF junta as duas.
+- **Ele está configurado com a posição das torres do ATTO, a 4 km dali.** Os 2,1483° S, 59,0033° O e 120 m do arquivo dele são os que a [página do ATTO](https://www.attoproject.org/about-atto/location/) dá para as torres. O sítio fica em 2° 10,894' S, 59° 01,313' O, a 59 m, segundo o artigo do grupo ([Cecchini et al., 2025](https://doi.org/10.1175/BAMS-D-24-0092.1)), e é isso que o NetCDF traz. A base da nuvem é contada do chão e não muda, mas quem somar a altitude do arquivo do aparelho erra 61 m.
 - "Sem nuvem" e "sem avaliação" são coisas diferentes, e o arquivo separa: `number_cloud_layers` é zero num caso e fica sem valor no outro.
 - O perfil não tem calibração absoluta: serve para ver camadas, e não para medir retroespalhamento.
 
@@ -120,6 +121,7 @@ Os testes põem 47 tipos de erro nos arquivos destes seis aparelhos e 8 no progr
 - **Só serve até 07/10/2020.** De 09/10/2020 a 03/06/2021, nos 74 arquivos que há, o receptor não mostra nem o próprio ruído, que existe em qualquer radar ligado, e a chuva sai zero. Em 08/11/2020 o RD-80 mediu 20,5 mm, e o radar, nada. O qc marca esses dias inteiros. No dia 08/10, antes de parar, ele gravou 4,6 mm em três minutos secos.
 - **Enquanto funcionou, viu toda a chuva, mas mediu pouca.** Em cinco dias em comum com o RD-80, de 12/08 a 07/10/2020, viu os 229 minutos com 0,5 mm/h ou mais, na mesma hora (r de 0,91 a 0,97), sem inventar chuva a 105 m de altura. Mas mediu só de 22 a 29% da quantidade. A calibração precisa ser revista antes de usar os valores. Para 2018 e 2019 não há no servidor outro aparelho com que comparar.
 - **O arquivo do fabricante tem chuva que não existe.** O ruído do receptor vira chuva fraca nas alturas de cima, e em 2018 havia um sinal parado, de interferência, em muitas delas (24 das 31 em 18/11), com valores de até 995 mm/h. O qc marca o que não passa do ruído do dia em cada altura. Sem olhar o qc, há chuva o dia inteiro.
+- **A altitude configurada nele também está errada, e entra no tamanho das gotas.** Ela foi 123 m nos dois primeiros dias, 100 m até 10/01/2020, 730 m daí a 16/01, 27 m em março e zero desde agosto de 2020; a do sítio é 59 m. O aparelho a soma à altura para saber a densidade do ar e passar da velocidade de queda ao diâmetro: a tabela dele só fecha com essa soma, e aí fecha em 0,003 m/s em todos os dias. Com 730 m, a chuva sai de 8 a 19% maior, conforme o tamanho das gotas. Nos outros períodos o erro fica abaixo de 2%. O NetCDF traz os valores do aparelho e diz a altitude em `configured_altitude`.
 - O passo entre as alturas mudou ao longo dos anos: 35, 200 e 300 m. Em março de 2020 os arquivos não trazem a chuva nem a água, só a refletividade e as gotas. Entre 27/08 e 20/09/2020, 18 arquivos estão em branco.
 - As pastas marcadas pelo grupo como defeituosas (fevereiro e agosto de 2021) não foram convertidas: nelas também não há sinal.
 
@@ -132,5 +134,5 @@ Os testes põem 47 tipos de erro nos arquivos destes seis aparelhos e 8 no progr
 5. Quais desses aparelhos devem entrar na rotina diária. Basta trocar a lista de `--aparelhos` no agendamento. O ceilômetro baixa 24 MB por dia, e o NetCDF dele tem 20.
 6. O conserto do resfriamento do detector do ceilômetro e a troca do laser, antes que ele pare.
 7. Se as 36 horas devem ser somadas à hora do ceilômetro de 11/09 a 31/10/2021. O arquivo diz a diferença, e não muda a hora.
-8. As coordenadas do sítio. O ceilômetro está configurado com 2,1483° S, 59,0033° O e 120 m, a 4 km das que o grupo usa nos arquivos (2,1816° S, 59,0219° O e 59 m). O NetCDF usa as do grupo. A posição parece engano no ceilômetro, mas a altitude precisa ser confirmada.
+8. Acertar a posição e a altitude na configuração do ceilômetro.
 9. A calibração do radar de chuva, se alguém for usar os dados de 2018 a 2020.

@@ -23,7 +23,7 @@ import pandas as pd
 from geracao_netcdf.utils import Perfis
 
 NIVEIS, LINHAS, LARGURA = 31, 64, 7
-_CABECA = re.compile(rb"MRR (\d{12}) UTC AVE +(\d+) STP +(\d+) ASL +(\d+) SMP \S+ SVS (\S+) DVS (\S+) DSN (\S+) CC (\d+) MDQ +(\d+)")
+_CABECA = re.compile(rb"MRR (\d{12}) UTC AVE +(\d+) STP +(\d+) ASL +(-?\d+) SMP \S+ SVS (\S+) DVS (\S+) DSN (\S+) CC (\d+) MDQ +(\d+)")
 SIMPLES = {"RR ": "rain_rate", "LWC": "liquid_water_content", "Z  ": "radar_reflectivity", "z  ": "radar_reflectivity_attenuated", "W  ": "fall_velocity",
            "PIA": "path_integrated_attenuation", "H  ": "altura", "TF ": "transferencia"}
 ESPECTROS = {"F": "spectral_reflectivity", "D": "diametro", "N": "number_density_drops"}
@@ -49,11 +49,12 @@ def _numeros(linhas: list[bytes]) -> np.ndarray:
 def _um_arquivo(p: Path) -> dict:
     linhas = p.read_bytes().replace(b"\r\n", b"\n").split(b"\n")
     comecos = [(i, m) for i, x in enumerate(linhas) if x.startswith(b"MRR ") and (m := _CABECA.match(x))]
-    fim, dura, qual, texto, onde = [], [], [], [], {**{v: ([], []) for v in SIMPLES.values()}, **{v: ([], []) for v in ESPECTROS.values()}}
+    fim, dura, qual, texto, altitude, onde = [], [], [], [], [], {**{v: ([], []) for v in SIMPLES.values()}, **{v: ([], []) for v in ESPECTROS.values()}}
     for k, (i, m) in enumerate(comecos):
         fim.append(pd.to_datetime(m[1].decode(), format="%y%m%d%H%M%S"))
         dura.append(float(m[2]))
         qual.append(float(m[9]))
+        altitude.append(float(m[4]))
         texto.append((m[7].decode(), m[8].decode(), m[5].decode()))
         for x in linhas[i + 1:comecos[k + 1][0] if k + 1 < len(comecos) else len(linhas)]:
             if not (corpo := x[3:]).strip():
@@ -75,7 +76,8 @@ def _um_arquivo(p: Path) -> dict:
         if corpos:
             x[tuple(np.array(posicoes).T)] = _numeros(corpos)
         d[nome] = x if x.ndim == 2 else x.transpose(0, 2, 1)       # (tempo, altura, linha do espectro)
-    return d | {"fim": pd.DatetimeIndex(fim), "dura": np.array(dura), "qualidade": np.array(qual), "texto": np.array(texto, dtype=object).reshape(n, 3)}
+    return d | {"fim": pd.DatetimeIndex(fim), "dura": np.array(dura), "qualidade": np.array(qual), "texto": np.array(texto, dtype=object).reshape(n, 3),
+                "altitude": np.array(altitude)}
 
 
 def ler(arquivos, const) -> pd.DataFrame:
@@ -93,11 +95,15 @@ def ler(arquivos, const) -> pd.DataFrame:
     mediu = mediu[(grades == grades.mode()[0]).to_numpy()]
     ordem = mediu[np.argsort(inicio[mediu].to_numpy(), kind="stable")]
     t = pd.DataFrame({"Interval": d["dura"][ordem], "valid_spectra_fraction": d["qualidade"][ordem], "linha": np.arange(len(ordem), dtype=float)}, index=inicio[ordem])
+    # a tabela de diâmetros sai da altitude configurada, que também pode mudar no meio do dia: fica a que durou mais
+    tabelas = pd.Series([x.tobytes() for x in d["diametro"][ordem]])
+    dela = int(tabelas.map(tabelas.value_counts()).to_numpy().argmax())
     d["number_density_drops"] /= POR_METRO
-    perfis = Perfis({k: v[ordem] for k, v in d.items() if k not in ("dura", "qualidade", "altura", "transferencia", "diametro")},
-                    altura=d["altura"][ordem[0]].astype(float), transferencia=d["transferencia"][ordem[0]].astype(float), diametro=d["diametro"][ordem[0]].astype(float),
+    perfis = Perfis({k: v[ordem] for k, v in d.items() if k not in ("dura", "qualidade", "altura", "transferencia", "diametro", "altitude")},
+                    altura=d["altura"][ordem[0]].astype(float), transferencia=d["transferencia"][ordem[0]].astype(float), diametro=d["diametro"][ordem[dela]].astype(float), altitude=float(d["altitude"][ordem[dela]]),
                     outras_grades=len(grades) - len(ordem))
-    perfis["mesmo_diametro"] = float(np.nanmax(np.abs(d["diametro"][ordem] - perfis["diametro"]), initial=0))
+    longe = np.nanmax(np.abs(d["diametro"][ordem] - perfis["diametro"]), axis=(1, 2), initial=0)
+    perfis["outros_diametros"] = int((longe > 0.002).sum())           # em mm; menos que isso é só arredondamento
     t.attrs = {"perfis": perfis, "conferencias": contas(perfis, const)}
     return t
 
@@ -111,7 +117,8 @@ def contas(p, const) -> list[dict]:
     """O que tem de fechar entre as linhas do arquivo, onde há sinal de verdade. No ruído não fecha: o bloco é a média de blocos de
     10 s, o aparelho não deixa a chuva de 10 s ser negativa, e o número de gotas, sim. A média da atenuação em dB também só é a
     atenuação da média quando ela é pequena."""
-    d, z, passo_v = p["diametro"], p["altura"][:, None], float(const["velocity_step"])
+    # o aparelho soma a altitude configurada nele à altura: com ela, a conta do diâmetro fecha em 0,003 m/s, e sem ela, não
+    d, z, passo_v = p["diametro"], p["altura"][:, None] + p["altitude"], float(const["velocity_step"])
     v = passo_v * np.arange(LINHAS)
     largura = passo_v / (6.18 * np.exp(-0.6 * d) * (1 + 3.68e-5 * z + 1.71e-9 * z**2))
     n = np.nan_to_num(p["number_density_drops"])
@@ -172,8 +179,8 @@ def estado(do_dia: pd.DataFrame, const) -> list[str]:
         fora.append("os arquivos deste dia não trazem a chuva nem a água: elas saem do número de gotas, que está no arquivo")
     if p["outras_grades"]:
         fora.append(f"o passo das alturas mudou no meio dos arquivos: {p['outras_grades']} registros com o outro passo ficaram de fora")
-    if p["mesmo_diametro"] > 0.002:
-        fora.append("a tabela de diâmetros muda ao longo do dia, e o arquivo guarda a primeira")
+    if p["outros_diametros"]:
+        fora.append(f"a tabela de diâmetros mudou no meio dos arquivos: o NetCDF guarda a que durou mais, e {p['outros_diametros']} registros usaram outra")
     return fora
 
 
@@ -188,6 +195,7 @@ def globais(grade, const) -> dict:
     dbz = p["radar_reflectivity"][linhas]
     return {"serial_number": ", ".join(sorted({x[0] for x in texto})) + " (METEK MRR-2)", "calibration_constant": ", ".join(sorted({x[1] for x in texto})),
             "firmware_version": ", ".join(sorted({x[2] for x in texto})),
+            "configured_altitude": f"{p['altitude']:.0f} m above sea level. The instrument adds it to the height to convert the fall velocity into drop size.",
             "instrument_condition": "The receiver shows no noise at most heights: the radar was not working in this day." if sem_receptor(dbz) else "The receiver was working."}
 
 

@@ -1,11 +1,20 @@
-# O ceilômetro e o radar de chuva, pelos dois agentes (24/12/2026, versão 1.18.0)
+# O ceilômetro e o radar de chuva, pelos dois agentes (24/12/2026, versões 1.18.0 e 1.18.1)
 
 Uma amostra dos dois aparelhos que medem perfis, escolhida para passar por todas as épocas e por todos os jeitos em que o arquivo muda. Cada dia foi gerado, e o segundo agente baixou o bruto de novo e refez tudo. `auditoria.json` traz a conta por dia.
 
 | Aparelho | Dias | Registros | Variáveis | Conferem |
 |---|---|---|---|---|
 | Ceilômetro Lufft CHM 15k | 17, de 09/09/2021 a 20/12/2026 | 84.343 | 43 | 17 |
-| Radar de chuva METEK MRR-2 | 19, de 14/09/2018 a 24/05/2021 | 25.362 | 23 | 19 |
+| Radar de chuva METEK MRR-2 | 20, de 13/09/2018 a 24/05/2021 | 25.607 | 23 | 20 |
+
+O radar foi refeito na versão 1.18.1. Antes, uma conta do gerador acusava coluna trocada em 8 dos 19 dias, os que tinham no aparelho uma altitude de 100 m ou mais: ele soma a altitude à altura para achar o diâmetro da gota, e a conta não somava. Agora ela fecha em 100% das linhas nos 20 dias.
+
+**Quanto a altitude errada muda a chuva do radar**, com a potência medida em três dias de 2020 a 105 m e em 11/01/2020 a 600 m, contra os 59 m do sítio (cálculo de Rayleigh, em que o número de gotas vai com 1/D⁶):
+
+| Altitude configurada | 0 m | 27 m | 100 m | 123 m | 730 m |
+|---|---|---|---|---|---|
+| Quando | desde ago/2020 | mar/2020 | set/2018 a jan/2020 | 13 e 14/09/2018 | 10 a 16/01/2020 |
+| Erro na chuva | −1,6 a −0,6% | −0,9 a −0,3% | 0,4 a 1,1% | 0,7 a 1,7% | 8 a 19% |
 
 **Erros postos de propósito.** `tests/test_perfis.py` põe 22 tipos de erro no arquivo e 4 no programa que gera. Os mesmos 22 foram postos em arquivos de verdade, em dois dias de cada aparelho; onde eles mudavam alguma coisa (43 casos), o auditor achou todos.
 

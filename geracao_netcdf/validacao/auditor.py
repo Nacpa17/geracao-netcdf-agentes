@@ -683,6 +683,8 @@ def _o_resto_dos_outros(ap: str, dia: pd.Timestamp, ds, r: Registros, sel: np.nd
     for nome, certo in zip(("sampling_interval", "averaging_interval"), OU.INTERVALOS[ap]):
         if (tem := str(getattr(ds, nome, "(nada)"))) != certo:
             problemas.append(f"{nome} diz {tem}, e devia dizer {certo}")
+    if "altitude" in r.fixas and not (tem := str(getattr(ds, "configured_altitude", "(nada)"))).startswith(f"{r.fixas['altitude']} m "):
+        problemas.append(f"configured_altitude diz {tem.partition('.')[0]}, e o aparelho estava configurado com {r.fixas['altitude']} m")
     if r.relogio_min is not None:
         m = re.match(r"(-?\d+(?:\.\d+)?) minutes", str(getattr(ds, "clock_offset", "")))
         if not m or abs(float(m[1]) - r.relogio_min) > 0.06:

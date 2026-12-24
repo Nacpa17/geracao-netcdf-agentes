@@ -240,7 +240,7 @@ def contas_ceilometro(v: dict[str, np.ndarray], r: Registros, sel: np.ndarray) -
 # radar de chuva
 # --------------------------------------------------------------------------
 
-_BLOCO = re.compile(r"MRR (\d{12}) UTC AVE\s+(\d+) STP\s+(\d+) .*? DSN (\d+) CC (\d+) MDQ\s+(\d+)")
+_BLOCO = re.compile(r"MRR (?P<fim>\d{12}) UTC AVE\s+(?P<dura>\d+) .*?\bASL\s+(?P<altitude>-?\d+) .*?\bDSN (?P<serie>\d+) .*?\bMDQ\s+(?P<bons>\d+)")
 _DO_MRR = {"RR": "rain_rate", "LWC": "liquid_water_content", "Z": "radar_reflectivity", "z": "radar_reflectivity_attenuated", "W": "fall_velocity", "PIA": "path_integrated_attenuation"}
 
 
@@ -253,16 +253,18 @@ def ler_mrr(textos: dict[str, bytes], dia: pd.Timestamp, citados: set[str] | Non
     blocos = []
     for nome in sorted(textos):
         for pedaco in re.split(r"(?m)^(?=MRR )", texto(textos[nome]).replace("\r", "")):
-            if not (m := _BLOCO.match(pedaco)) or int(m[6]) == 0:
+            if not (m := _BLOCO.match(pedaco)) or int(m["bons"]) == 0:
                 continue
             linhas = {x[:3].strip(): x for x in pedaco.split("\n")[1:] if x[3:].strip()}
             if "H" in linhas and np.isfinite(h := _colunas(linhas["H"])).all():
-                blocos.append((datetime.strptime(m[1], "%y%m%d%H%M%S"), float(m[2]), float(m[6]), m[4], tuple(h), linhas))
+                blocos.append((datetime.strptime(m["fim"], "%y%m%d%H%M%S"), float(m["dura"]), float(m["bons"]), m["serie"], tuple(h), linhas, int(m["altitude"])))
     if not blocos:
         return Registros(VAZIO, VAZIO, {})
     alturas = [b[4] for b in blocos]
     vale = max(sorted(set(alturas)), key=alturas.count)
     blocos = sorted((b for b in blocos if b[4] == vale), key=lambda b: b[0])
+    tabelas = ["".join(x for k, x in b[5].items() if k[0] == "D" and k[1:].isdigit()) for b in blocos]
+    da_tabela = blocos[tabelas.index(max(dict.fromkeys(tabelas), key=tabelas.count))]            # a mais repetida
     s = np.array([(b[0] - dia.to_pydatetime()).total_seconds() - b[1] for b in blocos])
     blocos, s = [b for b, x in zip(blocos, s) if -30 <= x < DIA_S - 30], s[(s >= -30) & (s < DIA_S - 30)]
     n = len(blocos)
@@ -278,11 +280,12 @@ def ler_mrr(textos: dict[str, bytes], dia: pd.Timestamp, citados: set[str] | Non
                 espectro[chave[0]][i, :, int(chave[1:])] = _colunas(x)
     v |= {"valid_spectra_fraction": np.array([b[2] for b in blocos]), "spectral_reflectivity": espectro["F"], "number_density_drops": espectro["N"] / 1000}
     diametro = np.full((31, 64), np.nan)
-    for chave, x in blocos[0][5].items():
+    for chave, x in da_tabela[5].items():
         if chave[0] == "D" and chave[1:].isdigit():
             diametro[:, int(chave[1:])] = _colunas(x)
     return Registros(s, np.array([b[1] for b in blocos]), v, serial={b[3] for b in blocos},
-                     fixas={"altura": np.array(vale), "transferencia": np.array(_colunas(blocos[0][5]["TF"])), "diametro": diametro})
+                     fixas={"altura": np.array(vale), "transferencia": np.array(_colunas(blocos[0][5]["TF"])), "diametro": diametro,
+                            "altitude": da_tabela[6]})
 
 
 def refazer_mrr(r: Registros, sel: np.ndarray, prot, ds) -> dict[str, np.ndarray]:

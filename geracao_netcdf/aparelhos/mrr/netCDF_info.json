@@ -78,6 +78,10 @@
       "value": "__AUTO__",
       "Optional": false
     },
+    "configured_altitude": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
     "instrument_condition": {
       "value": "__AUTO__",
       "Optional": false

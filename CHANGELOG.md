@@ -2,6 +2,18 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.18.1] - 2026-12-24
+
+### Corrigido
+
+- **Alarme falso no radar de chuva.** A conta que confere o diâmetro das gotas não somava a altitude configurada no aparelho, e acusava coluna trocada em 8 dos 19 dias, de 2018 a janeiro de 2020. Com a soma, ela fecha em 100% das linhas em todos. Os valores do NetCDF já estavam certos.
+- Quando a tabela de diâmetros muda no meio do dia (13 e 14/09/2018), o NetCDF guarda a que durou mais. Antes guardava a primeira, que no dia 13 valeu por um minuto.
+
+### Adicionado
+
+- `configured_altitude` no NetCDF do radar de chuva, que o segundo agente também confere: a altitude do aparelho foi de 0 a 730 m, e a do sítio é 59 m.
+- De onde vêm as coordenadas do ceilômetro: são as das torres do ATTO, a 4 km do sítio ([`docs/outros_aparelhos.md`](docs/outros_aparelhos.md#ceilômetro)).
+
 ## [1.18.0] - 2026-12-24
 
 **O ceilômetro e o radar de chuva, pelos dois agentes.** São os primeiros aparelhos que medem perfis, um valor por altura.

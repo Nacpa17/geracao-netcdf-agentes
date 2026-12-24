@@ -19,6 +19,7 @@
   { "dia": "2026-12-20", "parecer": "confere", "minutos": 5756, "variaveis": 43, "contas": 2}
  ],
  "mrr": [
+  { "dia": "2018-09-13", "parecer": "confere", "minutos": 245, "variaveis": 23, "contas": 3},
   { "dia": "2018-09-14", "parecer": "confere", "minutos": 866, "variaveis": 23, "contas": 0},
   { "dia": "2018-09-17", "parecer": "confere", "minutos": 383, "variaveis": 23, "contas": 0},
   { "dia": "2018-11-15", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},

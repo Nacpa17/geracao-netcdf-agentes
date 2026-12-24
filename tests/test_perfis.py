@@ -90,12 +90,12 @@ def telegramas(v: dict, dia: str) -> bytes:
     return b"\r\n".join(linhas) + b"\r\n"
 
 
-def mrr(dia: str, n: int = 420, passo_m: int = 35, vivo: bool = True, semente: int = 7) -> bytes:
+def mrr(dia: str, n: int = 420, passo_m: int = 35, vivo: bool = True, semente: int = 7, altitude: int = 0) -> bytes:
     """Minutos seguidos desde as 07:00, com ruído em todas as alturas, interferência em duas, e chuva de 60 a 100."""
     r = np.random.default_rng(semente)
     h = passo_m * np.arange(1.0, 32)
     v = 0.1887 * np.arange(64)
-    densidade = 1 + 3.68e-5 * h + 1.71e-9 * h**2
+    densidade = 1 + 3.68e-5 * (h + altitude) + 1.71e-9 * (h + altitude)**2
     with np.errstate(divide="ignore", invalid="ignore"):
         d = -np.log((9.65 - v / densidade[:, None]) / 10.3) / 0.6
     d[(d < 0.246) | (d > 5.8) | (v < 0.7)] = np.nan
@@ -119,7 +119,7 @@ def mrr(dia: str, n: int = 420, passo_m: int = 35, vivo: bool = True, semente: i
             dbz = np.where(m6 > 0, 10 * np.log10(m6 / 1000), np.nan)
         pia = np.minimum(0.01 * np.cumsum(chuva) / 10, 9)
         queda = np.where(np.isfinite(dbz), np.nansum(nd * d**6 * v * largura, axis=1) / np.where(m6 > 0, m6, 1), np.nan)
-        fora += [f"MRR {t:%y%m%d%H%M%S} UTC AVE    60 STP {passo_m:5d} ASL     0 SMP 125e3 SVS 6.0.0.8 DVS 6.10 DSN 0503112712 CC 1441958 MDQ 100 TYP AVE".encode(),
+        fora += [f"MRR {t:%y%m%d%H%M%S} UTC AVE    60 STP {passo_m:5d} ASL {altitude:5d} SMP 125e3 SVS 6.0.0.8 DVS 6.10 DSN 0503112712 CC 1441958 MDQ 100 TYP AVE".encode(),
                  linha("H", h, 0), linha("TF", tf, 4), *(linha(f"F{k:02d}", np.where(nd[:, k] > 0, -80 + k / 10, np.nan), 2) for k in range(64)), *tabela,
                  *(linha(f"N{k:02d}", nd[:, k], 2 if np.nanmax(nd, initial=0) < 999 else 0) for k in range(64)), linha("PIA", pia, 3), linha("z", dbz - pia, 2), linha("Z", dbz, 2),
                  linha("RR", chuva, 2), linha("LWC", 1e-6 * np.pi / 6 * m3, 2), linha("W", queda, 2)]
@@ -264,6 +264,28 @@ def test_passo_das_alturas_que_muda_no_dia(raiz, tmp_path):
     nc = gerar(tmp_path / "servidor", tmp_path / "nc", "mrr", DIAS["mrr"])
     assert valores(so(nc, "mrr"), "range")[1] == 70 and any("60 registros com o outro passo" in a["mensagem"] for a in anotado(nc, "mrr"))
     assert auditar(nc, tmp_path, "mrr", DIAS["mrr"])[0]["parecer"] == "confere"
+
+
+def test_tabela_de_diametros_que_muda_no_dia(raiz, tmp_path):
+    """Em 13/09/2018 o radar foi ligado com altitude 0, e um minuto depois ela virou 123 m: vale a tabela que durou mais."""
+    s = tmp_path / "servidor/MRR/AveData/202010"
+    s.mkdir(parents=True)
+    a_0, a_123 = mrr(DIAS["mrr"], n=200), mrr(DIAS["mrr"], n=200, altitude=123)
+    (s / "1006.ave").write_bytes(b"MRR " + a_0.split(b"MRR ")[1] + b"MRR " + a_123.split(b"MRR ", 2)[2])
+    nc = gerar(tmp_path / "servidor", tmp_path / "nc", "mrr", DIAS["mrr"])
+    d = valores(so(nc, "mrr"), "drop_diameter")
+    com_123 = [float(x) for x in next(x for x in a_123.split(b"\r\n") if x[:3] == b"D20")[3:].split()]
+    assert np.allclose(d[:, 20], com_123, atol=1e-6) and not np.allclose(d[:, 20], valores(so(raiz / "nc", "mrr"), "drop_diameter")[:, 20], atol=1e-3)
+    avisos = [a["mensagem"] for a in anotado(nc, "mrr")]
+    assert any("1 registros usaram outra" in a for a in avisos)
+    # a conta do diâmetro precisa da altitude: sem ela, só fechava em 43% das linhas
+    assert any("o diâmetro de cada linha é o da velocidade de queda: fecha em 100%" in a for a in avisos)
+    with netCDF4.Dataset(so(nc, "mrr"), "a") as ds:
+        assert ds.configured_altitude.startswith("123 m ")
+        assert auditar(nc, tmp_path, "mrr", DIAS["mrr"])[0]["parecer"] == "confere"
+        ds.configured_altitude = ds.configured_altitude.replace("123", "0")
+    p, = auditar(nc, tmp_path, "mrr", DIAS["mrr"])
+    assert p["parecer"] != "confere" and any("configured_altitude diz 0 m" in x for x in p["problemas"]), p
 
 
 # ---------------------------------------------------------------- erros postos no arquivo
