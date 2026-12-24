@@ -36,11 +36,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
 from geracao_netcdf.esquema import CAMPOS_CATALOGO, Esquema, carregar_esquema
+from geracao_netcdf.utils import abrir_nc
 
 TIPADOS = ("missing_value", "_FillValue", "valid_min", "valid_max",
            "valid_range", "flag_masks", "flag_values")
@@ -426,7 +426,7 @@ def comparar(nc, ref_path: Path, tol_rel: float, tol_abs: float,
     resumo: dict[str, Any] = {"referencia": str(ref_path), "comparadas": 0,
                               "identicas": 0, "diferentes": {},
                               "so_na_referencia": [], "tolerancia_rel": tol_rel}
-    with netCDF4.Dataset(ref_path) as ref:
+    with abrir_nc(ref_path) as ref:
         ref.set_auto_mask(False)
         for nome, rvar in ref.variables.items():
             if nome not in nc.variables:
@@ -471,7 +471,7 @@ def validar(arquivo: str | Path, esquema: Esquema | str | Path | None = None,
         esquema = carregar_esquema(esquema)
     res = Resultado(arquivo=str(arquivo))
     try:
-        nc = netCDF4.Dataset(arquivo)
+        nc = abrir_nc(arquivo)
     except (OSError, RuntimeError) as e:
         res.problemas.append(Problema("E_ARQUIVO", "erro", f"não abre como NetCDF: {e}"))
         return res

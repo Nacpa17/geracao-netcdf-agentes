@@ -29,7 +29,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
@@ -441,7 +440,7 @@ def _chuva_entre(saida: Path, ap: str, de: pd.Timestamp, ate: pd.Timestamp) -> t
     """(mm, fração do tempo com dado) do que está nos NetCDFs do aparelho entre dois momentos."""
     mm, com, total = 0.0, 0, max(1, int((ate - de).total_seconds() // 60))
     for dia, arq in arquivos_do_periodo(saida, ap, de.normalize(), ate.normalize()):
-        with netCDF4.Dataset(arq) as ds:
+        with FO.abrir(arq) as ds:
             x = _var(ds, "rain_rate" if ap == "rd80" else "tbrg_precip_rate")
         i, j = (int(np.clip((t - dia).total_seconds() // 60, 0, MIN_DIA)) for t in (de, ate))
         mm, com = mm + float(np.nansum(x[i:j])) / 60, com + int(np.isfinite(x[i:j]).sum())
@@ -467,7 +466,7 @@ def conferir(ap: str, dia: pd.Timestamp, arquivo: Path, r: Registros, prot) -> d
     """O parecer de um NetCDF contra o bruto. Só recebe os dois: nada do que o gerador concluiu."""
     problemas: list[str] = []
     avisos: list[str] = []
-    with netCDF4.Dataset(arquivo) as ds:
+    with FO.abrir(arquivo) as ds:
         esperado = REFAZER[ap]
         nomes = set(ds.variables)
         base = pd.Timestamp(int(np.asarray(ds["base_time"][...])), unit="s")
@@ -587,7 +586,7 @@ def ler_livro(saida: str | Path) -> dict:
 
 def _citados(arquivo: Path) -> dict[str, str]:
     """Os brutos que o NetCDF diz que usou, com o SHA-256 de cada um."""
-    with netCDF4.Dataset(arquivo) as ds:
+    with FO.abrir(arquivo) as ds:
         try:
             return dict(json.loads(ds.input_sha256))
         except (AttributeError, ValueError, TypeError):

@@ -7,7 +7,8 @@ de onde veio o bruto.
 Que arquivos têm um dia, em cada aparelho:
 
 - RD-80 (`JOSS/trf/RD-AAAAMMDD-hhmmss.trf`): o nome traz quando o arquivo começa. São os que começam no dia
-  e o último que começou antes dele, de qualquer data;
+  e o último que começou antes dele, de qualquer data. Enquanto o arquivo é gravado, ele se chama `.txt`, e
+  uma cópia parcial com esse nome pode ficar no servidor ao lado do `.trf`: vale o `.trf`;
 - estação (`EstacaoMet/DADOS_ATTO_AAAA_MM_DD_hhmm.dat`): o nome traz quando o arquivo foi fechado. São os
   fechados no dia e o primeiro fechado depois que ele acabou;
 - Parsivel² (`Parsivel/Parsivel2_ATTO_Campina_AAAAMMDD.gz`): blocos de semanas, que vão até o começo do
@@ -16,6 +17,7 @@ Que arquivos têm um dia, em cada aparelho:
 from __future__ import annotations
 
 import bisect
+import os
 import re
 import time
 import urllib.parse
@@ -106,6 +108,12 @@ class Copia:
             raise SemServidor(f"não está na cópia do gerador: {nome}") from None
 
 
+def abrir(arquivo: str | Path):
+    """Um NetCDF para leitura. No Windows, a biblioteca quer o caminho na codificação do sistema (C:\\Users\\João)."""
+    import netCDF4
+    return netCDF4.Dataset(arquivo, encoding="mbcs") if os.name == "nt" and not str(arquivo).isascii() else netCDF4.Dataset(arquivo)
+
+
 def caminho(aparelho: str, nome: str) -> str:
     """Onde o arquivo fica, no servidor e na cópia."""
     m = _CURADORIA.match(nome)
@@ -136,8 +144,12 @@ class Indice:
             self.blocos = [(de, pd.Timestamp(ate) if ate else (comecos[k + 1] if k + 1 < len(m) else None), nome)
                            for k, (de, (_, ate, nome)) in enumerate(zip(comecos, m))]
         else:
-            datas = sorted((t, n) for n in nomes if (t := _quando(aparelho, n)) is not None)
-            self.quando, self.nomes = [t for t, _ in datas], [n for _, n in datas]
+            datas: dict[datetime, str] = {}
+            for n in sorted(nomes):
+                if (t := _quando(aparelho, n)) is not None and (t not in datas or n.lower().endswith(".trf")):
+                    datas[t] = n
+            self.quando = sorted(datas)
+            self.nomes = [datas[t] for t in self.quando]
 
     def do_dia(self, dia: pd.Timestamp) -> list[str]:
         if self.aparelho == "parsivel2":             # o registro das 00:00 do dia seguinte ainda é deste dia

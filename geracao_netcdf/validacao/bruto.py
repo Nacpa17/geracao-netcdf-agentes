@@ -16,10 +16,10 @@ import hashlib
 import json
 from pathlib import Path
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
+from geracao_netcdf.validacao import fonte as FO
 from geracao_netcdf.validacao.dados import MIN_DIA, _minutos, _var, arquivos_do_periodo
 
 
@@ -143,7 +143,7 @@ def conferir(saida: str | Path, dados: str | Path, aparelho: str, de, ate, quant
     sorteio = np.random.default_rng(semente)
     for k in sorted(sorteio.choice(len(dias), size=min(quantos, len(dias)), replace=False)):
         dia, arq = dias[k]
-        with netCDF4.Dataset(arq) as ds:
+        with FO.abrir(arq) as ds:
             shas = json.loads(ds.input_sha256)
             x, m = _do_netcdf(aparelho, ds), _minutos(ds, dia)
             comecos = _comecos(ds, dia) if aparelho == "parsivel2" else {}

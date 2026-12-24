@@ -14,9 +14,10 @@ import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import netCDF4
 import numpy as np
 import pandas as pd
+
+from geracao_netcdf.validacao import fonte as FO
 
 APARELHOS = ("rd80", "parsivel2", "met_campina")
 MIN_DIA = 1440
@@ -160,7 +161,7 @@ def _ler_mes(aparelho: str, arquivos: list[tuple[pd.Timestamp, Path]], prot) -> 
     v: dict[str, np.ndarray] = {}
     onde, contagens, dias = [], [], {}
     for dia, arq in arquivos:
-        with netCDF4.Dataset(arq) as ds:
+        with FO.abrir(arq) as ds:
             valores, n, longos = LEITORES[aparelho](ds, prot)
             m = _minutos(ds, dia)
             meta = {k: str(getattr(ds, a)) for k, a in (("versao", "process_version"), ("serial", "serial_number"))

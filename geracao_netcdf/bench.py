@@ -35,7 +35,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import netCDF4
 import numpy as np
 
 from geracao_netcdf.agente import RAIZ, PontoControle, Tarefa, rodar_agente
@@ -47,6 +46,7 @@ from geracao_netcdf.sintetico import (PASTA_RD80, VARIANTES, constantes_da_varia
                                    escrever_variante, simular_minutos)
 from geracao_netcdf.sintetico_ineditos import VARIANTES_INEDITAS, escrever_variante_inedita
 from geracao_netcdf.sintetico_novos import VARIANTES_NOVAS, escrever_variante_nova
+from geracao_netcdf.utils import abrir_nc
 from geracao_netcdf.validador import validar
 
 # os 7 formatos do benchmark, os 6 que os detectores não viram e os 5 que o gerador de
@@ -98,7 +98,7 @@ def pontos_de_controle(gabarito: Path, n: int = 3) -> list[dict[str, Any]]:
     aparelho mostra, 4 casas) e number_detected_drops."""
     candidatos = []
     for f in sorted(gabarito.glob("*.nc")):
-        with netCDF4.Dataset(f) as nc:
+        with abrir_nc(f) as nc:
             nc.set_auto_mask(False)
             ref = nc["time"].units.split("since")[1].strip()[:10]
             t = np.asarray(nc["time"][:], dtype=float)

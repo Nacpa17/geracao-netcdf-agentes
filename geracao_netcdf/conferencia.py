@@ -19,7 +19,6 @@ from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
@@ -27,6 +26,7 @@ from geracao_netcdf import ficha as F
 from geracao_netcdf.esquema import Esquema
 from geracao_netcdf.gerar import gerar
 from geracao_netcdf.tempo import ordem_do_formato
+from geracao_netcdf.utils import abrir_nc
 from geracao_netcdf.validador import validar
 
 
@@ -134,7 +134,7 @@ def _serie(arquivos: list[str], var: str) -> pd.Series | None:
     from geracao_netcdf.agente import _tempos_do_arquivo
     partes = []
     for f in arquivos:
-        with netCDF4.Dataset(f) as nc:
+        with abrir_nc(f) as nc:
             if var not in nc.variables:
                 continue
             v = nc[var]

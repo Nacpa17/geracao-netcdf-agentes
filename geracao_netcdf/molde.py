@@ -32,6 +32,7 @@ from typing import Any
 import numpy as np
 
 from geracao_netcdf.esquema import ATRIBUTOS_TIPADOS, AUTO
+from geracao_netcdf.utils import abrir_nc
 
 DINAMICOS = {"command_line", "process_version", "input_source", "history",
              "input_sha256"}
@@ -100,12 +101,10 @@ def _ajustar(esq: dict, datastream, site, facility, lat, lon, alt) -> None:
 
 
 def molde_de_netcdf(caminho: str | Path) -> tuple[dict, dict]:
-    import netCDF4
-
     caminho = Path(caminho)
     esq = _cabecalho(caminho.name)
     const: dict[str, Any] = {"input_file_extension": "", "integration_time": None}
-    with netCDF4.Dataset(caminho) as nc:
+    with abrir_nc(caminho) as nc:
         nc.set_auto_mask(False)
         esq["global attributes"] = {
             a: {"value": AUTO if a in DINAMICOS else _json(nc.getncattr(a)), "Optional": False}

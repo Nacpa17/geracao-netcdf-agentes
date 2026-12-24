@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.15.1] - 2026-12-24
+
+### Corrigido
+
+- A auditoria de dias antigos do RD-80 acusava "minutos com dado no arquivo e não no bruto". No servidor, 1.612 arquivos `.trf` têm ao lado uma cópia parcial `.txt`, do tempo em que ainda estavam sendo gravados, e o auditor pegava a cópia. Agora vale o `.trf`. A auditoria dos quatro anos não muda: a lista de arquivos de cada dia, no servidor e na cópia usada, é a mesma nos 1.483 dias dos três aparelhos, e 88 arquivos sorteados, auditados direto do servidor, conferem.
+- No Windows, nenhum dos dois agentes achava os NetCDFs numa pasta com acento, como `C:\Users\João`.
+- `docs/validacao.md` diz que o registro que fecha uma falha longa do Parsivel² com zero não prova tempo seco, e quanto do RD-80 de setembro de 2023 é chuva falsa.
+
 ## [1.15.0] - 2026-12-24
 
 **Um agente faz, e o outro audita.** Até a 1.14.0, a conferência de todo dia era do próprio agente que gera os arquivos, e o segundo só entrava uma vez por mês, numa amostra. Agora a auditoria diária é do segundo, sem influência do primeiro.

@@ -1,9 +1,7 @@
 """Física do Parsivel² (OTT), conferida com o ingest da ARM (ld.b1, DOD ld-b1-2.0).
 
-Ainda não é um plug-in registrado: falta o `ler` do formato bruto do ATTO
-(é o que o agente vai escrever). Estas funções são a parte reaproveitável do
-`calcular` (o agente pode importá-las: `from geracao_netcdf.aparelhos.parsivel2.fisica
-import ...`). Conferência: `python scripts/conferir_parsivel_arm.py sgpldE13.b1.*.cdf`.
+O `calcular` do aparelho (`__init__.py`) usa estas funções, e o telegrama bruto é lido em
+`telegrama.py`. Conferência: `python scripts/conferir_parsivel_arm.py sgpldE13.b1.*.cdf`.
 
 O que a conferência com os dois arquivos sgpldE13.b1 de exemplo mostrou:
 

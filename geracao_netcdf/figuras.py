@@ -17,12 +17,12 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-import netCDF4  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from geracao_netcdf.produto import (CHUVA, CORES, ROTULO, arquivo_do_dia, ler as _ler,  # noqa: E402
                                     resumo_diario)
+from geracao_netcdf.utils import abrir_nc  # noqa: E402
 
 # painéis da estação: cada grandeza no seu eixo (duas escalas num painel só sugerem uma
 # relação que não está no dado)
@@ -121,7 +121,7 @@ def periodo(saida: str | Path, dias, aparelhos, nome: str | None = None) -> Path
             nc = arquivo_do_dia(saida, "parsivel2", d)
             if nc is None:
                 continue
-            with netCDF4.Dataset(nc) as ds:
+            with abrir_nc(nc) as ds:
                 c = np.ma.filled(ds["raw_spectrum"][:].astype(float), 0.0)
                 c[c < 0] = 0
                 total = c.sum(axis=0) if total is None else total + c.sum(axis=0)

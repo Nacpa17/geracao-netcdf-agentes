@@ -21,12 +21,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
 from geracao_netcdf.esquema import ATRIBUTOS_TIPADOS, AUTO, Esquema
 from geracao_netcdf.grade import QC_TIME_BITS
+from geracao_netcdf.utils import abrir_nc
 
 ORDEM_TEMPO = ["base_time", "time_offset", "time", "time_bounds"]
 GLOBAIS_SEMPRE_DINAMICOS = {"command_line", "process_version", "history",
@@ -238,7 +238,7 @@ def escrever_netcdf(caminho: str | Path, esquema: Esquema,
                                dir=caminho.parent)
     os.close(fd)
     try:
-        with netCDF4.Dataset(tmp, "w", format=formato) as nc:
+        with abrir_nc(tmp, "w", format=formato) as nc:
             usadas = {d for n in ordem for d in esquema.variaveis[n].dims}
             for d in [x for x in tamanhos if x in usadas]:
                 nc.createDimension(d, None if d == "time" else tamanhos[d])

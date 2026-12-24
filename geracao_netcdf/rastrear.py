@@ -17,13 +17,13 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
 from geracao_netcdf import coleta as C
 from geracao_netcdf.aparelhos import caminho_do_aparelho, listar as listar_aparelhos
 from geracao_netcdf.esquema import carregar_esquema
+from geracao_netcdf.utils import abrir_nc
 
 
 @dataclass
@@ -64,7 +64,7 @@ def _aparelho_do_datastream(datastream: str) -> str | None:
 
 def rastrear(arquivo: str | Path, dados: str | Path, refazer: bool = True) -> Rastro:
     arquivo = Path(arquivo)
-    with netCDF4.Dataset(arquivo) as nc:
+    with abrir_nc(arquivo) as nc:
         atributos = {k: nc.getncattr(k) for k in nc.ncattrs()}
         dia = pd.Timestamp(int(nc["base_time"][...]), unit="s").normalize()
     try:
@@ -108,7 +108,7 @@ def _refazer(r: Rastro, espelho: C.Espelho) -> None:
             leitura += [x for x, _ in recortes.values()]
         else:
             leitura.append(p)
-    with netCDF4.Dataset(r.arquivo) as nc:            # só o esquema da proposta tem esta variável
+    with abrir_nc(r.arquivo) as nc:            # só o esquema da proposta tem esta variável
         proposta = r.aparelho == "rd80" and "calibration_period" in nc.variables
     with tempfile.TemporaryDirectory() as tmp:
         registro, _ = processar_dia(r.aparelho, r.dia, C.Brutos(origem, leitura), Path(tmp), None,
@@ -125,7 +125,7 @@ def _refazer(r: Rastro, espelho: C.Espelho) -> None:
 
 
 def _comparar(a: Path, b: Path) -> tuple[list[str], int]:
-    with netCDF4.Dataset(a) as x, netCDF4.Dataset(b) as y:
+    with abrir_nc(a) as x, abrir_nc(b) as y:
         x.set_auto_mask(False)
         y.set_auto_mask(False)
         nomes = sorted(set(x.variables) | set(y.variables))

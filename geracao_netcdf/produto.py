@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import netCDF4
 import numpy as np
 import pandas as pd
+
+from geracao_netcdf.utils import abrir_nc
 
 ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "pluviômetro da estação"}
 # azul, laranja e verde-água: distinguíveis também para quem não separa vermelho de verde
@@ -25,7 +26,7 @@ def arquivo_do_dia(saida: str | Path, aparelho: str, dia: pd.Timestamp) -> Path 
 def ler(nc: Path, nomes) -> dict:
     """As variáveis pedidas que o arquivo tem (ausente = NaN) e o tempo, em UTC."""
     out = {}
-    with netCDF4.Dataset(nc) as ds:
+    with abrir_nc(nc) as ds:
         base = pd.Timestamp(int(ds["base_time"][...]), unit="s")
         out["tempo"] = base + pd.to_timedelta(np.asarray(ds["time"][:], dtype=float), unit="s")
         for n in nomes:
@@ -52,7 +53,7 @@ def chuva_falsa_do_dia(nc: Path) -> float:
     """Chuva (mm) dos minutos em que o RD-80 gravou o padrão eletrônico. Ela está no total do dia,
     porque o arquivo guarda o que o aparelho contou."""
     from geracao_netcdf.aparelhos.rd80.qualidade import padrao_eletronico
-    with netCDF4.Dataset(nc) as ds:
+    with abrir_nc(nc) as ds:
         if "num_drop" not in ds.variables:
             return 0.0
         n = np.ma.filled(ds["num_drop"][:].astype(float), np.nan)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,3 +30,12 @@ def load_yaml(path: str | Path) -> dict[str, Any]:
     """Lê um arquivo YAML (UTF-8)."""
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def abrir_nc(caminho: str | Path, modo: str = "r", **opcoes):
+    """Abre ou cria um NetCDF. No Windows, a biblioteca espera o caminho na codificação do sistema, e não em
+    UTF-8: sem isso, ela não acha um arquivo em C:\\Users\\João."""
+    import netCDF4
+    if os.name == "nt" and not str(caminho).isascii():
+        opcoes["encoding"] = "mbcs"
+    return netCDF4.Dataset(caminho, modo, **opcoes)

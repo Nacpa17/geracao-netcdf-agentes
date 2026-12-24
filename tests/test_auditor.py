@@ -15,6 +15,7 @@ import pytest
 
 from geracao_netcdf import atto
 from geracao_netcdf.aparelhos import parsivel2, rd80
+from geracao_netcdf.utils import abrir_nc
 from geracao_netcdf.validacao import agente as AG, auditor as AD, fonte as FO, protocolo as PR
 
 DADOS = Path(__file__).resolve().parent / "dados" / "atto"
@@ -429,11 +430,39 @@ def test_o_instalador_agenda_o_auditor_em_outro_processo():
 def test_arquivos_de_cada_dia():
     rd = FO.Indice("rd80", ["RD-20240118-164200.trf", "RD-20240120-030000.trf", "RD-20240120-193000.trf", "RD-20240121-000100.txt", "LEIAME.txt"])
     assert rd.do_dia(DIA) == ["RD-20240118-164200.trf", "RD-20240120-030000.trf", "RD-20240120-193000.trf"]     # o de antes pode ser de dias atrás
+    gemeos = FO.Indice("rd80", ["RD-20240119-164200.trf", "RD-20240119-164200.txt", "RD-20240120-164200.txt", "RD-20240120-164200.trf", "RD-20240120-200000.txt"])
+    assert gemeos.do_dia(DIA) == ["RD-20240119-164200.trf", "RD-20240120-164200.trf", "RD-20240120-200000.txt"]     # o .txt só vale enquanto não há .trf
     est = FO.Indice("met_campina", ["DADOS_ATTO_2024_01_20_0001.dat", "DADOS_ATTO_2024_01_20_1630.dat", "DADOS_ATTO_2024_01_23_0001.dat", "DADOS_ATTO_2024_01_24_0001.dat"])
     assert est.do_dia(DIA) == ["DADOS_ATTO_2024_01_20_0001.dat", "DADOS_ATTO_2024_01_20_1630.dat", "DADOS_ATTO_2024_01_23_0001.dat"]
     pa = FO.Indice("parsivel2", ["Parsivel2_ATTO_Campina_20231123_20240119.txt.gz", "Parsivel2_ATTO_Campina_20240119.gz", "Parsivel2_ATTO_Campina_20240119.7z.gz",
                                  "Parsivel2_ATTO_Campina_20240121.gz", "Parsivel2_ATTO_Campina_20240301.gz"])
     assert pa.do_dia(DIA) == ["Parsivel2_ATTO_Campina_20240119.gz", "Parsivel2_ATTO_Campina_20240121.gz"]
+
+
+def test_a_copia_parcial_que_ficou_ao_lado_nao_entra(raiz, pasta, tmp_path):
+    """O RD-80 grava em .txt, que vira .trf no fim, e uma cópia parcial em .txt pode ficar no servidor."""
+    s = tmp_path / "s"
+    shutil.copytree(raiz / "servidor", s)
+    trf = s / "JOSS" / "trf" / "RD-20240120-193000.trf"
+    linhas = trf.read_bytes().splitlines(keepends=True)
+    trf.with_suffix(".txt").write_bytes(b"".join(linhas[:len(linhas) // 2]))
+    p = auditar(pasta, raiz, servidor=FO.Servidor(s.as_uri(), tentativas=1))["rd80"]
+    assert p["parecer"] == "confere" and p["bruto"]["arquivos"] == 1
+
+
+def test_os_dois_agentes_numa_pasta_com_acento(raiz, tmp_path):
+    """No Windows, a biblioteca do NetCDF não acha um arquivo em C:\\Users\\João."""
+    casa = tmp_path / "João"
+    shutil.copytree(raiz / "servidor", casa / "dados da estação")
+    nc = casa / "saída"
+    assert atto.main(["--de", "2024-01-20", "--dados", str(casa / "dados da estação"), "--saida", str(nc), "--sem-baixar"]) in (0, 1)
+    assert {p["parecer"] for p in auditar(nc, raiz).values()} == {"confere"}
+    for ap in APARELHOS:
+        with FO.abrir(so(raiz / "netcdf_atto", ap)) as a, abrir_nc(so(nc, ap)) as b:
+            assert a.data_model == b.data_model and list(a.variables) == list(b.variables)
+            for n, v in a.variables.items():
+                assert np.array_equal(v[...], b[n][...]) and v.chunking() == b[n].chunking() and v.filters() == b[n].filters(), n
+    assert (nc / "figuras" / "dia_20240120.png").stat().st_size > 10_000
 
 
 def test_o_bloco_do_logger_da_o_mesmo_que_o_arquivo_do_dia(raiz):

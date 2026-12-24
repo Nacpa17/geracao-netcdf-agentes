@@ -40,13 +40,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
 from geracao_netcdf.aparelhos import CONTRATO, caminho_do_aparelho
 from geracao_netcdf.esquema import Esquema, carregar_constantes, carregar_esquema
 from geracao_netcdf.llm import ClienteLLM, criar_cliente
+from geracao_netcdf.utils import abrir_nc
 from geracao_netcdf.validador import validar
 
 RAIZ = Path(__file__).resolve().parents[1]   # raiz do repositório
@@ -406,7 +406,7 @@ def conferir_pontos(arquivos: list[str], pontos: list[PontoControle]) -> list[st
         if var not in series:
             partes = []
             for f in arquivos:
-                with netCDF4.Dataset(f) as nc:
+                with abrir_nc(f) as nc:
                     if var not in nc.variables or "time" not in nc.variables:
                         continue
                     v = nc[var]
@@ -468,7 +468,7 @@ def _fmt_desloc(td: pd.Timedelta) -> str:
 
 def resumo_variaveis(arquivo: str, max_vars: int = 30) -> str:
     linhas = []
-    with netCDF4.Dataset(arquivo) as nc:
+    with abrir_nc(arquivo) as nc:
         nc.set_auto_mask(False)
         for nome, v in list(nc.variables.items())[:max_vars]:
             if v.dtype is str or np.dtype(v.dtype).kind not in "fiu" \

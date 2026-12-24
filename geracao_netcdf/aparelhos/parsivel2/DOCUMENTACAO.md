@@ -1,9 +1,8 @@
-# Parsivel² (OTT, disdrômetro óptico) — preparo do plug-in
+# Parsivel² (OTT, disdrômetro óptico)
 
-Ainda não é um aparelho registrado: falta o `ler` do formato bruto do ATTO
-(o agente escreve quando houver uma amostra). O esquema e as constantes
-para o ATTO já estão em `aparelhos_novos/parsivel2/` (molde tirado do
-`sgpldE13.b1` da ARM) e a física, conferida com a ARM, em `fisica.py`.
+O telegrama bruto do ATTO é lido em `telegrama.py`. A física, conferida com
+a ARM, está em `fisica.py`, e o esquema e as constantes, nesta pasta (molde
+tirado do `sgpldE13.b1` da ARM).
 
 Fontes: **[LD]** Zhu & Wang, *Laser Disdrometer (LDIS) Instrument Handbook*,
 DOE/SC-ARM-TR-137 (2025); **[TR275]** Wang et al., *Analysis of Three Types

@@ -38,12 +38,12 @@ import shutil
 import sys
 from pathlib import Path
 
-import netCDF4
 import numpy as np
 import pandas as pd
 
 from geracao_netcdf import autoconferencia as AC, ficha as F, fisica_ficha as FF
 from geracao_netcdf.agente_ficha import extrair_json
+from geracao_netcdf.utils import abrir_nc
 
 SITIO_ATTO = {"lat": -2.1815896, "lon": -59.0218639, "alt": 59.0}
 
@@ -261,7 +261,7 @@ def mesmo_sensor(calc: dict, indice: pd.DatetimeIndex, fisica: dict, registrados
         arquivos = [nc for d in dias if (nc := P.arquivo_do_dia(registrados, pasta.name, d))]
         if not arquivos:
             continue
-        with netCDF4.Dataset(arquivos[0]) as ds:
+        with abrir_nc(arquivos[0]) as ds:
             unidades = {n: getattr(v, "units", "") for n, v in ds.variables.items()
                         if v.dimensions == ("time",) and v.dtype.kind == "f" and not n.startswith("time")}
         lidos = [P.ler(nc, unidades) for nc in arquivos]
@@ -560,7 +560,7 @@ def chuva_de_referencia(pasta_nc: str | Path) -> pd.Series | None:
     """Intensidade de chuva de NetCDFs de outro aparelho do sítio (RD-80: rain_rate)."""
     partes = []
     for nc in sorted(Path(pasta_nc).glob("*.nc")):
-        with netCDF4.Dataset(nc) as ds:
+        with abrir_nc(nc) as ds:
             var = next((v for v in ("rain_rate", "precip_rate") if v in ds.variables), None)
             if var is None:
                 continue
