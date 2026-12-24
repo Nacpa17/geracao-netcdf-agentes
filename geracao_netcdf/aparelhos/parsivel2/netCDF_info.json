@@ -151,9 +151,10 @@
       "units": "mm/hr",
       "missing_value": -9999.0,
       "valid_min": 0.0,
-      "valid_max": 99.999,
+      "valid_max": 1200.0,
       "standard_name": "lwe_precipitation_rate",
-      "ancillary_variables": "qc_precip_rate"
+      "ancillary_variables": "qc_precip_rate",
+      "comment": "valid_max is the upper end of the measuring range stated by the manufacturer (OTT Parsivel2: 0.001 to 1200 mm/h). The ARM file used as a template has 99.999, which tropical rain exceeds."
     },
     "qc_precip_rate": {
       "Datatype": "int32",

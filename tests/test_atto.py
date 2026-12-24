@@ -84,6 +84,22 @@ def test_netcdf_do_parsivel_passa_no_validador(tmp_path):
                    float(ds["equivalent_radar_reflectivity_ott"][i])) < 1.0
 
 
+def test_chuva_acima_de_100_mm_h_nao_reprova_o_dia(tmp_path):
+    """O limite de 99,999 mm/h veio do arquivo da ARM usado como modelo. O aparelho mede até 1200 mm/h, e em
+    2022-2026 os 24 dias de chuva mais forte ficaram sem NetCDF por causa dele."""
+    import gzip
+    bruto = gzip.decompress(PARSIVEL.read_bytes())
+    assert bruto.count(b"01:0063.552") == 1
+    forte = tmp_path / "parsivel_20240120.txt"
+    forte.write_bytes(bruto.replace(b"01:0063.552", b"01:0155.936"))
+    pasta = caminho_do_aparelho("parsivel2")
+    esq = carregar_esquema(pasta / "netCDF_info.json")
+    nc = Path(gerar(carregar("parsivel2"), [forte], esq, const("parsivel2"), tmp_path, dias=["2024-01-20"])[0]["arquivo"])
+    assert validar(nc, esquema=esq, padrao="arm").nota == 100
+    with netCDF4.Dataset(nc) as ds:
+        assert ds["precip_rate"][19 * 60 + 51] == pytest.approx(155.936, abs=1e-3) and ds["qc_precip_rate"][19 * 60 + 51] == 0
+
+
 def test_coerencia_pega_espectro_lido_na_ordem_errada():
     tab, _ = ler_telegramas([PARSIVEL])
     k = const("parsivel2")

@@ -173,6 +173,9 @@ def test_parsivel_da_curadoria_ou_dos_blocos(tmp_path, monkeypatch):
     nomes = {f"{d:%d}": [p.name for p in x.origem] for d, x in b.items()}
     assert nomes == {"14": ["parsivel_20261214.txt", *blocos], "15": list(blocos),
                      "16": ["Parsivel2_ATTO_Campina_20261215.gz"], "17": []}
+    # num período longo, os blocos vêm antes: outra ordem de busca, os mesmos arquivos
+    c = C.brutos_parsivel2(dias, C.Espelho(tmp_path / "outro", base=base), log=lambda *a: None, blocos_antes=True)
+    assert {f"{d:%d}": [p.name for p in x.origem] for d, x in c.items()} == nomes
     tab, resumo = ler_telegramas(b[D("2026-12-15")].leitura)
     assert resumo["registros"] == 1500 and not b[D("2026-12-17")]
     assert tab.index[0] == D("2026-12-14 23:59") and tab.index[-1] == D("2026-12-16 00:59")
