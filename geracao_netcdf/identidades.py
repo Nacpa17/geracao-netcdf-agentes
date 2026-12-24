@@ -167,8 +167,11 @@ EPOCAS = {"1970-01-01": "segundos desde 1970 (Unix)", "1980-01-06": "segundos de
 
 
 def _casas(x: np.ndarray) -> float:
-    """O passo com que a coluna foi escrita: 0,01 numa coluna com duas casas."""
-    x = x[np.isfinite(x)][:400]
+    """O passo com que a coluna foi escrita: 0,01 numa coluna com duas casas. O zero não diz: 0.0000 e 0 são o mesmo número."""
+    x = x[np.isfinite(x) & (x != 0)]
+    if not len(x):
+        return 1e-9
+    x = x[:: max(1, len(x) // 400)]
     for casas in range(0, 9):
         if np.allclose(x, np.round(x, casas), rtol=0, atol=10.0**-casas * 1e-3):
             return 10.0**-casas

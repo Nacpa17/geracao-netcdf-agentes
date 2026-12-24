@@ -73,20 +73,13 @@ def test_agente_de_aparelho_novo_sem_modelo(tmp_path):
     assert (tmp_path / "RELATORIO.md").read_text(encoding="utf-8").count("APROVADO") == 1
 
 
-def test_unidade_errada_reprovada_e_o_modelo_corrige(tmp_path):
+def test_unidade_errada_e_reprovada(tmp_path):
     leitura, cab, _ = AN.propor_leitura([MET], "met_teste")
     fisica, _ = AN.propor_fisica("met_teste", cab)
-    errada = json.loads(json.dumps(fisica))
-    errada["variaveis"]["atmos_pressure"]["de"] = "kPa"             # 1002 kPa: fora da faixa
-    respostas = [f"```json\n{json.dumps({'leitura': leitura, 'fisica': errada})}\n```",
-                 f"Pressão em mbar:\n```json\n{json.dumps({'leitura': leitura, 'fisica': fisica})}\n```"]
-    cli = ClienteRoteirizado(respostas)
-    rel = AN.rodar("met_teste", [MET], tmp_path, descricao="pressão em mbar", cliente=cli,
-                   log=lambda *a: None)
-    assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["conferencia", "ok"]
-    assert "atmos_pressure" in rel["tentativas"][0]["problemas"][0]
-    assert "pressão em mbar" in cli.chamadas[0][0]["content"]          # a descrição foi ao modelo
-    assert "fora de [80" in cli.chamadas[1][-1]["content"]             # e o retorno da conferência
+    assert AN.conferir(leitura, fisica, [MET], tmp_path / "a", AN.SITIO_ATTO)["ok"]
+    fisica["variaveis"]["atmos_pressure"]["de"] = "kPa"             # 1002 kPa: fora da faixa
+    res = AN.conferir(leitura, fisica, [MET], tmp_path / "b", AN.SITIO_ATTO)
+    assert not res["ok"] and res["etapa"] == "conferencia" and "atmos_pressure" in res["problemas"][0] and "fora de [50" in res["problemas"][0]
 
 
 def test_sensor_que_ja_esta_registrado_e_reconhecido(tmp_path):
@@ -120,31 +113,21 @@ def test_sensor_que_ja_esta_registrado_e_reconhecido(tmp_path):
     assert rel["aprovado"] and rel["mesmo_sensor"] == []
 
 
-def test_modelo_que_cai_ou_repete_no_aparelho_novo(tmp_path):
+def test_o_modelo_so_le_o_horario_na_descricao(tmp_path):
+    descricao = "Estação do sítio. O computador que grava foi acertado pela hora que o pessoal usa em Manaus."
+    resposta = '```json\n{"fuso": {"trecho": "acertado pela hora que o pessoal usa em Manaus", "valor": "America/Manaus"}, "marca": null, "ordem": null}\n```'
+    cli = ClienteRoteirizado([resposta])
+    rel = AN.rodar("met_teste", [MET], tmp_path / "a", descricao, cliente=cli, log=lambda *a: None)
+    leitura = json.loads((Path(rel["aparelho"]) / "ficha_leitura.json").read_text(encoding="utf-8"))
+    assert rel["aprovado"] and leitura["leitura"]["tempo"]["fuso"] == "America/Manaus" and len(cli.chamadas) == 1
+    assert "Temperatura" not in cli.chamadas[0][0]["content"]          # ele vê a descrição, e não o arquivo
+    # um servidor que cai, e uma descrição vazia, não param o agente
     def cai(_):
         raise TimeoutError("lento")
-    rel = AN.rodar("met_teste", [MET], tmp_path / "a", cliente=ClienteRoteirizado(cai), log=lambda *a: None)
-    assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["modelo", "ok"]
-    assert "passou do tempo de espera" in rel["notas"][-1] and "a descrição não diz o fuso" in rel["notas"][-1]
-    # três respostas sem JSON: valem as fichas dos detectores
-    rel = AN.rodar("met_teste", [MET], tmp_path / "b", cliente=ClienteRoteirizado(["não sei"] * 3), log=lambda *a: None)
-    assert rel["aprovado"] and [t["etapa"] for t in rel["tentativas"]] == ["json"] * 3 + ["ok"]
-    # a mesma ficha errada: avisa e sorteia; e o nome é o que a pessoa deu, não o do modelo
-    leitura, cab, _ = AN.propor_leitura([MET], "met_teste")
-    fisica, _ = AN.propor_fisica("met_teste", cab)
-    errada = json.loads(json.dumps(fisica))
-    errada["variaveis"]["atmos_pressure"]["de"] = "kPa"
-    texto = [f"```json\n{json.dumps({'leitura': leitura, 'fisica': {**f, 'aparelho': '../fora'}})}\n```"
-             for f in (errada, errada, fisica)]
-    cli = ClienteRoteirizado(texto)
-    cli.temperatura = None
-    vistas = []
-    original = cli.conversar
-    cli.conversar = lambda m: (vistas.append(cli.temperatura), original(m))[1]
-    rel = AN.rodar("met_teste", [MET], tmp_path / "c", cliente=cli, log=lambda *a: None)
-    assert rel["aprovado"] and Path(rel["aparelho"]).name == "met_teste"
-    assert vistas == [None, None, 0.7] and cli.temperatura is None
-    assert "iguais às da tentativa 1" in cli.chamadas[2][-1]["content"]
+    rel = AN.rodar("met_teste", [MET], tmp_path / "b", "estação do sítio", cliente=ClienteRoteirizado(cai), log=lambda *a: None)
+    assert rel["aprovado"] and any("passou do tempo de espera" in n and "valeram as regras" in n for n in rel["notas"])
+    rel = AN.rodar("met_teste", [MET], tmp_path / "c", cliente=ClienteRoteirizado(cai), log=lambda *a: None)
+    assert rel["aprovado"] and any("não foi chamado" in n for n in rel["notas"])
 
 
 def test_nome_e_arquivo_conferidos_antes_de_comecar(tmp_path, capsys):

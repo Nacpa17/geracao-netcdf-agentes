@@ -129,6 +129,9 @@ def ler_texto(texto: pd.Series, formato: str) -> tuple[pd.DatetimeIndex, bool]:
     if "%b" in f or "%B" in f:
         f = f.replace("%B", "%b")
         texto = texto.str.replace(r"(?i)\s+d[eo]\s+", " ", regex=True).str.replace(UM_MES, lambda m: MESES[m[1].lower()], regex=True)
+    if "%p" in f:                                     # "1:00a", "1:00 p.m." e "1:00PM" são "1:00 AM" e "1:00 PM"
+        f = re.sub(r"\s*%p", " %p", f)
+        texto = texto.str.replace(r"\s*([AaPp])\.?\s?(?:[Mm]\.?)?$", lambda m: f" {m[1].upper()}M", regex=True)
     return pd.DatetimeIndex(pd.to_datetime(texto, format=f)), bool(EM_UTC.search(f))
 
 
@@ -250,7 +253,7 @@ class Achado:
         return t
 
 
-def passo_de(t: pd.DatetimeIndex, minimo: float = 0.9) -> int | None:
+def passo_de(t: pd.DatetimeIndex, minimo: float = 0.9, maximo: int = 3600) -> int | None:
     """O passo do relógio: o intervalo que quase todas as linhas seguem. Um logger que só grava quando
     chove pula minutos, mas os pulos são múltiplos do passo e o relógio nunca anda para trás."""
     if len(t) < 3 or t.hasnans:
@@ -261,7 +264,7 @@ def passo_de(t: pd.DatetimeIndex, minimo: float = 0.9) -> int | None:
         return None
     valores, vezes = np.unique(frente, return_counts=True)
     passo = valores[np.argmax(vezes)]
-    if passo != round(passo) or not 1 <= passo <= 3600 or 86400 % passo:
+    if passo != round(passo) or not 1 <= passo <= maximo or 86400 % passo:
         return None
     certos = float(np.mean(d == passo))
     if certos >= minimo or certos >= 0.6 and (d >= 0).all() and np.allclose(d % passo, 0) and d.max() < 30 * 86400:
@@ -276,12 +279,12 @@ def _plausivel(t: pd.DatetimeIndex, limite: pd.Timestamp) -> bool:
 def _parece_tempo(s: pd.Series) -> bool:
     a = s.head(40)
     return bool((a.str.len() >= 4).all() and a.str.fullmatch(
-        r"[\d:/.,\-TZ+ h]+(?: ?[AaPp]\.?[Mm]\.?)?(?: ?[A-Z]{1,4})?|(?i:.*(?:" + "|".join(MESES) + r")[a-zç]*.*)").all())
+        r"[\d:/.,\-TZ+ h]+(?: ?[AaPp]\.?(?:[Mm]\.?)?)?(?: ?[A-Z]{1,4})?|(?i:.*(?:" + "|".join(MESES) + r")[a-zç]*.*)").all())
 
 
 UM_CAMPO = {"%Y": r"\d{4}", "%y": r"\d{2}", "%m": r"(?:0?[1-9]|1[0-2])", "%d": r"(?:0?[1-9]|[12]\d|3[01])", "%j": r"\d{1,3}",
             "%H": r"(?:[01]?\d|2[0-4])", "%I": r"(?:0?[1-9]|1[0-2])", "%M": r"[0-5]?\d", "%S": r"[0-5]?\d", "%f": r"\d{1,9}",
-            "%p": r"[AaPp]\.?[Mm]\.?", "%b": r"[A-Za-zÇç]{3,}\.?"}
+            "%p": r"[AaPp]\.?(?:[Mm]\.?)?", "%b": r"[A-Za-zÇç]{3,}\.?"}
 
 
 @lru_cache(maxsize=None)
@@ -297,7 +300,7 @@ def _peneira(formato: str) -> re.Pattern:
     corpo = ""
     for i, x in enumerate(partes):
         if not re.fullmatch(r"%\w", x):
-            corpo += re.escape(x)
+            corpo += r"\s?" if x == " " and i + 1 < len(partes) and partes[i + 1] == "%p" else re.escape(x)
         elif x[1] in LARGURA and (i + 1 < len(partes) and partes[i + 1] == "" and i + 2 < len(partes) and partes[i + 2][1] in LARGURA
                                   or partes[i - 1] == "" and i >= 2 and partes[i - 2][1] in LARGURA):
             corpo += rf"\d{{{LARGURA[x[1]]}}}"
@@ -496,7 +499,7 @@ def _expressao(x: str) -> str:
     return "".join((rf"\d{{{len(p)}}}" if so or len(p) > 2 else r"\d{1,2}") if p.isdigit() else re.escape(p) for p in partes)
 
 
-def _avaliar(cand: tuple, tabelas: list[Tabela], limite: pd.Timestamp) -> Achado | None:
+def _avaliar(cand: tuple, tabelas: list[Tabela], limite: pd.Timestamp, passo_maximo: int = 3600) -> Achado | None:
     """Lê todos os arquivos com a leitura candidata e conta os saltos do relógio."""
     cols, formato, faixa, base, *pista = cand
     t = {"formato": formato, **({"faixa": True} if faixa else {}), **({"base": base} if base else {})}
@@ -515,7 +518,7 @@ def _avaliar(cand: tuple, tabelas: list[Tabela], limite: pd.Timestamp) -> Achado
         if h.duracao is not None:
             v, n = np.unique(h.duracao, return_counts=True)
             duracoes[float(v[np.argmax(n)])] += len(h.duracao)
-        p = passo_de(h.inicio)
+        p = passo_de(h.inicio, maximo=passo_maximo)
         if p is None and len(h.inicio) >= 10:
             return None
         if p:
@@ -564,7 +567,11 @@ def _candidatos(tabelas: list[Tabela], nomes: list[str]):
         if b == a + 1 and (df[a].head(40) + " " + df[b].head(40)).str.match(ISO).all():
             yield [a, b], "ISO8601", False, None
     datas = [(j, d) for j in pares for d in DATAS if _le(df[j], d)]
-    horas = [(j, h) for j in pares for h in HORAS if (not SO_DIGITOS.fullmatch(h) or _hora_compacta(df[j], h)) and _le(df[j], h)]
+    horas = []
+    for j in pares:
+        fim = _sufixo(df[j])                          # "0100 UTC"
+        so_hora_ = df[j].str.slice(stop=-len(fim)) if fim else df[j]
+        horas += [(j, h + fim) for h in HORAS if (not SO_DIGITOS.fullmatch(h) or _hora_compacta(so_hora_, h)) and _le(df[j], h + fim)]
     for jd, d in datas:
         for jh, h in horas:
             if jd != jh:
@@ -632,7 +639,7 @@ def ordem_do_formato(formato: str) -> str | None:
 
 
 def descobrir(tabelas: list[Tabela], nomes: list[str], preferido: str | None = None, ordem: str | None = None,
-              agora: pd.Timestamp | None = None) -> list[Achado]:
+              agora: pd.Timestamp | None = None, passo_maximo: int = 3600) -> list[Achado]:
     """As leituras que fazem o relógio andar, da melhor para a pior. A primeira traz em `obs` o que a
     decidiu ou a dúvida que ficou."""
     tabelas = [t for t in tabelas if len(t.dados)][:MAX_TABELAS]
@@ -647,7 +654,7 @@ def descobrir(tabelas: list[Tabela], nomes: list[str], preferido: str | None = N
         vistos.add(chave)
         if cand[3] and any(a.base is None for a in achados):
             break                                     # a linha já tem a data
-        a = _avaliar(cand, tabelas, limite)
+        a = _avaliar(cand, tabelas, limite, passo_maximo)
         if a:
             achados.append(a)
     if not achados:
@@ -692,3 +699,45 @@ def descobrir(tabelas: list[Tabela], nomes: list[str], preferido: str | None = N
 
 def _da_data(a: Achado) -> str:
     return a.base["formato"] if a.base else a.formato
+
+
+def descobrir_sem_passo(tabelas: list[Tabela], nomes: list[str], ordem: str | None = None, agora: pd.Timestamp | None = None) -> list[Achado]:
+    """Para o registrador que só grava quando acontece alguma coisa, e para o arquivo fora de ordem: não há passo a seguir, e
+    vale a leitura em que o relógio menos anda para trás. `passo` é 0 se nem em ordem os horários têm um."""
+    tabelas = [t for t in tabelas if len(t.dados)][:MAX_TABELAS]
+    if not tabelas:
+        return []
+    limite = (agora or pd.Timestamp.now()) + pd.Timedelta(2, "D")
+    achados, vistos = [], set()
+    for cols, formato, faixa, base, *_ in _candidatos(tabelas, nomes):
+        chave = (tuple(cols), formato, faixa)
+        if faixa or base or chave in vistos or formato not in ESPECIAIS and not re.search(r"%[MHI]", formato):
+            continue                                  # sem a hora na linha não há o que pôr num minuto
+        vistos.add(chave)
+        partes, ja = [], True
+        try:
+            for tab in tabelas:
+                h = horarios([tab.dados[c] for c in cols], {"formato": formato}, tab.nome, tab.cabecalho)
+                partes.append(h.inicio)
+                ja &= h.ja_utc
+        except (ValueError, TypeError, OverflowError, IndexError, KeyError, pd.errors.OutOfBoundsDatetime):
+            continue
+        partes.sort(key=lambda x: x.min())
+        tudo = partes[0].append(partes[1:]) if len(partes) > 1 else partes[0]
+        if not _plausivel(tudo, limite) or tudo.nunique() < 3:
+            continue
+        d = (tudo[1:] - tudo[:-1]).total_seconds().to_numpy(float)
+        atras = int(min((d < 0).sum(), (d > 0).sum()))   # do mais novo para o mais velho também é ordem
+        em_ordem = pd.DatetimeIndex(np.unique(tudo))
+        achados.append(Achado(list(cols), formato, passo_de(em_ordem, maximo=86400) or 0, atras, em_ordem, None, False, ja))
+    if not achados:
+        return []
+    # uma contagem de segundos pode ter outra época que não a do Unix: a data escrita por extenso vem antes
+    achados.sort(key=lambda a: (a.saltos, not a.passo, a.formato in ("unix", "unix_ms"), "%y" in a.formato, "%j" in a.formato, "%S" not in a.formato and a.formato not in ESPECIAIS,
+                                len(a.colunas), a.tempos[-1] - a.tempos[0], ordem_do_formato(a.formato) != (ordem or "dia") if ordem_do_formato(a.formato) else False))
+    melhor = achados[0]
+    outra = next((a for a in achados[1:] if a.saltos == melhor.saltos and bool(a.passo) == bool(melhor.passo) and ordem_do_formato(a.formato)
+                  and ordem_do_formato(a.formato) != ordem_do_formato(melhor.formato) and not a.tempos.equals(melhor.tempos)), None)
+    if outra is not None and ordem is None:
+        melhor.obs = f"os dados não decidem entre {melhor.formato!r} e {outra.formato!r}; supus o primeiro: confira"
+    return achados

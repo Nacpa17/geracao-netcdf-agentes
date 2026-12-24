@@ -3,7 +3,7 @@
     python scripts/avaliar_ineditos.py --gabarito benchmarks/ineditos/gabarito.json --dados /tmp/ineditos --saida /tmp/ineditos_saida
     python scripts/avaliar_ineditos.py ... --llm openai:qwen2.5-coder:7b@http://localhost:11434/v1
 
-Baixa os arquivos do servidor do grupo (o que já está em --dados não é baixado de novo), roda cada caso num processo à parte,
+Baixa os arquivos do servidor do grupo ou do endereço de cada um (o que já está em --dados não é baixado de novo), roda cada caso num processo à parte,
 sem e com a descrição, e diz o que cada um entregou. O que não se confere pelo gabarito, como a qualidade de uma mensagem,
 fica para uma pessoa ler: as mensagens saem inteiras no JSON.
 """
@@ -30,12 +30,24 @@ def baixar(url: str, destino: Path) -> Path:
     return destino
 
 
-def coluna_certa(quer: dict, v: dict) -> str:
+def ler(arquivo: Path) -> dict | None:
+    return json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else None
+
+
+def conta_de(v: dict, ficha: dict) -> str:
+    """A conta feita com a coluna, nas palavras do gabarito."""
+    if (ficha.get("agregar") or {}).get("eventos"):
+        return "soma por minuto"
+    return "diferenca" if v.get("acumulada") else v.get("operacao", "valor")
+
+
+def coluna_certa(quer: dict, v: dict, ficha: dict) -> str:
     """certo, ressalva ou errado, para uma variável entregue: a coluna, a conta e a unidade."""
-    if any(re.search(p, v["coluna"], re.I) for p in quer["certo"]):
-        conta = quer["operacao"] == v.get("operacao", "valor")
+    coluna = v.get("coluna") or v["expressao"]
+    if any(re.search(p, coluna, re.I) for p in quer["certo"]):
+        conta = quer["operacao"] == conta_de(v, ficha)
         return "certo" if conta and v["para"] == quer["unidade"] else f"errado ({'unidade' if conta else 'a conta devia ser ' + quer['operacao']})"
-    return "ressalva" if any(re.search(p, v["coluna"], re.I) for p in quer["ressalva"]) else "errado (coluna)"
+    return "ressalva" if any(re.search(p, coluna, re.I) for p in quer["ressalva"]) else "errado (coluna)"
 
 
 def julgar(caso: dict, rel: dict | None, ficha: dict | None, leitura: dict | None) -> dict:
@@ -46,7 +58,7 @@ def julgar(caso: dict, rel: dict | None, ficha: dict | None, leitura: dict | Non
     if not aprovado:
         return {"resultado": "recusou" if rel else "quebrou", "variaveis": {}}
     quer = caso["variaveis"]
-    dito = {n: coluna_certa(quer[n], v) if n in quer else f"a mais ({v['coluna']})" for n, v in ficha["variaveis"].items() if n != "tbrg_precip_rate"}
+    dito = {n: coluna_certa(quer[n], v, ficha) if n in quer else f"a mais ({v.get('coluna') or v['expressao']})" for n, v in ficha["variaveis"].items() if n != "tbrg_precip_rate"}
     faltam = [n for n in quer if n not in ficha["variaveis"]]
     tempo = {k: leitura["leitura"]["tempo"].get(k) for k in ("fuso", "marca")}
     certo_o_tempo = all(caso["tempo"].get(k) in (None, tempo[k]) for k in tempo)
@@ -74,6 +86,7 @@ def main() -> int:
             pasta = Path(a.saida) / caso["id"] / ("com_descricao" if descrito else "sem_descricao")
             comando = [sys.executable, "-m", "geracao_netcdf.aparelho_novo", "--nome", caso["id"], "--entrada", *map(str, arquivos), "--saida", str(pasta)]
             comando += ["--descricao", caso["descricao"]] if descrito else []
+            comando += [f"--sitio={caso['sitio']}"] if caso.get("sitio") else []      # onde o aparelho está, quem o usa sempre sabe
             comando += ["--llm", a.llm] if a.llm else []
             antes = time.time()
             try:
@@ -81,9 +94,8 @@ def main() -> int:
                 saiu, erro = r.returncode, r.stderr.strip().splitlines()[-1:] if r.returncode not in (0, 1) or "Traceback" in r.stderr else []
             except subprocess.TimeoutExpired:
                 saiu, erro = None, ["passou de 30 minutos"]
-            ler = lambda p: json.loads((pasta / p).read_text(encoding="utf-8")) if (pasta / p).exists() else None
-            rel = ler("relatorio.json")
-            ficha, leitura = ler(f"aparelho/{caso['id']}/ficha_fisica.json"), ler(f"aparelho/{caso['id']}/ficha_leitura.json")
+            rel, fichas = ler(pasta / "relatorio.json"), pasta / "aparelho" / caso["id"]
+            ficha, leitura = ler(fichas / "ficha_fisica.json"), ler(fichas / "ficha_leitura.json")
             j = julgar(caso, rel, ficha, leitura)
             fora.append({"caso": caso["id"], "esperado": caso["esperado"], "descricao": descrito, **j, "segundos": round(time.time() - antes, 1), "codigo": saiu, "erro": erro,
                          "notas": (rel or {}).get("notas", []), "tentativas": (rel or {}).get("tentativas", [])})

@@ -27,7 +27,8 @@ Exemplo (o formato `cabecalho_longo` do benchmark do RD-80):
 - `separador`: "\\t", ";", ",", "|", " " (um espaço) ou "espacos" (um ou mais espaços).
 - `linha_dos_nomes`: posição (0 = primeira), entre as linhas que sobram depois de tirar
   os comentários, da linha com os nomes das colunas; null se o arquivo não tem nomes
-  (aí `nomes` lista os nomes, na ordem).
+  (aí `nomes` lista os nomes, na ordem). Se o tamanho do cabeçalho muda de um arquivo para o outro, o
+  texto com que essa linha começa, como "# Reading Number #".
 - `linhas_depois_dos_nomes`: linhas a pular depois dos nomes (ex.: 1 para uma linha de unidades).
 - `tempo.colunas`: uma coluna (data e hora juntas), duas (data e hora) ou uma por parte (ano, mês,
   dia, hora, minuto...), juntadas com um espaço.
@@ -182,8 +183,8 @@ def normalizar(ficha: dict) -> dict:
     ln = L.get("linha_dos_nomes")
     if ln is None and not L.get("nomes"):
         p.append("sem linha_dos_nomes, a ficha precisa da lista 'nomes' das colunas")
-    if ln is not None and (not isinstance(ln, int) or ln < 0):
-        p.append("linha_dos_nomes deve ser um inteiro >= 0 ou null")
+    if ln is not None and not (isinstance(ln, int) and ln >= 0 or isinstance(ln, str) and ln.strip()):
+        p.append("linha_dos_nomes deve ser um inteiro >= 0, o texto com que a linha começa ou null")
     if not isinstance(L.get("linhas_depois_dos_nomes"), int) or L["linhas_depois_dos_nomes"] < 0:
         p.append("linhas_depois_dos_nomes deve ser um inteiro >= 0")
     t = L.get("tempo")
@@ -434,6 +435,21 @@ def _achar(nome: str, nomes: list[str]) -> str | None:
     return achados[0] if len(achados) == 1 else None
 
 
+def com_a_linha(L: dict, linhas: list[str], arquivo: Path) -> dict:
+    """A mesma ficha, com a linha dos nomes em número: onde está, neste arquivo, a que começa com o texto da ficha."""
+    texto = L.get("linha_dos_nomes")
+    if not isinstance(texto, str):
+        return L
+    quer = " ".join(texto.split())
+    for i, x in enumerate(linhas):
+        if " ".join(x.split()).startswith(quer):
+            return {**L, "linha_dos_nomes": i}
+    if not linhas:
+        return {**L, "linha_dos_nomes": 0}
+    raise FichaInvalida([f"{arquivo.name}: nenhuma linha começa com {texto[:60]!r}, o começo da linha dos nomes. Linhas fora os comentários, a partir da 0: "
+                         f"{_linhas_numeradas(linhas, SEPARADORES[L['separador']], None, 0)}"])
+
+
 def _primeira_de_dados(L: dict) -> int:
     i = L.get("linha_dos_nomes")
     return (i + 1 if i is not None else 0) + int(L.get("linhas_depois_dos_nomes") or 0)
@@ -445,6 +461,7 @@ def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tup
     da primeira de dados, ficam de fora (`attrs["fora"]` diz quantas)."""
     if linhas is None:
         linhas, _ = _limpar(_linhas_uteis(_texto(arquivo, L["codificacao"]), L.get("comentario")), L)
+    L = com_a_linha(L, linhas, arquivo)
     sep = SEPARADORES[L["separador"]]
     if L.get("linha_dos_nomes") is not None:
         i = L["linha_dos_nomes"]
@@ -552,6 +569,12 @@ def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path, cabecalh
                 raise
             fica[ruins] = False
             h = ler_linhas()
+        sem = np.asarray(h.inicio.isna())             # o horário em branco: o cabeçalho repetido de quem não dá nome à coluna da data
+        if sem.any():
+            if not poucas(int(sem.sum()), len(df)):
+                raise ValueError(f"{int(sem.sum())} de {len(sem)} linhas estão sem horário")
+            fica[np.flatnonzero(fica)[sem]] = False
+            h = ler_linhas()
     except (ValueError, TypeError, OverflowError) as e:
         junto = " ".join(str(df[c].iloc[0]).strip() for c in reais)
         raise FichaInvalida([f"{arquivo.name}: o formato de tempo {t['formato']!r} não lê "
@@ -573,6 +596,7 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
         # reprovar os outros
         texto = _texto(arquivo, L["codificacao"])
         linhas, prefixos = _limpar(_linhas_uteis(texto, L.get("comentario")), L)
+        L = com_a_linha({**L, "linha_dos_nomes": f["leitura"]["linha_dos_nomes"]}, linhas, arquivo)
         if len(linhas) <= _primeira_de_dados(L) or (len(arquivos) > 1 and _so_lixo(linhas[_primeira_de_dados(L):], L)):
             vazios.append(arquivo)
             continue

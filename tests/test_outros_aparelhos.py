@@ -230,7 +230,7 @@ def test_acha_as_relacoes_sozinho():
 # ---------------------------------------------------------------- o que o agente acha num arquivo desconhecido
 
 @pytest.mark.parametrize("texto,colunas,formato,limpar,passo,conta", [
-    (picarro(horas=0.5), ["DATE", "TIME"], "%Y-%m-%d %H:%M:%S.%f", [], 1, "EPOCH_TIME"),
+    (picarro(horas=0.5), ["DATE", "TIME"], "ISO8601", [], 1, "EPOCH_TIME"),
     ("\n".join(maap().splitlines()[1:]), ["c0", "c1"], "%y-%m-%d %H:%M:%S", ["prefixo_entre_colchetes", "menos_colado"], 300, "'c4' acumula 'c3'"),
     (gnss(), ["c2"], "%Y%m%d%H%M%S", ["campos_a_mais_na_frente"], 600, "'c7' = 'c9' + 'c8'")])
 def test_detectores_num_formato_novo(tmp_path, texto, colunas, formato, limpar, passo, conta):
@@ -246,7 +246,8 @@ def test_detectores_num_formato_novo(tmp_path, texto, colunas, formato, limpar, 
 def test_nome_parecido_nao_vira_umidade():
     cab = {"nomes": ["leakage_cur_Avg", "CavityPressure", "Umidade_Interna_Avg", "RH", "ws_10m", "Bateria_V"], "unidades": ["nA", "", "%", "%", "m/s", "V"]}
     f, notas = AN.propor_fisica("x", cab)
-    assert {k: v["coluna"] for k, v in f["variaveis"].items()} == {"rh_mean": "RH", "wspd_mean": "ws_10m", "logger_volt": "Bateria_V"}
+    # a que não é uma das medidas conhecidas entra com o nome e a unidade dela
+    assert {k: v["coluna"] for k, v in f["variaveis"].items()} == {"rh_mean": "RH", "wspd_mean": "ws_10m", "logger_volt": "Bateria_V", "leakage_cur_avg": "leakage_cur_Avg"}
     assert any("de dentro do aparelho" in n and "CavityPressure" in n and "Umidade_Interna_Avg" in n for n in notas)
 
 

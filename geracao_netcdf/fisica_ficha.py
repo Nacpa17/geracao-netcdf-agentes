@@ -20,9 +20,11 @@ são fixas e testadas aqui, como na ficha de leitura. Exemplo:
       "chuva": "tbrg_precip_rate"     # opcional: a intensidade de chuva, para conferir o relógio
     }
 
-Operações: "valor" (padrão: a coluna convertida de unidade) e "taxa" (quantidade
-por intervalo -> por hora: x 3600 / duração do intervalo). Cada variável ganha
-um qc_<variável> com os bits da ARM (sem valor; abaixo de valid_min; acima de valid_max).
+Operações: "valor" (padrão: a coluna convertida de unidade), "taxa" (quantidade por
+intervalo -> por hora, x 3600 / duração do intervalo; energia por intervalo, em kJ/m^2,
+-> potência média, em W/m^2) e "rumo" (o vento escrito como N, NNE, NE... -> graus).
+Cada variável ganha um qc_<variável> com os bits da ARM (sem valor; abaixo de valid_min;
+acima de valid_max).
 
 Três operações para o que não é medida, e sim estado do aparelho, gravado como inteiro e sem qc_:
 "estado" (o número da coluna, como a posição de uma válvula), "codigo" (um texto que vira
@@ -30,6 +32,15 @@ número, pela tabela `codigos` da variável) e "hexadecimal" (palavra de estado 
 
 Em vez de `coluna`, a variável pode ter `expressao`, uma conta entre colunas, como
 "{12CO2_dry} + {13CO2_dry}" (ver geracao_netcdf.identidades: só contas, nenhum código).
+
+Opcionais de cada variável:
+
+- `acumulada`: true se a coluna é um contador que só cresce, como a chuva desde que o aparelho foi
+  ligado. Vale a diferença de uma linha para a outra; onde o contador recomeça, o que ele já contou. Depois de
+  uma lacuna não se sabe em que passo caiu o que ele somou, e o valor fica ausente (a não ser que seja zero).
+- `ausentes`: códigos de falta de medição só desta coluna, como [999.0]. Os que valem para o arquivo todo
+  ficam na ficha de leitura.
+- `ao_agregar`: "soma" para uma quantidade por linha, como a chuva; o padrão é a média.
 
 Opcionais da ficha inteira:
 
@@ -44,6 +55,9 @@ Opcionais da ficha inteira:
   desvio-padrão (<variável>_std) e o número de amostras (number_samples). Com `estado` (a coluna que diz
   que entrada de ar está ligada) e `assenta_s`, os passos em que o aparelho ainda media o ar da entrada
   anterior ganham um bit no qc: {"estado": "MPVPosition", "assenta_s": 120, "amostras_min": 30}.
+  {"eventos": true} é para o registrador que só grava quando acontece alguma coisa, uma linha por
+  basculada do pluviômetro: o passo traz a soma, e entre o primeiro e o último evento a falta de linha
+  é zero, e não falta de dado.
 - `decisoes`: as variáveis que ganham marca quando uma pessoa aceita uma recomendação do segundo agente
   sobre este aparelho (geracao_netcdf/decisoes.py). Com ela, todo qc_ traz mais dois bits, e o arquivo, o
   atributo quality_decisions. Se o que se aceitou é o relógio errado, a marca vai em todas.
@@ -80,7 +94,22 @@ CONVERSOES = {
     ("ug/m^3", "ug/m^3"): _IDENT, ("ng/m^3", "ug/m^3"): lambda x: x * 1e-3, ("ug", "ug"): _IDENT,
     ("L/h", "L/min"): lambda x: x / 60.0, ("L/min", "L/min"): _IDENT,
     ("m", "m"): _IDENT, ("m", "mm"): lambda x: x * 1e3, ("mm", "m"): lambda x: x * 1e-3, ("s", "s"): _IDENT,
+    ("ng/m^3", "ng/m^3"): _IDENT, ("mg/m^3", "ug/m^3"): lambda x: x * 1e3,
+    # as unidades dos registradores americanos
+    ("degF", "degC"): lambda x: (x - 32.0) / 1.8, ("degF", "K"): lambda x: (x - 32.0) / 1.8 + 273.15,
+    ("mph", "m/s"): lambda x: x * 0.44704, ("inHg", "kPa"): lambda x: x * 3.38638867, ("inHg", "hPa"): lambda x: x * 33.8638867,
+    ("psi", "kPa"): lambda x: x * 6.89475729, ("bar", "kPa"): lambda x: x * 100.0, ("atm", "kPa"): lambda x: x * 101.325,
+    ("in", "mm"): lambda x: x * 25.4, ("in", "mm/hr"): lambda x: x * 25.4, ("in/hr", "mm/hr"): lambda x: x * 25.4, ("cm", "mm"): lambda x: x * 10.0, ("ft", "m"): lambda x: x * 0.3048,
+    # energia por intervalo: em J/m^2, e a operação "taxa" divide pelos segundos do intervalo
+    ("J/m^2", "W/m^2"): _IDENT, ("kJ/m^2", "W/m^2"): lambda x: x * 1e3, ("MJ/m^2", "W/m^2"): lambda x: x * 1e6, ("Wh/m^2", "W/m^2"): lambda x: x * 3.6e3,
 }
+ENERGIA = ("J/m^2", "kJ/m^2", "MJ/m^2", "Wh/m^2")
+# unidades que só se copiam: a coluna entra no NetCDF com o nome e a unidade que tem no arquivo
+SO_COPIA = ("degF", "mph", "inHg", "psi", "in", "in/hr", "cm", "ft", "km", "mile", "mg/m^3", "g/m^3", "g/kg", "g/g", "mg/L", "m^3/m^3", "uS/cm", "mS/cm", "S/m",
+            "umol/m^2/s", "mmol/m^2/s", "mmol/mol", "umol/mol", "nmol/mol", "1/m", "1/Mm", "1/km", "1/cm^3", "1/L", "m^2/m^2", "dB", "dBZ", "dBm", "A", "mA", "uA", "mV",
+            "Hz", "kHz", "W", "kW", "MJ/m^2", "kJ/m^2", "J/m^2", "Wh/m^2", "NTU", "PSU", "Pa", "bar", "dbar", "hour", "min", "day", "L", "mL", "L/s", "m^3/s", "m^3",
+            "um", "nm", "kg/m^3", "g", "kg", "N/m^2", "rpm", "lux", "kPa/hr", "ohm", "kohm", "cm/s", "ft/s", "count/s", "pA", "1/mm", "S", "nmi", "cfm", "mm/min")
+CONVERSOES |= {(u, u): _IDENT for u in SO_COPIA}
 # como as unidades aparecem nos cabeçalhos -> nome canônico (udunits/CF)
 SINONIMOS = {
     "c": "degC", "°c": "degC", "degc": "degC", "deg c": "degC", "celsius": "degC", "oc": "degC",
@@ -95,12 +124,32 @@ SINONIMOS = {
     "permil": "permil", "‰": "permil", "per mil": "permil", "torr": "Torr", "mmhg": "Torr",
     "ug/m3": "ug/m^3", "µg/m3": "ug/m^3", "µg/m³": "ug/m^3", "ug m-3": "ug/m^3", "ng/m3": "ng/m^3", "ng/m³": "ng/m^3",
     "ug": "ug", "µg": "ug", "l/h": "L/h", "l/min": "L/min", "lpm": "L/min", "m": "m", "s": "s",
+    "ºc": "degC", "*c": "degC", "*f": "degF", "deg_c": "degC", "degrees c": "degC", "degree c": "degC", "c deg": "degC", "°f": "degF", "ºf": "degF", "f": "degF", "degf": "degF", "deg f": "degF",
+    "deg_f": "degF", "degrees f": "degF", "fahrenheit": "degF", "deg k": "K", "degk": "K",
+    "mbars": "hPa", "millibar": "hPa", "millibars": "hPa", "inhg": "inHg", "in hg": "inHg", "in. hg": "inHg", "in of mercury": "inHg", "mm hg": "Torr", "psi": "psi", "bar": "bar",
+    "dbar": "dbar", "decibars": "dbar", "%rh": "%", "% rh": "%", "rh%": "%", "pct": "%", "porcentagem": "%",
+    "m.s-1": "m/s", "m s^-1": "m/s", "m*s-1": "m/s", "ms-1": "m/s", "m/sec": "m/s", "mps": "m/s", "meters/second": "m/s", "meters/sec": "m/s", "kmh": "km/h", "km/hr": "km/h", "kph": "km/h", "km h-1": "km/h",
+    "kts": "knot", "kn": "knot", "mph": "mph", "mi/h": "mph", "ø": "degree", "º": "degree", "degt": "degree", "degn": "degree", "deg true": "degree", "degrees true": "degree", "deg.": "degree",
+    "azimuth": "degree", "gr": "degree", "mm/min": "mm/min", "mm h^-1": "mm/hr", "mm.h-1": "mm/hr", "mm/hour": "mm/hr", "in": "in", "inch": "in", "inches": "in", "in.": "in",
+    "in/hr": "in/hr", "in/h": "in/hr", "inches/hour": "in/hr", "cm": "cm", "ft": "ft", "feet": "ft", "km": "km", "mi": "mile", "miles": "mile", "nmi": "nmi", "meters": "m", "metros": "m", "sec": "s", "seconds": "s",
+    "w/m²": "W/m^2", "wm-2": "W/m^2", "w m^-2": "W/m^2", "w.m-2": "W/m^2", "w/m**2": "W/m^2", "w/sqm": "W/m^2", "watts/m2": "W/m^2", "w/sq.m": "W/m^2", "wm2": "W/m^2",
+    "j/m2": "J/m^2", "j/m²": "J/m^2", "j/m^2": "J/m^2", "kj/m2": "kJ/m^2", "kj/m²": "kJ/m^2", "kj/m^2": "kJ/m^2", "kj m-2": "kJ/m^2", "mj/m2": "MJ/m^2", "mj/m²": "MJ/m^2", "mj/m^2": "MJ/m^2",
+    "wh/m2": "Wh/m^2", "wh/m²": "Wh/m^2", "wh/m^2": "Wh/m^2", "volt": "V", "vdc": "V", "mv": "mV", "ma": "mA", "ua": "uA", "µa": "uA", "a": "A", "amps": "A",
+    "ug/m^3": "ug/m^3", "μg/m3": "ug/m^3", "μg/m³": "ug/m^3", "μg/m^3": "ug/m^3", "µg/m^3": "ug/m^3", "ug/m³": "ug/m^3", "µg m-3": "ug/m^3", "μg m-3": "ug/m^3", "ug m^-3": "ug/m^3", "ng/m^3": "ng/m^3",
+    "ng m-3": "ng/m^3", "mg/m3": "mg/m^3", "mg/m³": "mg/m^3", "mg/m^3": "mg/m^3", "g/m3": "g/m^3", "g/m³": "g/m^3", "g/kg": "g/kg", "mg/l": "mg/L",
+    "m3/m3": "m^3/m^3", "m³/m³": "m^3/m^3", "m^3/m^3": "m^3/m^3", "us/cm": "uS/cm", "µs/cm": "uS/cm", "ms/cm": "mS/cm", "s/m": "S/m",
+    "umol/m2/s": "umol/m^2/s", "µmol/m2/s": "umol/m^2/s", "umol m-2 s-1": "umol/m^2/s", "µmol m-2 s-1": "umol/m^2/s", "µmol/m²/s": "umol/m^2/s", "umol/s/m2": "umol/m^2/s", "µmol/s/m²": "umol/m^2/s", "ue": "umol/m^2/s",
+    "umol/mol": "umol/mol", "µmol/mol": "umol/mol", "mmol/mol": "mmol/mol", "nmol/mol": "nmol/mol", "#/cm3": "1/cm^3", "#/cm³": "1/cm^3", "cm-3": "1/cm^3", "1/cm3": "1/cm^3",
+    "dbz": "dBZ", "dbm": "dBm", "hz": "Hz", "ntu": "NTU", "psu": "PSU", "hr": "hour", "hours": "hour", "minutes": "min", "days": "day", "kg/m3": "kg/m^3", "cfm": "cfm", "m3/s": "m^3/s", "lux": "lux", "lx": "lux", "rpm": "rpm",
 }
-MEDIDAS = ("valor", "taxa")
+# as que mudam de sentido com a caixa: o decibel e o decibar, o picoampère e o pascal, o inverso do megametro e o do milímetro
+COM_CAIXA = {"dB": "dB", "db": "dbar", "Db": "dbar", "pA": "pA", "Mm-1": "1/Mm", "Mm^-1": "1/Mm", "1/Mm": "1/Mm", "mm-1": "1/mm", "1/mm": "1/mm", "S": "S", "NM": "nmi"}
+MEDIDAS = ("valor", "taxa", "rumo")
 ESTADOS = ("estado", "codigo", "hexadecimal")
 OPERACOES = MEDIDAS + ESTADOS
 CAMPOS_VAR = {"coluna", "expressao", "de", "para", "operacao", "codigos", "long_name", "standard_name", "valid_min",
-              "valid_max", "comment", "fora_da_faixa_porque", "alerta_abaixo", "alerta_acima", "alerta_porque", "depende_de"}
+              "valid_max", "comment", "fora_da_faixa_porque", "alerta_abaixo", "alerta_acima", "alerta_porque", "depende_de",
+              "acumulada", "ausentes", "ao_agregar"}
 
 
 class FichaFisicaInvalida(ValueError):
@@ -109,9 +158,13 @@ class FichaFisicaInvalida(ValueError):
         self.problemas = problemas
 
 
+RUMOS = {r: 22.5 * i for i, r in enumerate(("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"))}
+RUMOS |= {r.replace("W", "O"): g for r, g in RUMOS.items() if "W" in r}      # o oeste em português
+
+
 def unidade(texto: str) -> str:
-    t = str(texto).strip()
-    return SINONIMOS.get(t.lower(), t)
+    t = " ".join(str(texto).split())
+    return COM_CAIXA.get(t) or SINONIMOS.get(t.lower(), t)
 
 
 def normalizar(ficha: dict) -> dict:
@@ -148,6 +201,8 @@ def normalizar(ficha: dict) -> dict:
             if v["operacao"] == "codigo" and not (isinstance(v.get("codigos"), dict) and v["codigos"]
                                                   and all(isinstance(k, int) for k in v["codigos"].values())):
                 p.append(f"{nome}: a operacao 'codigo' precisa de 'codigos', um número inteiro para cada texto da coluna")
+        if v["operacao"] == "rumo":
+            v["de"] = v["para"] = "degree"
         de, para = unidade(v.get("de", "")), unidade(v.get("para", ""))
         v["de"], v["para"] = de, para
         if (de, para) not in CONVERSOES:
@@ -157,10 +212,17 @@ def normalizar(ficha: dict) -> dict:
             else:
                 p.append(f"{nome}: unidade de origem {de!r} desconhecida; as conhecidas são "
                          f"{sorted({a for a, _ in CONVERSOES})}")
-        if v["operacao"] == "taxa" and not para.endswith("/hr"):
+        potencia = de in ENERGIA and para == "W/m^2"
+        if v["operacao"] == "taxa" and not para.endswith("/hr") and not potencia:
             p.append(f"{nome}: operacao 'taxa' dá um valor por hora; 'para' deve ser algo como 'mm/hr'")
-        if para.endswith("/hr") and de != para and v["operacao"] != "taxa":
+        if (para.endswith("/hr") and not de.endswith("/hr") or potencia) and v["operacao"] != "taxa":
             p.append(f"{nome}: de {de!r} para {para!r} só com operacao 'taxa'")
+        if not isinstance(v.get("acumulada", False), bool) or v.get("acumulada") and (v["operacao"] not in ("valor", "taxa") or not v.get("coluna")):
+            p.append(f"{nome}: 'acumulada' é true ou false, e só vale para uma coluna, com operacao 'valor' ou 'taxa'")
+        if v.get("ausentes") is not None and not (isinstance(v["ausentes"], list) and all(isinstance(x, (int, float)) for x in v["ausentes"])):
+            p.append(f"{nome}: ausentes deve ser uma lista de números, como [999.0]")
+        if v.get("ao_agregar", "media") not in ("media", "soma"):
+            p.append(f"{nome}: ao_agregar deve ser \"media\" ou \"soma\"")
         for lim in ("valid_min", "valid_max", "alerta_abaixo", "alerta_acima"):
             if lim in v and not isinstance(v[lim], (int, float)):
                 p.append(f"{nome}: {lim} deve ser um número")
@@ -179,8 +241,10 @@ def normalizar(ficha: dict) -> dict:
         p += ID.problemas(f["conferencias"])
     if f.get("agregar") is not None:
         a = f["agregar"]
-        if not isinstance(a, dict) or set(a) - {"estado", "assenta_s", "amostras_min"}:
-            p.append("agregar deve ser um objeto com estado, assenta_s e amostras_min (todos opcionais)")
+        if not isinstance(a, dict) or set(a) - {"estado", "assenta_s", "amostras_min", "eventos"}:
+            p.append("agregar deve ser um objeto com estado, assenta_s, amostras_min e eventos (todos opcionais)")
+        elif a.get("eventos") and any(isinstance(v, dict) and v.get("operacao") in MEDIDAS and v.get("ao_agregar") != "soma" for v in variaveis.values()):
+            p.append("com agregar.eventos, cada linha é um evento: toda medida precisa de \"ao_agregar\": \"soma\"")
         elif a.get("assenta_s") and not a.get("estado"):
             p.append("agregar: 'assenta_s' só faz sentido com 'estado', a coluna que diz quando a entrada mudou")
     if p:
@@ -200,7 +264,7 @@ def colunas(ficha: dict) -> list[str]:
 
 
 def colunas_de_texto(ficha: dict) -> list[str]:
-    return list(dict.fromkeys(v["coluna"] for v in ficha["variaveis"].values() if v["operacao"] in ("codigo", "hexadecimal")))
+    return list(dict.fromkeys(v["coluna"] for v in ficha["variaveis"].values() if v["operacao"] in ("codigo", "hexadecimal", "rumo")))
 
 
 def _hexa(x) -> float:
@@ -208,6 +272,32 @@ def _hexa(x) -> float:
         return float(int(str(x).strip(), 16))
     except ValueError:
         return np.nan
+
+
+def diferenca(x: pd.Series, passo_s: float) -> np.ndarray:
+    """Quanto o contador andou desde a linha anterior (a tabela está na ordem do relógio)."""
+    v = x.to_numpy(dtype=float)
+    dt = np.r_[np.nan, (x.index[1:] - x.index[:-1]).total_seconds().to_numpy(dtype=float)] if len(x) else np.zeros(0)
+    d = np.r_[np.nan, np.diff(v)] if len(v) else v
+    with np.errstate(invalid="ignore"):
+        d = np.where(d < 0, v, d)                        # recomeçou: o que ele já contou desde o zero
+        d = np.where((dt > 1.5 * passo_s) & (d != 0), np.nan, d)
+    return np.round(d, 6)
+
+
+def _separar_acumuladas(ficha: dict, tabela: pd.DataFrame, passo_s: float) -> pd.DataFrame:
+    """Uma coluna a mais para cada contador, com a diferença entre linhas: tem de ser feita antes de separar os dias."""
+    cols = list(dict.fromkeys(v["coluna"] for v in ficha["variaveis"].values() if v.get("acumulada")))
+    if not cols or not len(tabela):
+        return tabela
+    atributos = dict(tabela.attrs)
+    tabela = tabela.sort_index(kind="mergesort")
+    passos = pd.Series(tabela.index).diff().dt.total_seconds()
+    comum = float(passos[passos > 0].median()) if (passos > 0).any() else passo_s
+    for c in cols:
+        tabela[f"{c}__diferenca"] = diferenca(tabela[c], max(comum, 1.0))
+    tabela.attrs = atributos
+    return tabela
 
 
 def valores(ficha: dict, nome: str, tabela, duracao_s) -> np.ndarray:
@@ -218,12 +308,18 @@ def valores(ficha: dict, nome: str, tabela, duracao_s) -> np.ndarray:
         return tabela[v["coluna"]].map(lambda x: v["codigos"].get(str(x).strip(), np.nan)).to_numpy(dtype=float)
     if v["operacao"] == "hexadecimal":
         return tabela[v["coluna"]].map(_hexa).to_numpy(dtype=float)
-    x = ID.avaliar(v["expressao"], tabela).astype(float) if v.get("expressao") else tabela[v["coluna"]].to_numpy(dtype=float)
+    if v["operacao"] == "rumo":
+        return tabela[v["coluna"]].map(lambda x: RUMOS.get(str(x).strip().upper(), np.nan)).to_numpy(dtype=float)
+    coluna = f"{v['coluna']}__diferenca" if v.get("acumulada") else v.get("coluna")
+    x = ID.avaliar(v["expressao"], tabela).astype(float) if v.get("expressao") else tabela[coluna].to_numpy(dtype=float)
+    if v.get("ausentes"):
+        x = np.where(np.isin(x, np.asarray(v["ausentes"], dtype=float)), np.nan, x)
     y = CONVERSOES[(v["de"], v["para"])](x)
     if v["operacao"] == "taxa":
         dur = np.asarray(duracao_s, dtype=float)
+        por = 1.0 if v["de"] in ENERGIA else 3600.0       # J/m^2 no intervalo -> W/m^2; mm no intervalo -> mm/hr
         with np.errstate(divide="ignore", invalid="ignore"):
-            y = np.where(dur > 0, y * 3600.0 / dur, np.nan)
+            y = np.where(dur > 0, y * por / dur, np.nan)
     return y
 
 
@@ -266,7 +362,11 @@ def agregar(ficha: dict, tabela: pd.DataFrame, passo_s: float) -> pd.DataFrame:
     for nome, v in ficha["variaveis"].items():
         x = pd.Series(valores(ficha, nome, tabela, dur), index=tabela.index)
         g = x.groupby(grupo)
-        if v["operacao"] in ESTADOS:                     # mudou no meio do passo: não há um valor só
+        if v.get("ao_agregar") == "soma":
+            fora[f"{nome}__media"] = g.sum(min_count=1)
+            if v["operacao"] == "taxa" and not regra.get("eventos"):    # a taxa de cada linha já é por hora: vale a média
+                fora[f"{nome}__media"] = g.mean()
+        elif v["operacao"] in ESTADOS:                   # mudou no meio do passo: não há um valor só
             fora[f"{nome}__media"] = g.first().where((g.min() == g.max()) & (g.count() == g.size()))
         elif v["para"] == "degree":
             fora[f"{nome}__media"], fora[f"{nome}__desvio"] = _media_de_direcao(x, grupo)
@@ -275,6 +375,8 @@ def agregar(ficha: dict, tabela: pd.DataFrame, passo_s: float) -> pd.DataFrame:
     saida = pd.DataFrame(fora)
     um = pd.Series(1.0, index=tabela.index)
     saida["__amostras"] = um.groupby(grupo).sum()
+    if regra.get("eventos"):                             # entre o primeiro e o último evento, minuto sem linha é minuto sem chuva
+        saida = saida.reindex(pd.date_range(saida.index[0], saida.index[-1], freq=f"{int(passo_s)}s"), fill_value=0.0)
     saida["__assentando"] = 0.0
     if regra.get("estado") and regra.get("assenta_s"):
         cedo = _segundos_desde_a_troca(tabela[regra["estado"]]) < float(regra["assenta_s"])
@@ -291,7 +393,7 @@ def ler(leitura: dict, ficha: dict, arquivos, rec, const) -> pd.DataFrame:
     tabela = F.ler(leitura, arquivos, rec, const)
     contas = ID.conferir(ficha.get("conferencias") or [], tabela)
     passo = float((const or {}).get("integration_time", 60))
-    tabela = agregar(ficha, tabela, passo)
+    tabela = agregar(ficha, _separar_acumuladas(ficha, tabela, passo), passo)
     tabela.attrs["conferencias"] = contas
     return tabela
 
@@ -316,9 +418,11 @@ def calcular(ficha: dict):
             if regra is not None:
                 n = dados["__amostras"].to_numpy(float)
                 with np.errstate(invalid="ignore"):
-                    q[n < float(regra.get("amostras_min") or 1)] |= 8
+                    if not regra.get("eventos"):           # nenhum evento no passo é uma medida: zero
+                        q[n < float(regra.get("amostras_min") or 1)] |= 8
                     q[dados["__assentando"].to_numpy(float) > 0] |= 16
-                out[f"{nome}_std"] = dados[f"{nome}__desvio"].to_numpy(float)
+                if v.get("ao_agregar") != "soma":
+                    out[f"{nome}_std"] = dados[f"{nome}__desvio"].to_numpy(float)
             out[f"qc_{nome}"] = q
         if regra is not None:
             out["number_samples"] = dados["__amostras"].fillna(0).to_numpy(float)
@@ -406,15 +510,21 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
         attrs["ancillary_variables"] = f"qc_{nome}"
         comentario = v.get("comment") or ""
         fonte = f"column {v['coluna']!r}" if v.get("coluna") else f"the expression {v['expressao']!r} over the columns"
-        origem = (("Mean of the samples in the interval. " if regra is not None else "") + f"From {fonte} of the raw file"
+        soma = v.get("ao_agregar") == "soma" and (v["operacao"] != "taxa" or bool((regra or {}).get("eventos")))
+        eventos = regra is not None and bool(regra.get("eventos"))
+        origem = (("" if regra is None else "Sum of the events in the interval; between the first and the last event of the record, an interval without events is zero. " if eventos
+                   else "Sum of the samples in the interval. " if soma else "Mean of the samples in the interval. ") + f"From {fonte} of the raw file"
+                  + (", an accumulated total: difference between consecutive records" if v.get("acumulada") else "")
+                  + (", compass points converted to degrees" if v["operacao"] == "rumo" else "")
                   + (f", converted from {v['de']} to {v['para']}" if v["de"] != v["para"] else "")
-                  + ("; amount per interval scaled to a rate (x 3600 / interval length)"
-                     if v["operacao"] == "taxa" else "") + ".")
+                  + (("; energy per interval divided by the interval length" if v["de"] in ENERGIA else "; amount per interval scaled to a rate (x 3600 / interval length)")
+                     if v["operacao"] == "taxa" else "")
+                  + (f"; {', '.join(f'{x:g}' for x in v['ausentes'])} in the raw file means no measurement" if v.get("ausentes") else "") + ".")
         attrs["comment"] = (comentario + " " + origem).strip()
         if regra is not None:
-            attrs["cell_methods"] = "time: mean"
+            attrs["cell_methods"] = "time: sum" if soma else "time: mean"
         variaveis[nome] = attrs
-        if regra is not None:
+        if regra is not None and v.get("ao_agregar") != "soma":
             variaveis[f"{nome}_std"] = {"Datatype": "float32", "dimensions": ["time"], "Optional": False, "value": "__AUTO__",
                                         "long_name": f"Standard deviation of {v['long_name']}", "units": v["para"],
                                         "missing_value": -9999.0, "ancillary_variables": f"qc_{nome}", "cell_methods": "time: standard_deviation"}
@@ -424,7 +534,7 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
                 "bit_3_description": "Value is greater than the valid_max.", "bit_3_assessment": "Bad"}
         if regra is not None:
             minimo = int(regra.get("amostras_min") or 1)
-            bits |= {"bit_4_description": f"Fewer than {minimo} samples in the interval.", "bit_4_assessment": "Indeterminate",
+            bits |= {"bit_4_description": "Not used." if eventos else f"Fewer than {minimo} samples in the interval.", "bit_4_assessment": "Indeterminate",
                      "bit_5_description": (f"The inlet ({regra['estado']}) changed less than {regra['assenta_s']:g} s before a sample of the "
                                            "interval: the value may still be from the previous inlet." if regra.get("assenta_s") else "Not used."),
                      "bit_5_assessment": "Bad"}
@@ -442,7 +552,7 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
                                    "standard_name": "quality_flag", **bits}
     if regra is not None:
         variaveis["number_samples"] = {"Datatype": "int32", "dimensions": ["time"], "Optional": False, "value": "__AUTO__",
-                                       "long_name": "Number of samples in the interval", "units": "1", "missing_value": -9999}
+                                       "long_name": f"Number of {'events' if regra.get('eventos') else 'samples'} in the interval", "units": "1", "missing_value": -9999}
     sitio = sitio or {}
     for k in ("lat", "lon", "alt"):
         variaveis[k] = copy.deepcopy(V[k])
