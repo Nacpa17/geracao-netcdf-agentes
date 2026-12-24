@@ -79,6 +79,7 @@ Nem todo arquivo cabe em "uma coluna de data e uma de hora". Estes campos descre
 | `tempo.base` | a linha só tem a hora; a data está no nome do arquivo ou no cabeçalho | `{"de": "cabecalho", "padrao": "\\(YYJJJHH\\): (\\d{7})", "formato": "%y%j%H"}` |
 | `integracao_s` | o registro não dura o que as constantes do aparelho dizem | `120` |
 | `ausentes` | os códigos de falta de medição | `["-9999"]` |
+| `serie` | o número de série do logger, que sai do cabeçalho da Campbell e vai para o NetCDF do dia | `"toa5"` |
 | `formato: "gotas"` | o dado cru do RD-80, um código por gota ([`gotas.py`](../geracao_netcdf/aparelhos/rd80/gotas.py)) | `10:03:21:21:00:00= 48 59 38` |
 
 Arquivo `.gz` é lido direto.

@@ -36,8 +36,8 @@ Opcionais da ficha inteira:
 - em cada variável, `alerta_abaixo` ou `alerta_acima`, com `alerta_porque`: o valor é real, mas pede
   manutenção (a bateria do logger acabando). `fora_da_faixa_porque`: já se sabe por que tanto valor sai
   da faixa (o sensor saturou), e a conferência avisa em vez de suspeitar da unidade.
-- `depende_de`, numa variável: as outras de que ela foi calculada. Se uma delas está fora da faixa, esta
-  ganha um bit no qc, mesmo com um valor plausível.
+- `depende_de`, numa variável: as outras de que ela foi calculada, ou sem as quais não há medida (a vazão, para o
+  carbono negro). Se uma delas está fora da faixa, esta ganha um bit no qc, mesmo com um valor plausível.
 - `conferencias`: contas que têm de fechar entre as colunas do arquivo. São refeitas a cada leitura:
   coluna trocada ou unidade errada aparece aqui mesmo quando os valores são plausíveis.
 - `agregar`: para o aparelho que grava mais rápido que o passo do NetCDF. Cada passo traz a média, o
@@ -377,6 +377,12 @@ def _bit_de_decisao(ficha: dict) -> int:
     return (6 if depende else 5) + 1 if ficha.get("agregar") is not None else 5 if depende else 4
 
 
+def _por_extenso(segundos: float) -> str:
+    """300 -> '5 minutes', como a ARM escreve os intervalos."""
+    n, unidade_ = (segundos / 60, "minute") if segundos % 60 == 0 else (segundos, "second")
+    return f"{n:g} {unidade_}{'' if n == 1 else 's'}"
+
+
 def esquema(ficha: dict, sitio: dict | None = None) -> dict:
     """netCDF_info.json montado da ficha: tempo e posição no padrão ARM 1.3,
     uma variável e um qc_ por entrada da ficha, e os atributos globais."""
@@ -424,7 +430,7 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
                      "bit_5_assessment": "Bad"}
         if v.get("depende_de"):
             k = 6 if regra is not None else 4
-            bits |= {f"bit_{k}_description": f"A quantity used to compute this one ({', '.join(v['depende_de'])}) is outside its valid range.",
+            bits |= {f"bit_{k}_description": f"A quantity this one depends on ({', '.join(v['depende_de'])}) is outside its valid range.",
                      f"bit_{k}_assessment": "Bad"}
         if ficha.get("decisoes"):
             for k, (texto, avaliacao) in enumerate(BITS_DE_DECISAO, _bit_de_decisao(ficha)):
@@ -449,6 +455,10 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
     plataforma = "".join(c for c in ficha["aparelho"].lower() if c.isalnum())
     globais["platform_id"] = {"value": plataforma, "Optional": False}
     globais["datastream"] = {"value": f"att{plataforma}CA.b1", "Optional": False}
+    passo = _por_extenso(ficha.get("passo_s") or 60)      # o molde é do Parsivel², de 1 minuto
+    globais["sampling_interval"] = {"value": passo, "Optional": False}
+    if regra is not None:                                 # o passo é a média de amostras mais frequentes
+        globais["averaging_interval"] = {"value": passo, "Optional": False}
     globais["title"] = {"value": ficha.get("titulo") or ficha["aparelho"], "Optional": False}
     globais["description"] = {"value": ficha.get("descricao") or ficha.get("titulo") or ficha["aparelho"],
                               "Optional": False}
@@ -476,6 +486,17 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
 # aparelho registrado a partir das duas fichas
 # --------------------------------------------------------------------------
 
+def globais(grade, const) -> dict[str, str]:
+    """O que o arquivo bruto diz de si em cada dia: que logger gravou, e a diferença entre o relógio do aparelho e o do
+    computador que o gravou. Só entra no NetCDF o que o esquema pede (`__AUTO__`)."""
+    from geracao_netcdf.ficha import RELOGIO, SERIE
+    series = grade.dados[SERIE].dropna().unique() if SERIE in grade.dados else ()
+    x = pd.to_numeric(grade.dados[RELOGIO], errors="coerce").dropna() if RELOGIO in grade.dados else ()
+    return {"serial_number": ", ".join(sorted(map(str, series))) or "unknown",
+            "clock_offset": f"{x.median():.1f} minutes: instrument clock minus the clock of the computer that logged it, median of the day"
+            if len(x) else "unknown"}
+
+
 def plugin(pasta: str | Path) -> SimpleNamespace:
     """Plug-in de um aparelho descrito só por fichas: `ficha_leitura.json` (como
     o arquivo está escrito) e `ficha_fisica.json` (o que vira cada variável)."""
@@ -492,5 +513,5 @@ def plugin(pasta: str | Path) -> SimpleNamespace:
         if guardada.get("chave") != chave:
             guardada.update(chave=chave, tabela=ler(leitura, fisica, arquivos, rec, const))
         return guardada["tabela"]
-    return SimpleNamespace(ler=_ler, dimensoes=rec.dimensoes, calcular=rec.calcular,
+    return SimpleNamespace(ler=_ler, dimensoes=rec.dimensoes, calcular=rec.calcular, globais=globais,
                            ficha_fisica=fisica, ficha_leitura=leitura)

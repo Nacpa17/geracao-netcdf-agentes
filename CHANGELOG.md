@@ -2,6 +2,27 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.17.0] - 2026-12-24
+
+**O segundo agente audita os sete aparelhos.** O Picarro, o MAAP, o medidor de campo elétrico e o GNSS tinham NetCDF desde a 1.14, mas só o próprio gerador os conferia.
+
+### Adicionado
+
+- O auditor lê os quatro com leitores próprios e refaz todas as variáveis: 33 do Picarro (médias, desvios e marcas de cada minuto a partir das 86 mil linhas do dia), 14 do MAAP, 19 do campo elétrico e 24 do GNSS. Também refaz, com os valores do NetCDF, as contas que têm de fechar entre as colunas.
+- `atto-campina-validar --aparelhos`: audita só os pedidos, e deles cobra também os dias sem NetCDF. Sem a opção, os quatro só são auditados onde há arquivo, de qualquer data.
+- O auditor confere o número de série do logger da estação e do campo elétrico.
+- Ficha de leitura: `"serie": "toa5"` tira o modelo e o número de série do logger do cabeçalho da Campbell.
+- MAAP: atributo global `clock_offset`, com a diferença do dia entre o relógio do aparelho e o do computador.
+
+### Corrigido
+
+- **O MAAP com a bomba parada gravava zero de carbono negro, e o arquivo o trazia como bom**: 310 registros, quase todos de 30/11 e 01/12/2026. Agora a concentração e a massa dependem da vazão (`depende_de`) e ganham uma marca. Do mesmo jeito, os gases do Picarro dependem da pressão e da temperatura da cavidade, e o campo elétrico, da corrente de fuga.
+- **Um arquivo só com lixo reprovava o dia inteiro.** No MAAP, eram 253 registros de 01 e 02/12/2026.
+- **Um arquivo do campo elétrico pode cobrir vários dias**, e a rotina só olhava as primeiras 24 horas dele: 15 a 18/09/2023 nunca seriam gerados.
+- O número de série do logger do campo elétrico era fixo, e os arquivos de 2023 e 2024 são de outro logger. O da estação também passou a sair do arquivo bruto; em quatro anos, é o mesmo.
+- `sampling_interval` dizia "1 minute" no MAAP (5 minutos) e no GNSS (10 minutos), e o Picarro não dizia que traz médias.
+- `docs/outros_aparelhos.md` dizia que os 3.819 horários repetidos do GNSS tinham o mesmo valor. Não têm: são duas soluções diferentes, de 18/09 a 17/10/2023, e o grupo precisa dizer qual vale.
+
 ## [1.16.0] - 2026-12-24
 
 **O que uma pessoa decide entra no arquivo, e o que se espera de 2027 fica escrito antes.** Até a 1.15, uma recomendação aceita ficava só anotada ao lado do número. E o validador só tinha sido testado com dados já vistos ou defeitos inventados.

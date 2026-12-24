@@ -64,6 +64,7 @@ Situação em 24/12/2026, com os dados do ATTO-Campina, os formatos sintéticos 
 | **O que uma pessoa aceita entra no NetCDF** (versão 1.16.0) | a recomendação aceita vira um bit de qualidade, só nos minutos aceitos, com o nome de quem decidiu e sem mudar valor nenhum. Ensaio em quatro anos: 545 arquivos marcados em um minuto e meio, todos aprovados pelo segundo agente ([detalhes](docs/validacao.md#o-que-foi-aceito-entra-no-arquivo)) |
 | **O teste de 2027** (versão 1.16.0) | 17 previsões para a chuva de janeiro a maio de 2027, escritas e congeladas em dezembro de 2026. No ensaio com o passado, 46 de 50 caíram dentro das faixas de 90% ([previsões](docs/teste_de_2027.md)) |
 | **Picarro, MAAP, campo elétrico e GNSS** (versão 1.14.0) | quatro aparelhos do servidor com NetCDF aprovado no padrão ARM, descritos só por fichas. Sem gabarito, a leitura é confirmada pelas contas entre as colunas: no MAAP, a massa no filtro fecha com a concentração, a vazão e o tempo em 98,5% das linhas ([detalhes](docs/outros_aparelhos.md)) |
+| **O segundo agente nos outros quatro aparelhos** (versão 1.17.0) | 1.124 arquivos do Picarro, do MAAP, do campo elétrico e do GNSS iguais ao bruto em todas as variáveis. No caminho apareceram seis erros do gerador, já corrigidos: seis dias que se perdiam e 26 horas em que o MAAP, com a bomba parada, dizia que o ar estava limpo ([detalhes](docs/outros_aparelhos.md#a-auditoria-do-segundo-agente)) |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
@@ -225,8 +226,8 @@ geracao-netcdf-agentes/
 │   ├── relatorio_semanal.py      relatório da semana em PDF
 │   ├── rastrear.py, verificar.py do NetCDF ao bruto e à URL; conferência da máquina
 │   ├── painel_atto.py            painel com chat (atto-campina-painel); chat_dados.py
-│   ├── validacao/                o segundo agente (atto-campina-validar): auditor.py e fonte.py, a
-│   │                             auditoria de todo dia; protocolo.json, eventos, pares, espectros,
+│   ├── validacao/                o segundo agente (atto-campina-validar): auditor.py, outros.py e
+│   │                             fonte.py, a auditoria de todo dia; protocolo.json, eventos, pares, espectros,
 │   │                             investigação, parecer e relatório, a validação do mês
 │   ├── aparelho_novo.py          aparelho novo por fichas (aparelho-novo); fisica_ficha.py
 │   ├── identidades.py            contas que têm de fechar entre as colunas de um arquivo
@@ -295,9 +296,9 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] A auditoria de todo dia passou para o segundo agente, sem influência de quem gera os arquivos (versão 1.15.0, [`docs/validacao.md`](docs/validacao.md)).
 - [x] O que uma pessoa aceita vira marca no NetCDF, conferida pelo segundo agente (versão 1.16.0).
 - [x] Previsões para a chuva de janeiro a maio de 2027, congeladas antes dela (versão 1.16.0, [`docs/teste_de_2027.md`](docs/teste_de_2027.md)).
+- [x] O segundo agente audita também o Picarro, o MAAP, o campo elétrico e o GNSS (versão 1.17.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md#a-auditoria-do-segundo-agente)).
 - [ ] O caderno de campo de janeiro a maio de 2027, para o teste de junho.
 - [ ] Decidir sobre as recomendações da validação, com o caderno de campo, na [folha de decisões](docs/folha_de_decisoes.md).
-- [ ] O segundo agente auditar também o Picarro, o MAAP, o campo elétrico e o GNSS.
 - [ ] A conta de e-mail e a máquina Linux que vai rodar o [`instalar.sh`](implantacao/instalar.sh).
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
 - [x] Picarro, MAAP, campo elétrico e GNSS descritos por fichas (versão 1.14.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md)). O grupo decide quais entram na rotina.

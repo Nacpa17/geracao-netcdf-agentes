@@ -2,7 +2,7 @@
   "aparelho": "efm",
   "titulo": "Medidor de campo elétrico (Campbell CS110) do ATTO-Campina",
   "globais": {
-    "serial_number": "75467 (CR1000 logger)"
+    "serial_number": "__AUTO__"
   },
   "descricao": "One-minute means of the vertical atmospheric electric field from the electric field meter (Campbell CS110) at ATTO-Campina.",
   "variaveis": {
@@ -13,7 +13,10 @@
       "long_name": "Vertical atmospheric electric field",
       "valid_min": -20000,
       "valid_max": 20000,
-      "operacao": "valor"
+      "operacao": "valor",
+      "depende_de": [
+        "leakage_current"
+      ]
     },
     "leakage_current": {
       "coluna": "leakage_cur_Avg",

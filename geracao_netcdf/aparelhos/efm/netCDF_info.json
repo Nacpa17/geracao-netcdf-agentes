@@ -75,7 +75,7 @@
       "Optional": false
     },
     "serial_number": {
-      "value": "75467 (CR1000 logger)",
+      "value": "__AUTO__",
       "Optional": false
     }
   },
@@ -159,7 +159,9 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "A quantity this one depends on (leakage_current) is outside its valid range.",
+      "bit_4_assessment": "Bad"
     },
     "leakage_current": {
       "Datatype": "float32",

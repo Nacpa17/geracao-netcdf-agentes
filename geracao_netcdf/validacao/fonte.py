@@ -12,7 +12,11 @@ Que arquivos têm um dia, em cada aparelho:
 - estação (`EstacaoMet/DADOS_ATTO_AAAA_MM_DD_hhmm.dat`): o nome traz quando o arquivo foi fechado. São os
   fechados no dia e o primeiro fechado depois que ele acabou;
 - Parsivel² (`Parsivel/Parsivel2_ATTO_Campina_AAAAMMDD.gz`): blocos de semanas, que vão até o começo do
-  seguinte. Até 2026 houve também um arquivo por dia, em `Curadoria_Parsivel/`.
+  seguinte. Até 2026 houve também um arquivo por dia, em `Curadoria_Parsivel/`;
+- Picarro (`Picarro/AAAA/MM/DD/CFGDS2402-AAAAMMDD-hhmmssZ-DataLog_User.dat`), MAAP
+  (`MAAP/MAAP_Campina/campina_maap_AAAAMMDD`) e campo elétrico (`FieldMill/manual/EFM_ATTO_slow_AAAA_MM_DD_hhmm.dat`):
+  o nome traz quando o arquivo começa, como no RD-80;
+- GNSS (`GNSS/timeSeries.ATTO.txt`): a série inteira num arquivo só.
 """
 from __future__ import annotations
 
@@ -28,7 +32,8 @@ from pathlib import Path
 import pandas as pd
 
 BASE = "https://ftp.lfa.if.usp.br/ftp/public/ATTO/Campina/"
-PASTAS = {"rd80": "JOSS/trf/", "met_campina": "EstacaoMet/", "parsivel2": "Parsivel/"}
+PASTAS = {"rd80": "JOSS/trf/", "met_campina": "EstacaoMet/", "parsivel2": "Parsivel/", "picarro": "Picarro/", "maap": "MAAP/MAAP_Campina/",
+          "efm": "FieldMill/manual/", "gnss": "GNSS/"}
 UM_DIA = pd.Timedelta(1, unit="D")
 
 _DO_INDICE = re.compile(r'<a href="([^"?/][^"?]*)">')
@@ -36,6 +41,10 @@ _RD80 = re.compile(r"RD-(\d{8}|\d{6})-(\d{6})\.(?:trf|txt)$", re.I)
 _ESTACAO = re.compile(r"DADOS_ATTO_(\d{4})_(\d\d)_(\d\d)_(\d{4})\.dat$", re.I)
 _BLOCO = re.compile(r"Parsivel2_ATTO_Campina_(\d{8})(?:_(\d{8})(?:\.txt)?)?\.gz$", re.I)
 _CURADORIA = re.compile(r"parsivel_(\d{4})(\d\d)(\d\d)\.txt$", re.I)
+_PICARRO = re.compile(r"CFGDS\d+-(\d{4})(\d\d)(\d\d)-(\d{6})Z-DataLog_User\.dat$", re.I)
+_MAAP = re.compile(r"campina_maap_(\d{8})(?:\.txt)?$", re.I)
+_CAMPO = re.compile(r"EFM_ATTO_slow_(\d{4})_(\d\d)_(\d\d)_(\d{4})\.dat$", re.I)
+_GNSS = "timeSeries.ATTO.txt"
 
 
 class SemServidor(OSError):
@@ -77,8 +86,20 @@ class Servidor:
                 erro = e
         raise SemServidor(f"o servidor não respondeu ({type(erro).__name__}: {erro})")
 
-    def listar(self, aparelho: str) -> list[str]:
-        pasta = PASTAS[aparelho]
+    def listar(self, aparelho: str, dia: pd.Timestamp | None = None) -> list[str]:
+        """Os arquivos do aparelho. O Picarro tem uma pasta por dia: são as da véspera e a do `dia`."""
+        if aparelho != "picarro":
+            return self._listar(PASTAS[aparelho])
+        nomes = []
+        for d in (dia - UM_DIA, dia):
+            try:
+                nomes += self._listar(f"{PASTAS[aparelho]}{d:%Y/%m/%d}/")
+            except SemServidor as e:
+                if "não está no servidor" not in str(e):      # sem pasta, não houve medida nesse dia
+                    raise
+        return nomes
+
+    def _listar(self, pasta: str) -> list[str]:
         if self.base.startswith("file://"):
             local = Path(urllib.request.url2pathname(urllib.parse.urlparse(self.base).path)) / pasta
             if not local.is_dir():
@@ -97,9 +118,9 @@ class Copia:
     def __init__(self, pasta: str | Path):
         self.pasta = Path(pasta)
 
-    def listar(self, aparelho: str) -> list[str]:
-        p = self.pasta / PASTAS[aparelho]
-        return sorted(x.name for x in p.iterdir() if x.is_file()) if p.is_dir() else []
+    def listar(self, aparelho: str, dia: pd.Timestamp | None = None) -> list[str]:
+        onde = [PASTAS[aparelho]] if aparelho != "picarro" else [f"{PASTAS[aparelho]}{d:%Y/%m/%d}" for d in (dia - UM_DIA, dia)]
+        return sorted(x.name for p in onde if (self.pasta / p).is_dir() for x in (self.pasta / p).iterdir() if x.is_file())
 
     def ler(self, aparelho: str, nome: str) -> bytes:
         try:
@@ -116,19 +137,26 @@ def abrir(arquivo: str | Path):
 
 def caminho(aparelho: str, nome: str) -> str:
     """Onde o arquivo fica, no servidor e na cópia."""
-    m = _CURADORIA.match(nome)
-    return f"Curadoria_Parsivel/{m[1]}/{m[2]}/{m[3]}/{nome}" if aparelho == "parsivel2" and m else PASTAS[aparelho] + nome
+    if aparelho == "parsivel2" and (m := _CURADORIA.match(nome)):
+        return f"Curadoria_Parsivel/{m[1]}/{m[2]}/{m[3]}/{nome}"
+    if aparelho == "picarro" and (m := _PICARRO.match(nome)):
+        return f"{PASTAS[aparelho]}{m[1]}/{m[2]}/{m[3]}/{nome}"
+    return PASTAS[aparelho] + nome
+
+
+# de cada aparelho com data no nome: como é o nome, e como ler a data que ele traz
+_DO_NOME = {"rd80": (_RD80, "%y%m%d%H%M%S"), "met_campina": (_ESTACAO, "%Y%m%d%H%M"), "picarro": (_PICARRO, "%Y%m%d%H%M%S"), "maap": (_MAAP, "%Y%m%d"),
+            "efm": (_CAMPO, "%Y%m%d%H%M")}
 
 
 def _quando(aparelho: str, nome: str) -> datetime | None:
-    """O momento que o nome do arquivo traz: o começo (RD-80) ou o fechamento (estação)."""
-    m = (_RD80 if aparelho == "rd80" else _ESTACAO).match(nome)
+    """O momento que o nome do arquivo traz: o fechamento na estação, o começo nos outros."""
+    padrao, formato = _DO_NOME[aparelho]
+    m = padrao.match(nome)
     if not m:
         return None
     try:
-        if aparelho == "rd80":
-            return datetime.strptime(m[1][-6:] + m[2], "%y%m%d%H%M%S")
-        return datetime.strptime("".join(m.groups()), "%Y%m%d%H%M")
+        return datetime.strptime("".join(m.groups())[-12:] if aparelho == "rd80" else "".join(m.groups()), formato)
     except ValueError:
         return None
 
@@ -143,6 +171,8 @@ class Indice:
             comecos = [pd.Timestamp(a) for a, _, _ in m]
             self.blocos = [(de, pd.Timestamp(ate) if ate else (comecos[k + 1] if k + 1 < len(m) else None), nome)
                            for k, (de, (_, ate, nome)) in enumerate(zip(comecos, m))]
+        elif aparelho == "gnss":
+            self.nomes = [n for n in nomes if n == _GNSS]
         else:
             datas: dict[datetime, str] = {}
             for n in sorted(nomes):
@@ -154,7 +184,9 @@ class Indice:
     def do_dia(self, dia: pd.Timestamp) -> list[str]:
         if self.aparelho == "parsivel2":             # o registro das 00:00 do dia seguinte ainda é deste dia
             return [n for de, ate, n in self.blocos if de <= dia + UM_DIA and (ate is None or ate >= dia)]
+        if self.aparelho == "gnss":
+            return self.nomes
         i, j = (bisect.bisect_left(self.quando, d.to_pydatetime()) for d in (dia, dia + UM_DIA))
-        if self.aparelho == "rd80":
-            return self.nomes[max(i - 1, 0):j]
-        return self.nomes[i:j + 1]
+        if self.aparelho == "met_campina":
+            return self.nomes[i:j + 1]
+        return self.nomes[max(i - 1, 0):j]

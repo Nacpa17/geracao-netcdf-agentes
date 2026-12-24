@@ -9,7 +9,7 @@
     "facility_id": "CA",
     "location_description": "ATTO-Campina site, Amazonas, Brazil",
     "sampling_interval": "1 minute",
-    "serial_number": "16840 (Campbell CR800 logger)"
+    "serial_number": "__AUTO__"
   },
   "variaveis": {
     "temp_mean": {

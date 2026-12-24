@@ -113,7 +113,7 @@ def _auditoria(st, CD, ctx, saida: Path) -> None:
                 "o parecer antes de abrir as anotações de quem gerou o arquivo.")
     if aud:
         st.caption(f"Última auditoria em {aud['quando_utc']} UTC · servidor: {aud.get('servidor', '')}")
-        t = pd.DataFrame([{"dia": p["dia"], "aparelho": CD.ROTULO.get(p["aparelho"], p["aparelho"]), "parecer": p["parecer"], "minutos": str(p.get("minutos", "")),
+        t = pd.DataFrame([{"dia": p["dia"], "aparelho": CD.ROTULO.get(p["aparelho"], p["aparelho"]), "parecer": p["parecer"], "registros": str(p.get("minutos", "")),
                            "variáveis": str(p.get("variaveis", "")), "o que não fechou": "; ".join(p["problemas"])} for p in aud["dias"].values()])
         st.dataframe(t.sort_values(["dia", "aparelho"], ascending=[False, True]), hide_index=True, height=min(36 * len(t) + 40, 420))
         feito = saida / "validacao" / "desacordos.json"

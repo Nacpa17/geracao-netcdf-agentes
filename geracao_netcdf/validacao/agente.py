@@ -416,6 +416,8 @@ def main(argv=None) -> int:
     ap.add_argument("--ontem", action="store_true", help="a auditoria de todo dia: os arquivos novos ou refeitos dos últimos 10 dias")
     ap.add_argument("--auditar", action="store_true", help="audita os arquivos de --de a --ate (padrão: todos) contra o bruto")
     ap.add_argument("--refazer", action="store_true", help="com --ontem ou --auditar, audita de novo também o que já estava certo")
+    ap.add_argument("--aparelhos", nargs="+", metavar="NOME", help="com --ontem ou --auditar, só estes (rd80, parsivel2, met_campina, picarro, maap, efm, gnss); "
+                    "de um aparelho pedido, cobra também os dias sem NetCDF")
     ap.add_argument("--sem-servidor", action="store_true", help="com --ontem ou --auditar, usa a cópia do bruto que o gerador baixou (--dados)")
     ap.add_argument("--ultimos", type=int, metavar="DIAS", help="só os últimos DIAS com NetCDF")
     ap.add_argument("--protocolo", help="outro arquivo de critérios (o relatório mostra o que mudou)")
@@ -500,7 +502,11 @@ def _esperar_o_gerador(saida: str, limite_s: float = 3600, passo_s: float = 10) 
 
 def _auditar(a) -> int:
     from geracao_netcdf.validacao import auditor as AD, fonte as FO
-    if not any((Path(a.saida) / x).is_dir() for x in DA.APARELHOS):
+    aparelhos = a.aparelhos or AD.AUDITADOS
+    if estranhos := sorted(set(aparelhos) - set(AD.AUDITADOS)):
+        print(f"não sei auditar {', '.join(estranhos)}; conheço {', '.join(AD.AUDITADOS)}", file=sys.stderr)
+        return 2
+    if not any((Path(a.saida) / x).is_dir() for x in aparelhos):
         print(f"não há NetCDFs em {a.saida}; rode antes o atto-campina", file=sys.stderr)
         return 2
     prot = PR.carregar(a.protocolo)
@@ -509,7 +515,7 @@ def _auditar(a) -> int:
         if a.ontem:
             de, ate = ontem - pd.Timedelta(AD.JANELA_DIAS - 1, unit="D"), ontem
         else:
-            dias = [d for x in DA.APARELHOS for d, _ in DA.arquivos_do_periodo(a.saida, x, pd.Timestamp("1990-01-01"), pd.Timestamp("2100-01-01"))]
+            dias = [d for x in aparelhos for d, _ in DA.arquivos_do_periodo(a.saida, x, pd.Timestamp("1990-01-01"), pd.Timestamp("2100-01-01"))]
             de, ate = pd.Timestamp(a.de or min(dias)), pd.Timestamp(a.ate or a.de or max(dias))
     except ValueError as e:
         print(f"Data inválida: {e}", file=sys.stderr)
@@ -521,8 +527,8 @@ def _auditar(a) -> int:
             print("Não rodei: o gerador está há mais de uma hora trabalhando nesta pasta.", file=sys.stderr)
             return 2
         with Trava(pasta):
-            r = AD.rodar(a.saida, a.dados, de, ate, prot, None if a.sem_servidor else FO.Servidor(os.environ.get("ATTO_SERVIDOR") or FO.BASE), tudo=a.refazer,
-                         antigos=a.ontem)
+            r = AD.rodar(a.saida, a.dados, de, ate, prot, None if a.sem_servidor else FO.Servidor(os.environ.get("ATTO_SERVIDOR") or FO.BASE),
+                         aparelhos=a.aparelhos, tudo=a.refazer, antigos=a.ontem, chuva=any((Path(a.saida) / x).is_dir() for x in DA.APARELHOS))
     except EmUso as e:
         print(f"Não rodei: {e}.", file=sys.stderr)
         return 2

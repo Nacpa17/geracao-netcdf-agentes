@@ -43,7 +43,7 @@
       "Optional": false
     },
     "sampling_interval": {
-      "value": "1 minute",
+      "value": "1 second",
       "Optional": false
     },
     "doi": {
@@ -67,7 +67,7 @@
       "Optional": false
     },
     "averaging_interval": {
-      "value": "__AUTO__",
+      "value": "1 minute",
       "Optional": false
     },
     "doi_url": {
@@ -177,7 +177,9 @@
       "bit_4_description": "Fewer than 30 samples in the interval.",
       "bit_4_assessment": "Indeterminate",
       "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
-      "bit_5_assessment": "Bad"
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "A quantity this one depends on (cavity_pressure, cavity_temperature) is outside its valid range.",
+      "bit_6_assessment": "Bad"
     },
     "co2_12c_dry": {
       "Datatype": "float32",
@@ -229,7 +231,9 @@
       "bit_4_description": "Fewer than 30 samples in the interval.",
       "bit_4_assessment": "Indeterminate",
       "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
-      "bit_5_assessment": "Bad"
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "A quantity this one depends on (cavity_pressure, cavity_temperature) is outside its valid range.",
+      "bit_6_assessment": "Bad"
     },
     "co2_13c_dry": {
       "Datatype": "float32",
@@ -281,7 +285,9 @@
       "bit_4_description": "Fewer than 30 samples in the interval.",
       "bit_4_assessment": "Indeterminate",
       "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
-      "bit_5_assessment": "Bad"
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "A quantity this one depends on (cavity_pressure, cavity_temperature) is outside its valid range.",
+      "bit_6_assessment": "Bad"
     },
     "delta_13c": {
       "Datatype": "float32",
@@ -333,7 +339,9 @@
       "bit_4_description": "Fewer than 30 samples in the interval.",
       "bit_4_assessment": "Indeterminate",
       "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
-      "bit_5_assessment": "Bad"
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "A quantity this one depends on (cavity_pressure, cavity_temperature) is outside its valid range.",
+      "bit_6_assessment": "Bad"
     },
     "ch4": {
       "Datatype": "float32",
@@ -385,7 +393,9 @@
       "bit_4_description": "Fewer than 30 samples in the interval.",
       "bit_4_assessment": "Indeterminate",
       "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
-      "bit_5_assessment": "Bad"
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "A quantity this one depends on (cavity_pressure, cavity_temperature) is outside its valid range.",
+      "bit_6_assessment": "Bad"
     },
     "h2o": {
       "Datatype": "float32",
@@ -437,7 +447,9 @@
       "bit_4_description": "Fewer than 30 samples in the interval.",
       "bit_4_assessment": "Indeterminate",
       "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
-      "bit_5_assessment": "Bad"
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "A quantity this one depends on (cavity_pressure, cavity_temperature) is outside its valid range.",
+      "bit_6_assessment": "Bad"
     },
     "cavity_pressure": {
       "Datatype": "float32",

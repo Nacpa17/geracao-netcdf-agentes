@@ -49,6 +49,8 @@ Exemplo (o formato `cabecalho_longo` do benchmark do RD-80):
   "prefixo_entre_colchetes" (o horário do computador que gravou, como em "[2026-10-08 17:08:03] ...";
   a diferença para o relógio do aparelho sai nos avisos), "menos_colado" (o valor negativo grudado no
   anterior, "0.00-0.90") e "campos_a_mais_na_frente" (linhas com um contador antes: valem os últimos campos).
+- `serie` (opcional): "toa5" se o arquivo é da Campbell. A 1ª linha dele traz o modelo e o número de série do
+  logger, que vão para o NetCDF do dia: o aparelho pode ser trocado, e o arquivo diz quando.
 - `formato` (opcional): "gotas" para o dado cru do RD-80, um código por gota (ver
   `aparelhos/rd80/gotas.py`); aí só valem `codificacao`, `tempo.fuso` e `tempo.marca`.
 
@@ -77,6 +79,7 @@ SEPARADORES = {"\t": "\t", "tab": "\t", "\\t": "\t", ";": ";", ",": ",", "|": "|
                "espacos": r"\s+", "espaços": r"\s+"}
 MARCAS = ("inicio", "fim")
 LIMPEZAS = ("prefixo_entre_colchetes", "menos_colado", "campos_a_mais_na_frente")
+SERIES = ("toa5",)
 _PREFIXO = re.compile(r"^\s*\[([^\]]*)\]\s*")
 _MENOS_COLADO = re.compile(r"(\d\.\d+)-(?=\d)")          # só depois de casa decimal: não parte data nem expoente
 
@@ -218,6 +221,8 @@ def normalizar(ficha: dict) -> dict:
     limpar = L.setdefault("limpar", [])
     if not isinstance(limpar, list) or any(x not in LIMPEZAS for x in limpar):
         p.append(f"limpar {limpar!r} inválido; use uma lista com {list(LIMPEZAS)}")
+    if L.get("serie") is not None and L["serie"] not in SERIES:
+        p.append(f"serie {L['serie']!r} inválida; use {list(SERIES)} ou null")
     # as contagens só são obrigatórias para aparelho que conta gotas (confere o `ler`)
     if p:
         raise FichaInvalida(p)
@@ -313,13 +318,30 @@ def _limpar(linhas: list[str], L: dict) -> tuple[list[str], list[str]]:
     return linhas, prefixos
 
 
-def _relogio_do_computador(prefixos: list[str], horas: pd.DatetimeIndex) -> dict | None:
-    """Quanto o relógio do aparelho está adiantado (min) em relação ao do computador que gravou a linha."""
+# colunas a mais, linha a linha, para os atributos do dia: a diferença entre os relógios, e o logger que gravou
+RELOGIO, SERIE = "__relogio_min", "__serie"
+
+
+def _serie_do_toa5(texto: str) -> str | None:
+    """"TOA5","EFM_ATTO","CR1000","75467",... -> '75467 (Campbell CR1000 logger)'."""
+    c = nomes_da_linha(texto.split("\n", 1)[0].strip(), ",")
+    return f"{c[3]} (Campbell {c[2]} logger)" if len(c) > 3 and c[0] == "TOA5" and c[2] and c[3] else None
+
+
+def _atraso_do_computador(prefixos: list[str], horas: pd.DatetimeIndex) -> pd.Series:
+    """De cada linha, quanto o relógio do aparelho está adiantado (min) em relação ao do computador que a gravou. O índice
+    é a hora do computador."""
     pc = pd.to_datetime(pd.Series(prefixos, dtype=str).replace("", None), errors="coerce", format="ISO8601")
-    if len(pc) != len(horas) or pc.notna().sum() < 5:
+    if len(pc) != len(horas):
+        return pd.Series(dtype=float)
+    return pd.Series((pd.DatetimeIndex(horas) - pd.DatetimeIndex(pc)).total_seconds() / 60, index=pd.DatetimeIndex(pc))
+
+
+def _relogio_do_computador(dif: pd.Series) -> dict | None:
+    """No arquivo inteiro: a diferença no começo e no fim dele."""
+    dif = dif.dropna()
+    if len(dif) < 5:
         return None
-    dif = (pd.DatetimeIndex(horas) - pd.DatetimeIndex(pc)).total_seconds() / 60
-    dif = pd.Series(dif, index=pc).dropna()
     ponta = max(20, len(dif) // 10)
     return {"de": dif.index.min(), "ate": dif.index.max(), "comeco": float(dif.iloc[:ponta].median()),
             "fim": float(dif.iloc[-ponta:].median()), "linhas": int(len(dif))}
@@ -362,6 +384,12 @@ def poucas(fora: int, total: int) -> bool:
     """Linhas estranhas que se pode deixar de fora: o logger que perde a energia corta a
     linha, e o que reinicia escreve o cabeçalho de novo. Mais que isso é a ficha errada."""
     return fora <= max(5, total // 100) and fora < 0.2 * total
+
+
+def _so_lixo(linhas: list[str], L: dict) -> bool:
+    """O computador que liga no meio da transmissão às vezes grava um arquivo de uma linha estragada e recomeça
+    noutro: em 01/12/2026, no MAAP, ele levava junto as 21 h boas dos arquivos vizinhos."""
+    return len(linhas) <= 5 and not any(parece_dado(nomes_da_linha(x, SEPARADORES[L["separador"]])) for x in linhas)
 
 
 def _resumo(nomes: list[str], n: int = 4) -> str:
@@ -545,7 +573,7 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
         # reprovar os outros
         texto = _texto(arquivo, L["codificacao"])
         linhas, prefixos = _limpar(_linhas_uteis(texto, L.get("comentario")), L)
-        if len(linhas) <= _primeira_de_dados(L):
+        if len(linhas) <= _primeira_de_dados(L) or (len(arquivos) > 1 and _so_lixo(linhas[_primeira_de_dados(L):], L)):
             vazios.append(arquivo)
             continue
         df, nomes = tabela_bruta(L, arquivo, linhas)
@@ -606,11 +634,15 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
         if n_fora := df.attrs.get("fora", 0) + int((~fica).sum()):
             fora[arquivo.name] = n_fora
         df = df[fica]
-        if any(prefixos):
-            r = _relogio_do_computador([prefixos[j] for j, k in zip(quais, fica) if k], h.inicio)
-            if r:
-                relogios[arquivo.name] = r
         saida = pd.DataFrame(index=h.inicio.rename("time"))
+        if L.get("serie") == "toa5":
+            saida[SERIE] = _serie_do_toa5(texto)
+        if any(prefixos):
+            do_pc = _atraso_do_computador([prefixos[j] for j, k in zip(quais, fica) if k], h.inicio)
+            if len(do_pc) == len(saida):
+                saida[RELOGIO] = do_pc.to_numpy()
+            if r := _relogio_do_computador(do_pc):
+                relogios[arquivo.name] = r
         for canon in [*rec.canonicas, *rec.contagens]:
             if canon not in mapa:
                 continue
@@ -637,7 +669,7 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
         raise FichaInvalida(["os arquivos de entrada não têm nenhuma linha de dados" if vazios
                              else "nenhum arquivo de entrada"])
     tabela = pd.concat(partes)
-    ordem = [c for c in ["Status", "Interval", *rec.contagens, "RI", "RA", "RAT", *rec.canonicas]
+    ordem = [c for c in ["Status", "Interval", *rec.contagens, "RI", "RA", "RAT", *rec.canonicas, RELOGIO, SERIE]
              if c in tabela.columns]
     tabela = tabela[list(dict.fromkeys(ordem))]
     tabela.attrs["avisos"] = \

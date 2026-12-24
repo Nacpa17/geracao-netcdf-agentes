@@ -1,6 +1,9 @@
 {
   "aparelho": "maap",
   "titulo": "Fotômetro de absorção MAAP (carbono negro) do ATTO-Campina",
+  "globais": {
+    "clock_offset": "__AUTO__"
+  },
   "passo_s": 300,
   "descricao": "Five-minute equivalent black carbon mass concentration from the Multi-Angle Absorption Photometer (MAAP) at ATTO-Campina, as reported by the instrument.",
   "variaveis": {
@@ -11,7 +14,10 @@
       "long_name": "Equivalent black carbon mass concentration",
       "valid_min": -5,
       "valid_max": 100,
-      "operacao": "valor"
+      "operacao": "valor",
+      "depende_de": [
+        "sample_flow"
+      ]
     },
     "bc_mass_on_filter": {
       "coluna": "massa",
@@ -21,18 +27,22 @@
       "valid_min": 0,
       "valid_max": 60,
       "comment": "Returns to zero when the filter tape advances.",
-      "operacao": "valor"
+      "operacao": "valor",
+      "depende_de": [
+        "sample_flow"
+      ]
     },
     "sample_flow": {
       "coluna": "vazao",
       "de": "L/h",
       "para": "L/min",
       "long_name": "Sample air flow rate",
-      "valid_min": 0,
+      "valid_min": 1,
       "valid_max": 20,
       "alerta_abaixo": 7.5,
       "alerta_porque": "a bomba parou ou a vazão caiu; a concentração não vale com pouca vazão",
-      "operacao": "valor"
+      "operacao": "valor",
+      "fora_da_faixa_porque": "a bomba estava parada, e sem vazão não há medida: o zero de carbono negro desses minutos não é ar limpo"
     },
     "instrument_status": {
       "coluna": "estado",

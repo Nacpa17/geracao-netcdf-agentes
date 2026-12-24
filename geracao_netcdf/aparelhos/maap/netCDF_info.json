@@ -43,7 +43,7 @@
       "Optional": false
     },
     "sampling_interval": {
-      "value": "1 minute",
+      "value": "5 minutes",
       "Optional": false
     },
     "doi": {
@@ -72,6 +72,10 @@
     },
     "doi_url": {
       "value": "unknown",
+      "Optional": false
+    },
+    "clock_offset": {
+      "value": "__AUTO__",
       "Optional": false
     }
   },
@@ -155,7 +159,9 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "A quantity this one depends on (sample_flow) is outside its valid range.",
+      "bit_4_assessment": "Bad"
     },
     "bc_mass_on_filter": {
       "Datatype": "float32",
@@ -189,7 +195,9 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "A quantity this one depends on (sample_flow) is outside its valid range.",
+      "bit_4_assessment": "Bad"
     },
     "sample_flow": {
       "Datatype": "float32",
@@ -201,7 +209,7 @@
       "long_name": "Sample air flow rate",
       "units": "L/min",
       "missing_value": -9999.0,
-      "valid_min": 0.0,
+      "valid_min": 1.0,
       "valid_max": 20.0,
       "ancillary_variables": "qc_sample_flow",
       "comment": "From column 'vazao' of the raw file, converted from L/h to L/min."

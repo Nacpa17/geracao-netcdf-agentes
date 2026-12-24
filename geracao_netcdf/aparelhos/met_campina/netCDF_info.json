@@ -96,7 +96,7 @@
       "Optional": false
     },
     "serial_number": {
-      "value": "16840 (Campbell CR800 logger)",
+      "value": "__AUTO__",
       "Optional": false
     },
     "quality_decisions": {

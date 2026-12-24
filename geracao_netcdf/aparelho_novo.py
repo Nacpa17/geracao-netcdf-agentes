@@ -118,7 +118,7 @@ def propor_leitura(arquivos: list[Path], nome: str) -> tuple[dict, dict, list[st
     if cab["tipo"] == "toa5":
         leitura = {"aparelho": nome, "leitura": {
             "codificacao": "utf-8", "comentario": None, "separador": ",", "decimal": ".",
-            "linha_dos_nomes": 1, "linhas_depois_dos_nomes": 2,
+            "linha_dos_nomes": 1, "linhas_depois_dos_nomes": 2, "serie": "toa5",
             "tempo": {"colunas": ["TIMESTAMP"], "formato": "%Y-%m-%d %H:%M:%S", "fuso": "UTC", "marca": "fim"},
             "colunas": {}}}
         notas = [f"TOA5 da Campbell (logger {cab['logger']}, série {cab['serie']}, programa {cab['programa']}): "
@@ -223,7 +223,7 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "") -> tuple[dict, list[st
     if "tbrg_precip_rate" in variaveis:
         fisica["chuva"] = "tbrg_precip_rate"
     if cab.get("tipo") == "toa5" and cab.get("serie"):
-        fisica["globais"]["serial_number"] = f"{cab['serie']} ({cab.get('logger', '')} logger)".strip()
+        fisica["globais"]["serial_number"] = "__AUTO__"   # sai do cabeçalho de cada arquivo: o logger pode ser trocado
     return fisica, notas
 
 
@@ -366,7 +366,7 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
 def FF_plugin(leitura, fisica, rec):
     from types import SimpleNamespace
     return SimpleNamespace(ler=lambda arquivos, const: FF.ler(leitura, fisica, arquivos, rec, const),
-                           dimensoes=rec.dimensoes, calcular=rec.calcular)
+                           dimensoes=rec.dimensoes, calcular=rec.calcular, globais=FF.globais)
 
 
 def salvar_aparelho(pasta: Path, res: dict) -> Path:
@@ -386,7 +386,7 @@ def salvar_aparelho(pasta: Path, res: dict) -> Path:
         'geracao_netcdf.aparelho_novo). Copie esta pasta para geracao_netcdf/aparelhos/."""\n'
         "from pathlib import Path\n\nfrom geracao_netcdf.fisica_ficha import plugin as _plugin\n\n"
         "_p = _plugin(Path(__file__).resolve().parent)\n"
-        "ler, dimensoes, calcular = _p.ler, _p.dimensoes, _p.calcular\n"
+        "ler, dimensoes, calcular, globais = _p.ler, _p.dimensoes, _p.calcular, _p.globais\n"
         "ficha_fisica, ficha_leitura = _p.ficha_fisica, _p.ficha_leitura\n", encoding="utf-8")
     return destino
 

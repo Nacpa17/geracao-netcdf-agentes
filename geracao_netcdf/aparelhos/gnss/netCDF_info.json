@@ -43,7 +43,7 @@
       "Optional": false
     },
     "sampling_interval": {
-      "value": "1 minute",
+      "value": "10 minutes",
       "Optional": false
     },
     "doi": {
@@ -156,7 +156,7 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
-      "bit_4_description": "A quantity used to compute this one (atmos_pressure, temp_mean, mean_tropospheric_temperature) is outside its valid range.",
+      "bit_4_description": "A quantity this one depends on (atmos_pressure, temp_mean, mean_tropospheric_temperature) is outside its valid range.",
       "bit_4_assessment": "Bad"
     },
     "zenith_total_delay": {
@@ -226,7 +226,7 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
-      "bit_4_description": "A quantity used to compute this one (atmos_pressure) is outside its valid range.",
+      "bit_4_description": "A quantity this one depends on (atmos_pressure) is outside its valid range.",
       "bit_4_assessment": "Bad"
     },
     "zenith_wet_delay": {
@@ -262,7 +262,7 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
-      "bit_4_description": "A quantity used to compute this one (atmos_pressure) is outside its valid range.",
+      "bit_4_description": "A quantity this one depends on (atmos_pressure) is outside its valid range.",
       "bit_4_assessment": "Bad"
     },
     "mean_tropospheric_temperature": {
@@ -298,7 +298,7 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
-      "bit_4_description": "A quantity used to compute this one (temp_mean) is outside its valid range.",
+      "bit_4_description": "A quantity this one depends on (temp_mean) is outside its valid range.",
       "bit_4_assessment": "Bad"
     },
     "atmos_pressure": {

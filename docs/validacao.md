@@ -24,7 +24,7 @@ Não usa placa de vídeo nem modelo de linguagem, e leva cerca de 1 minuto para 
 O gerador roda às 8h, e o auditor, às 8h15, noutro processo. Se o gerador falhar ou atrasar, o auditor roda do mesmo jeito. Para cada arquivo novo ou refeito, ele:
 
 1. baixa o bruto do servidor por conta própria, em vez de usar a cópia do gerador;
-2. lê o bruto com um leitor escrito à parte e refaz **todas** as variáveis do arquivo: 26 do RD-80 (28 com o esquema da proposta), 46 do Parsivel² e 21 da estação, dos horários aos bits de qualidade;
+2. lê o bruto com um leitor escrito à parte e refaz **todas** as variáveis do arquivo: 26 do RD-80 (28 com o esquema da proposta), 46 do Parsivel² e 21 da estação, dos horários aos bits de qualidade, e também as do Picarro (33), do MAAP (14), do campo elétrico (19) e do GNSS (24);
 3. compara minuto a minuto, e aponta qualquer variável que não saiba conferir;
 4. compara com o que o próprio aparelho calculou, que não passou por nenhum dos dois agentes: a intensidade e a chuva do RD-80, o número de partículas e o número de série do Parsivel²;
 5. confere as unidades, as tabelas de classes, as faixas válidas, a posição do sítio e se o texto não fala de outro aparelho;
@@ -36,6 +36,8 @@ O parecer de cada arquivo é **confere**, **não confere**, **sem NetCDF** (o se
 
 Se o servidor não responde, ele usa a cópia do gerador, diz isso no parecer e confere de novo no dia seguinte.
 
+O Picarro, o MAAP, o campo elétrico e o GNSS ficam fora da rotina por padrão. Se houver arquivos deles na pasta, ele audita os novos e os refeitos, de qualquer data, porque o bruto desses chega com semanas de atraso. Um dia sem NetCDF só é cobrado se estiver no meio de dois que têm, ou se o aparelho for pedido pelo nome, com `--aparelhos`.
+
 ### Como se sabe que um não influencia o outro
 
 | O que se quer evitar | O que impede | Teste |
@@ -46,7 +48,7 @@ Se o servidor não responde, ele usa a cópia do gerador, diz isso no parecer e 
 | Olhar a resposta antes de responder | as anotações só podem ser abertas com o parecer já gravado | `test_fecha_o_parecer_antes_de_abrir_as_anotacoes` |
 | O auditor mexer no que audita | ele só escreve na pasta `validacao/` | `test_so_escreve_na_pasta_dele` |
 
-**Ele acha o erro?** Os testes põem 21 tipos de erro no arquivo e 4 no próprio programa que gera: chuva 5% maior, tudo um minuto depois, hora local em vez de UTC, minutos apagados e inventados, classes trocadas, unidade errada, área do sensor errada, metade dos registros perdida. Ele acha os 25, diz em que variável e em que horário, e não culpa os outros dois arquivos. Um deles o gerador não tinha como ver: com a velocidade de queda 2% errada, a chuva continua certa, e só a água líquida, a refletividade e o espectro mudam.
+**Ele acha o erro?** Nos três aparelhos da rotina, os testes põem 21 tipos de erro no arquivo e 4 no próprio programa que gera: chuva 5% maior, tudo um minuto depois, hora local em vez de UTC, minutos apagados e inventados, classes trocadas, unidade errada, área do sensor errada, metade dos registros perdida. Ele acha os 25, diz em que variável e em que horário, e não culpa os outros dois arquivos. Um deles o gerador não tinha como ver: com a velocidade de queda 2% errada, a chuva continua certa, e só a água líquida, a refletividade e o espectro mudam. Nos outros quatro aparelhos são mais 25 no arquivo e 4 no programa, todos achados.
 
 ### O que ela achou em quatro anos
 
@@ -58,9 +60,11 @@ De dezembro de 2022 a dezembro de 2026 são 3.646 arquivos e 5.127.580 minutos. 
 
 Também achou um erro de texto: os arquivos da estação explicavam o horário pelo "telegrama do Parsivel²". Corrigido, inclusive nos quatro aparelhos novos.
 
+Nos outros quatro aparelhos, a primeira rodada levou a seis erros do gerador, já corrigidos: 26 horas em que o MAAP, com a bomba parada, dizia que o ar estava limpo; dois dias dele que se perdiam por causa de um arquivo com uma linha estragada; quatro do campo elétrico que a rotina nunca geraria; um número de série que não valia para 2023 e 2024; o intervalo entre as medidas do MAAP e do GNSS; e a diferença entre os relógios do MAAP, que não estava no arquivo. Depois disso, os 1.124 arquivos conferem. O que cada um mostrou está em [`outros_aparelhos.md`](outros_aparelhos.md#a-auditoria-do-segundo-agente).
+
 Um pluviômetro entupido também não espera mais o fim do mês. Refeito dia a dia, o aviso de dezembro de 2023 sairia em 31/12, nove dias depois do primeiro evento perdido. O entupimento durou até junho de 2025.
 
-**O que ele não garante.** Os dois agentes nasceram no mesmo projeto. Se uma regra do manual foi mal entendida, os dois podem ter entendido errado do mesmo jeito. É por isso que ele também compara com o que o aparelho calculou, e que a validação do mês compara os instrumentos entre si. O Picarro, o MAAP, o campo elétrico e o GNSS, que estão fora da rotina, ainda não são auditados.
+**O que ele não garante.** Os dois agentes nasceram no mesmo projeto. Se uma regra do manual foi mal entendida, os dois podem ter entendido errado do mesmo jeito. É por isso que ele também compara com o que o aparelho calculou, e que a validação do mês compara os instrumentos entre si. No Picarro, no MAAP, no campo elétrico e no GNSS, que não têm manual do formato, essa defesa são as contas que têm de fechar entre as colunas.
 
 ## Princípios
 

@@ -1,0 +1,56 @@
+{
+ "versao": "geracao-1.17.0",
+ "aparelhos": {
+  "efm": {
+   "arquivos": 21,
+   "conferem": 21,
+   "passos_com_dado": 29905,
+   "contas_feitas": 21,
+   "dias_com_aviso": 0,
+   "de": "2023-09-10",
+   "ate": "2026-05-11",
+   "variaveis": 19
+  },
+  "gnss": {
+   "arquivos": 1061,
+   "conferem": 1061,
+   "passos_com_dado": 148905,
+   "contas_feitas": 4244,
+   "dias_com_aviso": 28,
+   "de": "2022-10-24",
+   "ate": "2026-01-04",
+   "variaveis": 24
+  },
+  "maap": {
+   "arquivos": 37,
+   "conferem": 37,
+   "passos_com_dado": 9053,
+   "contas_feitas": 35,
+   "dias_com_aviso": 9,
+   "de": "2026-10-08",
+   "ate": "2026-12-17",
+   "variaveis": 14
+  },
+  "picarro": {
+   "arquivos": 5,
+   "conferem": 5,
+   "passos_com_dado": 4411,
+   "contas_feitas": 20,
+   "dias_com_aviso": 0,
+   "de": "2024-06-15",
+   "ate": "2026-12-20",
+   "variaveis": 33
+  }
+ },
+ "erros_postos": {
+  "nos_testes": {
+   "no_arquivo": 25,
+   "no_programa": 4,
+   "achados": 29
+  },
+  "em_arquivos_de_verdade": {
+   "postos": 46,
+   "achados": 46
+  }
+ }
+}
