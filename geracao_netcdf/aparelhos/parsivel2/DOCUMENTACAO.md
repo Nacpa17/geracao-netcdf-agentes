@@ -58,9 +58,22 @@ aparelho, não são recalculados.
 ## Controle de qualidade
 
 O esquema (molde da ARM) traz `qc_*` com os testes padrão da ARM: valor
-ausente, abaixo de `valid_min`, acima de `valid_max` (bits 1, 2, 3). A ARM
+ausente, abaixo de `valid_min`, acima de `valid_max` (bits 1, 2, 3). Os bits
+4 e 5 são nossos: o que uma pessoa aceitou marcar, como dado que não serve ou
+que pede cuidado, com o nome dela no atributo `quality_decisions`. A ARM
 ainda filtra, só no produto c1 (LDQUANTS), partículas com velocidade fora de
 ±50 % da relação de Tokay et al. (2013) [LD 6.0] — não é feito no b1.
+
+## Os dois aparelhos do ATTO
+
+O de série 390637 mediu até 16/07/2024, e o de série 452948 mede desde
+14/04/2026. **O segundo quase não vê gotas menores que 0,5 mm:** na chuva de
+0,5 a 10 mm/h, conta 21 % das de 0,375 a 0,5 mm que o RD-80 indica, contra
+74 % do primeiro, e praticamente nenhuma abaixo disso (0,2 por minuto, contra
+cerca de 10). É assim desde o primeiro mês, com a amplitude do laser normal.
+De 0,5 mm para cima, os dois concordam entre si na comparação com o RD-80.
+Quem usa `number_detected_particles`, os momentos de ordem baixa ou o começo
+de N(D) não pode juntar os dois períodos.
 
 ## Comparação com o RD-80
 

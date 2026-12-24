@@ -1,5 +1,5 @@
 {
-  "versao": "1.7",
+  "versao": "1.8",
   "fixado_em": "2026-12-24",
   "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\"",
   "ja_vistos": {
@@ -57,9 +57,10 @@
     "porque": "Média de 10 minutos do anemômetro da estação. Classes escolhidas antes, como pede o manual."
   },
   "espectro": {
-    "faixa_mm": [0.375, 5.0], "velocidade_tolerancia": 0.5, "intensidades_mm_h": [0.5, 2.5, 10, 50],
+    "faixa_mm": [0.5, 5.0], "velocidade_tolerancia": 0.5, "intensidades_mm_h": [0.5, 2.5, 10, 50],
     "tempo_morto": {"pequenas_ate_mm": 1.0, "grandes_mm": [1.5, 4.0], "forte_acima_de_mm_h": 10, "queda_min": 0.25, "grandes_variam_ate": 0.15},
-    "porque": "Faixa de diâmetros que os dois disdrômetros medem, nas classes do Parsivel². Contagens do RD-80 repartidas em proporção à largura, o que conserva o número de gotas. No Parsivel², só partículas a até 50% da velocidade esperada para o tamanho (Tokay et al., 2013; Wang et al., 2021), com a área efetiva 180 x (30 - D/2) mm². Tempo morto: a parcela das gotas até 1 mm que o RD-80 conta cai 25% ou mais acima de 10 mm/h, e a das maiores que 1,5 mm não muda."
+    "menores": {"classe_mm": [0.375, 0.5], "vizinhas_mm": [0.5, 0.75], "razao_min": 0.5, "minutos_min": 200},
+    "porque": "Faixa de diâmetros que os dois disdrômetros medem, nas classes do Parsivel². Começa em 0,5 mm porque abaixo disso um Parsivel² não é igual ao outro: o segundo (série 452948, desde abril de 2026) conta 4 a 5 vezes menos gotas de 0,375 a 0,5 mm que o primeiro (série 390637), com o RD-80 contando as mesmas de sempre. Cada número de série tem essa classe comparada com a do RD-80, na proporção das vizinhas; abaixo da metade, o relatório avisa. Contagens do RD-80 repartidas em proporção à largura, o que conserva o número de gotas. No Parsivel², só partículas a até 50% da velocidade esperada para o tamanho (Tokay et al., 2013; Wang et al., 2021), com a área efetiva 180 x (30 - D/2) mm². Tempo morto: a parcela das gotas até 1 mm que o RD-80 conta cai 25% ou mais acima de 10 mm/h, e a das maiores que 1,5 mm não muda."
   },
   "marcacoes": {
     "subconjuntos": ["todos", "sem_poucas_gotas", "sem_marca_de_tempo", "sem_falsa_chuva"],
@@ -122,6 +123,8 @@
     {"versao": "1.6", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "hipoteses.escala.costume e evento_varia_ate; a prova no próprio dado também quando a maioria não decide; a água que escorre entre pancadas; no parecer, quem foi condenado no mês não serve de referência",
      "porque": "O teste com defeitos postos de propósito mostrou onde o validador errava: um RD-80 com os diâmetros 12% maiores fica 20% acima do pluviômetro e 40% acima do Parsivel², e como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. O mesmo com a chuva errada do Parsivel². Os pares têm diferenças que são de sempre, e o que acusa é sair delas. Nenhum critério de concordância mudou."},
     {"versao": "1.7", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "mudo: zeros que não são seca",
-     "porque": "A auditoria achou, fora de qualquer arquivo, um registro do Parsivel² com a média das 157 h em que ele ficou sem comunicação, de 12 a 19/05/2026: 84,8 mm. No mesmo período, o RD-80 gravou zero em todos os minutos, com o resto do sítio sem dado, e nada avisava. Acrescenta um achado e uma recomendação. Nenhum critério de concordância mudou, nem o resultado de evento algum."}
+     "porque": "A auditoria achou, fora de qualquer arquivo, um registro do Parsivel² com a média das 157 h em que ele ficou sem comunicação, de 12 a 19/05/2026: 84,8 mm. No mesmo período, o RD-80 gravou zero em todos os minutos, com o resto do sítio sem dado, e nada avisava. Acrescenta um achado e uma recomendação. Nenhum critério de concordância mudou, nem o resultado de evento algum."},
+    {"versao": "1.8", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "espectro.faixa_mm começa em 0,5 mm, e não em 0,375; espectro.menores",
+     "porque": "Ao separar os meses para escrever as previsões de 2027, a parcela de gotas pequenas que o RD-80 conta na chuva fraca saltava de 90% até 2024 para 115% em 2026. Quem mudou foi o Parsivel²: o segundo aparelho quase não vê gotas menores que 0,5 mm. O número dos quatro anos misturava os dois. De 0,5 mm para cima, os dois dão o mesmo resultado. Nenhum critério de concordância mudou."}
   ]
 }

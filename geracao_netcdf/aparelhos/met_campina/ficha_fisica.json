@@ -80,5 +80,9 @@
       "valid_max": 1800
     }
   },
-  "chuva": "tbrg_precip_rate"
+  "chuva": "tbrg_precip_rate",
+  "decisoes": [
+    "tbrg_precip_total",
+    "tbrg_precip_rate"
+  ]
 }

@@ -36,14 +36,17 @@ def _momento(nd: np.ndarray, k: float, quais) -> float:
     return float((nd[quais] * MEIO_D[quais]**k * LARGURA_D[quais]).sum())
 
 
-def comparar(series, prot) -> dict | None:
+def comparar(series, prot, so: np.ndarray | None = None) -> dict | None:
     """N(D) médio de cada disdrômetro por faixa de intensidade, com o intervalo de confiança da razão
-    por reamostragem dos dias. A intensidade é a média dos dois, para não favorecer nenhum."""
+    por reamostragem dos dias. A intensidade é a média dos dois, para não favorecer nenhum. `so`: os
+    minutos que contam (padrão: todos)."""
     if not {"rd80", "parsivel2"} <= set(series):
         return None
     rd, pa = series["rd80"], series["parsivel2"]
     r = (rd.v["r"] + pa.v["r"]) / 2
     com = np.isfinite(r) & (rd.v["r"] > 0) & (pa.v["r"] > 0)
+    if so is not None:
+        com &= so
     limites = [*prot["espectro"]["intensidades_mm_h"], np.inf]
     quais = faixa_comum(prot)
     m = repartir(prot)
@@ -116,6 +119,87 @@ def tempo_morto(r: dict | None, prot) -> dict | None:
     queda, variam = 1 - media(forte, "pequenas") / media(fraca, "pequenas"), abs(media(forte, "grandes") / media(fraca, "grandes") - 1)
     return {"faixas": linhas, "queda_das_pequenas": queda, "variacao_das_grandes": variam,
             "aparece": bool(queda >= t["queda_min"] and variam <= t["grandes_variam_ate"])}
+
+
+def sem_tempo_morto(n: np.ndarray, d: np.ndarray, segundos) -> np.ndarray:
+    """As contagens com a correção do fabricante (Sheppard e Joe, 1994; Maki et al., 2001): cada gota esconde, por um
+    instante, as que têm menos de 0,85 do tamanho dela. Escrita à parte da que o gerador usa."""
+    espera = np.where(d[None, :] >= 0.85 * d[:, None], np.log(d[None, :]) - np.log(0.85 * (d[:, None] - 0.25)), 0.0)
+    return n * np.exp(0.035 / np.asarray(segundos, dtype=float).reshape(-1, 1) * np.einsum("ik,tk->ti", espera, np.nan_to_num(n)))
+
+
+def corrigida(rd, prot, falsos: np.ndarray):
+    """A série do RD-80 com a correção do tempo morto. Os minutos `falsos` (o padrão eletrônico) ficam como estão:
+    não são gotas."""
+    from geracao_netcdf.validacao.dados import Serie
+    d = np.array(prot["instrumentos"]["rd80"]["classes"])[:, 0]
+    antes = rd.n.astype(float)
+    depois = sem_tempo_morto(antes, d, np.full(len(antes), 60.0))
+    fica = np.isin(rd.onde, falsos)
+    depois[fica] = antes[fica]
+    vezes = (depois @ d**3) / np.maximum(antes @ d**3, 1e-12)
+    s = Serie(rd.aparelho, rd.inicio, {k: x.astype(float) for k, x in rd.v.items()}, rd.onde, depois, rd.dias)
+    for k in ("r", "mm"):
+        s.v[k][rd.onde] *= vezes
+    return s
+
+
+def das_series(serie) -> list[dict]:
+    """Os números de série do aparelho, com o primeiro e o último dia de cada um e quais são os dias."""
+    fora: dict[str, list[str]] = {}
+    for dia, m in sorted(serie.dias.items()):
+        if m.get("serial"):
+            fora.setdefault(m["serial"], []).append(dia)
+    return [{"serial": s, "de": d[0], "ate": d[-1], "dias": d} for s, d in fora.items()]
+
+
+def minutos_dos_dias(serie, dias: list[str]) -> np.ndarray:
+    import pandas as pd
+    m = np.zeros(len(serie.v["mm"]), dtype=bool)
+    for d in dias:
+        k = (pd.Timestamp(d) - serie.inicio).days * 1440
+        m[max(k, 0):max(k + 1440, 0)] = True
+    return m
+
+
+def menores(series, prot, so: np.ndarray) -> dict | None:
+    """Se este Parsivel² vê as gotas menores que as da comparação. O RD-80 é a testemunha: na chuva sem tempo
+    morto que atrapalhe (até 10 mm/h), a classe menor dos dois tem de estar na mesma proporção das vizinhas."""
+    c = prot["espectro"]["menores"]
+    rd, pa = series["rd80"], series["parsivel2"]
+    r = (rd.v["r"] + pa.v["r"]) / 2
+    lo, hi = prot["espectro"]["intensidades_mm_h"][0], prot["espectro"]["tempo_morto"]["forte_acima_de_mm_h"]
+    t = np.nonzero(so & np.isfinite(r) & (r >= lo) & (r < hi) & (rd.v["r"] > 0) & (pa.v["r"] > 0))[0]
+    if len(t) < c["minutos_min"]:
+        return None
+    nd = {}
+    for nome, s in (("rd80", rd), ("parsivel2", pa)):
+        i = np.searchsorted(s.onde, t)
+        ok = (i < len(s.onde)) & (s.onde[np.minimum(i, len(s.onde) - 1)] == t)
+        nd[nome] = s.n[i[ok]].astype(float).sum(axis=0)
+    nr = nd["rd80"] @ repartir(prot) / prot["instrumentos"]["rd80"]["area_m2"]           # gotas por m²; o tempo e a queda são os mesmos
+    np_ = nd["parsivel2"] / area_efetiva_m2(MEIO_D)
+
+    def classes(faixa):
+        return (BORDAS_D[:-1] >= faixa[0] - 1e-9) & (BORDAS_D[1:] <= faixa[1] + 1e-9)
+    a, b = classes(c["classe_mm"]), classes(c["vizinhas_mm"])
+    if nr[a].sum() == 0 or nr[b].sum() == 0 or np_[b].sum() == 0:
+        return None
+    razao = float((np_[a].sum() / nr[a].sum()) / (np_[b].sum() / nr[b].sum()))
+    return {"minutos": int(len(t)), "razao": razao, "nao_ve": bool(razao < c["razao_min"])}
+
+
+def por_serie(series, prot) -> list[dict]:
+    """Cada Parsivel² à parte: quando ele é trocado, muda a referência, e não o RD-80."""
+    if not {"rd80", "parsivel2"} <= set(series):
+        return []
+    fora = []
+    for x in das_series(series["parsivel2"]):
+        so = minutos_dos_dias(series["parsivel2"], x["dias"])
+        t = tempo_morto(comparar(series, prot, so), prot)
+        fora.append({"serial": x["serial"], "de": x["de"], "ate": x["ate"], "dias": len(x["dias"]), "faixas": (t or {}).get("faixas", []),
+                     "aparece": (t or {}).get("aparece"), "menores": menores(series, prot, so)})
+    return fora
 
 
 def escala_do_diametro(series, prot, a: int, b: int) -> dict | None:

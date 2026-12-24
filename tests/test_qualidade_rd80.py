@@ -75,7 +75,9 @@ def test_o_esquema_descreve_os_bits_que_o_codigo_liga():
     for nome, bit in Q.BITS.items():
         k = int(np.log2(bit)) + 1
         assert v.atributos[f"bit_{k}_assessment"] in ("Bad", "Indeterminate"), nome
-    assert bit < v.atributos["valid_max"] <= 2 * bit
+    decisoes = carregar_esquema(PROPOSTA).constantes["decision_bits"]                      # e os dois do que uma pessoa aceitou
+    assert (decisoes["bad"], decisoes["suspect"]) == (8, 9) and v.atributos["valid_max"] == 2**9 - 1 and bit == 2**6
+    assert [v.atributos[f"bit_{decisoes[k]}_assessment"] for k in ("bad", "suspect")] == ["Bad", "Indeterminate"]
 
 
 # ---------------------------------------------------------------- no arquivo e na rotina

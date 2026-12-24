@@ -1,6 +1,6 @@
 # Decisões para o grupo: padrão ARM, trilha `observation_*` e qualidade do RD-80
 
-Situação em 28/11/2026, com a parte de qualidade atualizada em 23/12/2026 · para o Alan e o grupo do ATTO-Campina
+Situação em 28/11/2026, com a parte de qualidade atualizada em 24/12/2026 · para o Alan e o grupo do ATTO-Campina
 
 O gerador reproduz o RD80-Processing 3.1 (25 das 26 variáveis em comum idênticas) e passa no validador com o padrão ARM 1.3 sem erros, mas com 11 avisos. Esses avisos, a trilha `observation_*` do 3.1, três cuidados de qualidade do manual e um padrão achado na validação dependem de decisões do grupo. Para cada ponto, este documento traz o que o padrão ou o manual diz, a proposta e o que muda para quem já usa os arquivos do 3.1. O esquema padrão do pacote não mudou: a proposta é um esquema à parte, já pronto, para o grupo ver o resultado antes de decidir. As respostas cabem na [folha de decisões](folha_de_decisoes.md).
 
@@ -13,7 +13,7 @@ python -m geracao_netcdf.validador saida/proposta/*.nc --padrao arm \
     --esquema geracao_netcdf/aparelhos/rd80/netCDF_info_proposta_arm.json
 ```
 
-Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias. Nenhuma medida muda em relação ao esquema atual (`tests/test_geracao_proposta_arm.py`): entram três bits de qualidade e duas variáveis novas. O esquema da proposta é gerado por `scripts/esquema_rd80_proposta_arm.py`, que aceita só os itens aprovados:
+Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias. Nenhuma medida muda em relação ao esquema atual (`tests/test_geracao_proposta_arm.py`): entram cinco bits de qualidade, um atributo global e duas variáveis novas. O esquema da proposta é gerado por `scripts/esquema_rd80_proposta_arm.py`, que aceita só os itens aprovados:
 
 ```bash
 python scripts/esquema_rd80_proposta_arm.py geracao_netcdf/aparelhos/rd80/netCDF_info.json aprovado.json --itens A1 A2 A4 Q4
@@ -38,6 +38,7 @@ python scripts/esquema_rd80_proposta_arm.py geracao_netcdf/aparelhos/rd80/netCDF
 | Q2 | ruído de vento (classe 1) | novo bit de QC, "Indeterminate" | bit 6 | — |
 | Q3 | tempo morto | manter o que foi gravado e pôr a versão corrigida ao lado | duas variáveis novas e um `comment` | — |
 | Q4 | padrão eletrônico (falha de energia) | novo bit de QC, "Bad" | bit 7 | — |
+| Q5 | o que uma pessoa aceitou na validação | dois bits de QC e o nome de quem decidiu | bits 8 e 9 e um atributo | — |
 
 ## Padrão ARM
 
@@ -135,7 +136,7 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 
 - **O que acontece:** depois de cada gota, o cone do sensor ainda vibra, e o aparelho perde gotas pequenas na chuva forte. O fabricante fornece uma matriz de correção (Sheppard e Joe, 1994), mas ela não acrescenta gotas em classes vazias e aumenta muito os momentos altos, como a taxa de chuva; por isso muitos usuários não a aplicam (Tokay et al., 2001). O relatório TR-275 da ARM (2021) põe o tempo morto entre as limitações conhecidas do Joss-Waldvogel.
 - **Hoje:** nem o 3.1 nem o gerador corrigem, e o guia do DISDRODATA 2.0 não descreve correção.
-- **O que falta aqui** ([validação](validacao.md)): das gotas até 1 mm que o Parsivel² conta, o RD-80 conta 93% em chuva de 0,5 a 2,5 mm/h, 50% de 10 a 50 mm/h e 8% acima de 50 mm/h.
+- **O que falta aqui** ([validação](validacao.md)): das gotas de 0,5 a 1 mm que o Parsivel² conta, o RD-80 conta 82% em chuva de 0,5 a 2,5 mm/h, 78% de 2,5 a 10, 51% de 10 a 50 e 11% acima de 50 mm/h.
 - **A fórmula do fabricante foi medida nos quatro anos** (`scripts/avaliar_tempo_morto.py`, [resultados](../benchmarks/results/tempo_morto_2026-12-23/README.md)). Nos 313 eventos em que o Parsivel² confirma o pluviômetro:
 
   | | sem correção | com correção |
@@ -146,7 +147,8 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
   | RD-80 / Parsivel² | 1,02 | 1,14 |
 
 - **Como ler:** sem a correção, o RD-80 fica mais longe do pluviômetro quanto mais forte a chuva, como o tempo morto faria. Com ela, essa dependência some. Do Parsivel² ele se afasta, porque o próprio Parsivel² mede 15% menos que o pluviômetro. Uma versão anterior deste documento dizia que no acumulado o efeito é pequeno. Está errado: são 11%.
-- **O que ela não resolve:** acima de 50 mm/h muitas classes pequenas ficaram vazias, e classe vazia continua vazia: as gotas até 1 mm vão de 8% para 26% das do Parsivel². E em chuva de 2,5 a 10 mm/h ela passa do ponto na menor classe (de 1,4 para 2,6 vezes o Parsivel²).
+- **No conjunto, as gotas pequenas voltam ao lugar até 50 mm/h.** As mesmas parcelas, de 82%, 78% e 51%, passam a 92%, 106% e 101%. Classe a classe, nem tanto: em chuva de 2,5 a 10 mm/h, a de 0,5 a 0,625 mm vai de 0,97 para 1,5 vez a do Parsivel², e a de 0,9 mm fica em 0,75. O Parsivel² também conta mal perto de 0,5 mm (TR-275), e aqui não há um terceiro instrumento para decidir. Uma versão anterior deste documento dava 2,6 vezes na menor classe, porque incluía gotas menores que 0,5 mm, que o Parsivel² novo quase não vê.
+- **O que ela não resolve:** acima de 50 mm/h muitas classes pequenas ficaram vazias, e classe vazia continua vazia: de 11%, vai só a 33% das do Parsivel².
 - **Proposta, já no esquema:** manter `num_drop` e `rain_rate` como o aparelho gravou e pôr ao lado `num_drop_dead_time_corrected` e `rain_rate_dead_time_corrected`. É o que a ARM fez, com um produto que traz as contagens originais e as corrigidas. O arquivo do dia passa de 105 a 153 KB para 120 a 191 KB.
 - **Pedido ao grupo:** aprovar as duas variáveis, ou ficar só com o que foi gravado; e, se tiverem a matriz do fabricante para o sensor daqui, mandá-la para conferir a fórmula.
 
@@ -161,6 +163,13 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 - **Conferido:** nos quatro anos, o arquivo da proposta marca 794 minutos, os mesmos que o validador acha com uma regra escrita à parte.
 - **Pedido ao grupo:** aprovar o bit, e conferir no caderno de campo as quedas de energia de setembro de 2023.
 
+### Q5. O que uma pessoa aceitou na validação
+
+- **O que acontece:** o segundo agente recomenda, por exemplo, tratar como falta de dado as 230 horas de zeros de janeiro e maio de 2026. Quando uma pessoa aceita, a decisão fica registrada com nome e data. Na estação e no Parsivel², ela já entra no NetCDF como marca. No RD-80 não, porque o esquema é o do grupo e não tem o bit.
+- **Proposta, já no esquema:** dois bits em `qc_number_detected_particles`: o 8, "Bad", para o que não serve, e o 9, "Indeterminate", para o que pede cuidado. O atributo global `quality_decisions` diz qual foi a decisão, de quem e quando. Sem decisão nenhuma, os bits ficam zerados e o atributo diz `none`.
+- **Diferença para o Q1, o Q2 e o Q4:** aqueles são regras, que o programa aplica sozinho em qualquer dia. Este só aparece onde uma pessoa disse que sim, e só nos minutos que ela aceitou.
+- **Pedido ao grupo:** aprovar os dois bits. Sem eles, o que se aceitar sobre o RD-80 na [folha de decisões](folha_de_decisoes.md) continua anotado só ao lado do número.
+
 ## O que preciso do grupo
 
 1. Aprovar ou ajustar A1 a A8; o texto do `title` é de vocês.
@@ -169,9 +178,10 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 4. Q2: aprovar o bit do ruído; o que houve com o sensor em maio de 2026.
 5. Q3: as duas variáveis com a correção do tempo morto, ou só o que foi gravado.
 6. Q4: aprovar o bit do padrão eletrônico; as quedas de energia de setembro de 2023.
-7. As recomendações da validação, uma a uma, na [folha de decisões](folha_de_decisoes.md).
+7. Q5: aprovar os bits do que uma pessoa aceitou.
+8. As recomendações da validação, uma a uma, na [folha de decisões](folha_de_decisoes.md).
 
-Com as respostas, a mudança é pequena: o esquema com os itens aprovados passa a ser o `netCDF_info.json` do RD-80. Os testes Q1, Q2 e Q4 e a correção do Q3 já estão no plug-in, e só funcionam se o esquema os pedir.
+Com as respostas, a mudança é pequena: o esquema com os itens aprovados passa a ser o `netCDF_info.json` do RD-80. Os testes Q1, Q2 e Q4, a correção do Q3 e as marcas do Q5 já estão prontos, e só funcionam se o esquema os pedir.
 
 ## Fontes
 

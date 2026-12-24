@@ -379,9 +379,14 @@ def test_decisao_fica_registrada_e_vale_para_os_dias_do_periodo(prot, perfeitos,
         PC.decidir(pasta, recs[0]["id"], "aceita", " ")
     PC.decidir(pasta, recs[0]["id"], "aceita", "Fulano", "limpo em fevereiro")
     assert PC.ressalvas(tmp_path, dia, dia)[0]["decisao"]["por"] == "Fulano"
-    maior = recs[0] | {"id": "R123456", "ate": "2025-03-30 00:00"}                         # no mês seguinte, o trecho cresceu
-    assert PC.decisao_de(maior, PC.ler_decisoes(pasta))["por"] == "Fulano"
-    assert PC.decisao_de(maior | {"causa": "escala"}, PC.ler_decisoes(pasta)) is None
+    de, ate = recs[0]["trechos"][0]
+    assert (de, ate) == (recs[0]["de"], recs[0]["ate"])
+    quase = recs[0] | {"id": "R123456", "trechos": [[de, f"{pd.Timestamp(ate) + pd.Timedelta(20, unit='min'):%Y-%m-%d %H:%M}"]]}
+    assert PC.decisao_de(quase, PC.ler_decisoes(pasta))["por"] == "Fulano"                 # chegou o dado que faltava: é o mesmo trecho
+    maior = quase | {"ate": "2025-03-30 00:00", "trechos": [[de, "2025-03-30 00:00"]]}      # no mês seguinte ele continuou entupido
+    assert PC.decisao_de(maior, PC.ler_decisoes(pasta)) is None                            # ninguém decidiu sobre a parte nova
+    assert PC.ja_dito(maior, PC.ler_decisoes(pasta)) == f"já aceita até {pd.Timestamp(ate):%d/%m/%Y}, por Fulano"
+    assert PC.decisao_de(quase | {"causa": "escala"}, PC.ler_decisoes(pasta)) is None
     PC.decidir(pasta, recs[0]["id"], "recusada", "Fulano", "era outro aparelho")           # a última é a que vale
     assert PC.ressalvas(tmp_path, dia, dia) == []
 

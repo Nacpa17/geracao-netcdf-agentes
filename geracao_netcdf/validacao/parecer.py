@@ -1,7 +1,9 @@
 """O parecer: em que meses cada instrumento serve, o que mudou com o tempo e o que fazer.
 
-O agente recomenda, e uma pessoa decide. Cada recomendação tem um número fixo; a decisão fica em
-`decisoes.jsonl`, com nome, data e motivo, e volta em todo relatório seguinte.
+O agente recomenda, e uma pessoa decide. Cada recomendação tem um número fixo e os minutos exatos de que
+fala (`trechos`); a decisão fica em `decisoes.jsonl`, com nome, data, motivo e os mesmos minutos, e volta em todo
+relatório seguinte. A que foi aceita também marca o NetCDF (geracao_netcdf/decisoes.py), e vale só para os
+minutos que a pessoa aceitou: se o problema continua, a recomendação volta a esperar resposta.
 """
 from __future__ import annotations
 
@@ -160,6 +162,10 @@ CURTO = {"entupido": "não usar a chuva", "basculadas_sem_chuva": "marcar as bas
          "incoerencia_interna": "usar a chuva do espectro"}
 
 
+# as que falam de um período inteiro. As outras falam de minutos ou eventos soltos dentro dele
+DO_PERIODO = {"entupido", "mudo", "relogio", "escala", "laser_fraco"}
+
+
 def _numero(aparelho: str, causa: str, de: str) -> str:
     """O número não muda de uma execução para a outra: sai do que a recomendação diz."""
     return "R" + hashlib.sha256(f"{aparelho}|{causa}|{de}".encode()).hexdigest()[:6].upper()
@@ -189,11 +195,19 @@ def periodos_ruins(casos: list[Caso], aparelho: str, prot) -> list[list[Caso]]:
     return trechos
 
 
+def trechos_de(inicio: pd.Timestamp, minutos: np.ndarray) -> list[list[str]]:
+    """Os minutos (contados de `inicio`) em trechos seguidos [começo, fim), como texto."""
+    if not len(minutos):
+        return []
+    partes = np.split(minutos, np.nonzero(np.diff(minutos) > 1)[0] + 1)
+    return [[f"{inicio + pd.Timedelta(int(k), unit='min'):%Y-%m-%d %H:%M}" for k in (p[0], p[-1] + 1)] for p in partes]
+
+
 def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: dict[str, Serie], mudo: dict | None = None) -> list[dict]:
     recs = []
     for x in (mudo or {}).get("trechos", []):
         recs.append({"id": _numero("rd80", "mudo", x["de"][:10]), "aparelho": "rd80", "de": x["de"], "ate": x["ate"], "causa": "mudo", "eventos": 0,
-                     "minutos": x["i1"] - x["i0"], "mm": 0.0, "mm_dos_outros": 0.0, "o_que_fazer": O_QUE_FAZER["rd80", "mudo"],
+                     "minutos": x["i1"] - x["i0"], "mm": 0.0, "mm_dos_outros": 0.0, "trechos": [[x["de"], x["ate"]]], "o_que_fazer": O_QUE_FAZER["rd80", "mudo"],
                      "motivo": f"{x['horas']:.0f} h de zeros, com {x['gotas']} gota{'' if x['gotas'] == 1 else 's'} ao todo e o resto do sítio sem dado por {x['horas_sem_ninguem']:.0f} h"
                                + (f"; o maior trecho sem gota que outro aparelho confirma seco tem {mudo['seca_mais_longa_h']:.0f} h" if mudo["seca_mais_longa_h"] else "")})
     for a in series:
@@ -206,13 +220,17 @@ def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: d
             dele = float(sum(c.mm[a] for c in t))
             recs.append({"id": _numero(a, causa, t[0].inicio[:10]), "aparelho": a, "de": t[0].inicio, "ate": t[-1].fim, "causa": causa,
                          "eventos": len(t), "mm": round(dele, 1), "mm_dos_outros": round(outros, 1),
+                         "trechos": [[t[0].inicio, t[-1].fim]] if causa in DO_PERIODO else [[c.inicio, c.fim] for c in t],
                          "o_que_fazer": O_QUE_FAZER.get((a, causa), "examinar o instrumento e o registro de campo do período"),
                          "motivo": f"foi o suspeito em {len(t)} eventos seguidos, com {dele:.1f} mm contra {outros:.1f} mm dos outros "
                                    f"({CAUSAS[causa]})".replace(".", ",")})
     for c in casos:
         if c.causa == "basculadas_sem_chuva":
+            s = series["met_campina"]
+            i, j = (int((pd.Timestamp(x) - s.inicio).total_seconds() // 60) for x in (c.inicio, c.fim))
+            basculou = i + np.nonzero(np.nan_to_num(s.v["mm"][i:j]) > 0)[0]          # os zeros em volta estão certos
             recs.append({"id": _numero("met_campina", c.causa, c.inicio), "aparelho": "met_campina", "de": c.inicio, "ate": c.fim, "causa": c.causa, "eventos": 1,
-                         "mm": c.mm["met_campina"], "mm_dos_outros": 0.0, "o_que_fazer": O_QUE_FAZER["met_campina", c.causa],
+                         "mm": c.mm["met_campina"], "mm_dos_outros": 0.0, "trechos": trechos_de(s.inicio, basculou), "o_que_fazer": O_QUE_FAZER["met_campina", c.causa],
                          "motivo": f"registrou {c.mm['met_campina']:.1f} mm com os disdrômetros secos (limpeza ou teste?)".replace(".", ",")})
     if "rd80" in series:
         s, c_ = series["rd80"], prot["recomendacao"]
@@ -238,7 +256,7 @@ def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: d
                     f"{quantos} em que os outros instrumentos estavam secos, e que {somam} {soma:.1f} mm"
                 recs.append({"id": _numero("rd80", causa, f"{ano}" if ano else f"{de:%Y-%m-%d %H:%M}"), "aparelho": "rd80", "de": f"{de:%Y-%m-%d %H:%M}",
                              "ate": f"{ate:%Y-%m-%d %H:%M}", "causa": causa, "eventos": 0, "minutos": len(m), "mm": round(soma, 2), "mm_dos_outros": 0.0,
-                             "dias": sorted({f"{s.inicio + pd.Timedelta(int(k), unit='min'):%Y-%m-%d}" for k in m}),
+                             "dias": sorted({f"{s.inicio + pd.Timedelta(int(k), unit='min'):%Y-%m-%d}" for k in m}), "trechos": trechos_de(s.inicio, np.sort(m)),
                              "o_que_fazer": O_QUE_FAZER["rd80", causa], "motivo": motivo.replace(".", ",")})
     return sorted(recs, key=lambda r: (r["de"], r["aparelho"]))
 
@@ -247,24 +265,75 @@ def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: d
 # decisões
 # --------------------------------------------------------------------------
 
-def ler_decisoes(pasta: str | Path) -> dict[str, dict]:
-    """A última decisão de cada recomendação."""
+def ler_historico(pasta: str | Path) -> list[dict]:
+    """Tudo o que as pessoas responderam, na ordem, também o que mudaram depois. Pula a linha que a falta de energia cortou."""
     p = Path(pasta) / "decisoes.jsonl"
-    if not p.exists():
-        return {}
-    return {d["id"]: d for d in map(json.loads, filter(str.strip, p.read_text(encoding="utf-8").splitlines()))}
+    fora = []
+    for linha in filter(str.strip, p.read_text(encoding="utf-8", errors="replace").splitlines() if p.exists() else []):
+        try:
+            fora.append(json.loads(linha))
+        except ValueError:
+            continue
+    return fora
+
+
+def ler_decisoes(pasta: str | Path) -> dict[str, dict]:
+    """A última decisão de cada recomendação, na ordem em que foram tomadas."""
+    fora: dict[str, dict] = {}
+    for d in ler_historico(pasta):
+        fora.pop(d["id"], None)                          # quem muda de ideia vai para o fim da fila
+        fora[d["id"]] = d
+    return fora
+
+
+COBRE = 0.99                                              # o começo e o fim de um período mudam um pouco quando o dado que faltava chega
+
+
+def trechos_da(r: dict) -> list[list[str]]:
+    """Os minutos de que a recomendação fala, em trechos [começo, fim). As gravadas antes da versão 1.16 não os
+    dizem: aí só se sabe os das que falam de um período inteiro."""
+    return r.get("trechos") or ([[r["de"], r["ate"]]] if r["causa"] in DO_PERIODO else [])
+
+
+def _intervalos(r: dict) -> list[tuple[int, int]]:
+    """Os trechos em minutos desde 1970, na ordem."""
+    return sorted((int(pd.Timestamp(a).value // 60_000_000_000), int(pd.Timestamp(b).value // 60_000_000_000)) for a, b in trechos_da(r))
+
+
+def coberto(rec: dict, decidida: dict) -> float:
+    """Que parte dos minutos de `rec` está nos minutos de que a decisão falava."""
+    a, b = _intervalos(rec), _intervalos(decidida)
+    total = sum(j - i for i, j in a)
+    comum, k = 0, 0
+    for i, j in a:
+        while k < len(b) and b[k][1] <= i:
+            k += 1
+        n = k
+        while n < len(b) and b[n][0] < j:
+            comum += min(j, b[n][1]) - max(i, b[n][0])
+            n += 1
+    return comum / total if total else 0.0
+
+
+def parecidas(rec: dict, decisoes: dict[str, dict]) -> list[dict]:
+    """As decisões sobre o mesmo instrumento e a mesma causa que tocam nesta recomendação, da mais nova para a mais velha."""
+    fora = [d for d in decisoes.values() if (d["recomendacao"]["aparelho"], d["recomendacao"]["causa"]) == (rec["aparelho"], rec["causa"])
+            and d["recomendacao"]["de"] <= rec["ate"] and rec["de"] <= d["recomendacao"]["ate"]]
+    return fora[::-1]
 
 
 def decisao_de(rec: dict, decisoes: dict[str, dict]) -> dict | None:
-    """A decisão desta recomendação. O trecho pode crescer de um mês para o outro, e o número mudar com
-    ele: vale também a decisão sobre o mesmo instrumento, com a mesma causa, num trecho que se sobrepõe."""
-    if rec["id"] in decisoes:
-        return decisoes[rec["id"]]
-    for d in decisoes.values():
-        r = d["recomendacao"]
-        if (r["aparelho"], r["causa"]) == (rec["aparelho"], rec["causa"]) and r["de"] <= rec["ate"] and rec["de"] <= r["ate"]:
-            return d
-    return None
+    """A decisão desta recomendação. O número pode mudar de uma rodada para a outra, e por isso vale também a
+    decisão sobre o mesmo instrumento e a mesma causa, se ela fala dos mesmos minutos. Quando o problema continua
+    e o trecho cresce, ninguém decidiu ainda sobre a parte nova: a recomendação volta a esperar."""
+    basta = COBRE if rec["causa"] in DO_PERIODO else 1.0
+    return next((d for d in parecidas(rec, decisoes) if coberto(rec, d["recomendacao"]) >= basta), None)
+
+
+def ja_dito(rec: dict, decisoes: dict[str, dict]) -> str:
+    """Para quem vai decidir de novo sobre um trecho que cresceu: o que já foi respondido, e até quando."""
+    d = next(iter(parecidas(rec, decisoes)), None)
+    return f"já {d['resposta']} até {pd.Timestamp(d['recomendacao']['ate']):%d/%m/%Y}, por {d['por']}" if d else ""
 
 
 def decidir(pasta: str | Path, id_: str, resposta: str, por: str, nota: str = "") -> dict:
@@ -278,12 +347,27 @@ def decidir(pasta: str | Path, id_: str, resposta: str, por: str, nota: str = ""
     if not por.strip():
         raise ValueError("falta o nome de quem decidiu")
     r = recs[id_]
-    d = {"id": id_, "resposta": resposta, "por": por.strip(), "nota": nota.strip(),
+    if not trechos_da(r):
+        raise ValueError("esta validação é de uma versão anterior e não diz os minutos exatos: rode o atto-campina-validar de novo")
+    d = {"id": id_, "resposta": resposta, "por": " ".join(por.split()), "nota": nota.strip(),
          "quando_utc": f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M}",
-         "recomendacao": {k: r[k] for k in ("aparelho", "de", "ate", "causa", "o_que_fazer")}}
-    with open(pasta / "decisoes.jsonl", "a", encoding="utf-8") as f:
-        f.write(json.dumps(d, ensure_ascii=False) + "\n")
+         "recomendacao": {**{k: r[k] for k in ("aparelho", "de", "ate", "causa", "o_que_fazer")}, "trechos": trechos_da(r)}}
+    p = pasta / "decisoes.jsonl"
+    cortada = p.exists() and p.stat().st_size and not p.read_bytes().endswith(b"\n")          # não emenda numa linha que ficou pela metade
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(("\n" if cortada else "") + json.dumps(d, ensure_ascii=False) + "\n")
     return d
+
+
+def e_agora(novas: list[dict]) -> str:
+    """O que acontece com o arquivo depois da decisão."""
+    aceitas = {d["recomendacao"]["aparelho"] for d in novas if d["resposta"] == "aceita"}
+    partes = []
+    if aceitas - {"rd80"} or not aceitas:
+        partes.append("A rotina do gerador acerta as marcas nos NetCDFs na próxima rodada; para fazer isso agora: atto-campina --aplicar-decisoes.")
+    if "rd80" in aceitas:
+        partes.append("No RD-80, a marca só entra com --proposta, porque o esquema do grupo não tem o bit (docs/decisoes_do_grupo.md, Q5).")
+    return " ".join(partes)
 
 
 def ressalvas(saida: str | Path, de: str, ate: str) -> list[dict]:

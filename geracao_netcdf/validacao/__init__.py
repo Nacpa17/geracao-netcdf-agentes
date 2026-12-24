@@ -9,5 +9,6 @@ Regras da casa:
 - não usa a leitura nem a física do gerador (há um teste para isso): se os dois errassem do
   mesmo jeito, a validação não serviria para nada;
 - os critérios ficam em `protocolo.json`, fixados antes de olhar os resultados;
-- nunca altera um dado. Ele recomenda, e uma pessoa decide (`--decidir`).
+- nunca altera um dado. Ele recomenda, e uma pessoa decide (`--decidir`). O que ela aceita, o primeiro
+  agente marca no NetCDF, e este confere.
 """

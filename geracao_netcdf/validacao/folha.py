@@ -38,9 +38,11 @@ ITENS = [
     ("Q1", "Botão TEST do RD-80", 'Bit 5, "Bad", nos minutos com a cara do teste, longe de chuva', "Nenhum minuto de 2020 a 2026; se houve teste, diga as datas"),
     ("Q2", "Ruído na menor classe", 'Bit 6, "Indeterminate"', "3,8% dos minutos de quatro anos, que somam 3,6 mm"),
     ("Q3", "Tempo morto", "Manter o que foi gravado e pôr ao lado as contagens e a chuva corrigidas", "Duas variáveis novas"),
-    ("Q4", "Padrão eletrônico, de falha de energia", 'Bit 7, "Bad"', "794 minutos em quatro anos, 458,5 mm de chuva que não houve")]
+    ("Q4", "Padrão eletrônico, de falha de energia", 'Bit 7, "Bad"', "794 minutos em quatro anos, 458,5 mm de chuva que não houve"),
+    ("Q5", "O que uma pessoa aceitou na outra aba", 'Bit 8, "Bad", ou bit 9, "Indeterminate", com o nome de quem decidiu em quality_decisions',
+     "Dois bits e um atributo. Sem este item, o que se aceitar sobre o RD-80 não entra no arquivo dele")]
 COMO = ["Preencha só as três últimas colunas. Uma linha sem resposta continua esperando decisão.",
-        "Resposta: aceita (o período sai das contas ou ganha a marca proposta) ou recusada (o dado vale como está).",
+        "Resposta: aceita (esses minutos ganham uma marca no NetCDF; o valor medido não muda) ou recusada (o dado vale como está).",
         "Quem decidiu: nome e sobrenome. Sem o nome, a resposta não é registrada.",
         "Depois: atto-campina-validar --importar-folha com este arquivo."]
 
@@ -60,8 +62,10 @@ def linhas(pasta: str | Path, nomes: dict[str, str] | None = None) -> list[dict]
     fora = []
     for x in recs:
         d = PC.decisao_de(x, decisoes)
+        antes = "" if d else PC.ja_dito(x, decisoes)
         fora.append(dict(zip(COLUNAS, [
-            x["id"], _maiuscula(nomes.get(x["aparelho"], x["aparelho"])), x["de"], x["ate"], _maiuscula(x["motivo"]), _maiuscula(x["o_que_fazer"]),
+            x["id"], _maiuscula(nomes.get(x["aparelho"], x["aparelho"])), x["de"], x["ate"], _maiuscula(x["motivo"]) + (f" ({antes}; o problema continuou)" if antes else ""),
+            _maiuscula(x["o_que_fazer"]),
             x["mm"], x["mm_dos_outros"] if x["eventos"] else None, d["resposta"] if d else None, d["por"] if d else None, (d["nota"] or None) if d else None])))
     return fora
 
@@ -189,9 +193,13 @@ def importar(pasta: str | Path, arquivo: str | Path) -> dict:
             r["problemas"].append(f"{id_}: a resposta {resposta!r} não é aceita nem recusada")
         elif not por:
             r["problemas"].append(f"{id_}: falta o nome de quem decidiu")
-        elif (d := antes.get(id_)) and (d["resposta"], d["por"], d["nota"]) == (resposta, por, nota):
+        elif (d := antes.get(id_)) and (d["resposta"], d["por"], d["nota"]) == (resposta, por, nota) and PC.decisao_de(recs[id_], antes):
             r["ja_estavam"].append(id_)
         else:
-            PC.decidir(pasta, id_, resposta, por, nota)
+            try:
+                PC.decidir(pasta, id_, resposta, por, nota)
+            except ValueError as e:
+                r["problemas"].append(f"{id_}: {e}")
+                continue
             r["registradas"].append(id_)
     return r

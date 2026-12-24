@@ -2,6 +2,29 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.16.0] - 2026-12-24
+
+**O que uma pessoa decide entra no arquivo, e o que se espera de 2027 fica escrito antes.** Até a 1.15, uma recomendação aceita ficava só anotada ao lado do número. E o validador só tinha sido testado com dados já vistos ou defeitos inventados.
+
+### Adicionado
+
+- A recomendação aceita vira um bit de qualidade no NetCDF, só nos minutos aceitos e sem mudar valor nenhum. O atributo global `quality_decisions` diz qual foi a decisão, de quem e quando. Vale na estação e no Parsivel² (bits 4 e 5); no RD-80, só com o esquema da proposta (item Q5 novo, bits 8 e 9).
+- A rotina diária refaz sozinha os dias em que a decisão mudou, de qualquer época, sem alerta de problema antigo. `atto-campina --aplicar-decisoes` faz isso na hora. Uma recusa posterior tira a marca.
+- O segundo agente confere as marcas com código próprio: minuto a mais ou a menos, bit errado, variável esquecida, nome trocado, marca que ninguém aceitou. Os dias antigos voltam a ser auditados quando a decisão muda.
+- O teste de 2027: 17 previsões com faixas, o protocolo 1.8 congelado, um modelo de caderno de campo e o comando `atto-campina-validar --teste-2027`. Tudo em `docs/teste_de_2027.md`; as faixas saem de `scripts/previsoes_2027.py`.
+- Protocolo 1.8: os espectros são comparados de 0,5 mm para cima, e não de 0,375, e cada Parsivel² aparece à parte.
+
+### Mudado
+
+- Cada recomendação diz os minutos exatos de que fala (`trechos`), e a decisão os guarda. Se o problema continua, a parte nova não herda a resposta: a recomendação volta a esperar, dizendo o que já foi respondido e até quando. Antes, uma decisão valia para qualquer trecho que se sobrepusesse.
+- As recomendações gravadas por versões anteriores não dizem os minutos. Para decidir sobre o padrão eletrônico ou as basculadas, é preciso rodar o `atto-campina-validar` de novo.
+
+### Corrigido
+
+- **As gotas pequenas do RD-80 estavam comparadas com dois Parsivel² diferentes como se fossem um.** O segundo, em uso desde abril de 2026, conta cerca de um quarto das gotas de 0,375 a 0,5 mm que o primeiro contava. De 0,5 mm para cima os dois concordam, e as parcelas passam de 93%, 90%, 50% e 8% para 82%, 78%, 51% e 11% (chuva de 0,5, 2,5, 10 e 50 mm/h para cima). A conclusão sobre o tempo morto é a mesma, e os eventos, os suspeitos e as recomendações também.
+- `docs/decisoes_do_grupo.md` dizia que a correção do tempo morto passava muito do ponto na chuva moderada (2,6 vezes na menor classe). Parte disso era o mesmo engano: no conjunto de 0,5 a 1 mm, ela leva o RD-80 a 92%, 106% e 101% do Parsivel² até 50 mm/h. Na classe de 0,5 a 0,625 mm ela ainda passa, com 1,5 vez.
+- O auditor só entendia o esquema do RD-80 com todos os itens da proposta ou com nenhum. Agora segue o que o arquivo diz de si, item por item.
+
 ## [1.15.1] - 2026-12-24
 
 ### Corrigido

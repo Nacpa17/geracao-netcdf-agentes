@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geracao-netcdf"
-version = "1.15.1"
+version = "1.16.0"
 description = "Geração de NetCDF no padrão ARM/CF a partir de arquivos brutos de instrumentos, com agentes de modelos de linguagem."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -52,7 +52,7 @@ include = ["geracao_netcdf*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-geracao_netcdf = ["aparelhos/*/*.json", "aparelhos/*/*.md", "validacao/*.json"]
+geracao_netcdf = ["aparelhos/*/*.json", "aparelhos/*/*.md", "validacao/*.json", "validacao/*/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -71,8 +71,14 @@ def fatos(r: dict) -> list[str]:
     tm = (r.get("espectros") or {}).get("tempo_morto") or {}
     if tm.get("aparece"):
         x, y = tm["faixas"][0], [z for z in tm["faixas"] if z["de"] >= 10][0]
-        f.append(f"O RD-80 perde gotas pequenas na chuva forte: das gotas até 1 mm que o Parsivel² conta, ele conta {pct(x['pequenas'])} "
+        f.append(f"O RD-80 perde gotas pequenas na chuva forte: das gotas de 0,5 a 1 mm que o Parsivel² conta, ele conta {pct(x['pequenas'])} "
                  f"abaixo de {n(x['ate'])} mm/h e {pct(y['pequenas'])} acima de {n(y['de'], 0)} mm/h.")
+    medidas = [x for x in (r.get("espectros") or {}).get("por_serie") or [] if x["menores"]]
+    for x in medidas:
+        if x["menores"]["nao_ve"]:
+            bons = [y for y in medidas if not y["menores"]["nao_ve"]]
+            f.append(f"O Parsivel² de série {x['serial']}, com dado desde {x['de'][8:10]}/{x['de'][5:7]}/{x['de'][:4]}, quase não vê as gotas menores que 0,5 mm: "
+                     f"conta {pct(x['menores']['razao'])} das que o RD-80 indica" + (f", e o de série {bons[-1]['serial']} contava {pct(bons[-1]['menores']['razao'])}" if bons else "") + ".")
     fab = r["fabricante"]
     if fab.get("total_confirmado"):
         f.append(f"No teste de campo do fabricante, {fab['passam_confirmado']} de {fab['total_confirmado']} eventos ficaram dentro de 15%.")

@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from geracao_netcdf import VERSAO
+from geracao_netcdf import VERSAO, decisoes as DE
 from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar
 from geracao_netcdf.escrita import escrever_netcdf
 from geracao_netcdf.esquema import Esquema, carregar_constantes, carregar_esquema
@@ -88,10 +88,12 @@ def conferir_formato(esquema: Esquema, formato: str) -> None:
 
 def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
           saida: str | Path, dias: list | None = None,
-          linha_de_comando: str | None = None, formato: str | None = None) -> list[dict]:
+          linha_de_comando: str | None = None, formato: str | None = None,
+          decisoes: list[DE.Decisao] | None = None) -> list[dict]:
     """Roda o plug-in e grava um NetCDF por dia com dados. Devolve um
     relatório por arquivo gerado. `formato`: o do esquema, se não for dado,
-    ou NETCDF4."""
+    ou NETCDF4. `decisoes`: o que uma pessoa aceitou marcar neste aparelho
+    (só entra se o esquema tiver os bits, em `decision_bits`)."""
     if not arquivos:
         raise ValueError("nenhum arquivo de entrada")
     formato = formato or esquema.formato or "NETCDF4"
@@ -145,6 +147,10 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
             origem = var.nome_no_plugin
             if origem and nome_var not in variaveis and origem in variaveis:
                 variaveis[nome_var] = variaveis.pop(origem)
+        if const.get("decision_bits"):
+            hoje = DE.do_dia(decisoes or [], grade.dia)
+            DE.marcar(variaveis, const["decision_bits"], grade.tempos, hoje)
+            globais_do_dia = {**globais_do_dia, "quality_decisions": DE.texto(hoje)}
         dinamicos["history"] = (f"created {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC "
                                 f"by geracao_netcdf ({VERSAO})")
         nome = f"{datastream}.{dia:%Y%m%d}.000000.nc"

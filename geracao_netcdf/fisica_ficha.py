@@ -44,6 +44,9 @@ Opcionais da ficha inteira:
   desvio-padrão (<variável>_std) e o número de amostras (number_samples). Com `estado` (a coluna que diz
   que entrada de ar está ligada) e `assenta_s`, os passos em que o aparelho ainda media o ar da entrada
   anterior ganham um bit no qc: {"estado": "MPVPosition", "assenta_s": 120, "amostras_min": 30}.
+- `decisoes`: as variáveis que ganham marca quando uma pessoa aceita uma recomendação do segundo agente
+  sobre este aparelho (geracao_netcdf/decisoes.py). Com ela, todo qc_ traz mais dois bits, e o arquivo, o
+  atributo quality_decisions. Se o que se aceitou é o relógio errado, a marca vai em todas.
 """
 from __future__ import annotations
 
@@ -169,6 +172,9 @@ def normalizar(ficha: dict) -> dict:
         for x in (v.get("depende_de") or []) if isinstance(v, dict) else []:
             if x == nome or x not in variaveis or variaveis[x].get("operacao") in ESTADOS:
                 p.append(f"{nome}: depende_de cita {x!r}, que não é outra medida da ficha")
+    for x in f.get("decisoes") or []:
+        if x not in variaveis or variaveis[x].get("operacao") in ESTADOS:
+            p.append(f"decisoes cita {x!r}, que não é uma medida da ficha")
     if f.get("conferencias"):
         p += ID.problemas(f["conferencias"])
     if f.get("agregar") is not None:
@@ -359,6 +365,18 @@ LIMITES_DO_TEMPO = ("Seconds relative to time:units (ARM Data File Standards 1.3
                     "the two the raw time stamp marks. Time steps without observation carry the nominal step [time, time + step].")
 
 
+# o que uma pessoa aceitou marcar, das recomendações do segundo agente (geracao_netcdf/decisoes.py)
+BITS_DE_DECISAO = (("Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.", "Bad"),
+                   ("Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+                    "Indeterminate"))
+
+
+def _bit_de_decisao(ficha: dict) -> int:
+    """O primeiro bit livre, o mesmo em todas as variáveis do aparelho."""
+    depende = any(v.get("depende_de") for v in ficha["variaveis"].values())
+    return (6 if depende else 5) + 1 if ficha.get("agregar") is not None else 5 if depende else 4
+
+
 def esquema(ficha: dict, sitio: dict | None = None) -> dict:
     """netCDF_info.json montado da ficha: tempo e posição no padrão ARM 1.3,
     uma variável e um qc_ por entrada da ficha, e os atributos globais."""
@@ -408,6 +426,9 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
             k = 6 if regra is not None else 4
             bits |= {f"bit_{k}_description": f"A quantity used to compute this one ({', '.join(v['depende_de'])}) is outside its valid range.",
                      f"bit_{k}_assessment": "Bad"}
+        if ficha.get("decisoes"):
+            for k, (texto, avaliacao) in enumerate(BITS_DE_DECISAO, _bit_de_decisao(ficha)):
+                bits |= {f"bit_{k}_description": texto, f"bit_{k}_assessment": avaliacao}
         variaveis[f"qc_{nome}"] = {"Datatype": "int32", "dimensions": ["time"], "Optional": False,
                                    "value": "__AUTO__",
                                    "long_name": f"Quality check results on variable: {v['long_name']}",
@@ -422,7 +443,7 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
         if k in sitio:
             variaveis[k]["value"] = sitio[k]
     globais = copy.deepcopy(base["global attributes"])
-    for k in ("serial_number", "effective_measurement_area"):
+    for k in ("serial_number", "effective_measurement_area", "quality_decisions"):
         globais.pop(k, None)
     # nome do arquivo e plataforma do próprio aparelho (o modelo de tempo vem do Parsivel²)
     plataforma = "".join(c for c in ficha["aparelho"].lower() if c.isalnum())
@@ -433,10 +454,18 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
                               "Optional": False}
     for k, val in (ficha.get("globais") or {}).items():
         globais[k] = {"value": val, "Optional": False}
+    constantes = {}
+    if ficha.get("decisoes"):                        # "default": as variáveis que o segundo agente valida; relógio errado pega todas
+        todas = [n for n in variaveis if n.startswith("qc_") and n != "qc_time"]
+        k = _bit_de_decisao(ficha)
+        constantes = {"constantes": {"decision_bits": {"bad": k, "suspect": k + 1, "variables": {
+            "default": [f"qc_{n}" for n in ficha["decisoes"]], "relogio": todas}}}}
+        globais["quality_decisions"] = {"value": "__AUTO__", "Optional": False}
     return {
         "_sobre": (f"Gerado por geracao_netcdf.fisica_ficha a partir da ficha da física de "
                    f"{ficha['aparelho']}; não edite à mão: edite a ficha e gere de novo."),
         "netcdf_format": "NETCDF4_CLASSIC",
+        **constantes,
         "global attributes": globais,
         "dimensions": {"time": "arquivo diário: o núcleo cria", "bound": 2},
         "variables": variaveis,

@@ -498,10 +498,11 @@ def _faixa_de_dias(dias: list[str]) -> str:
     if len(d) == 1:
         return f"{d[0]:%d/%m/%Y}"
     seguidos = (d[-1] - d[0]).days == len(d) - 1
+    comeco = f"{d[0]:%d/%m}" if d[0].year == d[-1].year else f"{d[0]:%d/%m/%Y}"
     if seguidos:
-        return f"{d[0]:%d/%m} a {d[-1]:%d/%m/%Y} ({len(d)} dias)"
+        return f"{comeco} a {d[-1]:%d/%m/%Y} ({len(d)} dias)"
     return ", ".join(f"{x:%d/%m}" for x in d) if len(d) <= 6 else \
-        f"{len(d)} dias entre {d[0]:%d/%m} e {d[-1]:%d/%m/%Y}"
+        f"{len(d)} dias entre {comeco} e {d[-1]:%d/%m/%Y}"
 
 
 def _e_dia(texto: str) -> bool:

@@ -1,14 +1,14 @@
 {
- "versao": "geracao-1.15.0",
- "quando_utc": "2026-12-24 07:46",
+ "versao": "geracao-1.16.0",
+ "quando_utc": "2026-12-24 09:21",
  "periodo": [
   "2022-12-01",
   "2026-12-22"
  ],
  "protocolo": {
-  "versao": "1.7",
+  "versao": "1.8",
   "fixado_em": "2026-12-24",
-  "sha256": "9faf6505e2d69a6e42c0e1e051b671854489aebe6b9fc30e978357214d6b069c",
+  "sha256": "583696484185e9ff8bf7762f175d5e4eddb386f6ce4c5ef83d608d931969f7a4",
   "diferencas": [],
   "mudancas": [
    {
@@ -55,6 +55,13 @@
     "depois_da_primeira_execucao": true,
     "o_que": "mudo: zeros que não são seca",
     "porque": "A auditoria achou, fora de qualquer arquivo, um registro do Parsivel² com a média das 157 h em que ele ficou sem comunicação, de 12 a 19/05/2026: 84,8 mm. No mesmo período, o RD-80 gravou zero em todos os minutos, com o resto do sítio sem dado, e nada avisava. Acrescenta um achado e uma recomendação. Nenhum critério de concordância mudou, nem o resultado de evento algum."
+   },
+   {
+    "versao": "1.8",
+    "data": "2026-12-24",
+    "depois_da_primeira_execucao": true,
+    "o_que": "espectro.faixa_mm começa em 0,5 mm, e não em 0,375; espectro.menores",
+    "porque": "Ao separar os meses para escrever as previsões de 2027, a parcela de gotas pequenas que o RD-80 conta na chuva fraca saltava de 90% até 2024 para 115% em 2026. Quem mudou foi o Parsivel²: o segundo aparelho quase não vê gotas menores que 0,5 mm. O número dos quatro anos misturava os dois. De 0,5 mm para cima, os dois dão o mesmo resultado. Nenhum critério de concordância mudou."
    }
   ],
   "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\""
@@ -942,7 +949,73 @@
      ],
      "fora_por_falta_de_dado": 631
     }
-   }
+   },
+   "confirmada_por_serie": [
+    {
+     "serial": "390637",
+     "de": "2022-12-01",
+     "ate": "2024-07-16",
+     "metricas": {
+      "n": 219,
+      "soma_x": 1770.57,
+      "soma_y": 1717.2,
+      "razao": 1.03108,
+      "vies": 0.243718,
+      "mae": 0.376732,
+      "rmse": 0.6533,
+      "r": 0.998664,
+      "vies_rel": 0.0310822,
+      "mae_rel": 0.0480459,
+      "ic_razao": [
+       1.02158,
+       1.04034
+      ],
+      "ic_vies": [
+       0.164889,
+       0.329062
+      ],
+      "ic_mae": [
+       0.30811,
+       0.454404
+      ],
+      "dentro_15": 0.90411,
+      "dentro_25": 0.972603,
+      "horas": 372.817
+     }
+    },
+    {
+     "serial": "452948",
+     "de": "2026-04-14",
+     "ate": "2026-12-16",
+     "metricas": {
+      "n": 94,
+      "soma_x": 824.609,
+      "soma_y": 820.59,
+      "razao": 1.0049,
+      "vies": 0.0427579,
+      "mae": 0.452798,
+      "rmse": 1.01358,
+      "r": 0.994189,
+      "vies_rel": 0.00489799,
+      "mae_rel": 0.0518688,
+      "ic_razao": [
+       0.981147,
+       1.02755
+      ],
+      "ic_vies": [
+       -0.172472,
+       0.219536
+      ],
+      "ic_mae": [
+       0.295708,
+       0.651286
+      ],
+      "dentro_15": 0.904255,
+      "dentro_25": 0.989362,
+      "horas": 132.467
+     }
+    }
+   ]
   },
   "parsivel2 x met_campina": {
    "todos": {
@@ -1252,6 +1325,72 @@
      "mm": 0.203,
      "de": "2025-06",
      "ate": "2026-12",
+     "metricas": {
+      "n": 95,
+      "soma_x": 804.269,
+      "soma_y": 907.816,
+      "razao": 0.885939,
+      "vies": -1.08997,
+      "mae": 1.15458,
+      "rmse": 1.72686,
+      "r": 0.997894,
+      "vies_rel": -0.114061,
+      "mae_rel": 0.120823,
+      "ic_razao": [
+       0.874649,
+       0.898754
+      ],
+      "ic_vies": [
+       -1.3758,
+       -0.833357
+      ],
+      "ic_mae": [
+       0.901318,
+       1.42537
+      ],
+      "dentro_15": 0.747368,
+      "dentro_25": 0.968421,
+      "horas": 134.5
+     }
+    }
+   ],
+   "confirmada_por_serie": [
+    {
+     "serial": "390637",
+     "de": "2022-12-01",
+     "ate": "2024-07-16",
+     "metricas": {
+      "n": 228,
+      "soma_x": 1868.6,
+      "soma_y": 2261.11,
+      "razao": 0.82641,
+      "vies": -1.72152,
+      "mae": 1.81706,
+      "rmse": 3.07041,
+      "r": 0.993947,
+      "vies_rel": -0.17359,
+      "mae_rel": 0.183225,
+      "ic_razao": [
+       0.813568,
+       0.843233
+      ],
+      "ic_vies": [
+       -2.05826,
+       -1.4089
+      ],
+      "ic_mae": [
+       1.52111,
+       2.13865
+      ],
+      "dentro_15": 0.355263,
+      "dentro_25": 0.942982,
+      "horas": 398.05
+     }
+    },
+    {
+     "serial": "452948",
+     "de": "2026-04-14",
+     "ate": "2026-12-16",
      "metricas": {
       "n": 95,
       "soma_x": 804.269,
@@ -1616,7 +1755,6 @@
  },
  "espectros": {
   "diametro_mm": [
-   0.4375,
    0.5625,
    0.6875,
    0.8125,
@@ -1643,7 +1781,6 @@
     "gotas_rd80": 4302958,
     "gotas_parsivel2": 4927917,
     "n_rd80": [
-     617.567,
      503.781,
      333.532,
      218.436,
@@ -1662,7 +1799,6 @@
      0.000421687
     ],
     "n_parsivel2": [
-     486.745,
      529.417,
      419.789,
      312.845,
@@ -1681,7 +1817,6 @@
      0.000448863
     ],
     "razao": [
-     1.26877,
      0.951578,
      0.794523,
      0.698222,
@@ -1701,7 +1836,6 @@
     ],
     "ic_razao": [
      [
-      1.1793,
       0.923523,
       0.774223,
       0.684931,
@@ -1720,7 +1854,6 @@
       0.462762
      ],
      [
-      1.37087,
       0.981107,
       0.815375,
       0.711024,
@@ -1740,9 +1873,9 @@
      ]
     ],
     "momentos": {
-     "gotas": 0.935757,
-     "agua": 0.937137,
-     "refletividade": 1.10167
+     "gotas": 0.845282,
+     "agua": 0.926093,
+     "refletividade": 1.10147
     }
    },
    {
@@ -1753,7 +1886,6 @@
     "gotas_rd80": 5801926,
     "gotas_parsivel2": 6588003,
     "n_rd80": [
-     836.525,
      673.444,
      502.218,
      410.629,
@@ -1772,7 +1904,6 @@
      0.00517996
     ],
     "n_parsivel2": [
-     597.021,
      693.153,
      642.812,
      574.485,
@@ -1791,7 +1922,6 @@
      0.00739512
     ],
     "razao": [
-     1.40117,
      0.971566,
      0.781283,
      0.714776,
@@ -1811,7 +1941,6 @@
     ],
     "ic_razao": [
      [
-      1.32642,
       0.955395,
       0.761436,
       0.699805,
@@ -1830,7 +1959,6 @@
       0.527468
      ],
      [
-      1.48771,
       0.989076,
       0.800631,
       0.729147,
@@ -1850,9 +1978,9 @@
      ]
     ],
     "momentos": {
-     "gotas": 0.928717,
-     "agua": 1.01583,
-     "refletividade": 1.17905
+     "gotas": 0.853357,
+     "agua": 1.0112,
+     "refletividade": 1.179
     }
    },
    {
@@ -1863,7 +1991,6 @@
     "gotas_rd80": 4591942,
     "gotas_parsivel2": 6331061,
     "n_rd80": [
-     562.928,
      602.233,
      503.708,
      452.58,
@@ -1882,7 +2009,6 @@
      0.110665
     ],
     "n_parsivel2": [
-     1209.64,
      1202.61,
      975.495,
      853.908,
@@ -1901,7 +2027,6 @@
      0.147463
     ],
     "razao": [
-     0.465369,
      0.500772,
      0.516362,
      0.530011,
@@ -1921,7 +2046,6 @@
     ],
     "ic_razao": [
      [
-      0.431393,
       0.480126,
       0.502728,
       0.51999,
@@ -1940,7 +2064,6 @@
       0.68624
      ],
      [
-      0.507992,
       0.522151,
       0.530076,
       0.540224,
@@ -1960,9 +2083,9 @@
      ]
     ],
     "momentos": {
-     "gotas": 0.685881,
-     "agua": 1.05171,
-     "refletividade": 1.17362
+     "gotas": 0.721847,
+     "agua": 1.05564,
+     "refletividade": 1.17366
     }
    },
    {
@@ -1973,7 +2096,6 @@
     "gotas_rd80": 1012997,
     "gotas_parsivel2": 2166951,
     "n_rd80": [
-     29.1489,
      117.929,
      191.151,
      317.413,
@@ -1992,7 +2114,6 @@
      0.779546
     ],
     "n_parsivel2": [
-     3252.08,
      3450.35,
      2572.68,
      1985.18,
@@ -2011,7 +2132,6 @@
      1.3637
     ],
     "razao": [
-     0.00896317,
      0.0341787,
      0.0743003,
      0.159891,
@@ -2031,7 +2151,6 @@
     ],
     "ic_razao": [
      [
-      0.00711316,
       0.0291625,
       0.064925,
       0.145531,
@@ -2050,7 +2169,6 @@
       0.471504
      ],
      [
-      0.0114872,
       0.0406538,
       0.085555,
       0.176257,
@@ -2070,9 +2188,9 @@
      ]
     ],
     "momentos": {
-     "gotas": 0.338296,
-     "agua": 0.936559,
-     "refletividade": 1.01146
+     "gotas": 0.403563,
+     "agua": 0.942032,
+     "refletividade": 1.01149
     }
    }
   ],
@@ -2082,35 +2200,121 @@
      "de": 0.5,
      "ate": 2.5,
      "minutos": 18144,
-     "pequenas": 0.927713,
+     "pequenas": 0.8176,
      "grandes": 1.18456
     },
     {
      "de": 2.5,
      "ate": 10,
      "minutos": 11113,
-     "pequenas": 0.898755,
+     "pequenas": 0.78104,
      "grandes": 1.26926
     },
     {
      "de": 10,
      "ate": 50,
      "minutos": 4830,
-     "pequenas": 0.500199,
+     "pequenas": 0.510871,
      "grandes": 1.22054
     },
     {
      "de": 50,
      "ate": null,
      "minutos": 740,
-     "pequenas": 0.0823167,
+     "pequenas": 0.107045,
      "grandes": 1.051
     }
    ],
-   "queda_das_pequenas": 0.514918,
+   "queda_das_pequenas": 0.431114,
    "variacao_das_grandes": 0.0153808,
    "aparece": true
-  }
+  },
+  "por_serie": [
+   {
+    "serial": "390637",
+    "de": "2022-12-01",
+    "ate": "2024-07-16",
+    "dias": 554,
+    "faixas": [
+     {
+      "de": 0.5,
+      "ate": 2.5,
+      "minutos": 14857,
+      "pequenas": 0.806337,
+      "grandes": 1.18237
+     },
+     {
+      "de": 2.5,
+      "ate": 10,
+      "minutos": 9157,
+      "pequenas": 0.776032,
+      "grandes": 1.27467
+     },
+     {
+      "de": 10,
+      "ate": 50,
+      "minutos": 3825,
+      "pequenas": 0.522471,
+      "grandes": 1.23233
+     },
+     {
+      "de": 50,
+      "ate": null,
+      "minutos": 535,
+      "pequenas": 0.116829,
+      "grandes": 1.068
+     }
+    ],
+    "aparece": true,
+    "menores": {
+     "minutos": 24014,
+     "razao": 0.735029,
+     "nao_ve": false
+    }
+   },
+   {
+    "serial": "452948",
+    "de": "2026-04-14",
+    "ate": "2026-12-16",
+    "dias": 227,
+    "faixas": [
+     {
+      "de": 0.5,
+      "ate": 2.5,
+      "minutos": 3287,
+      "pequenas": 0.873961,
+      "grandes": 1.19521
+     },
+     {
+      "de": 2.5,
+      "ate": 10,
+      "minutos": 1956,
+      "pequenas": 0.807397,
+      "grandes": 1.24496
+     },
+     {
+      "de": 10,
+      "ate": 50,
+      "minutos": 1005,
+      "pequenas": 0.468868,
+      "grandes": 1.17883
+     },
+     {
+      "de": 50,
+      "ate": null,
+      "minutos": 205,
+      "pequenas": 0.0827792,
+      "grandes": 1.01042
+     }
+    ],
+    "aparece": true,
+    "menores": {
+     "minutos": 5243,
+     "razao": 0.206693,
+     "nao_ve": true
+    }
+   }
+  ]
  },
  "investigacao": {
   "situacao": {
@@ -5121,32 +5325,32 @@
   {
    "pergunta": "Que produtos existem?",
    "resposta": "RD-80 em 1431 dias; Parsivel² em 781 dias; pluviômetro da estação em 1434 dias",
-   "segundos": 0.4
+   "segundos": 0.45
   },
   {
    "pergunta": "Quando cada instrumento funcionou?",
    "resposta": "729 dias com todos funcionando ao mesmo tempo; a báscula mudou de 0,254 para 0,203 mm",
-   "segundos": 0.03
+   "segundos": 0.04
   },
   {
    "pergunta": "O NetCDF diz o mesmo que o bruto?",
    "resposta": "RD-80 27258 de 27258 minutos iguais ao bruto; Parsivel² 27525 de 27525 minutos iguais ao bruto; pluviômetro da estação 26895 de 26895 minutos iguais ao bruto; a chuva do RD-80, refeita das contagens, sai idêntica",
-   "segundos": 15.17
+   "segundos": 11.21
   },
   {
    "pergunta": "Que eventos de chuva houve?",
    "resposta": "927 eventos de 1 mm ou mais, 469 com os três instrumentos inteiros",
-   "segundos": 0.45
+   "segundos": 0.26
   },
   {
    "pergunta": "Os relógios batem?",
    "resposta": "RD-80 e Parsivel²: mediana de 0 min em 473 eventos; RD-80 e pluviômetro da estação: mediana de 0 min em 496 eventos; Parsivel² e pluviômetro da estação: mediana de 0 min em 314 eventos; 0 eventos com um relógio errado",
-   "segundos": 0.84
+   "segundos": 0.65
   },
   {
    "pergunta": "Os instrumentos concordam?",
    "resposta": "RD-80 / Parsivel²: 1,08 em 492 eventos; RD-80 / pluviômetro: 0,87 em 313 eventos em que o Parsivel² confirma o pluviômetro",
-   "segundos": 1.33
+   "segundos": 1.23
   },
   {
    "pergunta": "O que o Parsivel² mediu enquanto não mandava dado?",
@@ -5156,17 +5360,17 @@
   {
    "pergunta": "O RD-80 passa no teste do fabricante?",
    "resposta": "17 eventos servem para o teste do fabricante, e 11 ficam dentro de 15%",
-   "segundos": 0.13
+   "segundos": 0.08
   },
   {
    "pergunta": "Os espectros de gotas concordam?",
-   "resposta": "o RD-80 conta, em relação ao Parsivel²: 0,5 a 2,5 mm/h, 93% das gotas até 1 mm e 118% das de 1,5 a 4 mm; 50 ou mais mm/h, 8% das gotas até 1 mm e 105% das de 1,5 a 4 mm; a falta das pequenas cresce com a chuva (tempo morto)",
-   "segundos": 0.41
+   "resposta": "o RD-80 conta, em relação ao Parsivel²: 0,5 a 2,5 mm/h, 82% das gotas de 0,5 a 1 mm e 118% das de 1,5 a 4 mm; 50 ou mais mm/h, 11% das gotas de 0,5 a 1 mm e 105% das de 1,5 a 4 mm; a falta das pequenas cresce com a chuva (tempo morto); o Parsivel² de série 452948 conta só 21% das gotas de 0,375 a 0,5 mm que o RD-80 indica",
+   "segundos": 0.4
   },
   {
    "pergunta": "Quem errou, e por quê?",
    "resposta": "512 eventos em que todos concordam, 349 com divergência; RD-80 suspeito em 16; pluviômetro da estação suspeito em 330",
-   "segundos": 1.42
+   "segundos": 0.89
   },
   {
    "pergunta": "O RD-80 marcou chuva sozinho?",
@@ -5181,31 +5385,31 @@
   {
    "pergunta": "Choveu mesmo quando só o RD-80 viu?",
    "resposta": "o ar esfriou 1 °C ou mais em 84% desses eventos, em 88% dos de chuva confirmada e em 36% das horas secas: 92% deles foram chuva (95%: 76% a 108%)",
-   "segundos": 0.25
+   "segundos": 0.17
   },
   {
    "pergunta": "O vento explica a diferença?",
    "resposta": "RD-80 / Parsivel² por classe de vento: até 1 m/s 1,04, 1 a 2 m/s 1,06, 2 a 4 m/s 1,03",
-   "segundos": 0.26
+   "segundos": 0.17
   },
   {
    "pergunta": "O que muda sem os minutos marcados?",
    "resposta": "tirar os minutos marcados muda no máximo 460,2 mm do RD-80",
-   "segundos": 0.63
+   "segundos": 0.52
   },
   {
    "pergunta": "Alguém está perdendo a calibração?",
    "resposta": "a escala de diâmetro entre os disdrômetros vai de 0,940 a 0,972",
-   "segundos": 0.31
+   "segundos": 0.19
   },
   {
    "pergunta": "Em que meses cada um serve?",
    "resposta": "RD-80: 40 meses apto, 6 meses sem evidência, 2 meses com ressalva, 1 mês não usar; Parsivel²: 23 meses apto, 20 meses sem dado, 6 meses sem evidência; pluviômetro da estação: 22 meses apto, 16 meses não usar, 6 meses sem evidência, 5 meses com ressalva",
-   "segundos": 1.04
+   "segundos": 0.67
   }
  ],
  "resumo": {
-  "texto": "Foram 927 eventos de chuva de 1 mm ou mais, 469 deles medidos por inteiro pelos três instrumentos. Nos 313 em que o Parsivel² e o pluviômetro concordam, o RD-80 somou 2% a mais que o Parsivel² (95%: razão de 1,01 a 1,03) e 13% a menos que o pluviômetro (de 0,86 a 0,89). O RD-80 marcou 458,5 mm que não caíram, em 794 minutos com um padrão eletrônico que acompanha falhas de energia; 366,6 mm foram em 09/2023. O RD-80 também gravou 230 h de zeros com o sensor, ao que tudo indica, parado, de 17/01 a 20/01/2026 e de 12/05 a 19/05/2026: é falta de dado, e não seca. O pluviômetro da estação foi o suspeito em 330 eventos, em 324 deles por estar entupido, entre 22/12/2023 e 17/06/2025. O RD-80 perde gotas pequenas na chuva forte: das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h e 50% acima de 10 mm/h. No teste de campo do fabricante, 6 de 9 eventos ficaram dentro de 15%. Meses em que o dado não deve ser usado como está: 1 do RD-80 e 16 do pluviômetro da estação. A chuva por basculada do pluviômetro passou de 0,254 para 0,203 mm em 06/2025. Há 18 recomendações esperando a decisão de uma pessoa.",
+  "texto": "Foram 927 eventos de chuva de 1 mm ou mais, 469 deles medidos por inteiro pelos três instrumentos. Nos 313 em que o Parsivel² e o pluviômetro concordam, o RD-80 somou 2% a mais que o Parsivel² (95%: razão de 1,01 a 1,03) e 13% a menos que o pluviômetro (de 0,86 a 0,89). O RD-80 marcou 458,5 mm que não caíram, em 794 minutos com um padrão eletrônico que acompanha falhas de energia; 366,6 mm foram em 09/2023. O RD-80 também gravou 230 h de zeros com o sensor, ao que tudo indica, parado, de 17/01 a 20/01/2026 e de 12/05 a 19/05/2026: é falta de dado, e não seca. O pluviômetro da estação foi o suspeito em 330 eventos, em 324 deles por estar entupido, entre 22/12/2023 e 17/06/2025. O RD-80 perde gotas pequenas na chuva forte: das gotas de 0,5 a 1 mm que o Parsivel² conta, ele conta 82% abaixo de 2,5 mm/h e 51% acima de 10 mm/h. O Parsivel² de série 452948, com dado desde 14/04/2026, quase não vê as gotas menores que 0,5 mm: conta 21% das que o RD-80 indica, e o de série 390637 contava 74%. No teste de campo do fabricante, 6 de 9 eventos ficaram dentro de 15%. Meses em que o dado não deve ser usado como está: 1 do RD-80 e 16 do pluviômetro da estação. A chuva por basculada do pluviômetro passou de 0,254 para 0,203 mm em 06/2025. Há 18 recomendações esperando a decisão de uma pessoa.",
   "autor": "regras"
  }
 }

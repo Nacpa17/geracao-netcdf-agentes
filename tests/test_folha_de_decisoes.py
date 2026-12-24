@@ -13,11 +13,13 @@ from geracao_netcdf import painel_atto as PN  # noqa: E402
 from geracao_netcdf.validacao import agente as AG, folha as FO, parecer as PC  # noqa: E402
 
 RECS = [{"id": "R000001", "aparelho": "rd80", "de": "2023-09-09 09:35", "ate": "2023-09-18 19:36", "causa": "surto", "eventos": 0, "minutos": 644,
-         "mm": 366.11, "mm_dos_outros": 0.0, "o_que_fazer": "marcar os minutos", "motivo": "644 minutos com o padrão eletrônico", "dias": ["2023-09-09"]},
+         "mm": 366.11, "mm_dos_outros": 0.0, "o_que_fazer": "marcar os minutos", "motivo": "644 minutos com o padrão eletrônico", "dias": ["2023-09-09"],
+         "trechos": [["2023-09-09 09:35", "2023-09-09 10:35"], ["2023-09-18 09:52", "2023-09-18 19:36"]]},
         {"id": "R000002", "aparelho": "met_campina", "de": "2023-12-22 10:01", "ate": "2024-09-13 19:57", "causa": "entupido", "eventos": 153,
          "mm": 24.4, "mm_dos_outros": 1040.5, "o_que_fazer": "não usar", "motivo": "foi o suspeito em 153 eventos"},
         {"id": "R000003", "aparelho": "met_campina", "de": "2024-11-12 15:00", "ate": "2024-11-12 15:01", "causa": "basculadas_sem_chuva", "eventos": 1,
-         "mm": 9.4, "mm_dos_outros": 0.0, "o_que_fazer": "marcar as basculadas", "motivo": "registrou 9,4 mm com os disdrômetros secos"}]
+         "mm": 9.4, "mm_dos_outros": 0.0, "o_que_fazer": "marcar as basculadas", "motivo": "registrou 9,4 mm com os disdrômetros secos",
+         "trechos": [["2024-11-12 15:00", "2024-11-12 15:01"]]}]
 
 
 @pytest.fixture
@@ -106,6 +108,17 @@ def test_recomendacao_que_nao_existe_mais(pasta, tmp_path):
     (pasta / "recomendacoes.json").write_text(json.dumps(RECS[1:]), encoding="utf-8")
     r = FO.importar(pasta, x)
     assert not r["registradas"] and "não é uma recomendação da última validação" in r["problemas"][0]
+
+
+def test_validacao_antiga_nao_diz_os_minutos(pasta, tmp_path):
+    """As recomendações de antes da 1.16 só trazem o primeiro e o último minuto. Aceitar uma delas marcaria o que há no meio."""
+    (pasta / "recomendacoes.json").write_text(json.dumps([{k: v for k, v in x.items() if k != "trechos"} for x in RECS]), encoding="utf-8")
+    x = tmp_path / "f.xlsx"
+    FO.gravar(pasta, x)
+    preencher(x, {"R000001": ("aceita", "Fulana", ""), "R000002": ("aceita", "Fulana", "")})
+    r = FO.importar(pasta, x)
+    assert r["registradas"] == ["R000002"] and "não diz os minutos exatos" in r["problemas"][0]          # o entupimento é o período inteiro
+    assert PC.ler_decisoes(pasta)["R000002"]["recomendacao"]["trechos"] == [["2023-12-22 10:01", "2024-09-13 19:57"]]
 
 
 def test_sem_validacao_explica(tmp_path, capsys):

@@ -5,7 +5,8 @@
 1. lê no NetCDF o SHA-256 de cada bruto (atributo input_sha256);
 2. acha cada um no manifesto da coleta: a URL, a data no servidor e quando foi baixado;
 3. confere se a cópia local ainda é a mesma;
-4. gera o NetCDF de novo, dos mesmos brutos, e compara variável por variável.
+4. gera o NetCDF de novo, dos mesmos brutos e com as mesmas decisões das pessoas (atributo
+   quality_decisions), e compara variável por variável.
 
 Se tudo confere, o número que está no NetCDF pode ser refeito por qualquer pessoa, a partir
 dos arquivos do FTP.
@@ -20,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from geracao_netcdf import coleta as C
+from geracao_netcdf import coleta as C, decisoes as DE
 from geracao_netcdf.aparelhos import caminho_do_aparelho, listar as listar_aparelhos
 from geracao_netcdf.esquema import carregar_esquema
 from geracao_netcdf.utils import abrir_nc
@@ -110,18 +111,25 @@ def _refazer(r: Rastro, espelho: C.Espelho) -> None:
             leitura.append(p)
     with abrir_nc(r.arquivo) as nc:            # só o esquema da proposta tem esta variável
         proposta = r.aparelho == "rd80" and "calibration_period" in nc.variables
+    pasta = r.arquivo.resolve().parent
+    saida = (pasta.parent if pasta.name == "reprovados" else pasta).parent
     with tempfile.TemporaryDirectory() as tmp:
         registro, _ = processar_dia(r.aparelho, r.dia, C.Brutos(origem, leitura), Path(tmp), None,
-                                    "atto-campina --rastrear", proposta)
+                                    "atto-campina --rastrear", proposta, DE.aceitas(saida, r.aparelho))
         achados = list(Path(tmp).rglob("*.nc"))
         if not achados or not registro["passos_com_dado"]:
             r.refeito = "os brutos não geraram o arquivo de novo"
             r.igual = False
             return
         diferentes, n = _comparar(r.arquivo, achados[0])
+        with abrir_nc(achados[0]) as nc:
+            decidido = getattr(nc, "quality_decisions", DE.NENHUMA)
     r.igual = not diferentes
     r.refeito = (f"idêntico nas {n} variáveis" if r.igual else
                  f"diferente em {len(diferentes)} de {n} variáveis: {', '.join(diferentes[:6])}")
+    if decidido != r.atributos.get("quality_decisions", DE.NENHUMA):
+        r.refeito += (f"; as decisões que o arquivo cita não são as que estão em {saida / 'validacao'} "
+                      "(atto-campina --aplicar-decisoes refaz as marcas)")
 
 
 def _comparar(a: Path, b: Path) -> tuple[list[str], int]:

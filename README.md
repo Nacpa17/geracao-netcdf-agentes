@@ -59,7 +59,10 @@ Situação em 24/12/2026, com os dados do ATTO-Campina, os formatos sintéticos 
 | **Auditoria do segundo agente** (versão 1.15.0, dez/2022 a dez/2026) | 3.646 arquivos e 5,1 milhões de minutos, em todas as variáveis, iguais ao bruto. No caminho, achou um dia que tinha ficado de fora, chuva do Parsivel² que não estava em arquivo nenhum e 158 horas em que o RD-80 gravou zeros enquanto chovia 85 mm. Acha os 25 tipos de erro postos no arquivo e no gerador ([detalhes](docs/validacao.md#a-auditoria-de-todo-dia)) |
 | **Validação dos três instrumentos, quatro anos** (versão 1.13.0, dez/2022 a dez/2026) | em 313 eventos de chuva em que a referência está boa, o RD-80 soma 2% a mais que o Parsivel² e 13% a menos que o pluviômetro. O agente achou 458,5 mm de chuva falsa no RD-80, num padrão que acompanha falhas de energia (366,6 mm em setembro de 2023), e o pluviômetro entupido por 18 meses ([detalhes](docs/validacao.md)) |
 | **O validador com defeitos postos de propósito** (versão 1.14.0, protocolo 1.6) | aponta o instrumento certo em 94% de 2.471 eventos (eram 84%) e a causa em 91% (eram 80%), e culpa outro em 1%. Com nove defeitos que não foram usados no ajuste, 93% e 91% de 1.116 eventos. Nos dados reais, nada mudou ([detalhes](docs/validacao.md#quanto-dá-para-confiar-nele)) |
-| **Tempo morto do RD-80, medido em quatro anos** (versão 1.14.0) | com a correção do fabricante, o RD-80 passa de 0,87 para 0,97 do pluviômetro, e a diferença deixa de crescer com a chuva; os eventos a menos de 15% vão de 59% para 82%. Fica pronta e desligada: a escolha é do grupo ([medida](benchmarks/results/tempo_morto_2026-12-23/README.md)) |
+| **Tempo morto do RD-80, medido em quatro anos** (versão 1.14.0) | com a correção do fabricante, o RD-80 passa de 0,87 para 0,97 do pluviômetro, e a diferença deixa de crescer com a chuva; os eventos a menos de 15% vão de 59% para 82%, e as gotas de 0,5 a 1 mm em chuva forte, de 51% para 101% das do Parsivel². Fica pronta e desligada: a escolha é do grupo ([medida](benchmarks/results/tempo_morto_2026-12-23/README.md)) |
+| **O Parsivel² novo não vê as gotas menores** (versão 1.16.0) | trocado entre julho de 2024 e abril de 2026, o segundo aparelho conta cerca de um quarto das gotas de 0,375 a 0,5 mm que o primeiro contava. O validador agora compara os espectros de 0,5 mm para cima e mostra cada aparelho à parte ([detalhes](docs/validacao.md#resultados-de-dezembro-de-2022-a-dezembro-de-2026)) |
+| **O que uma pessoa aceita entra no NetCDF** (versão 1.16.0) | a recomendação aceita vira um bit de qualidade, só nos minutos aceitos, com o nome de quem decidiu e sem mudar valor nenhum. Ensaio em quatro anos: 545 arquivos marcados em um minuto e meio, todos aprovados pelo segundo agente ([detalhes](docs/validacao.md#o-que-foi-aceito-entra-no-arquivo)) |
+| **O teste de 2027** (versão 1.16.0) | 17 previsões para a chuva de janeiro a maio de 2027, escritas e congeladas em dezembro de 2026. No ensaio com o passado, 46 de 50 caíram dentro das faixas de 90% ([previsões](docs/teste_de_2027.md)) |
 | **Picarro, MAAP, campo elétrico e GNSS** (versão 1.14.0) | quatro aparelhos do servidor com NetCDF aprovado no padrão ARM, descritos só por fichas. Sem gabarito, a leitura é confirmada pelas contas entre as colunas: no MAAP, a massa no filtro fecha com a concentração, a vazão e o tempo em 98,5% das linhas ([detalhes](docs/outros_aparelhos.md)) |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
@@ -102,9 +105,10 @@ flowchart LR
     P --> U["Painel, chat, e-mail e<br/>relatório da semana"]
     M --> D["Uma pessoa decide"]
     D --> U
+    D -->|o que ela aceitou<br/>vira marca| G
 ```
 
-O segundo agente não usa o código, a cópia do bruto nem as anotações do primeiro. Ele baixa o dado de novo, refaz todas as variáveis com fórmulas e tabelas próprias e grava o parecer antes de ver o que o primeiro disse. Um teste troca as anotações do primeiro por mentiras e exige o mesmo parecer. Na validação do mês, ele segue critérios escritos antes dos resultados, no protocolo do manual do grupo. Detalhes em [`docs/validacao.md`](docs/validacao.md).
+O segundo agente não usa o código, a cópia do bruto nem as anotações do primeiro. Ele baixa o dado de novo, refaz todas as variáveis com fórmulas e tabelas próprias e grava o parecer antes de ver o que o primeiro disse. Um teste troca as anotações do primeiro por mentiras e exige o mesmo parecer. Na validação do mês, ele segue critérios escritos antes dos resultados, no protocolo do manual do grupo. O que uma pessoa aceita volta para o arquivo como marca de qualidade: o primeiro agente marca, e o segundo confere. Detalhes em [`docs/validacao.md`](docs/validacao.md).
 
 A documentação técnica completa está em [`docs/geracao_netcdf.md`](docs/geracao_netcdf.md).
 
@@ -136,6 +140,7 @@ Rode os comandos a partir da raiz do repositório.
 atto-campina --de 2024-01-01 --ate 2024-01-31
 atto-campina --ontem --avisar                     # todo dia; um e-mail por problema novo
 atto-campina --semana                             # relatório da última semana, em PDF
+atto-campina --aplicar-decisoes                   # põe agora, nos arquivos, o que as pessoas aceitaram
 atto-campina --rastrear arquivo.nc                # do NetCDF ao bruto e à URL, refazendo a conta
 atto-campina --verificar                          # a máquina está pronta?
 
@@ -143,6 +148,7 @@ atto-campina --verificar                          # a máquina está pronta?
 atto-campina-validar --ontem --avisar             # todo dia: cada arquivo novo contra o bruto do servidor
 atto-campina-validar --saida netcdf_atto          # todo mês: compara os três aparelhos e recomenda
 atto-campina-validar --folha decisoes.xlsx        # planilha para o grupo decidir; --importar-folha registra
+atto-campina-validar --teste-2027                 # a chuva de 2027 contra o que foi previsto antes dela
 
 atto-campina --ontem --aparelhos picarro maap     # os outros aparelhos do servidor (docs/outros_aparelhos.md)
 atto-campina --ontem --proposta                   # com as marcas de qualidade, depois que o grupo aprovar
@@ -249,11 +255,12 @@ geracao-netcdf-agentes/
 ├── benchmarks/geracao/           respostas gravadas: plug-ins e fichas certas dos 18 formatos
 ├── benchmarks/results/           rodadas com modelos de verdade e medidas da correção
 ├── docs/                         atto.md (rotina do ATTO-Campina), validacao.md (agente
-│                                 validador), folha_de_decisoes.md, outros_aparelhos.md
-│                                 (Picarro, MAAP, campo elétrico, GNSS), geracao_netcdf.md (documentação técnica), ficha.md (ficha, conferência
-│                                 e correção), decisoes_do_grupo.md (propostas
-│                                 para o grupo) e comparacao_modelos.md (rodadas com
-│                                 modelos de verdade)
+│                                 validador), teste_de_2027.md e caderno_de_campo_2027.csv,
+│                                 folha_de_decisoes.md, outros_aparelhos.md (Picarro, MAAP,
+│                                 campo elétrico, GNSS), geracao_netcdf.md (documentação
+│                                 técnica), ficha.md (ficha, conferência e correção),
+│                                 decisoes_do_grupo.md (propostas para o grupo) e
+│                                 comparacao_modelos.md (rodadas com modelos de verdade)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
 ├── sdumont/                      scripts para rodar a comparação no SDumont2nd (LNCC)
 │   └── windows/                  atalhos do Windows e painel local de acompanhamento
@@ -286,7 +293,11 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Agente validador: protocolo do manual do grupo, quatro anos de dado, painel e relatório mensal (versão 1.13.0, [`docs/validacao.md`](docs/validacao.md)).
 - [x] Validador melhor onde errava (protocolo 1.6), com uma prova em defeitos que não entraram no ajuste (versão 1.14.0).
 - [x] A auditoria de todo dia passou para o segundo agente, sem influência de quem gera os arquivos (versão 1.15.0, [`docs/validacao.md`](docs/validacao.md)).
+- [x] O que uma pessoa aceita vira marca no NetCDF, conferida pelo segundo agente (versão 1.16.0).
+- [x] Previsões para a chuva de janeiro a maio de 2027, congeladas antes dela (versão 1.16.0, [`docs/teste_de_2027.md`](docs/teste_de_2027.md)).
+- [ ] O caderno de campo de janeiro a maio de 2027, para o teste de junho.
 - [ ] Decidir sobre as recomendações da validação, com o caderno de campo, na [folha de decisões](docs/folha_de_decisoes.md).
+- [ ] O segundo agente auditar também o Picarro, o MAAP, o campo elétrico e o GNSS.
 - [ ] A conta de e-mail e a máquina Linux que vai rodar o [`instalar.sh`](implantacao/instalar.sh).
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
 - [x] Picarro, MAAP, campo elétrico e GNSS descritos por fichas (versão 1.14.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md)). O grupo decide quais entram na rotina.
@@ -301,7 +312,7 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] O modelo só lê a descrição e mostra o trecho em que se apoiou; o arquivo é lido e conferido pelo programa (versão 1.11.0).
 - [x] 3ª rodada de treino: preparada e dispensada. O 7B sem treino serve de segundo leitor da descrição, com um pedido de conferência no que só ele lê (versão 1.12.0). O job continua pronto em `sdumont/treino.srm`.
 - [x] Parsivel² do ATTO: telegrama do logger lido e conferido (versão 1.6.0); blocos brutos divididos por dia (versão 1.9.0).
-- [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1, as marcas de qualidade (botão TEST, ruído e falha de energia) e a correção do tempo morto. As marcas e a correção estão prontas, e desligadas até a resposta.
+- [ ] Decisões do grupo, com propostas e evidências em [`docs/decisoes_do_grupo.md`](docs/decisoes_do_grupo.md): os 11 avisos do padrão ARM (já há um esquema com a proposta, que passa sem avisos), a trilha `observation_*` do RD80-Processing 3.1, as marcas de qualidade (botão TEST, ruído, falha de energia e o que uma pessoa aceitou) e a correção do tempo morto. As marcas e a correção estão prontas, e desligadas até a resposta.
 - [x] Seleção de arquivos pela data no nome, como o `-p` do `JOSS_gen_netCDF.py` (`-p`/`--por-nome`, versão 1.1.0).
 
 ## Referências

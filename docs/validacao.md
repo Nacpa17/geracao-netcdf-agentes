@@ -14,6 +14,7 @@ atto-campina-validar --evento E0004                    # como ele chegou à conc
 atto-campina-validar --decidir R91BCC3 --resposta aceita --por "Nome" --nota "queda de energia"
 atto-campina-validar --folha decisoes.xlsx             # ou todas de uma vez, numa planilha para o grupo preencher
 atto-campina-validar --importar-folha decisoes.xlsx
+atto-campina-validar --teste-2027                      # a chuva de 2027 contra o que foi previsto antes dela
 ```
 
 Não usa placa de vídeo nem modelo de linguagem, e leva cerca de 1 minuto para quatro anos de dados. Com `--llm`, um modelo escreve o resumo, e o texto só entra se todos os números dele estiverem no resultado.
@@ -27,8 +28,9 @@ O gerador roda às 8h, e o auditor, às 8h15, noutro processo. Se o gerador falh
 3. compara minuto a minuto, e aponta qualquer variável que não saiba conferir;
 4. compara com o que o próprio aparelho calculou, que não passou por nenhum dos dois agentes: a intensidade e a chuva do RD-80, o número de partículas e o número de série do Parsivel²;
 5. confere as unidades, as tabelas de classes, as faixas válidas, a posição do sítio e se o texto não fala de outro aparelho;
-6. grava o parecer. Só depois abre as anotações do gerador, e mostra onde os dois discordam;
-7. compara a chuva dos três aparelhos nos últimos 30 dias, com as regras da validação do mês. Um pluviômetro entupido aparece depois do terceiro evento, e não só no mês seguinte.
+6. confere as marcas do que as pessoas aceitaram: se estão nos minutos certos, em todas as variáveis que deviam e em mais nenhum;
+7. grava o parecer. Só depois abre as anotações do gerador, e mostra onde os dois discordam;
+8. compara a chuva dos três aparelhos nos últimos 30 dias, com as regras da validação do mês. Um pluviômetro entupido aparece depois do terceiro evento, e não só no mês seguinte.
 
 O parecer de cada arquivo é **confere**, **não confere**, **sem NetCDF** (o servidor tem o dado, e o gerador não entregou) ou **não deu para conferir**. Ele fica em `validacao/auditoria.json` e `validacao/AUDITORIA.md`, e aparece no painel, no relatório da semana e no chat, ao lado do número. O e-mail só sai quando algo não fecha. O auditor nunca corrige nem apaga um arquivo.
 
@@ -65,7 +67,37 @@ Um pluviômetro entupido também não espera mais o fim do mês. Refeito dia a d
 - **Independente do gerador.** Se o gerador errar, o segundo agente não pode errar junto: código, tabelas, bruto e parecer são só dele (seção acima).
 - **Critérios antes dos resultados.** Todo limite está em [`protocolo.json`](../geracao_netcdf/validacao/protocolo.json), com o porquê. O arquivo foi para o repositório antes da primeira execução com dados novos, e cada mudança fica registrada com a versão, o motivo e se foi antes ou depois dessa execução.
 - **Nenhum dado é apagado ou corrigido.** O resultado sai com todos os minutos e com cada recorte.
-- **O agente recomenda, e uma pessoa decide.** Cada recomendação tem um código. A decisão, com nome, data e motivo, fica em `decisoes.jsonl`, volta em todo relatório seguinte e aparece ao lado do número no chat, no painel e no relatório da semana. A Portaria CNPq nº 3.004/2026 pede que a validação final seja de uma pessoa, e a última página do relatório tem o espaço para a assinatura. Para decidir todas de uma vez, há a [folha de decisões](folha_de_decisoes.md).
+- **O agente recomenda, e uma pessoa decide.** Cada recomendação tem um código e os minutos exatos de que fala. A decisão, com nome, data e motivo, fica em `decisoes.jsonl`, volta em todo relatório seguinte e aparece ao lado do número no chat, no painel e no relatório da semana. O que foi aceito vira uma marca no NetCDF (seção seguinte). A Portaria CNPq nº 3.004/2026 pede que a validação final seja de uma pessoa, e a última página do relatório tem o espaço para a assinatura. Para decidir todas de uma vez, há a [folha de decisões](folha_de_decisoes.md).
+
+## O que foi aceito entra no arquivo
+
+Até a versão 1.15, uma recomendação aceita ficava só anotada ao lado do número. Quem abria o NetCDF não sabia de nada. Agora ela liga um bit de qualidade, e **nenhum valor medido muda**.
+
+| Aparelho | Variáveis marcadas | Bits |
+|---|---|---|
+| Estação | `qc_tbrg_precip_total` e `qc_tbrg_precip_rate`; se o relógio estava errado, todas | 4 e 5 |
+| Parsivel² | as seis que vêm do laser; se o relógio estava errado, todas; se só a chuva informada não bate com o espectro, `qc_precip_rate` | 4 e 5 |
+| RD-80 | `qc_number_detected_particles`, só com `--proposta` (item Q5 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md)) | 8 e 9 |
+
+O primeiro bit é "Bad": pluviômetro entupido, basculadas sem chuva, padrão eletrônico, zeros com o sensor parado. O segundo é "Indeterminate": relógio, calibração, laser fraco. O atributo global `quality_decisions` diz qual foi a decisão, de quem e quando:
+
+```
+RD7C38A: clogged rain gauge; 00:00 to 24:00 UTC; bad; accepted by <nome> on 2027-01-15
+```
+
+Quem usa o arquivo escolhe o que fazer com a marca:
+
+```python
+chuva = ds["tbrg_precip_rate"][:]
+chuva[ds["qc_tbrg_precip_rate"][:] & 8 > 0] = np.nan        # tira o que uma pessoa disse que não serve
+```
+
+- **Só os minutos aceitos.** Se o problema continua depois da decisão, a parte nova não herda a resposta: a recomendação volta a esperar, dizendo o que já foi respondido e até quando.
+- **Sozinho.** A rotina do gerador refaz os dias em que a decisão mudou, também os de anos atrás. Para não esperar o dia seguinte: `atto-campina --aplicar-decisoes`. Uma recusa posterior tira a marca do mesmo jeito.
+- **Conferido.** O auditor lê as mesmas respostas com código dele e aponta marca a mais, a menos, no bit errado ou com o nome trocado. Se a resposta tem menos de dois dias e ainda não chegou ao arquivo, ele avisa sem reprovar.
+- **A marca não esconde nada do validador.** Ele continua lendo todos os minutos. Senão, a recomendação sumiria, e ninguém saberia mais por que a marca está lá.
+
+Ensaio com os quatro anos, numa cópia e com uma pessoa inventada aceitando as 18 recomendações: 545 arquivos refeitos em um minuto e meio, 699.346 minutos marcados na estação e 14.586 no RD-80, todos os arquivos aprovados pelo auditor, e a validação refeita com os mesmos resultados.
 
 ## O que a validação do mês pergunta, em ordem
 
@@ -103,7 +135,7 @@ Depois ele testa as causas que existem para aquele instrumento, da mais específ
 
 ## Resultados de dezembro de 2022 a dezembro de 2026
 
-Rodada de 24/12/2026, com o protocolo 1.7, 1.431 dias de RD-80, 781 de Parsivel² e 1.434 da estação. O relatório está em [`benchmarks/results/validacao_2026-12-24/`](../benchmarks/results/validacao_2026-12-24/). Os 927 eventos e as razões são os mesmos das rodadas com os protocolos 1.5 e 1.6. O que mudou foi o dia que faltava, com mais dois eventos medidos pelos três, e os zeros do RD-80, com mais duas recomendações e o mês de maio de 2026 com ressalva.
+Rodada de 24/12/2026, com o protocolo 1.8, 1.431 dias de RD-80, 781 de Parsivel² e 1.434 da estação. O relatório está em [`benchmarks/results/validacao_2026-12-24/`](../benchmarks/results/validacao_2026-12-24/). Os 927 eventos, as razões, os suspeitos e as recomendações são os mesmos da rodada com o protocolo 1.7. O que mudou foi a conta das gotas pequenas, agora de 0,5 mm para cima.
 
 | Pergunta | Resposta |
 |---|---|
@@ -121,7 +153,8 @@ O que ele achou:
 - **Zeros que não são seca no RD-80.** De 17 a 20/01/2026 e de 12 a 19/05/2026 ele gravou 230 horas de zeros, com o resto do sítio sem dado. O maior trecho sem uma gota que outro aparelho confirma seco tem 25 horas; esses têm 72 e 158. No segundo, o Parsivel² mediu 84,8 mm.
 - **O pluviômetro da estação ficou entupido de 22/12/2023 a 17/06/2025**, e só mediu um ou dois eventos depois de cada limpeza. Os primeiros sinais são de 11/12/2023. As limpezas aparecem no dado como basculadas sem chuva, em 12/11/2024, 11/02, 11/03 e 17/06/2025, sempre numa terça-feira de manhã. Na última, a báscula passou de 0,254 para 0,203 mm, o que parece ser a troca do aparelho, e ele não falhou mais. A referência mudou um pouco com isso: nos eventos confirmados, a razão do RD-80 com o pluviômetro foi de 0,86 (0,85 a 0,88) com o antigo e é de 0,89 (0,88 a 0,91) com o novo.
 - **Choveu mesmo.** Nos eventos de dia que só o RD-80 viu contra o pluviômetro, o ar esfriou 1 °C ou mais em 84% dos casos, perto dos 88% da chuva que os dois disdrômetros confirmam e longe dos 36% das horas secas.
-- **O RD-80 perde gotas pequenas na chuva forte.** Das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h, 50% entre 10 e 50 mm/h e 8% acima de 50 mm/h. Das de 1,5 a 4 mm, conta entre 105% e 127%, sem essa queda. É o tempo morto do sensor, e pesa no total: com a correção do fabricante, a chuva do RD-80 aumenta 11%, e ele passa de 0,87 para 0,97 do pluviômetro ([medida](../benchmarks/results/tempo_morto_2026-12-23/README.md), item Q3 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md)).
+- **O Parsivel² novo quase não vê gotas menores que 0,5 mm.** O aparelho foi trocado entre julho de 2024 (série 390637) e abril de 2026 (série 452948). Na chuva de 0,5 a 10 mm/h, o segundo conta 21% das gotas de 0,375 a 0,5 mm que o RD-80 indica, e o primeiro contava 74%. É assim desde o primeiro mês, com o sinal do laser normal, e o RD-80 conta as mesmas de sempre: parece configuração ou o próprio aparelho, e não sujeira. O total de chuva quase não sente, porque essas gotas são minúsculas. O número de partículas e o começo de N(D), sim.
+- **O RD-80 perde gotas pequenas na chuva forte.** Das gotas de 0,5 a 1 mm que o Parsivel² conta, ele conta 82% abaixo de 2,5 mm/h, 78% de 2,5 a 10, 51% de 10 a 50 e 11% acima de 50 mm/h. Os dois Parsivel² dizem quase o mesmo (81%, 78%, 52% e 12% com o primeiro; 87%, 81%, 47% e 8% com o segundo). Das de 1,5 a 4 mm, conta entre 105% e 127%, sem essa queda. É o tempo morto do sensor, e pesa no total: com a correção do fabricante, a chuva do RD-80 aumenta 11%, e ele passa de 0,87 para 0,97 do pluviômetro ([medida](../benchmarks/results/tempo_morto_2026-12-23/README.md), item Q3 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md)).
 - **O Parsivel² mede mesmo quando não manda dado.** Depois de horas sem comunicação, o primeiro telegrama traz a média do intervalo todo, e o NetCDF o guarda com esse intervalo em `time_bounds`. Nas três vezes em que choveu, o total bate com o do RD-80: 30,4 contra 30,0 mm (15/10/2023, 21 h), 33,9 contra 33,4 mm (06/11/2023, 21 h) e 59,0 contra 61,6 mm (07/12/2026, 15 h). Quem lê o arquivo como se fosse um registro por minuto perde essa chuva.
 - **Diferença de 5% no diâmetro.** O espectro do RD-80 cai sobre o do Parsivel² se os diâmetros dele forem multiplicados por 0,948, dentro da precisão que o fabricante dá para o aparelho. Os dados não dizem qual dos dois está certo.
 
@@ -136,7 +169,7 @@ Rodar quatro anos de dados mostrou quatro erros do gerador, todos corrigidos na 
 
 E a conferência diária do gerador agora procura o padrão eletrônico do RD-80 (um minuto é aviso, três ou mais no dia são alerta) e avisa quando um registro do Parsivel² cobre horas, com a chuva desse intervalo.
 
-Na versão 1.14.0, o NetCDF do RD-80 pode marcar sozinho o padrão eletrônico, o botão de teste e o ruído. As marcas só entram com a opção `--proposta`, porque mudam o arquivo do grupo. Nos quatro anos, o arquivo marca 794 minutos, e o validador, com uma regra escrita à parte, acha os mesmos 794. Quando os arquivos trazem as marcas, o validador confere as duas contas e diz se há diferença.
+Desde a versão 1.14.0, o NetCDF do RD-80 pode marcar sozinho o padrão eletrônico, o botão de teste e o ruído. As marcas só entram com a opção `--proposta`, porque mudam o arquivo do grupo. Nos quatro anos, o arquivo marca 794 minutos, e o validador, com uma regra escrita à parte, acha os mesmos 794. Quando os arquivos trazem as marcas, o validador confere as duas contas e diz se há diferença.
 
 ## Quanto dá para confiar nele
 
@@ -187,6 +220,10 @@ O que ele acha menos:
 - **Outro instrumento com ressalva por tabela.** Quando o RD-80 passa o mês errado, em 17 de 50 meses outro instrumento também fica com ressalva (eram 24).
 - **Gotas pequenas perdidas** aparecem na página dos espectros, e não como caso: a falta é de todos os eventos, e o costume já a inclui.
 
+As duas tabelas foram refeitas com o protocolo 1.8, e os números são os mesmos da 1.6.
+
+Falta o teste que nenhuma das duas faz: chuva que ninguém viu e defeito que ninguém inventou. Ele está marcado para janeiro a maio de 2027, com as previsões escritas antes: [`teste_de_2027.md`](teste_de_2027.md).
+
 ## O protocolo e a primeira execução
 
 Os limites foram ajustados só com janeiro de 2024, novembro e dezembro de 2026, períodos já vistos, e com instrumentos simulados (versões 1.0 a 1.4). A primeira execução com os dados novos usou a versão 1.4, e o resultado dela está guardado em `primeira_execucao.json`. A versão 1.5 veio depois, por causa do que essa execução mostrou:
@@ -200,7 +237,9 @@ A versão 1.6 veio dos defeitos postos de propósito, e não dos dados: um RD-80
 
 A versão 1.7 veio da auditoria: zeros por 30 horas ou mais, com o resto do sítio sem dado, deixam de contar como tempo seco.
 
-Nenhum critério de concordância mudou. As razões dos eventos confirmados são as mesmas nas execuções com a 1.4, a 1.5, a 1.6 e a 1.7: 1,02 entre o RD-80 e o Parsivel², 0,87 entre o RD-80 e o pluviômetro e 0,84 entre o Parsivel² e o pluviômetro, com um evento a mais desde a 1.5.
+A versão 1.8 veio das previsões para 2027. Ao separar os meses, a parcela de gotas pequenas que o RD-80 conta na chuva fraca saltava de 90%, até 2024, para 115%, em 2026. Quem tinha mudado era o Parsivel², que foi trocado. O número publicado antes (93%, 90%, 50% e 8%, de 0,375 mm para cima) misturava os dois aparelhos. Agora a conta começa em 0,5 mm, onde eles concordam, e o relatório mostra cada um à parte.
+
+Nenhum critério de concordância mudou. As razões dos eventos confirmados são as mesmas nas execuções com a 1.4, a 1.5, a 1.6, a 1.7 e a 1.8: 1,02 entre o RD-80 e o Parsivel², 0,87 entre o RD-80 e o pluviômetro e 0,84 entre o Parsivel² e o pluviômetro, com um evento a mais desde a 1.5.
 
 ## Limites
 
@@ -208,12 +247,15 @@ Nenhum critério de concordância mudou. As razões dos eventos confirmados são
 - A distância entre eles, a altura e o que há em volta não estão registrados.
 - A causa apontada é a que os dados sustentam. Que o padrão eletrônico vem de falha de energia, e que as basculadas sem chuva são limpezas, só o caderno de campo confirma.
 - O Parsivel² não tem dado no FTP de 16/07/2024, às 10h21, a 14/04/2026. Nesse trecho só há dois instrumentos.
+- Abaixo de 0,5 mm não há com o que comparar o RD-80: os dois Parsivel² não concordam entre si.
 
 ## O que depende do grupo
 
 - Decidir sobre as 18 recomendações da rodada, na [folha de decisões](folha_de_decisoes.md).
 - As datas de limpeza e de troca do pluviômetro, as quedas de energia de setembro de 2023 e o que houve com o sítio em janeiro e maio de 2026.
-- Se o NetCDF deve ganhar as marcas do botão de teste, do ruído e do padrão eletrônico, e a correção do tempo morto: itens Q1 a Q4 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md). Estão prontas, e desligadas.
+- Se o NetCDF do RD-80 deve ganhar as marcas do botão de teste, do ruído, do padrão eletrônico e do que se aceitar na folha, e a correção do tempo morto: itens Q1 a Q5 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md). Estão prontas, e desligadas.
+- Conferir a configuração do Parsivel² de série 452948, que quase não registra gotas menores que 0,5 mm.
+- Anotar o que acontece no sítio de janeiro a maio de 2027, e só mostrar em junho: [`teste_de_2027.md`](teste_de_2027.md).
 - O que o grupo já tinha feito na etapa de validação, para comparar.
 
 ## Arquivos de uma rodada
@@ -230,5 +272,6 @@ Em `<saida>/validacao/`:
 | `excluidos.csv` | os eventos fora de cada par, com o motivo |
 | `entradas.csv` | os NetCDFs lidos, com a assinatura e a versão que os gerou |
 | `casos.jsonl` | o raciocínio de cada evento |
-| `recomendacoes.json`, `decisoes.jsonl` | o que ele recomenda e o que as pessoas decidiram |
+| `recomendacoes.json`, `decisoes.jsonl` | o que ele recomenda e o que as pessoas decidiram, com os minutos |
+| `TESTE_2027.md`, `teste_2027.json` | as previsões para 2027 e o que se mediu |
 | `eventos/` | as figuras pedidas com `--evento` |

@@ -45,6 +45,7 @@ Tudo fica em `geracao_netcdf/`:
 | `grade.py` | grade diária UTC no passo nominal, sem interpolar; `qc_time` com 4 bits (repetido, intervalo menor, intervalo maior, sem observação); `time_bounds` com o início observado |
 | `escrita.py` | grava o NetCDF: atributos tipados como a variável, sem `_FillValue`, `Conventions`, `history`/`command_line`/`input_source` reais, `input_sha256` dos brutos, escrita atômica |
 | `gerar.py` | CLI: plug-in + esquema → um NetCDF por dia **com dado** |
+| `decisoes.py` | o que uma pessoa aceitou das recomendações do segundo agente vira bit de `qc` e o atributo `quality_decisions`. Só entra se o esquema tiver `decision_bits` na seção `constantes` |
 | `validador.py` | CLI: confere qualquer NetCDF (com ou sem esquema, com ou sem gabarito) |
 | `padrao_arm.py` | perfil `--padrao arm` do validador: checklist do ARM Data File Standards 1.3 |
 | `aparelhos/rd80/` | plug-in do RD-80 + esquema + constantes + `DOCUMENTACAO.md` (fórmulas e fontes) |
@@ -131,7 +132,7 @@ minúsculas e unidades escritas de dois jeitos (`mm h-1`/`mm/h`,
   versão 1.14.0, o plug-in detecta o botão TEST, o ruído e o padrão de falha
   de energia (`qualidade.py`) e corrige o tempo morto com a fórmula do
   fabricante (`tempo_morto.py`), mas só se o esquema pedir: por enquanto, só
-  o da proposta pede ([decisoes_do_grupo.md](decisoes_do_grupo.md), Q1 a Q4).
+  o da proposta pede ([decisoes_do_grupo.md](decisoes_do_grupo.md), Q1 a Q5).
 - Antes disso, aplicada aos dados da ARM do mesmo tipo de instrumento, a
   física já reproduzia as variáveis publicadas pela ARM até o arredondamento,
   e nos dados do ATTO a taxa calculada bate com o `RI` do aparelho.

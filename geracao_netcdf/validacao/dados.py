@@ -148,7 +148,8 @@ def _intervalos_longos(v: dict, n: np.ndarray, dt: np.ndarray, ate_s: float) -> 
 def _met(ds, prot) -> tuple[dict, None, list]:
     mm = _var(ds, "tbrg_precip_total")
     vento, direcao = _var(ds, "wspd_mean"), _var(ds, "wdir_mean")
-    vento = np.where(np.nan_to_num(_var(ds, "qc_wspd_mean")) == 0, vento, np.nan)    # picos do sensor
+    fora_da_faixa = np.nan_to_num(_var(ds, "qc_wspd_mean")).astype(np.int64) & 7      # picos do sensor; o que uma pessoa marcou não conta
+    vento = np.where(fora_da_faixa == 0, vento, np.nan)
     return {"mm": mm, "r": mm * 60, "vento": vento, "direcao": direcao, "temp": _var(ds, "temp_mean")}, None, []
 
 

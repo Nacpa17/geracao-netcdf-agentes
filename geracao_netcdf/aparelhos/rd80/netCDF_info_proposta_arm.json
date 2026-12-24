@@ -1,5 +1,5 @@
 {
-    "_sobre": "Proposta para o grupo, não é o padrão do pacote: esquema do RD-80 com as mudanças A1 a A8 e os itens Q1 a Q4 de docs/decisoes_do_grupo.md, gerado por scripts/esquema_rd80_proposta_arm.py a partir de netCDF_info.json. Uso: python -m geracao_netcdf.gerar --aparelho rd80 --esquema <este arquivo> ...",
+    "_sobre": "Proposta para o grupo, não é o padrão do pacote: esquema do RD-80 com as mudanças A1 a A8 e os itens Q1 a Q5 de docs/decisoes_do_grupo.md, gerado por scripts/esquema_rd80_proposta_arm.py a partir de netCDF_info.json. Uso: python -m geracao_netcdf.gerar --aparelho rd80 --esquema <este arquivo> ...",
     "global attributes": {
         "title": {
             "Name": "title",
@@ -374,6 +374,12 @@
             "valid_max": "__AUTO__",
             "ancillary_variables": "qc_calibration"
         },
+        "quality_decisions": {
+            "Name": "quality_decisions",
+            "Datatype": "string",
+            "Optional": false,
+            "value": "__AUTO__"
+        },
         "history": {
             "Name": "history",
             "Variable ID": "TBD",
@@ -642,7 +648,7 @@
             ],
             "missing_value": -9999,
             "valid_min": 0,
-            "valid_max": 127,
+            "valid_max": 511,
             "ancillary_variables": "number_detected_drops",
             "flag_method": "bit",
             "standard_name": "quality_flag"
@@ -981,16 +987,22 @@
                 8,
                 16,
                 32,
-                64
+                64,
+                128,
+                256
             ],
-            "flag_meanings": "no_drops low_positive_count invalid_class_counts invalid_interval test_button noise_in_smallest_class electronic_pattern",
-            "comment": "A dry valid record sets bit 1 as information, not a failed measurement. Time steps without observation have undefined counts and interval (bits 3 and 4); see qc_time. Bits 5 to 7 flag drops that did not fall; the counts and every variable derived from them are kept as recorded. To leave them out, ignore the minutes whose value has a bit assessed as Bad.",
+            "flag_meanings": "no_drops low_positive_count invalid_class_counts invalid_interval test_button noise_in_smallest_class electronic_pattern flagged_bad_by_a_person flagged_suspect_by_a_person",
+            "comment": "A dry valid record sets bit 1 as information, not a failed measurement. Time steps without observation have undefined counts and interval (bits 3 and 4); see qc_time. Bits 5 to 7 flag drops that did not fall. Bits 8 and 9 carry what a person decided about these minutes. The counts and every variable derived from them are kept as recorded. To leave the flagged minutes out, ignore those whose value has a bit assessed as Bad.",
             "bit_5_description": "Counts match the processor TEST button: 100 or more drops, at least 90% of them in size classes 6 and 7 and half or more in class 7, with no rain rate of 0.1 mm/h or more within 5 minutes.",
             "bit_5_assessment": "Bad",
             "bit_6_description": "Drops only in the smallest size class, with no rain rate of 0.1 mm/h or more within 5 minutes: likely wind or acoustic noise.",
             "bit_6_assessment": "Indeterminate",
             "bit_7_description": "Counts match the pattern the processor records when the site power fluctuates (about 29 drops in class 20, none in classes 18 and 19, 13 in class 6; once or more in the interval): not rain.",
-            "bit_7_assessment": "Bad"
+            "bit_7_assessment": "Bad",
+            "bit_8_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+            "bit_8_assessment": "Bad",
+            "bit_9_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+            "bit_9_assessment": "Indeterminate"
         },
         "qc_sample_interval": {
             "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
@@ -1054,6 +1066,15 @@
                 "ratio_to_18_and_19": 5,
                 "class_20_per_burst": 29.5,
                 "class_6_per_burst": 11
+            }
+        },
+        "decision_bits": {
+            "bad": 8,
+            "suspect": 9,
+            "variables": {
+                "default": [
+                    "qc_number_detected_particles"
+                ]
             }
         },
         "dead_time_correction": true

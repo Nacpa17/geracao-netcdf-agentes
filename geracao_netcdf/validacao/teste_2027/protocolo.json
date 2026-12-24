@@ -1,0 +1,130 @@
+{
+  "versao": "1.8",
+  "fixado_em": "2026-12-24",
+  "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\"",
+  "ja_vistos": {
+    "porque": "Períodos cujos dados já tinham sido analisados antes de o protocolo ser escrito. O relatório separa os resultados deles.",
+    "periodos": [["2024-01-01", "2024-01-31"], ["2024-03-06", "2024-03-08"], ["2026-11-23", "2026-12-22"]]
+  },
+  "instrumentos": {
+    "rd80": {
+      "nome": "RD-80", "papel": "o que está sendo validado", "area_m2": 0.005,
+      "porque": "Diâmetro médio (mm), velocidade de queda (m/s) e largura (mm) das 20 classes, digitados do manual do grupo e do guia do fabricante, e não do programa que gera o NetCDF.",
+      "classes": [[0.359, 1.435, 0.092], [0.455, 1.862, 0.100], [0.551, 2.267, 0.091], [0.656, 2.692, 0.119], [0.771, 3.154, 0.112],
+                  [0.913, 3.717, 0.172], [1.116, 4.382, 0.233], [1.331, 4.986, 0.197], [1.506, 5.423, 0.153], [1.665, 5.793, 0.166],
+                  [1.912, 6.315, 0.329], [2.259, 7.009, 0.364], [2.584, 7.546, 0.286], [2.869, 7.903, 0.284], [3.198, 8.258, 0.374],
+                  [3.544, 8.556, 0.319], [3.916, 8.784, 0.423], [4.350, 8.965, 0.446], [4.859, 9.076, 0.572], [5.373, 9.137, 0.455]]
+    },
+    "parsivel2": {"nome": "Parsivel²", "papel": "disdrômetro independente; não é tratado como a verdade", "area_m2": 0.0054},
+    "met_campina": {"nome": "pluviômetro da estação", "papel": "referência do acumulado; também pode errar"}
+  },
+  "evento": {
+    "intensidade_min_mm_h": 0.1,
+    "seco_min": 15,
+    "total_min_mm": 1.0,
+    "folga_min": 5,
+    "cobertura_min": 0.95,
+    "porque": "Um evento começa no primeiro minuto com chuva em qualquer instrumento e acaba depois de 15 minutos seguidos sem chuva em nenhum. Entra na comparação se algum instrumento somar 1 mm. Regra e limite de Tokay et al. (2001). Um par só é comparado se os dois tiverem dado em 95% dos minutos do evento; os outros são listados com o motivo."
+  },
+  "registros_longos": {
+    "espalha_ate_s": 600,
+    "porque": "Sem comunicação, o Parsivel² continua medindo, e o primeiro telegrama depois traz a média do intervalo todo. Até 10 minutos, ela é repartida entre os minutos. Acima disso, sai da série de minutos, e o total é comparado com o dos outros no mesmo intervalo."
+  },
+  "classes_de_intensidade_mm_h": {
+    "limites": [2.5, 10, 50], "nomes": ["fraca", "moderada", "forte", "violenta"],
+    "porque": "Pela maior média de 10 minutos do evento, na mediana dos instrumentos com dado, para a classe não depender de um só. Limites usuais da OMM."
+  },
+  "janelas": {
+    "minutos": [10, 60], "total_min_mm": {"10": 0.5, "60": 1.0},
+    "disdrometros": {"minutos": 5, "intensidade_min_mm_h": 0.5, "gotas_min": 50},
+    "porque": "O manual pede janelas de 10 e 60 minutos. O total mínimo evita comparar meia báscula de chuva. Entre os disdrômetros, também janelas de 5 minutos com os filtros de Wang et al. (2021), para o resultado ser comparável ao da ARM."
+  },
+  "concordancia": {
+    "tolerancia_rel": 0.25, "tolerancia_mm": 1.0,
+    "porque": "Dois instrumentos concordam num evento se a diferença for de até 25% da média dos dois ou de até 1 mm. Fica entre os 15% que o fabricante espera em condições ideais e os 28% entre pares de disdrômetros da ARM (Wang et al., 2021)."
+  },
+  "fabricante": {
+    "duracao_min_h": 2.0, "intensidade_mm_h": [1.0, 10.0], "fracao_das_janelas_de_10_min": 0.7,
+    "total_min_mm": 5.0, "vento_max_m_s": 3.0, "tolerancia_rel": 0.15,
+    "porque": "RD-80 Operating Instructions (2015), seção 6.3: chuva contínua de 1 a 10 mm/h por várias horas, pouco vento, total acima de 5 a 10 mm, diferença de até uns 15% para um bom pluviômetro. Várias horas foi lido como 2 h ou mais; pouco vento, como média de até 3 m/s."
+  },
+  "relogio": {
+    "busca_min": 360, "tolerancia_min": {"parsivel2": 1, "met_campina": 3}, "correlacao_min": 0.8, "ganho_min": 0.05, "vizinhos_dias": 10,
+    "porque": "A báscula só registra quando enche, e por isso o pluviômetro pode atrasar um pouco. Relógio errado não dura um evento só: a defasagem precisa se repetir em eventos a até 10 dias. E relógio errado não perde chuva: os totais em volta do evento têm de concordar."
+  },
+  "vento": {
+    "limites_m_s": [1, 2, 4],
+    "porque": "Média de 10 minutos do anemômetro da estação. Classes escolhidas antes, como pede o manual."
+  },
+  "espectro": {
+    "faixa_mm": [0.5, 5.0], "velocidade_tolerancia": 0.5, "intensidades_mm_h": [0.5, 2.5, 10, 50],
+    "tempo_morto": {"pequenas_ate_mm": 1.0, "grandes_mm": [1.5, 4.0], "forte_acima_de_mm_h": 10, "queda_min": 0.25, "grandes_variam_ate": 0.15},
+    "menores": {"classe_mm": [0.375, 0.5], "vizinhas_mm": [0.5, 0.75], "razao_min": 0.5, "minutos_min": 200},
+    "porque": "Faixa de diâmetros que os dois disdrômetros medem, nas classes do Parsivel². Começa em 0,5 mm porque abaixo disso um Parsivel² não é igual ao outro: o segundo (série 452948, desde abril de 2026) conta 4 a 5 vezes menos gotas de 0,375 a 0,5 mm que o primeiro (série 390637), com o RD-80 contando as mesmas de sempre. Cada número de série tem essa classe comparada com a do RD-80, na proporção das vizinhas; abaixo da metade, o relatório avisa. Contagens do RD-80 repartidas em proporção à largura, o que conserva o número de gotas. No Parsivel², só partículas a até 50% da velocidade esperada para o tamanho (Tokay et al., 2013; Wang et al., 2021), com a área efetiva 180 x (30 - D/2) mm². Tempo morto: a parcela das gotas até 1 mm que o RD-80 conta cai 25% ou mais acima de 10 mm/h, e a das maiores que 1,5 mm não muda."
+  },
+  "marcacoes": {
+    "subconjuntos": ["todos", "sem_poucas_gotas", "sem_marca_de_tempo", "sem_falsa_chuva"],
+    "poucas_gotas": 10,
+    "porque": "O resultado sai com todos os minutos e com cada recorte, sempre com o número de minutos e a chuva que ficou de fora. Uma marca avisa, não apaga."
+  },
+  "falsa_chuva": {
+    "intensidade_min_mm_h": 0.1, "parsivel_seco_min": 5, "pluviometro_seco_min": 15,
+    "surto": {"classe_20_min": 25, "razao_para_18_e_19": 5, "gotas_na_20": 29.5, "classe_6_por_repeticao": 11},
+    "botao": {"classes": [6, 7], "fracao_min": 0.9, "gotas_min": 100},
+    "pancada": {"fracao_min": 0.6},
+    "sem_parsivel": {"classe_min": 11, "gotas_min": 10, "vizinhas_max": 0.1, "isolado_min": 10},
+    "porque": "Minuto em que o RD-80 marca chuva, e o Parsivel², com dado, não viu partícula nenhuma em 5 minutos para cada lado, nem o pluviômetro basculou em 15. O botão de teste enche a classe 7 e às vezes a 6 (manual do grupo); uma pancada no cone enche uma classe só. Sem o Parsivel², só conta um pico isolado numa classe grande, com as vizinhas vazias. O surto é um padrão que se repete igual desde 2020: 28 a 31 gotas na classe 20, nada nas classes 18 e 19, 13 na classe 6, 2 na 5 e 1 na 4, uma ou mais vezes no minuto. Basta o padrão, com ou sem os outros instrumentos."
+  },
+  "mudo": {
+    "horas_min": 30, "zeros_min_h": 6, "emenda_min": 60, "gotas_na_emenda": 5, "fracao_do_mes": 0.10,
+    "porque": "O computador do RD-80 continua gravando zeros se o sensor ou o processador fica sem energia, e um zero assim não é seca. Em dezembro de 2022 a dezembro de 2026, o trecho mais longo sem uma gota que outro aparelho confirma como seco tem 25 h: até na seca o cone conta algum ruído de dia. Trinta horas de zeros, com o resto do sítio também sem dado, ficam acima de todos eles. Trechos de zeros de 6 h ou mais se emendam se entre eles houver até 5 gotas em uma hora. O mês com mais de 10% do tempo assim fica com ressalva."
+  },
+  "hipoteses": {
+    "lacuna": {"parte_da_diferenca": 0.5},
+    "falsa_chuva": {"parte_da_diferenca": 0.5},
+    "basculadas_sem_chuva": {"mm_max_dos_disdrometros": 0.2},
+    "incoerencia_interna": {"diferenca_rel": 0.2},
+    "laser_fraco": {"fracao_do_tipico": 0.8, "dias": 30},
+    "entupido": {"fracao_max": 0.5, "vizinhos_dias": 10, "vizinhos_min": 2, "vizinhos_fracao": 0.5, "espera_min": 10, "escorre_h": 4, "escorre_min_mm": 0.5, "escorre_fracao": 0.3, "mudo_min_mm": 1.0, "mudo_margem_min": 1},
+    "escala": {"vizinhos_dias": 15, "vizinhos_min": 5, "desvio_min": 0.15, "repeticao_max": 0.15, "evento_varia_ate": 0.25,
+               "costume": {"rd80/met_campina": 0.885, "rd80/parsivel2": 1.035, "parsivel2/met_campina": 0.855}},
+    "tempo_morto": {"pico_min_mm_h": 20, "pequenas_max": 0.6, "grandes": [0.8, 1.25]},
+    "respingo": {"fora_da_curva_min": 0.3},
+    "espectro_de_chuva": {"gotas_min": 10, "classes_seguidas_min": 5, "maior_classe_max": 0.6, "fracao_min": 0.8},
+    "porque": "O que os dados precisam mostrar para cada causa ser aceita. Entupido: menos da metade dos outros neste evento e na maioria dos vizinhos, ou chuva que continua caindo na báscula depois que os disdrômetros secaram, ou nenhuma basculada enquanto os outros medem 1 mm ou mais (4 a 5 basculadas). Escala: a mesma fração dos outros em 5 eventos vizinhos ou mais, ou, com os três medindo, um que saiu da razão de costume com os outros dois enquanto eles continuam na deles. O costume é a mediana dos eventos em que os três concordam, de dezembro de 2022 a dezembro de 2026. Espectro de chuva: com só o RD-80 e o pluviômetro, o espectro decide se choveu. Chuva enche classes seguidas; o padrão eletrônico, o botão e a pancada, não. Conferido nos eventos com três instrumentos: nos 314 de chuva confirmada, pelo menos 92% da chuva do RD-80 vem de minutos assim; nos 15 de falsa chuva, nada. Ajustado com defeitos postos de propósito em janeiro de 2024, período já visto."
+  },
+  "testemunha": {
+    "horas_utc": [12, 22], "antes_min": 30, "depois_min": 15, "janela_max_min": 90, "queda_c": 1.0, "secos": 2000,
+    "porque": "A temperatura da própria estação, que não depende da báscula: chuva de dia esfria o ar. Compara três grupos, de 8 h a 18 h locais: a chuva que os dois disdrômetros viram, a que só o RD-80 viu contra o pluviômetro, e horas secas sorteadas com a mesma hora e duração. Vale para o conjunto, e não para um evento: à noite a queda é pequena, e de dia uma nuvem também esfria."
+  },
+  "recomendacao": {
+    "eventos_min": 3, "fracao_min": 0.6, "intervalo_max_dias": 21, "falsa_chuva_min_mm": 0.1, "falsa_chuva_junta_dias": 3, "falsa_chuva_a_parte_mm": 2.0,
+    "porque": "Um trecho vira recomendação quando o instrumento é o suspeito em 3 eventos ou mais e em 60% dos avaliados, sem mais de 21 dias entre dois deles. Minutos de falsa chuva a até 3 dias uns dos outros formam um trecho; os trechos com menos de 2 mm ficam juntos, um por ano."
+  },
+  "parecer": {
+    "eventos_min": 5, "razao_max": 0.20, "suspeitos_ressalva": 0.20, "suspeitos_nao_usar": 0.50,
+    "porque": "Por mês e instrumento. Não usar: suspeito em metade ou mais dos eventos. Com ressalva: suspeito em mais de 20% ou total mais de 20% longe da mediana dos outros. Com menos de 5 eventos, não há evidência para um parecer."
+  },
+  "incerteza": {
+    "reamostragens": 2000, "semente": 20261223, "intervalo": 0.95,
+    "porque": "Intervalo de confiança por reamostragem dos eventos, que são independentes entre si; os minutos de um mesmo evento não são."
+  },
+  "mudancas": [
+    {"versao": "1.1", "data": "2026-12-23", "o_que": "relogio.busca_min de 30 para 360",
+     "porque": "Com 30 minutos, um relógio em hora local (4 h) não seria achado. Mudado antes da primeira execução com os dados novos; não altera nenhum critério de aceitação."},
+    {"versao": "1.2", "data": "2026-12-23", "o_que": "espectro_estranho virou falsa_chuva e passou a exigir que os outros instrumentos estejam secos",
+     "porque": "Testada em janeiro de 2024 (já visto), a regra só com o espectro do RD-80 apontava chuva de verdade: na frente de uma pancada as gotas grandes chegam primeiro, e chuva fraca pode ter um tamanho só. Em 03/01/2024 às 16:53 o Parsivel² viu as mesmas gotas. Mudado antes da primeira execução com os dados novos."},
+    {"versao": "1.3", "data": "2026-12-23", "o_que": "relogio.vizinhos_dias, e os limites das hipóteses e das recomendações passaram do programa para cá",
+     "porque": "Com defeitos postos de propósito em janeiro de 2024 (já visto), um relógio 20 minutos atrasado passava, porque o total do evento não muda; agora a defasagem repetida basta. O pluviômetro que escorre depois da chuva também passava. Mudado antes da primeira execução com os dados novos."},
+    {"versao": "1.4", "data": "2026-12-23", "o_que": "entupido.mudo_min_mm: o pluviômetro que para de bascular no meio da chuva",
+     "porque": "Em 09/01/2024 (já visto), o pluviômetro ficou parado 5 minutos com 50 a 80 mm/h e depois voltou. O total ficou em 57% dos outros, e o evento saía sem explicação. Com esse defeito posto de propósito, a chuva perdida no pico parecia um relógio adiantado; agora o relógio só é acusado se os totais concordam. Mudado antes da primeira execução com os dados novos."},
+    {"versao": "1.5", "data": "2026-12-23", "depois_da_primeira_execucao": true, "o_que": "falsa_chuva.surto, hipoteses.espectro_de_chuva, testemunha, registros_longos e a razão do parecer só com os eventos avaliados",
+     "porque": "A primeira execução, com a versão 1.4, mostrou quatro coisas: a falsa chuva do RD-80 é quase toda um padrão que se repete igual, e a regra perdia os minutos sem Parsivel²; de julho de 2024 a junho de 2025, com dois instrumentos, 193 divergências ficavam sem dono, embora o espectro do RD-80 mostre que choveu; a razão do parecer usava como referência o pluviômetro nos eventos em que ele era justamente o que estava em dúvida; e alguns registros do Parsivel² cobrem horas, e não um minuto. Nenhum critério de concordância mudou."},
+    {"versao": "1.6", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "hipoteses.escala.costume e evento_varia_ate; a prova no próprio dado também quando a maioria não decide; a água que escorre entre pancadas; no parecer, quem foi condenado no mês não serve de referência",
+     "porque": "O teste com defeitos postos de propósito mostrou onde o validador errava: um RD-80 com os diâmetros 12% maiores fica 20% acima do pluviômetro e 40% acima do Parsivel², e como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. O mesmo com a chuva errada do Parsivel². Os pares têm diferenças que são de sempre, e o que acusa é sair delas. Nenhum critério de concordância mudou."},
+    {"versao": "1.7", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "mudo: zeros que não são seca",
+     "porque": "A auditoria achou, fora de qualquer arquivo, um registro do Parsivel² com a média das 157 h em que ele ficou sem comunicação, de 12 a 19/05/2026: 84,8 mm. No mesmo período, o RD-80 gravou zero em todos os minutos, com o resto do sítio sem dado, e nada avisava. Acrescenta um achado e uma recomendação. Nenhum critério de concordância mudou, nem o resultado de evento algum."},
+    {"versao": "1.8", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "espectro.faixa_mm começa em 0,5 mm, e não em 0,375; espectro.menores",
+     "porque": "Ao separar os meses para escrever as previsões de 2027, a parcela de gotas pequenas que o RD-80 conta na chuva fraca saltava de 90% até 2024 para 115% em 2026. Quem mudou foi o Parsivel²: o segundo aparelho quase não vê gotas menores que 0,5 mm. O número dos quatro anos misturava os dois. De 0,5 mm para cima, os dois dão o mesmo resultado. Nenhum critério de concordância mudou."}
+  ]
+}

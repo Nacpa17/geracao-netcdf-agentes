@@ -5,6 +5,7 @@
     atto-campina-validar --ultimos 90 --avisar        # a rodada do mês
     atto-campina-validar --evento E0004               # como ele chegou à conclusão de um evento, com a figura
     atto-campina-validar --decidir R1A2B3C --resposta aceita --por "Nome" --nota "limpo em 02/02"
+    atto-campina-validar --teste-2027                 # a chuva de 2027 contra o que foi previsto antes dela
 
 Todo dia, com --ontem, ele baixa o bruto por conta própria, refaz todas as variáveis com código dele e dá o
 parecer de cada arquivo antes de abrir as anotações do gerador (geracao_netcdf/validacao/auditor.py). Com
@@ -189,6 +190,8 @@ class Agente:
                 "janelas": {str(m): PA.por_janela(self.series, a, b, m, self.prot) for m in self.prot["janelas"]["minutos"]}}
             if b == "met_campina" and ok is not None:
                 r[f"{a} x {b}"]["confirmada_por_bascula"] = PA.por_bascula(self.e, a, b, self.prot, ok, self.r["inventario"]["instrumentos"][b]["bascula"])
+            if "parsivel2" in (a, b) and ok is not None:
+                r[f"{a} x {b}"]["confirmada_por_serie"] = PA.por_serie(self.e, a, b, self.prot, ok, ES.das_series(self.series["parsivel2"]))
         r["disdrometros_5min"] = PA.disdrometros(self.series, self.prot)
         m = (r.get("rd80 x parsivel2") or {}).get("todos")
         q = (r.get("rd80 x met_campina") or {}).get("referencia_confirmada")
@@ -235,6 +238,8 @@ class Agente:
         decisoes = PC.ler_decisoes(self.pasta)
         for x in self.recs:
             x["decisao"] = PC.decisao_de(x, decisoes)
+            if x["decisao"] is None and (antes := PC.ja_dito(x, decisoes)):
+                x["ja_dito"] = antes
         conta = {a: self.meses[self.meses["aparelho"] == a]["parecer"].value_counts().to_dict() for a in self.series}
         r = {"meses": self.meses.to_dict("records"), "contagem": conta}
         return r, "; ".join(f"{self.prot.nome(a)}: " + ", ".join(f"{n} {'mês' if n == 1 else 'meses'} {p}" for p, n in d.items()) for a, d in conta.items())
@@ -265,7 +270,7 @@ class Agente:
         r["tempo_seco"], r["marcacoes"] = self._passo("O que muda sem os minutos marcados?", self._marcacoes)
         r["tendencia"] = self._passo("Alguém está perdendo a calibração?", self._tendencia)
         r["parecer"] = self._passo("Em que meses cada um serve?", self._parecer)
-        r["recomendacoes"] = self.recs
+        r["recomendacoes"] = [{k: v for k, v in x.items() if k != "trechos"} for x in self.recs]      # os minutos ficam em recomendacoes.json
         r["limitacoes"] = self._limitacoes()
         r["passos"] = self.passos
         self.r = limpo(r)
@@ -276,10 +281,13 @@ class Agente:
         if not r or not r["faixas"]:
             return r, "sem chuva em comum para comparar"
         m = r["tempo_morto"] = ES.tempo_morto(r, self.prot)
+        r["por_serie"] = ES.por_serie(self.series, self.prot)
         f = m["faixas"]
-        texto = "; ".join(f"{x['de']:g}{' a ' + format(x['ate'], 'g') if x['ate'] else ' ou mais'} mm/h, {x['pequenas']:.0%} das gotas até 1 mm "
+        texto = "; ".join(f"{x['de']:g}{' a ' + format(x['ate'], 'g') if x['ate'] else ' ou mais'} mm/h, {x['pequenas']:.0%} das gotas de 0,5 a 1 mm "
                           f"e {x['grandes']:.0%} das de 1,5 a 4 mm" for x in (f[0], f[-1])).replace(".", ",")
-        return r, f"o RD-80 conta, em relação ao Parsivel²: {texto}" + ("; a falta das pequenas cresce com a chuva (tempo morto)" if m["aparece"] else "")
+        cegos = [x for x in r["por_serie"] if (x["menores"] or {}).get("nao_ve")]
+        return r, f"o RD-80 conta, em relação ao Parsivel²: {texto}" + ("; a falta das pequenas cresce com a chuva (tempo morto)" if m["aparece"] else "") + "".join(
+            f"; o Parsivel² de série {x['serial']} conta só {x['menores']['razao']:.0%} das gotas de 0,375 a 0,5 mm que o RD-80 indica" for x in cegos)
 
     def _energia(self):
         f = self.inv.falsas
@@ -421,6 +429,8 @@ def main(argv=None) -> int:
     ap.add_argument("--resposta", choices=["aceita", "recusada"])
     ap.add_argument("--por", default="", help="quem decidiu")
     ap.add_argument("--nota", default="", help="por quê, ou o que diz o caderno de campo")
+    ap.add_argument("--teste-2027", action="store_true", help="compara a chuva de janeiro a maio de 2027 com o que foi previsto antes dela (docs/teste_de_2027.md)")
+    ap.add_argument("--caderno", metavar="CSV", help="com --teste-2027, o que as pessoas anotaram no sítio (docs/caderno_de_campo_2027.csv)")
     ap.add_argument("--folha", metavar="XLSX", help="grava uma planilha com as recomendações que esperam decisão, para o grupo preencher")
     ap.add_argument("--importar-folha", metavar="ARQUIVO", help="registra as decisões preenchidas na planilha (.xlsx ou .csv)")
     a = ap.parse_args(argv)
@@ -433,12 +443,14 @@ def main(argv=None) -> int:
         except (KeyError, ValueError, FileNotFoundError) as e:
             print(f"Decisão não registrada: {e.args[0] if e.args else e}", file=sys.stderr)
             return 2
-        print(f"Registrado: {d['id']} {d['resposta']} por {d['por']}, em {d['quando_utc']} UTC.")
+        print(f"Registrado: {d['id']} {d['resposta']} por {d['por']}, em {d['quando_utc']} UTC.\n{PC.e_agora([d])}")
         return 0
     if a.folha or a.importar_folha:
         return _folha(pasta, a.folha, a.importar_folha)
     if a.ontem or a.auditar:
         return _auditar(a)
+    if a.teste_2027:
+        return _teste_2027(a)
     dias = [d for ap_ in DA.APARELHOS for d, _ in DA.arquivos_do_periodo(a.saida, ap_, pd.Timestamp("1990-01-01"), pd.Timestamp("2100-01-01"))]
     if not dias:
         print(f"não há NetCDFs em {a.saida}; rode antes o atto-campina", file=sys.stderr)
@@ -509,7 +521,8 @@ def _auditar(a) -> int:
             print("Não rodei: o gerador está há mais de uma hora trabalhando nesta pasta.", file=sys.stderr)
             return 2
         with Trava(pasta):
-            r = AD.rodar(a.saida, a.dados, de, ate, prot, None if a.sem_servidor else FO.Servidor(os.environ.get("ATTO_SERVIDOR") or FO.BASE), tudo=a.refazer)
+            r = AD.rodar(a.saida, a.dados, de, ate, prot, None if a.sem_servidor else FO.Servidor(os.environ.get("ATTO_SERVIDOR") or FO.BASE), tudo=a.refazer,
+                         antigos=a.ontem)
     except EmUso as e:
         print(f"Não rodei: {e}.", file=sys.stderr)
         return 2
@@ -523,6 +536,20 @@ def _auditar(a) -> int:
     return 1 if any(p["parecer"] in (AD.ERRADO, AD.SEM_NETCDF) for p in r["pareceres"]) else 0
 
 
+def _teste_2027(a) -> int:
+    from geracao_netcdf.validacao import teste as TE
+    try:
+        r = TE.rodar(a.saida, a.caderno)
+    except (ValueError, OSError) as e:
+        print(f"Teste de 2027: {e}", file=sys.stderr)
+        return 2
+    if "erro" in r:
+        print(f"Teste de 2027: {r['erro']}.")
+        return 0
+    print(f"\n{TE.markdown(r)}")
+    return 0
+
+
 def _folha(pasta: Path, gravar: str | None, importar: str | None) -> int:
     from geracao_netcdf.validacao import folha as FO
     try:
@@ -530,6 +557,9 @@ def _folha(pasta: Path, gravar: str | None, importar: str | None) -> int:
             r = FO.importar(pasta, importar)
             print(f"{len(r['registradas'])} decisão(ões) registrada(s)" + (f": {', '.join(r['registradas'])}" if r["registradas"] else "")
                   + f"; {len(r['ja_estavam'])} já estavam; {len(r['esperando'])} continuam esperando.")
+            if r["registradas"]:
+                registradas = PC.ler_decisoes(pasta)
+                print(PC.e_agora([registradas[x] for x in r["registradas"]]))
             if aprovados := [x for x in r["itens"].get("aprovado", []) if x != "O"]:
                 print(f"Arquivo NetCDF: aprovados {', '.join(aprovados)}. Para gerar o esquema só com eles:\n  python scripts/esquema_rd80_proposta_arm.py "
                       f"geracao_netcdf/aparelhos/rd80/netCDF_info.json <novo.json> --itens {' '.join(aprovados)}")

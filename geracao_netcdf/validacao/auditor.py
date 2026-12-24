@@ -11,10 +11,12 @@ refeito, o auditor
 3. compara minuto a minuto. Uma variável que ele não sabe conferir é apontada, e não ignorada;
 4. compara com o que o próprio aparelho calculou (a intensidade e a chuva do RD-80, o total de partículas
    do Parsivel²), que não passou por nenhum dos dois agentes;
-5. fecha o parecer e grava. Só então abre as anotações do gerador, e mostra onde os dois discordam.
+5. confere as marcas do que as pessoas aceitaram (`decisoes.jsonl`): se estão nos minutos certos, em todas
+   as variáveis que deviam, e em mais nenhum;
+6. fecha o parecer e grava. Só então abre as anotações do gerador, e mostra onde os dois discordam.
 
-`conferir` só recebe o NetCDF e o bruto. O que o gerador concluiu nunca chega a ela: um teste troca as
-anotações dele por mentiras e exige o mesmo parecer, letra por letra. O auditor só escreve em
+`conferir` só recebe o NetCDF, o bruto e as decisões das pessoas. O que o gerador concluiu nunca chega a ela:
+um teste troca as anotações dele por mentiras e exige o mesmo parecer, letra por letra. O auditor só escreve em
 <saida>/validacao/: auditoria.json (um registro por aparelho e dia) e AUDITORIA.md. Ele não corrige nem
 apaga arquivo nenhum.
 """
@@ -24,6 +26,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -34,8 +37,9 @@ import pandas as pd
 
 from geracao_netcdf import VERSAO
 from geracao_netcdf.estado import gravar_json
-from geracao_netcdf.validacao import fonte as FO
+from geracao_netcdf.validacao import fonte as FO, parecer as PC
 from geracao_netcdf.validacao.dados import APARELHOS, LARGURA_D, MEIO_D, MEIO_V, MIN_DIA, _var, arquivos_do_periodo
+from geracao_netcdf.validacao.espectros import sem_tempo_morto
 from geracao_netcdf.validacao.investigacao import tem_padrao_eletronico
 
 CERTO, ERRADO, SEM_NETCDF, SEM_DADO, SEM_CONFERIR = "confere", "não confere", "sem NetCDF", "sem dado", "não deu para conferir"
@@ -260,17 +264,21 @@ def refazer_rd80(r: Registros, sel: np.ndarray, prot, ds) -> dict[str, np.ndarra
         "slope_parameter": np.cbrt(razao), "distribution_intercept": agua / np.pi * np.cbrt(razao) ** 4, "sample_interval": t,
         "qc_sample_interval": np.where(com, np.where(t > 0, np.where(t < 60, 2, 0) + np.where(t > 60, 4, 0), 1), 32),
     }
+    # o esquema com as marcas espera a decisão do grupo, que pode aprovar só uma parte delas
     q = ds.variables.get("qc_number_detected_particles")
-    if q is not None and hasattr(q, "bit_5_description"):    # o esquema com as marcas, que espera a decisão do grupo
-        k = np.nan_to_num(c)
-        total = k.sum(axis=1)
-        teste = (total >= 100) & (k[:, 6] >= 0.5 * total) & (k[:, 5] + k[:, 6] >= 0.9 * total)
-        chove = np.nan_to_num(chuva) >= 0.1
+    usado = [b for b in (5, 6, 7) if str(getattr(q, f"bit_{b}_description", "Not used.")) != "Not used."]
+    k = np.nan_to_num(c)
+    total = k.sum(axis=1)
+    teste = (total >= 100) & (k[:, 6] >= 0.5 * total) & (k[:, 5] + k[:, 6] >= 0.9 * total)
+    chove = np.nan_to_num(chuva) >= 0.1
+    if 5 in usado:
         qc = qc + np.where(teste & _longe_de_chuva(chove & ~teste), 16, 0)
+    if 6 in usado:
         qc = qc + np.where((total > 0) & (k[:, 0] == total) & _longe_de_chuva(chove), 32, 0)
+    if 7 in usado:
         qc = qc + np.where(tem_padrao_eletronico(k, prot["falsa_chuva"]["surto"]), 64, 0)
-        espera = np.where(d[None, :] >= 0.85 * d[:, None], np.log(d[None, :]) - np.log(0.85 * (d[:, None] - 0.25)), 0.0)
-        cheias = c * np.exp(0.035 / seg[:, None] * np.einsum("ik,tk->ti", espera, k))        # tempo morto (Sheppard e Joe, 1994)
+    if "num_drop_dead_time_corrected" in str(getattr(ds["num_drop"], "comment", "")):        # o arquivo diz que traz as corrigidas
+        cheias = sem_tempo_morto(c, d, seg)
         fora |= {"num_drop_dead_time_corrected": cheias, "rain_rate_dead_time_corrected": 0.6e-3 * np.pi * (cheias * d**3).sum(axis=1) / volume}
     fora["qc_number_detected_particles"] = qc
     nome = "calibration_period" if "calibration_period" in ds.variables else "qc_calibration"
@@ -355,6 +363,114 @@ UNIDADES = {
 DE_OUTRO = {"rd80": ("Parsivel",), "parsivel2": ("DISDRODATA", "Joss"), "met_campina": ("Parsivel", "DISDRODATA", "telegram")}
 # quanto a tabela do arquivo pode se afastar da do auditor: o arredondamento de três casas
 FOLGA_DA_TABELA = {"particle_size": 2e-3, "raw_fall_velocity": 1e-3, "fall_velocity_calculated": 2e-3}
+
+
+# --------------------------------------------------------------------------
+# as marcas do que as pessoas aceitaram
+# --------------------------------------------------------------------------
+
+# as causas em que o dado não serve; nas outras, ele pede cuidado
+NAO_SERVE = {"surto", "falsa_chuva", "botao_de_teste", "mudo", "entupido", "basculadas_sem_chuva"}
+# em que variáveis a marca tem de estar: as que dependem do que falhou. Relógio errado pega todas
+DO_LASER = ["qc_precip_rate", "qc_weather_code", "qc_equivalent_radar_reflectivity_ott", "qc_number_detected_particles", "qc_mor_visibility",
+            "qc_snow_depth_intensity"]
+MARCADAS = {"rd80": {"": ["qc_number_detected_particles"]},
+            "parsivel2": {"": DO_LASER, "relogio": [f"qc_{k}" for k in LIMITES["parsivel2"]], "incoerencia_interna": ["qc_precip_rate"]},
+            "met_campina": {"": ["qc_tbrg_precip_total", "qc_tbrg_precip_rate"], "relogio": [f"qc_{k}" for k in LIMITES["met_campina"]]}}
+PRAZO = pd.Timedelta(48, unit="h")                           # a rotina do gerador roda uma vez por dia
+
+
+def dias_decididos(historico: list[dict], ap: str) -> dict[str, list[dict]]:
+    """{AAAA-MM-DD: as respostas que contam para este dia}, na ordem. Uma resposta nova à mesma recomendação conta
+    também nos dias de que só a antiga falava: ela a substitui inteira."""
+    fora: dict[str, list[dict]] = {}
+    falou: dict[str, set[str]] = {}
+    for d in historico:
+        if d["recomendacao"]["aparelho"] == ap:
+            dias = falou.setdefault(d["id"], set())
+            dias |= {f"{x:%Y-%m-%d}" for a, b in PC.trechos_da(d["recomendacao"])
+                     for x in pd.date_range(pd.Timestamp(a).normalize(), pd.Timestamp(b) - pd.Timedelta(1, unit="min"), freq="D")}
+            for x in dias:
+                fora.setdefault(x, []).append(d)
+    return fora
+
+
+def _valem(respostas: list[dict], dia: pd.Timestamp) -> dict[str, tuple[dict, np.ndarray]]:
+    """{número: (decisão aceita, os minutos dela no dia)}, minuto a minuto: cada resposta pinta por cima das de antes."""
+    ultima = {d["id"]: i for i, d in enumerate(respostas)}
+    agora: dict[str, tuple[dict, np.ndarray]] = {}
+    t = dia + pd.to_timedelta(np.arange(MIN_DIA), unit="min")
+    for i, d in enumerate(respostas):
+        if ultima[d["id"]] != i:
+            continue
+        m = np.zeros(MIN_DIA, dtype=bool)
+        for a, b in PC.trechos_da(d["recomendacao"]):
+            if a[:10] <= f"{dia:%Y-%m-%d}" <= b[:10]:
+                m |= np.asarray((t >= pd.Timestamp(a)) & (t < pd.Timestamp(b)))
+        if d["resposta"] == "aceita":
+            agora[d["id"]] = (d, m)
+        else:
+            agora = {k: (x, q & ~m) if x["recomendacao"]["causa"] == d["recomendacao"]["causa"] else (x, q) for k, (x, q) in agora.items()}
+    return {k: v for k, v in agora.items() if v[1].any()}
+
+
+def _bit_da_decisao(q, avaliacao: str) -> int:
+    """O valor do bit que o próprio arquivo reserva para isso (0: não reserva)."""
+    for n in range(1, 32):
+        if "quality_decisions" in str(getattr(q, f"bit_{n}_description", "")) and getattr(q, f"bit_{n}_assessment", "") == avaliacao:
+            return 1 << (n - 1)
+    return 0
+
+
+def _com_as_marcas(ap: str, ds, meu: dict[str, np.ndarray], valem: dict) -> dict[str, np.ndarray]:
+    """Os qc que o arquivo devia ter, com estas decisões."""
+    fora = {}
+    for d, m in valem.values():
+        causa = d["recomendacao"]["causa"]
+        for nome in MARCADAS[ap].get(causa, MARCADAS[ap][""]):
+            bit = _bit_da_decisao(ds[nome], "Bad" if causa in NAO_SERVE else "Indeterminate") if nome in ds.variables else 0
+            fora[nome] = np.where(m, np.asarray(fora.get(nome, meu[nome])).astype(np.int64) | bit, fora.get(nome, meu[nome]))
+    return fora
+
+
+def _diz_de_quem(linha: str, d: dict) -> bool:
+    return d["por"] in linha and d["quando_utc"][:10] in linha
+
+
+def conferir_marcas(ap: str, dia: pd.Timestamp, ds, meu: dict[str, np.ndarray], respostas: list[dict], agora: pd.Timestamp) -> tuple[list[str], dict]:
+    """Troca em `meu` os qc pelos que o arquivo devia ter depois do que as pessoas responderam. Devolve (problemas,
+    o que anotar). Uma resposta de menos de dois dias pode não ter chegado ao arquivo: a rotina do gerador roda uma
+    vez por dia. Aí o arquivo tem de estar como estava antes dela."""
+    citadas = {x.split(":")[0]: x for x in str(getattr(ds, "quality_decisions", "")).splitlines() if re.match(r"R[0-9A-F]{6}: ", x)}
+    todas = _valem(respostas, dia)
+    onde = sorted({n for lista in MARCADAS[ap].values() for n in lista if n in ds.variables})
+    sem_bit = [n for n in onde if not all(_bit_da_decisao(ds[n], x) for x in ("Bad", "Indeterminate"))]
+    if not hasattr(ds, "quality_decisions") and len(sem_bit) == len(onde):
+        return [], {"sem_onde_marcar": sorted(todas)} if todas else {}
+    if sem_bit or not hasattr(ds, "quality_decisions"):
+        return [f"falta {' e '.join([*(['o atributo quality_decisions'] if not hasattr(ds, 'quality_decisions') else []), *([f'o bit das decisões em {chr(44).join(sem_bit)}'] if sem_bit else [])])}"], {}
+    for k in range(len(respostas), -1, -1):                  # como o arquivo estaria com as k primeiras respostas
+        valem = _valem(respostas[:k], dia)
+        certos = _com_as_marcas(ap, ds, meu, valem)
+        base = {n: meu[n] for n in onde if n not in certos}
+        if set(valem) == set(citadas) and all(_diz_de_quem(citadas[i], d) for i, (d, _) in valem.items()) \
+                and not any(_diferem(_var(ds, n), x).any() for n, x in (base | certos).items()):
+            meu |= certos
+            faltam = respostas[k:]
+            if not faltam:
+                return [], {"marcas": sorted(valem)} if valem else {}
+            velhas = [d for d in faltam if agora - pd.Timestamp(d["quando_utc"]) > PRAZO]
+            if velhas:
+                d = velhas[0]
+                return [f"o arquivo ainda está como antes da decisão {d['id']} ({d['resposta']} por {d['por']} em {pd.Timestamp(d['quando_utc']):%d/%m/%Y})"], {}
+            return [], {"marcas": sorted(valem), "a_caminho": sorted({d["id"] for d in faltam})}
+    meu |= _com_as_marcas(ap, ds, meu, todas)
+    if set(todas) == set(citadas):                           # a comparação das variáveis diz em que minutos a marca está errada
+        return [f"o texto de quality_decisions sobre {i} não diz que foi {d['por']}, em {d['quando_utc'][:10]}" for i, (d, _) in sorted(todas.items())
+                if not _diz_de_quem(citadas[i], d)], {}
+    sobra, falta = sorted(set(citadas) - set(todas)), sorted(set(todas) - set(citadas))
+    return ["o arquivo " + " e ".join([*([f"cita {', '.join(sobra)}, que ninguém aceitou para este dia"] if sobra else []),
+                                       *([f"não cita {', '.join(falta)}, que foi aceita"] if falta else [])])], {}
 
 
 # --------------------------------------------------------------------------
@@ -462,8 +578,9 @@ def _dizer_os_longos(saida: Path, p: dict) -> None:
                            f"Essa chuva não está em nenhum arquivo dele; no mesmo tempo, {' e '.join(partes)}")
 
 
-def conferir(ap: str, dia: pd.Timestamp, arquivo: Path, r: Registros, prot) -> dict:
-    """O parecer de um NetCDF contra o bruto. Só recebe os dois: nada do que o gerador concluiu."""
+def conferir(ap: str, dia: pd.Timestamp, arquivo: Path, r: Registros, prot, respostas: list[dict] | None = None, agora: pd.Timestamp | None = None) -> dict:
+    """O parecer de um NetCDF contra o bruto e contra o que as pessoas decidiram (`respostas`, as que falam deste
+    dia). Não recebe nada do que o gerador concluiu."""
     problemas: list[str] = []
     avisos: list[str] = []
     with FO.abrir(arquivo) as ds:
@@ -482,6 +599,9 @@ def conferir(ap: str, dia: pd.Timestamp, arquivo: Path, r: Registros, prot) -> d
         valida = com & (dura > 0)
         meu["time_offset"] = 60.0 * np.arange(MIN_DIA)
         meu["time_bounds"] = np.where(valida[:, None], np.c_[inicio, inicio + dura], np.c_[t, t + 60])
+        agora = agora if agora is not None else pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
+        das_marcas, marcas = conferir_marcas(ap, dia, ds, meu, respostas or [], agora)
+        problemas += das_marcas
         # 1. os minutos
         if inventado.any():
             problemas.append(f"{int(inventado.sum())} minutos têm dado no arquivo e não no bruto (o primeiro às {_hora(int(np.nonzero(inventado)[0][0]))})")
@@ -559,7 +679,7 @@ def conferir(ap: str, dia: pd.Timestamp, arquivo: Path, r: Registros, prot) -> d
         b = _var(ds, "time_bounds")
         chuva_mm = float(np.nansum(_var(ds, mm) * (b[:, 1] - b[:, 0]) / 3600))
     return _fecha(ap, dia, arquivo, problemas, avisos, minutos=int(com.sum()), variaveis=conferidas, chuva_mm=round(chuva_mm, 3),
-                  **({"fora_dos_arquivos": longos} if longos else {}))
+                  **({"fora_dos_arquivos": longos} if longos else {}), **marcas)
 
 
 def _fecha(ap: str, dia: pd.Timestamp, arquivo: Path, problemas: list[str], avisos: list[str], **mais) -> dict:
@@ -593,11 +713,17 @@ def _citados(arquivo: Path) -> dict[str, str]:
             return {}
 
 
+def _resumo_das(respostas: list[dict]) -> str:
+    """O que as pessoas responderam sobre um dia, numa linha: se mudar, o dia é auditado de novo."""
+    return "; ".join(f"{d['id']} {d['resposta']} por {d['por']} em {d['quando_utc']}" for d in respostas)
+
+
 class Auditoria:
     """Uma rodada. `servidor` e `copia` são de onde sai o bruto, nesta ordem."""
 
     def __init__(self, saida: str | Path, prot, servidor=None, copia: FO.Copia | None = None, log=print):
         self.saida, self.prot, self.log = Path(saida), prot, log
+        self.decididos = {ap: dias_decididos(PC.ler_historico(self.saida / "validacao"), ap) for ap in APARELHOS}
         self.fontes = [f for f in (servidor, copia) if f is not None]
         self.caiu: str = ""                                  # por que o servidor saiu da rodada
         self._indices: dict[tuple[str, str], FO.Indice] = {}
@@ -683,7 +809,9 @@ class Auditoria:
             elif not len(r):
                 p = _fecha(ap, dia, arq, ["o arquivo existe, e o bruto não tem nenhum registro deste dia"], [])
             else:
-                p = conferir(ap, dia, arq, r, self.prot)
+                respostas = self.decididos[ap].get(f"{dia:%Y-%m-%d}", [])
+                p = conferir(ap, dia, arq, r, self.prot, respostas)
+                p["decisoes"] = _resumo_das([d for d in respostas if d["id"] not in p.get("a_caminho", [])])
             if origem.get("mudaram"):
                 p["avisos"].append(f"{len(origem['mudaram'])} arquivo(s) do servidor não são mais os que o NetCDF diz que usou ({origem['mudaram'][0]})")
             _dizer_os_longos(self.saida, p)
@@ -716,17 +844,34 @@ def frase(p: dict) -> str:
 
 
 def pendentes(saida: str | Path, ap: str, livro: dict, de: pd.Timestamp, ate: pd.Timestamp, tudo: bool = False,
-              serve_a_copia: bool = False) -> list[pd.Timestamp]:
+              serve_a_copia: bool = False, decididos: dict[str, list[dict]] | None = None) -> list[pd.Timestamp]:
     """Os dias a auditar no período: os que nunca foram, os que o gerador refez depois, os que não
-    fecharam da última vez e, se há servidor, os conferidos só com a cópia do gerador."""
+    fecharam da última vez, aqueles em que as pessoas decidiram algo desde então e, se há servidor, os
+    conferidos só com a cópia do gerador."""
     arquivos = dict(arquivos_do_periodo(saida, ap, de, ate))
     fora = []
     for dia in pd.date_range(de, ate, freq="D"):
         p, arq = livro.get(_chave(ap, dia)), arquivos.get(dia)
         if not tudo and p and p["parecer"] == CERTO and arq is not None and (serve_a_copia or (p.get("bruto") or {}).get("fonte") == "servidor") \
+                and p.get("decisoes", "") == _resumo_das((decididos or {}).get(f"{dia:%Y-%m-%d}", [])) \
                 and p.get("sha256") == hashlib.sha256(arq.read_bytes()).hexdigest():
             continue
         fora.append(dia)
+    return fora
+
+
+def pelas_decisoes(saida: str | Path, ap: str, livro: dict, decididos: dict[str, list[dict]]) -> list[pd.Timestamp]:
+    """Os dias de qualquer época em que as pessoas decidiram algo desde a última auditoria, ou cujo arquivo o
+    gerador refez por isso."""
+    dias = {pd.Timestamp(d) for d in decididos} | {pd.Timestamp(p["dia"]) for p in livro.values() if p["aparelho"] == ap and p.get("decisoes")}
+    if not dias:
+        return []
+    fora = []
+    for dia, arq in arquivos_do_periodo(saida, ap, min(dias), max(dias)):
+        p = livro.get(_chave(ap, dia))
+        if dia in dias and (p is None or p["parecer"] == SEM_CONFERIR or p.get("decisoes", "") != _resumo_das(decididos.get(f"{dia:%Y-%m-%d}", []))
+                            or p.get("sha256") != hashlib.sha256(arq.read_bytes()).hexdigest()):
+            fora.append(dia)
     return fora
 
 
@@ -785,6 +930,24 @@ def resumo(r: dict) -> str:
     return texto[0].upper() + texto[1:]
 
 
+def _sobre_as_decisoes(livro: dict) -> list[str]:
+    """Onde está a marca do que as pessoas aceitaram, e onde ainda não está."""
+    por: dict[tuple[str, str, str], list[str]] = {}
+    for p in livro.values():
+        for campo in ("marcas", "a_caminho", "sem_onde_marcar"):
+            for x in p.get(campo, []) if p["parecer"] == CERTO else []:
+                por.setdefault((campo, p["aparelho"], x), []).append(p["dia"])
+    if not por:
+        return []
+    diz = {"marcas": "a marca está em {n}, nos minutos certos", "a_caminho": "a marca ainda não chegou a {n}; a rotina do gerador a põe na próxima rodada, ou atto-campina --aplicar-decisoes, agora",
+           "sem_onde_marcar": "a marca não está em {n}, porque o arquivo não tem o bit"}
+    linhas = []
+    for (campo, ap, x), dias in sorted(por.items(), key=lambda t: (t[0][1], t[0][2], t[0][0])):
+        n = f"{len(dias)} arquivo{'s' if len(dias) > 1 else ''}, de {pd.Timestamp(min(dias)):%d/%m/%Y}" + (f" a {pd.Timestamp(max(dias)):%d/%m/%Y}" if len(dias) > 1 else "")
+        linhas.append(f"- {x}, {NOME[ap]}: {diz[campo].format(n=n)}")
+    return ["## O que as pessoas decidiram", "", *linhas, ""]
+
+
 def markdown(r: dict, livro: dict, prot, desacordos: list[str]) -> str:
     de, ate = (f"{pd.Timestamp(r[k]):%d/%m/%Y}" for k in ("de", "ate"))
     ruins = [p for p in r["pareceres"] if p["parecer"] in (ERRADO, SEM_NETCDF, SEM_CONFERIR)]
@@ -806,6 +969,7 @@ def markdown(r: dict, livro: dict, prot, desacordos: list[str]) -> str:
     avisos = [f"- {NOME[p['aparelho']]}, {pd.Timestamp(p['dia']):%d/%m/%Y}: {a}" for p in r["pareceres"] if p["parecer"] in (CERTO, SEM_DADO) for a in p["avisos"]]
     if avisos:
         linhas += ["## Para saber", "", *avisos[:20], *([f"- e mais {len(avisos) - 20}"] if len(avisos) > 20 else []), ""]
+    linhas += _sobre_as_decisoes(livro)
     aps = [a for a in APARELHOS if any(k.startswith(f"{a}|") for k in livro)]
     dias = sorted({k.split("|")[1] for k in livro}, reverse=True)[:30]
     if dias:
@@ -817,14 +981,21 @@ def markdown(r: dict, livro: dict, prot, desacordos: list[str]) -> str:
 
 
 def rodar(saida: str | Path, dados: str | Path | None, de, ate, prot, servidor=None, aparelhos=None, tudo: bool = False, chuva: bool = True,
-          log=print) -> dict:
-    """A rodada inteira. Grava o parecer antes de abrir qualquer anotação do gerador."""
+          log=print, antigos: bool = False) -> dict:
+    """A rodada inteira. Grava o parecer antes de abrir qualquer anotação do gerador. `antigos`: vê também os dias
+    de fora do período em que as pessoas decidiram algo desde a última auditoria."""
     saida, pasta = Path(saida), Path(saida) / "validacao"
     de, ate = pd.Timestamp(de).normalize(), pd.Timestamp(ate).normalize()
     aparelhos = aparelhos or [a for a in APARELHOS if (saida / a).is_dir()]
     livro = ler_livro(saida)
     a = Auditoria(saida, prot, servidor, FO.Copia(dados) if dados else None, log)
-    pareceres = [p for ap in aparelhos if (dias := pendentes(saida, ap, livro, de, ate, tudo, servidor is None)) for p in a.dia_a_dia(ap, dias)]
+    pareceres = []
+    for ap in aparelhos:
+        dias = set(pendentes(saida, ap, livro, de, ate, tudo, servidor is None, a.decididos[ap]))
+        if antigos:
+            dias |= set(pelas_decisoes(saida, ap, livro, a.decididos[ap]))
+        if dias:
+            pareceres += a.dia_a_dia(ap, sorted(dias))
     livro |= {_chave(p["aparelho"], p["dia"]): p for p in pareceres}
     r = {"versao": VERSAO, "protocolo": prot["versao"], "quando_utc": f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S}", "de": f"{de:%Y-%m-%d}",
          "ate": f"{ate:%Y-%m-%d}", "servidor": a.caiu or ("respondeu" if servidor is not None else "não foi consultado"), "pareceres": pareceres}

@@ -1,6 +1,6 @@
 # ATTO-Campina: dois agentes, um que gera e outro que audita
 
-Versão 1.15.1, 24/12/2026.
+Versão 1.16.0, 24/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -53,6 +53,7 @@ Sem o instalador, `pip install "geracao-netcdf[painel] @ git+https://github.com/
 atto-campina --ontem --avisar                         # a rotina diária
 atto-campina --de 2024-01-01 --ate 2024-01-31         # um período
 atto-campina --semana 2026-W50                        # relatório de uma semana, em PDF
+atto-campina --aplicar-decisoes                       # põe agora, nos arquivos, o que as pessoas aceitaram
 atto-campina --rastrear netcdf_atto/rd80/arquivo.nc   # de onde veio este NetCDF
 atto-campina --verificar                              # a máquina está pronta?
 atto-campina-validar --ontem --avisar                 # o segundo agente audita os arquivos novos
@@ -77,7 +78,7 @@ Então, às 11:00 UTC, o dia anterior do RD-80 e da estação está completo, e 
 O `atto-campina --ontem --avisar` faz, para cada aparelho:
 
 1. **Coleta:** baixa do FTP só o que ainda não tem, num espelho das pastas do servidor (`dados_atto/`), com até 4 conexões e 4 tentativas por arquivo. Anota no `manifesto.jsonl` a URL, a data no servidor, o tamanho e o SHA-256 de cada bruto. Se o servidor não responde, usa o que já está no espelho e avisa.
-2. **Escolhe os dias:** ontem e os anteriores que ainda não estão completos (10 dias por padrão, `--recuperar`). Se a máquina ficou desligada, ele volta até o último dia com dado, no máximo 120. O `estado.json` guarda o livro dos dias; um dia só é refeito se os brutos mudaram.
+2. **Escolhe os dias:** ontem e os anteriores que ainda não estão completos (10 dias por padrão, `--recuperar`). Se a máquina ficou desligada, ele volta até o último dia com dado, no máximo 120. O `estado.json` guarda o livro dos dias; um dia só é refeito se os brutos mudaram, ou se mudou o que as pessoas decidiram sobre ele. Neste caso vale para qualquer época, e o dia antigo volta sem virar alerta.
 3. **Gera o NetCDF diário** no padrão ARM, com o SHA-256 dos brutos no atributo `input_sha256`. Um NetCDF que o validador reprova não substitui o bom: vai para `<aparelho>/reprovados/`.
 4. **Confere o próprio trabalho** (tabela abaixo), sem modelo de linguagem. Não é a auditoria: essa é do segundo agente.
 5. **Faz as figuras** do dia, do período e dos últimos dias.
@@ -137,7 +138,9 @@ Na semana 50 de 2026 (7 a 13/12), os picos do RD-80 são os mesmos do gráfico d
 
 ## Validação
 
-Todo dia 2, o `atto-campina-validar` compara os três aparelhos entre si, evento por evento, aponta qual errou quando eles discordam e diz em que meses cada um serve. O relatório vai por e-mail, com as recomendações que esperam a decisão de uma pessoa. Para o grupo decidir, `--folha decisoes.xlsx` grava uma planilha, e `--importar-folha` registra as respostas ([como usar](folha_de_decisoes.md)). O que ele aponta aparece também ao lado do número no chat, no painel e no relatório da semana. Tudo em [`validacao.md`](validacao.md).
+Todo dia 2, o `atto-campina-validar` compara os três aparelhos entre si, evento por evento, aponta qual errou quando eles discordam e diz em que meses cada um serve. O relatório vai por e-mail, com as recomendações que esperam a decisão de uma pessoa. Para o grupo decidir, `--folha decisoes.xlsx` grava uma planilha, e `--importar-folha` registra as respostas ([como usar](folha_de_decisoes.md)). O que ele aponta aparece também ao lado do número no chat, no painel e no relatório da semana. O que uma pessoa aceita vira uma marca de qualidade no NetCDF, só nos minutos aceitos ([detalhes](validacao.md#o-que-foi-aceito-entra-no-arquivo)). Tudo em [`validacao.md`](validacao.md).
+
+O teste do próprio validador, com chuva que ninguém viu, vai de janeiro a maio de 2027. As previsões já estão escritas: [`teste_de_2027.md`](teste_de_2027.md).
 
 ## Do NetCDF ao bruto
 
@@ -160,7 +163,7 @@ O logger grava o telegrama do Parsivel² com um campo por linha (`01:0000.597`, 
 - **Coerência:** a intensidade calculada do espectro dá 0,976 vez a do aparelho; a refletividade fica 0,56 dB abaixo.
 - **NetCDF:** 46 variáveis no modelo do `ld.b1` da ARM, nota 100 no esquema e no padrão ARM 1.3.
 - **Blocos brutos:** desde agosto de 2026, o dado só chega em blocos de vários dias (`Parsivel/*.gz`, mais de 200 MB descompactados). O bloco é lido aos pedaços e dividido por dia, com um inventário. No dia 25/08/2026, que existe dos dois jeitos, o dia tirado do bloco é igual ao arquivo diário do grupo nos 1440 minutos.
-- **Aparelho trocado:** o número de série é 390637 em janeiro de 2024 e 452948 em agosto de 2026. O NetCDF grava o do dia, e a conferência avisa quando muda.
+- **Aparelho trocado:** o número de série é 390637 até julho de 2024 e 452948 desde abril de 2026. O NetCDF grava o do dia, e a conferência avisa quando muda. **O segundo quase não vê gotas menores que 0,5 mm:** conta cerca de um quarto das que o primeiro contava, desde o primeiro mês. O total de chuva quase não muda; o número de partículas e o começo de N(D), sim ([`validacao.md`](validacao.md)).
 
 ### Estação meteorológica: criada por fichas
 
@@ -239,3 +242,5 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 - **Modelo na máquina (opcional):** `ollama pull qwen2.5-coder:7b` (4,7 GB, sem treino e sem placa de vídeo) para o segundo leitor da descrição de um formato novo. Sem ele, o agente segue só com as regras; a rotina diária não usa modelo.
 - **Outros aparelhos do FTP:** o Picarro, o MAAP, o campo elétrico e o GNSS já têm NetCDF, e o grupo decide quais entram na rotina ([`outros_aparelhos.md`](outros_aparelhos.md)). O ceilômetro e o MRR precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
 - **As decisões:** as 18 recomendações da validação e os pontos do arquivo NetCDF, na [folha de decisões](folha_de_decisoes.md).
+- **O Parsivel² novo:** conferir por que ele quase não registra gotas menores que 0,5 mm.
+- **O caderno de campo de 2027:** anotar limpezas, testes, defeitos e quedas de energia de janeiro a maio, e só mostrar em junho ([`teste_de_2027.md`](teste_de_2027.md)).

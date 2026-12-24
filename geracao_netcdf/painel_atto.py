@@ -270,6 +270,8 @@ def _validacao(st, saida: Path) -> None:
     st.markdown("**Parecer por mês**")
     st.dataframe(t, height=min(36 * len(t) + 40, 480))
     st.markdown("**Recomendações**")
+    st.caption("O que for aceito vira uma marca de qualidade no NetCDF na rotina do dia seguinte, só nesses minutos e sem mudar valor nenhum. No RD-80, "
+               "só com o esquema da proposta.")
     _folha(st, pasta)
     decisoes = PC.ler_decisoes(pasta)
     recs = json.loads((pasta / "recomendacoes.json").read_text(encoding="utf-8"))
@@ -285,6 +287,8 @@ def _validacao(st, saida: Path) -> None:
                         if x["eventos"] else f"{x['o_que_fazer'][0].upper()}{x['o_que_fazer'][1:]}: {x['motivo']}.")
             if d:
                 st.caption(f"{d['quando_utc']} UTC. {d['nota']}")
+            elif antes := PC.ja_dito(x, decisoes):
+                st.caption(f"{antes[0].upper()}{antes[1:]}. O problema continuou, e falta decidir sobre a parte nova.")
             with st.form(f"decidir_{x['id']}"):
                 resposta = st.radio("Decisão", ["aceita", "recusada"], horizontal=True)
                 por = st.text_input("Quem decidiu")

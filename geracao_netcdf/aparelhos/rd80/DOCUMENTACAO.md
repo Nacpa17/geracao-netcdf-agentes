@@ -89,6 +89,11 @@ momentos 3 e 6) só existem quando `Z > 0` e `W > 0`; senão NaN.
 
 Passo sem observação: contagens e intervalo ausentes → 4 + 8 = 12.
 
+Só com o esquema da proposta (`netCDF_info_proposta_arm.json`): 16, botão TEST;
+32, ruído na menor classe; 64, padrão eletrônico de falha de energia; 128 e 256,
+o que uma pessoa aceitou marcar, como dado que não serve ou que pede cuidado
+(`docs/decisoes_do_grupo.md`, Q1, Q2, Q4 e Q5).
+
 `qc_sample_interval` (mesmos bits do RD80-Processing 3.1) [DM]:
 
 | valor | quando |

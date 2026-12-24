@@ -71,6 +71,15 @@ def por_bascula(e: pd.DataFrame, a: str, b: str, prot, quais, trechos: list[dict
     return [{**t, "metricas": por_evento(e, a, b, prot, np.asarray(quais) & mes.between(t["de"], t["ate"]).to_numpy())} for t in trechos]
 
 
+def por_serie(e: pd.DataFrame, a: str, b: str, prot, quais, seriais: list[dict]) -> list[dict]:
+    """O par com cada Parsivel² à parte, se houve mais de um."""
+    if len(seriais) < 2 or not len(e):
+        return []
+    dia = e["inicio"].dt.strftime("%Y-%m-%d")
+    return [{"serial": x["serial"], "de": x["de"], "ate": x["ate"],
+             "metricas": por_evento(e, a, b, prot, np.asarray(quais) & dia.isin(x["dias"]).to_numpy())} for x in seriais]
+
+
 def janelas(series: dict[str, Serie], a: str, b: str, minutos: int, total_min_mm: float, prot,
             fora: np.ndarray | None = None, sem: np.ndarray | None = None) -> pd.DataFrame:
     """Janelas fixas de `minutos` com os dois completos e chuva em pelo menos um. `fora`: minutos a

@@ -1,6 +1,27 @@
 {
   "_sobre": "Gerado por geracao_netcdf.fisica_ficha a partir da ficha da física de met_campina; não edite à mão: edite a ficha e gere de novo.",
   "netcdf_format": "NETCDF4_CLASSIC",
+  "constantes": {
+    "decision_bits": {
+      "bad": 4,
+      "suspect": 5,
+      "variables": {
+        "default": [
+          "qc_tbrg_precip_total",
+          "qc_tbrg_precip_rate"
+        ],
+        "relogio": [
+          "qc_temp_mean",
+          "qc_rh_mean",
+          "qc_atmos_pressure",
+          "qc_wspd_mean",
+          "qc_wdir_mean",
+          "qc_tbrg_precip_total",
+          "qc_tbrg_precip_rate"
+        ]
+      }
+    }
+  },
   "global attributes": {
     "command_line": {
       "value": "__AUTO__",
@@ -76,6 +97,10 @@
     },
     "serial_number": {
       "value": "16840 (Campbell CR800 logger)",
+      "Optional": false
+    },
+    "quality_decisions": {
+      "value": "__AUTO__",
       "Optional": false
     }
   },
@@ -160,7 +185,11 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate"
     },
     "rh_mean": {
       "Datatype": "float32",
@@ -195,7 +224,11 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate"
     },
     "atmos_pressure": {
       "Datatype": "float32",
@@ -230,7 +263,11 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate"
     },
     "wspd_mean": {
       "Datatype": "float32",
@@ -265,7 +302,11 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate"
     },
     "wdir_mean": {
       "Datatype": "float32",
@@ -300,7 +341,11 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate"
     },
     "tbrg_precip_total": {
       "Datatype": "float32",
@@ -335,7 +380,11 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate"
     },
     "tbrg_precip_rate": {
       "Datatype": "float32",
@@ -370,7 +419,11 @@
       "bit_2_description": "Value is less than the valid_min.",
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
-      "bit_3_assessment": "Bad"
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate"
     },
     "lat": {
       "Datatype": "float32",

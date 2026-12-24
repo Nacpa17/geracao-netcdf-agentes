@@ -19,7 +19,7 @@ No painel, os dois botões estão na aba **Validação**.
 | Quem decidiu | o nome de quem decidiu |
 | Por quê, ou o que diz o caderno de campo | a data da limpeza, a queda de energia, o motivo da recusa |
 
-**Aba 2, arquivo NetCDF.** Os 13 pontos de [`decisoes_do_grupo.md`](decisoes_do_grupo.md), em uma linha cada. A resposta é `aprovado`, `recusado` ou `conversar`.
+**Aba 2, arquivo NetCDF.** Os 14 pontos de [`decisoes_do_grupo.md`](decisoes_do_grupo.md), em uma linha cada. A resposta é `aprovado`, `recusado` ou `conversar`.
 
 ## O que a importação faz
 
@@ -27,6 +27,8 @@ No painel, os dois botões estão na aba **Validação**.
 - Um número que não existe na rodada, ou uma resposta que não é uma das duas, é recusado com o motivo.
 - Importar a mesma folha de novo não repete nada. Mudar de ideia registra a resposta nova, e a antiga fica no histórico.
 - As decisões voltam no relatório seguinte e aparecem ao lado do número no chat, no painel e no relatório da semana.
+- **O que foi aceito vira marca no NetCDF**, só nos minutos de que a recomendação fala e sem mudar nenhum valor. A rotina do dia seguinte faz isso sozinha, também nos arquivos antigos; `atto-campina --aplicar-decisoes` faz na hora. No RD-80, só com o item Q5 aprovado. Detalhes em [`validacao.md`](validacao.md#o-que-foi-aceito-entra-no-arquivo).
+- Se o problema continua depois da resposta, a recomendação volta para a folha com a parte nova, dizendo o que já foi respondido e até quando.
 - Da segunda aba, a importação só diz o comando que gera o esquema com os itens aprovados. Ela não muda o esquema da rotina.
 
 A folha pode ser aberta no Excel, no Google Planilhas ou no LibreOffice, e volta em `.xlsx` ou `.csv`. A ordem das colunas pode mudar; os nomes, não.

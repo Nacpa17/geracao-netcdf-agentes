@@ -4,9 +4,9 @@
         geracao_netcdf/aparelhos/rd80/netCDF_info_proposta_arm.json
 
 Parte do esquema atual (o derivado do JSON do grupo) e muda só o que as propostas A1 a A8
-pedem, mais os testes de qualidade Q1, Q2 e Q4 (três bits) e a correção do tempo morto (Q3) em duas
-variáveis à parte. Os valores das medidas não mudam; mudam atributos, dois tipos, um nome, o formato e os
-bits novos do qc.
+pedem, mais os testes de qualidade Q1, Q2 e Q4 (três bits), as marcas do que uma pessoa aceitou (Q5, dois
+bits) e a correção do tempo morto (Q3) em duas variáveis à parte. Os valores das medidas não mudam; mudam
+atributos, dois tipos, um nome, o formato e os bits novos do qc.
 Para aplicar só uma parte, depois da decisão do grupo, diga os itens aprovados:
 
     python scripts/esquema_rd80_proposta_arm.py <de> <para> --itens A1 A2 A3 A4 A7 Q4
@@ -15,7 +15,7 @@ import argparse
 import copy
 import json
 
-ITENS = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "Q1", "Q2", "Q3", "Q4"]
+ITENS = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "Q1", "Q2", "Q3", "Q4", "Q5"]
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("de")
 ap.add_argument("para")
@@ -24,8 +24,8 @@ a = ap.parse_args()
 src, dst, itens = a.de, a.para, set(a.itens)
 if "A7" in itens and "A4" not in itens:
     ap.error("o A7 (NETCDF4_CLASSIC) depende do A4: o formato clássico não tem int64")
-if itens & {"Q1", "Q2", "Q4"} and "A5" not in itens:
-    ap.error("os bits Q1, Q2 e Q4 entram no qc_number_detected_particles como QC de várias variáveis: precisam do A5")
+if itens & {"Q1", "Q2", "Q4", "Q5"} and "A5" not in itens:
+    ap.error("os bits Q1, Q2, Q4 e Q5 entram no qc_number_detected_particles como QC de várias variáveis: precisam do A5")
 d = json.load(open(src, encoding="utf-8"))
 p = copy.deepcopy(d)
 g = p["global attributes"]
@@ -57,6 +57,8 @@ ordem = {}
 for nome, bloco in g.items():          # title no começo e doi_url logo depois do doi
     if nome == "description" and "A3" in itens:
         ordem["title"] = global_novo("title", TITULO)
+    if nome == "history" and "Q5" in itens:
+        ordem["quality_decisions"] = global_novo("quality_decisions", "__AUTO__")
     ordem[nome] = bloco
     if nome == "doi" and "A2" in itens:
         ordem["doi_url"] = global_novo("doi_url", url)
@@ -89,32 +91,46 @@ if "A7" in itens:
 # vão na seção "constantes": é ela que liga os testes no plug-in
 CONSTANTES = {}
 TESTES = {
-    "Q1": ("test_button", {"min_drops": 100, "min_fraction": 0.9, "rain_rate_mm_h": 0.1, "dry_minutes": 5}, 5, "Bad", "test_button",
-           "Counts match the processor TEST button: 100 or more drops, at least 90% of them in size classes 6 and 7 and half or more in "
-           "class 7, with no rain rate of 0.1 mm/h or more within 5 minutes."),
-    "Q2": ("noise", {"min_fraction": 1.0, "rain_rate_mm_h": 0.1, "dry_minutes": 5}, 6, "Indeterminate", "noise_in_smallest_class",
-           "Drops only in the smallest size class, with no rain rate of 0.1 mm/h or more within 5 minutes: likely wind or acoustic noise."),
-    "Q4": ("electronic_pattern", {"class_20_min": 25, "ratio_to_18_and_19": 5, "class_20_per_burst": 29.5, "class_6_per_burst": 11}, 7, "Bad",
-           "electronic_pattern",
-           "Counts match the pattern the processor records when the site power fluctuates (about 29 drops in class 20, none in classes 18 "
-           "and 19, 13 in class 6; once or more in the interval): not rain.")}
+    "Q1": ("test_button", {"min_drops": 100, "min_fraction": 0.9, "rain_rate_mm_h": 0.1, "dry_minutes": 5}),
+    "Q2": ("noise", {"min_fraction": 1.0, "rain_rate_mm_h": 0.1, "dry_minutes": 5}),
+    "Q4": ("electronic_pattern", {"class_20_min": 25, "ratio_to_18_and_19": 5, "class_20_per_burst": 29.5, "class_6_per_burst": 11})}
+# Q5. o que uma pessoa aceitou, das recomendações do segundo agente (geracao_netcdf/decisoes.py). O bit de
+# cada item é fixo, e o que não foi aprovado fica sem uso
+BITS = [
+    ("Q1", 5, "Bad", "test_button",
+     "Counts match the processor TEST button: 100 or more drops, at least 90% of them in size classes 6 and 7 and half or more in "
+     "class 7, with no rain rate of 0.1 mm/h or more within 5 minutes."),
+    ("Q2", 6, "Indeterminate", "noise_in_smallest_class",
+     "Drops only in the smallest size class, with no rain rate of 0.1 mm/h or more within 5 minutes: likely wind or acoustic noise."),
+    ("Q4", 7, "Bad", "electronic_pattern",
+     "Counts match the pattern the processor records when the site power fluctuates (about 29 drops in class 20, none in classes 18 "
+     "and 19, 13 in class 6; once or more in the interval): not rain."),
+    ("Q5", 8, "Bad", "flagged_bad_by_a_person",
+     "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions."),
+    ("Q5", 9, "Indeterminate", "flagged_suspect_by_a_person",
+     "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.")]
 aprovados = [x for x in TESTES if x in itens]
+usados = [bit for item, bit, *_ in BITS if item in itens]
 bits = extras["qc_number_detected_particles"]
-if aprovados:
-    CONSTANTES["count_tests"] = {TESTES[x][0]: TESTES[x][1] for x in aprovados}
-    maior = max(TESTES[x][2] for x in aprovados)
-    v["qc_number_detected_particles"]["valid_max"] = 2**maior - 1
-    for x in TESTES:                                           # o bit de cada teste é fixo, e o que não foi aprovado fica sem uso
-        _, _, bit, avaliacao, significado, descricao = TESTES[x]
-        if bit > maior:
+if usados:
+    if aprovados:
+        CONSTANTES["count_tests"] = {TESTES[x][0]: TESTES[x][1] for x in aprovados}
+    if "Q5" in itens:
+        CONSTANTES["decision_bits"] = {"bad": 8, "suspect": 9, "variables": {"default": ["qc_number_detected_particles"]}}
+    v["qc_number_detected_particles"]["valid_max"] = 2**max(usados) - 1
+    for item, bit, avaliacao, significado, descricao in BITS:
+        if bit > max(usados):
             continue
-        usado = x in aprovados
-        bits[f"bit_{bit}_description"] = descricao if usado else "Not used."
-        bits[f"bit_{bit}_assessment"] = avaliacao if usado else "Indeterminate"
+        bits[f"bit_{bit}_description"] = descricao if bit in usados else "Not used."
+        bits[f"bit_{bit}_assessment"] = avaliacao if bit in usados else "Indeterminate"
         bits["flag_masks"] = [*bits["flag_masks"], 2 ** (bit - 1)]
-        bits["flag_meanings"] += f" {significado if usado else f'bit_{bit}_not_used'}"
-    bits["comment"] += (" Bits 5 to 7 flag drops that did not fall; the counts and every variable derived from them are kept as "
-                        "recorded. To leave them out, ignore the minutes whose value has a bit assessed as Bad.")
+        bits["flag_meanings"] += f" {significado if bit in usados else f'bit_{bit}_not_used'}"
+    if aprovados:
+        bits["comment"] += " Bits 5 to 7 flag drops that did not fall."
+    if "Q5" in itens:
+        bits["comment"] += " Bits 8 and 9 carry what a person decided about these minutes."
+    bits["comment"] += (" The counts and every variable derived from them are kept as recorded. To leave the flagged minutes out, ignore "
+                        "those whose value has a bit assessed as Bad.")
 # Q3. as contagens ficam como o aparelho gravou, e o arquivo diz isso; as corrigidas do tempo morto vão ao
 # lado, em duas variáveis novas, para comparar
 if "Q3" in itens:
@@ -135,7 +151,7 @@ if "Q3" in itens:
 if CONSTANTES:
     p["constantes"] = CONSTANTES
 
-QUAIS = "as mudanças A1 a A8 e os itens Q1 a Q4" if itens == set(ITENS) else "os itens " + ", ".join(x for x in ITENS if x in itens)
+QUAIS = "as mudanças A1 a A8 e os itens Q1 a Q5" if itens == set(ITENS) else "os itens " + ", ".join(x for x in ITENS if x in itens)
 p["_sobre"] = (f"Proposta para o grupo, não é o padrão do pacote: esquema do RD-80 com {QUAIS} "
                "de docs/decisoes_do_grupo.md, gerado "
                "por scripts/esquema_rd80_proposta_arm.py a partir de netCDF_info.json. Uso: "

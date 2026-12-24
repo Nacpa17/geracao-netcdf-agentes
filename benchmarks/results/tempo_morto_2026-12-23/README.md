@@ -24,20 +24,24 @@ Nos 313 eventos em que o Parsivel² confirma o pluviômetro:
 | erro absoluto médio, sobre o total | 14,8% | 7,1% |
 | RD-80 / Parsivel² (95%) | 1,02 (1,01 a 1,03) | 1,14 (1,13 a 1,15) |
 
-A chuva do RD-80 aumenta 11%: 2% em chuva de até 0,5 mm/h e 16% acima de 50 mm/h. As gotas até 1 mm, em relação às do Parsivel²:
+A chuva do RD-80 aumenta 11%: 2% em chuva de até 0,5 mm/h e 16% acima de 50 mm/h. As gotas de 0,5 a 1 mm, em relação às do Parsivel²:
 
 | intensidade | como gravado | corrigido |
 |---|---|---|
-| 0,5 a 2,5 mm/h | 93% | 113% |
-| 2,5 a 10 mm/h | 90% | 137% |
-| 10 a 50 mm/h | 50% | 111% |
-| 50 mm/h ou mais | 8% | 26% |
+| 0,5 a 2,5 mm/h | 82% | 92% |
+| 2,5 a 10 mm/h | 78% | 106% |
+| 10 a 50 mm/h | 51% | 101% |
+| 50 mm/h ou mais | 11% | 33% |
+
+Esta tabela foi refeita em 24/12/2026. A primeira ia de 0,375 a 1 mm e misturava dois Parsivel² que não veem igual as gotas menores que 0,5 mm ([por quê](../../../docs/validacao.md#o-protocolo-e-a-primeira-execução)). Com ela, a correção parecia passar muito do ponto na chuva moderada (137%).
 
 ## Como ler
 
 - **A diferença para o pluviômetro deixa de depender da chuva.** Sem correção, o RD-80 fica mais longe dele quanto mais forte o evento. É o que o tempo morto faz. Com ela, os três grupos ficam em 0,96 ou 0,97.
 - **O RD-80 se afasta do Parsivel²**, porque o Parsivel² mede 15% menos que o pluviômetro nesses eventos. Se o pluviômetro estiver certo, a concordância entre os dois disdrômetros, sem correção, é de duas faltas do mesmo tamanho.
-- **Ainda falta na chuva violenta e sobra na moderada.** Acima de 50 mm/h, 29% das seis menores classes estão vazias, e classe vazia continua vazia. De 2,5 a 10 mm/h, a menor classe passa de 1,4 para 2,6 vezes a do Parsivel². Os dois instrumentos contam mal gotas desse tamanho, e aqui não há um terceiro para decidir.
+- **No conjunto, as gotas de 0,5 a 1 mm voltam ao lugar até 50 mm/h.** Acima disso ainda faltam: 29% das seis menores classes estão vazias, e classe vazia continua vazia.
+- **Classe a classe, nem tanto.** Em chuva de 2,5 a 10 mm/h, a classe de 0,5 a 0,625 mm passa de 0,97 para 1,5 vez a do Parsivel², e a de 0,9 mm fica em 0,75. O Parsivel² também conta mal perto de 0,5 mm.
+- **Abaixo de 0,5 mm não dá para dizer.** Os dois Parsivel² que já estiveram no sítio não concordam entre si nesse tamanho, e não há um terceiro instrumento para decidir.
 - O pluviômetro também erra. Com vento e com chuva forte ele perde água, e por isso 0,97 dele não é 0,97 da verdade.
 
 ## De onde vem a fórmula

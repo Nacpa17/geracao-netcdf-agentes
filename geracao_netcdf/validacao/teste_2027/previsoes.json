@@ -1,0 +1,275 @@
+{
+ "titulo": "O que se espera da chuva de janeiro a maio de 2027 no ATTO-Campina, escrito antes dela",
+ "fixado_em": "2026-12-24",
+ "de": "2027-01-01",
+ "ate": "2027-05-31",
+ "protocolo": {
+  "versao": "1.8",
+  "sha256": "583696484185e9ff8bf7762f175d5e4eddb386f6ce4c5ef83d608d931969f7a4"
+ },
+ "aparelhos": {
+  "parsivel2": "452948",
+  "bascula_mm": 0.203
+ },
+ "caderno": {
+  "achadas_min": 0.8,
+  "explicadas_min": 0.8,
+  "n_min": 5
+ },
+ "previsoes": [
+  {
+   "id": "P1",
+   "medida": "rd80/parsivel2",
+   "o_que": "RD-80 / Parsivel², nos eventos em que o pluviômetro confirma o Parsivel²",
+   "centro": 1.005,
+   "de": 0.95,
+   "ate": 1.06,
+   "formato": 2,
+   "n_min": 30,
+   "unidade": "eventos",
+   "depende_de": [
+    "parsivel2",
+    "met_campina"
+   ],
+   "de_onde": "94 eventos com os aparelhos de hoje; um mês se afasta 2,2% da média, em 12 meses"
+  },
+  {
+   "id": "P2",
+   "medida": "rd80/pluviometro",
+   "o_que": "RD-80 / pluviômetro, nos eventos em que o Parsivel² confirma o pluviômetro",
+   "centro": 0.893,
+   "de": 0.82,
+   "ate": 0.97,
+   "formato": 2,
+   "n_min": 30,
+   "unidade": "eventos",
+   "depende_de": [
+    "parsivel2",
+    "met_campina"
+   ],
+   "de_onde": "94 eventos com os aparelhos de hoje; um mês se afasta 3,7% da média, em 12 meses"
+  },
+  {
+   "id": "P3",
+   "medida": "parsivel2/pluviometro",
+   "o_que": "Parsivel² / pluviômetro, nos eventos em que o RD-80 confirma o pluviômetro",
+   "centro": 0.886,
+   "de": 0.83,
+   "ate": 0.95,
+   "formato": 2,
+   "n_min": 30,
+   "unidade": "eventos",
+   "depende_de": [
+    "parsivel2",
+    "met_campina"
+   ],
+   "de_onde": "95 eventos com os aparelhos de hoje; um mês se afasta 2,9% da média, em 12 meses"
+  },
+  {
+   "id": "P4",
+   "medida": "rd80/pluviometro, sem suspeito",
+   "o_que": "RD-80 / pluviômetro, nos eventos em que o agente não culpa nenhum dos dois (vale também sem o Parsivel²)",
+   "centro": 0.902,
+   "de": 0.84,
+   "ate": 0.97,
+   "formato": 2,
+   "n_min": 30,
+   "unidade": "eventos",
+   "depende_de": [
+    "met_campina"
+   ],
+   "de_onde": "277 eventos com os aparelhos de hoje; um mês se afasta 3,7% da média, em 21 meses"
+  },
+  {
+   "id": "P5",
+   "medida": "pequenas, 0.5",
+   "o_que": "Das gotas de 0,5 a 1 mm que o Parsivel² conta, quantas o RD-80 conta, em chuva de 0,5 a 2,5 mm/h",
+   "centro": 0.874,
+   "de": 0.79,
+   "ate": 0.96,
+   "formato": "%",
+   "n_min": 300,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ],
+   "de_onde": "3287 minutos com os aparelhos de hoje; um mês se afasta 4,9% da média, em 22 meses"
+  },
+  {
+   "id": "P6",
+   "medida": "pequenas, 2.5",
+   "o_que": "A mesma parcela, de 2,5 a 10 mm/h",
+   "centro": 0.807,
+   "de": 0.76,
+   "ate": 0.85,
+   "formato": "%",
+   "n_min": 300,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ],
+   "de_onde": "1956 minutos com os aparelhos de hoje; um mês se afasta 2,5% da média, em 19 meses"
+  },
+  {
+   "id": "P7",
+   "medida": "pequenas, 10",
+   "o_que": "A mesma parcela, de 10 a 50 mm/h",
+   "centro": 0.469,
+   "de": 0.42,
+   "ate": 0.52,
+   "formato": "%",
+   "n_min": 300,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ],
+   "de_onde": "1005 minutos com os aparelhos de hoje; um mês se afasta 4,3% da média, em 16 meses"
+  },
+  {
+   "id": "P8",
+   "medida": "pequenas, 50",
+   "o_que": "A mesma parcela, acima de 50 mm/h",
+   "centro": 0.083,
+   "de": 0.05,
+   "ate": 0.13,
+   "formato": "%",
+   "n_min": 60,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ],
+   "de_onde": "205 minutos com os aparelhos de hoje; um mês se afasta 18,7% da média, em 10 meses"
+  },
+  {
+   "id": "P9",
+   "medida": "variacao das grandes",
+   "o_que": "Quanto a parcela das gotas de 1,5 a 4 mm muda da chuva fraca para a forte",
+   "centro": 0.052,
+   "de": null,
+   "ate": 0.15,
+   "formato": "%",
+   "n_min": 300,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ]
+  },
+  {
+   "id": "P10",
+   "medida": "rd80 corrigido/pluviometro",
+   "o_que": "RD-80 com a correção do tempo morto / pluviômetro, nos eventos de P2",
+   "centro": 0.997,
+   "de": 0.92,
+   "ate": 1.08,
+   "formato": 2,
+   "n_min": 30,
+   "unidade": "eventos",
+   "depende_de": [
+    "parsivel2",
+    "met_campina"
+   ],
+   "de_onde": "94 eventos com os aparelhos de hoje; um mês se afasta 3,5% da média, em 12 meses"
+  },
+  {
+   "id": "P11",
+   "medida": "erro com a correcao / sem",
+   "o_que": "Erro absoluto do RD-80 contra o pluviômetro com a correção, dividido pelo erro sem ela",
+   "centro": 0.436,
+   "de": null,
+   "ate": 0.72,
+   "formato": 2,
+   "n_min": 30,
+   "unidade": "eventos",
+   "depende_de": [
+    "parsivel2",
+    "met_campina"
+   ],
+   "de_onde": "94 eventos com os aparelhos de hoje; um mês se afasta 23% da média, em 12 meses"
+  },
+  {
+   "id": "P12",
+   "medida": "pequenas corrigidas, 2.5",
+   "o_que": "A parcela de P6, depois da correção do tempo morto",
+   "centro": 1.073,
+   "de": 1.02,
+   "ate": 1.13,
+   "formato": "%",
+   "n_min": 300,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ],
+   "de_onde": "1972 minutos com os aparelhos de hoje; um mês se afasta 2,4% da média, em 19 meses"
+  },
+  {
+   "id": "P13",
+   "medida": "pequenas corrigidas, 10",
+   "o_que": "A parcela de P7, depois da correção do tempo morto",
+   "centro": 0.922,
+   "de": 0.82,
+   "ate": 1.04,
+   "formato": "%",
+   "n_min": 300,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ],
+   "de_onde": "1000 minutos com os aparelhos de hoje; um mês se afasta 5,4% da média, em 16 meses"
+  },
+  {
+   "id": "P14",
+   "medida": "escala do diametro",
+   "o_que": "Por quanto multiplicar os diâmetros do RD-80 para o espectro dele cair sobre o do Parsivel²",
+   "centro": 0.955,
+   "de": 0.943,
+   "ate": 0.967,
+   "formato": 3,
+   "n_min": 1000,
+   "unidade": "minutos",
+   "depende_de": [
+    "parsivel2"
+   ],
+   "de_onde": "6225 minutos com os aparelhos de hoje; um mês se afasta 0,6% da média, em 20 meses"
+  },
+  {
+   "id": "P15",
+   "medida": "padrao eletronico, parsivel2 seco",
+   "o_que": "Dos minutos com o padrão eletrônico, em quantos o Parsivel² não vê nenhuma gota",
+   "centro": 1.0,
+   "de": 0.99,
+   "ate": null,
+   "formato": "%",
+   "n_min": 5,
+   "unidade": "minutos",
+   "depende_de": []
+  },
+  {
+   "id": "P16",
+   "medida": "relogio",
+   "o_que": "Defasagem mediana entre o RD-80 e o Parsivel², em minutos",
+   "centro": 0.0,
+   "de": null,
+   "ate": 1.0,
+   "formato": 0,
+   "n_min": 30,
+   "unidade": "eventos",
+   "depende_de": []
+  },
+  {
+   "id": "P17",
+   "medida": "auditoria",
+   "o_que": "Arquivos iguais ao bruto do servidor, em todas as variáveis",
+   "centro": null,
+   "de": 1.0,
+   "ate": null,
+   "formato": "%",
+   "n_min": 60,
+   "unidade": "arquivos",
+   "depende_de": []
+  }
+ ],
+ "ensaio": {
+  "dentro": 46,
+  "de": 50
+ }
+}

@@ -417,11 +417,12 @@ class Investigador:
         classes = np.array(self.prot["instrumentos"]["rd80"]["classes"])
         nr = rd.contagens(x.a, x.b)[1].sum(axis=0) / self.prot["instrumentos"]["rd80"]["area_m2"]
         np_ = pa.contagens(x.a, x.b)[1].sum(axis=0) / area_efetiva_m2(MEIO_D)
-        peq = nr[(classes[:, 0] >= 0.4) & (classes[:, 0] < 1.0)].sum() / max(np_[(MEIO_D >= 0.4) & (MEIO_D < 1.0)].sum(), 1)
+        lo = self.prot["espectro"]["faixa_mm"][0]                 # as menores dependem de qual Parsivel² está lá
+        peq = nr[(classes[:, 0] >= lo) & (classes[:, 0] < 1.0)].sum() / max(np_[(MEIO_D >= lo) & (MEIO_D < 1.0)].sum(), 1)
         gra = nr[(classes[:, 0] >= 1.5) & (classes[:, 0] < 5.0)].sum() / max(np_[(MEIO_D >= 1.5) & (MEIO_D < 5.0)].sum(), 1)
         return x["mm_rd80"] < x["mm_parsivel2"] and peq < h["pequenas_max"] and h["grandes"][0] <= gra <= h["grandes"][1], \
             {"razao_ate_1mm": round(float(peq), 2), "razao_acima_de_1_5mm": round(float(gra), 2)}, \
-            f"contou {peq:.0%} das gotas até 1 mm do Parsivel² e {gra:.0%} das maiores que 1,5 mm"
+            f"contou {peq:.0%} das gotas de 0,5 a 1 mm do Parsivel² e {gra:.0%} das maiores que 1,5 mm"
 
     def _respingo(self, i, x, a, outros):
         if a != "parsivel2":

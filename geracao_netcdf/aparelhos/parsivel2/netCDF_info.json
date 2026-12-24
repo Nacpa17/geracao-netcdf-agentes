@@ -8,6 +8,36 @@
     "variáveis do telegrama (weather_code, mor_visibility, snow_depth_intensity, laserband_amplitude, sensor_temperature, heating_current, sensor_voltage...): marcar 'Optional': true as que o logger do ATTO não grava",
     "global doi, doi_url e dod_version: 'unknown' até o grupo definir (não reaproveitar os da ARM)"
   ],
+  "constantes": {
+    "decision_bits": {
+      "bad": 4,
+      "suspect": 5,
+      "variables": {
+        "default": [
+          "qc_precip_rate",
+          "qc_weather_code",
+          "qc_equivalent_radar_reflectivity_ott",
+          "qc_number_detected_particles",
+          "qc_mor_visibility",
+          "qc_snow_depth_intensity"
+        ],
+        "relogio": [
+          "qc_precip_rate",
+          "qc_weather_code",
+          "qc_equivalent_radar_reflectivity_ott",
+          "qc_number_detected_particles",
+          "qc_mor_visibility",
+          "qc_snow_depth_intensity",
+          "qc_laserband_amplitude",
+          "qc_heating_current",
+          "qc_sensor_voltage"
+        ],
+        "incoerencia_interna": [
+          "qc_precip_rate"
+        ]
+      }
+    }
+  },
   "global attributes": {
     "command_line": {
       "value": "__AUTO__",
@@ -63,6 +93,10 @@
     },
     "datastream": {
       "value": "attldCA.b1",
+      "Optional": false
+    },
+    "quality_decisions": {
+      "value": "__AUTO__",
       "Optional": false
     },
     "history": {
@@ -173,6 +207,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "weather_code": {
@@ -206,6 +244,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "equivalent_radar_reflectivity_ott": {
@@ -239,6 +281,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "number_detected_particles": {
@@ -272,6 +318,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "mor_visibility": {
@@ -306,6 +356,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "snow_depth_intensity": {
@@ -340,6 +394,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "laserband_amplitude": {
@@ -373,6 +431,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "sensor_temperature": {
@@ -419,6 +481,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "sensor_voltage": {
@@ -452,6 +518,10 @@
       "bit_2_assessment": "Bad",
       "bit_3_description": "Value is greater than the valid_max.",
       "bit_3_assessment": "Bad",
+      "bit_4_description": "Flagged as bad by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_4_assessment": "Bad",
+      "bit_5_description": "Flagged as suspect by a person after the validation of the site instruments, see the global attribute quality_decisions.",
+      "bit_5_assessment": "Indeterminate",
       "standard_name": "quality_flag"
     },
     "particle_size": {

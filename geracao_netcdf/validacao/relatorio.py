@@ -213,6 +213,7 @@ def _linhas_do_par(r: dict) -> list[list]:
         linhas += [linha(f"{nome}, todos os eventos", d["todos"]), linha(f"{nome}, referência confirmada", d["referencia_confirmada"]),
                    linha(f"{nome}, confirmada, dados novos", d["confirmada_novos"]) if (d["confirmada_ja_vistos"] or {}).get("n") else None,
                    *[linha(f"{nome}, báscula de {n(x['mm'], 3)} mm", x["metricas"]) for x in d.get("confirmada_por_bascula") or []],
+                   *([linha(f"{nome}, Parsivel² {x['serial']}", x["metricas"]) for x in d.get("confirmada_por_serie") or []] if chave == "rd80 x parsivel2" else []),
                    linha(f"{nome}, janelas de 10 min", d["janelas"].get("10")), linha(f"{nome}, janelas de 60 min", d["janelas"].get("60"))]
     linhas.append(linha("RD-80 e Parsivel², 5 min (mm/h)", p.get("disdrometros_5min")))
     return [x for x in linhas if x]
@@ -298,7 +299,7 @@ def _padrao(ax, a) -> np.ndarray:
     return um
 
 
-def _espectros(fig, y: float, r: dict) -> float:
+def _espectros(fig, y: float, r: dict, alto: float = 0.20) -> float:
     s = r["espectros"]
     faixas = s["faixas"]
     d = np.array(s["diametro_mm"])
@@ -306,7 +307,7 @@ def _espectros(fig, y: float, r: dict) -> float:
     larg = (X1 - X0 - 0.05 - 0.03 * (k - 1)) / k
     for i, f in enumerate(faixas):
         x = X0 + 0.05 + i * (larg + 0.03)
-        ax = fig.add_axes([x, y - 0.20, larg, 0.20])
+        ax = fig.add_axes([x, y - alto, larg, alto])
         for a, sinal, chave in (("rd80", "-o", "n_rd80"), ("parsivel2", "--s", "n_parsivel2")):
             v = np.array(f[chave], dtype=float)
             ax.semilogy(d, np.where(v > 0, v, np.nan), sinal, color=CORES[a], ms=3, lw=1.3, mec="white", mew=0.4, label=NOME[a])
@@ -319,7 +320,7 @@ def _espectros(fig, y: float, r: dict) -> float:
         else:
             ax.set_ylabel("gotas por m³ e mm")
             ax.legend(loc="lower left", fontsize=7.5, handlelength=2.2, borderaxespad=0.1)
-        ax2 = fig.add_axes([x, y - 0.335, larg, 0.115])
+        ax2 = fig.add_axes([x, y - alto - 0.135, larg, 0.115])
         q, ic = np.array(f["razao"], dtype=float), np.array(f["ic_razao"], dtype=float)
         ax2.axhline(1, color=EIXO, lw=0.9)
         tem = np.isfinite(ic).all(axis=0)
@@ -334,7 +335,7 @@ def _espectros(fig, y: float, r: dict) -> float:
             ax2.tick_params(labelleft=False)
         else:
             ax2.set_ylabel("RD-80 / Parsivel²")
-    return y - 0.335 - 0.05
+    return y - alto - 0.135 - 0.05
 
 
 def _exemplos(a, quantos: int = 4) -> list[int]:
@@ -524,22 +525,33 @@ def _pagina_espectros(p: Pdf, a) -> None:
         return
     p.nova("Os espectros de gotas dos dois disdrômetros",
            "Média dos minutos com chuva nos dois, pela intensidade média dos dois. Contagens do RD-80 repartidas nas classes do Parsivel², cada uma dividida pela área do seu instrumento.")
-    p.y = _espectros(p.fig, p.y - 0.022, r)
+    por = [x for x in s.get("por_serie") or [] if x["faixas"]]
+    a_parte = len(por) > 1 or any((x["menores"] or {}).get("nao_ve") for x in por)
+    p.y = _espectros(p.fig, p.y - 0.022, r, 0.14 if a_parte else 0.20)
     p.texto("Em cima, a concentração. Embaixo, a razão, com o intervalo de 95% em azul-claro.", cor=TINTA2, tam=8)
     p.tabela([("Intensidade (mm/h)", 0.0, "left"), ("Minutos", 0.30, "right"), ("Dias", 0.38, "right"), ("Número de gotas", 0.55, "right"), ("Água", 0.67, "right"),
               ("Refletividade", 0.82, "right")],
              [[(f"{f['de']:g} a {f['ate']:g}" if f["ate"] else f"acima de {f['de']:g}").replace(".", ","), f["minutos"], f["dias"], n(f["momentos"]["gotas"], 2),
                n(f["momentos"]["agua"], 2), n(f["momentos"]["refletividade"], 2)] for f in s["faixas"]])
-    p.texto("RD-80 / Parsivel² na faixa de 0,375 a 5 mm. O número de gotas é decidido pelas pequenas, e a refletividade, pelas grandes.", cor=TINTA2, tam=8)
+    p.texto("RD-80 / Parsivel² na faixa de 0,5 a 5 mm. O número de gotas é decidido pelas pequenas, e a refletividade, pelas grandes.", cor=TINTA2, tam=8)
     m = s.get("tempo_morto") or {}
     if m.get("aparece") is not None:
         p.titulo("Gotas pequenas na chuva forte")
-        p.texto("Parcela que o RD-80 conta, em relação ao Parsivel², das gotas até 1 mm: " + "; ".join(
+        p.texto("Parcela que o RD-80 conta, em relação ao Parsivel², das gotas de 0,5 a 1 mm: " + "; ".join(
             f"{x['de']:g}".replace(".", ",") + (f" a {x['ate']:g}" if x["ate"] else " ou mais").replace(".", ",") + f" mm/h, {pct(x['pequenas'])}" for x in m["faixas"])
             + ". Das de 1,5 a 4 mm: " + ", ".join(pct(x["grandes"]) for x in m["faixas"]) + ".")
         p.texto("A falta das pequenas cresce com a chuva, e a das grandes não. É o que o tempo morto do RD-80 faz: depois de cada gota o cone ainda balança, e as pequenas que "
                 "chegam nesse instante não são contadas. O NetCDF guarda as contagens sem essa correção. Vale avaliar a correção antes de usar N(D) abaixo de 1 mm em chuva forte."
                 if m["aparece"] else "A falta das gotas pequenas não cresce com a chuva neste período.")
+    if a_parte:
+        p.titulo("Cada Parsivel² à parte")
+        faixas = [(f"{x['de']:g} a {x['ate']:g}" if x["ate"] else f"acima de {x['de']:g}").replace(".", ",") for x in max(por, key=lambda x: len(x["faixas"]))["faixas"]]
+        p.tabela([("Série", 0.0, "left"), ("Período", 0.13, "left"), *[(f, 0.50 + 0.115 * i, "right") for i, f in enumerate(faixas)], ("0,375 a 0,5 mm", 1.0, "right")],
+                 [[x["serial"], f"{_data(x['de'])} a {_data(x['ate'])}", *[next((pct(z["pequenas"]) for z in x["faixas"] if z["de"] == f["de"]), "") for f in max(por, key=lambda x: len(x["faixas"]))["faixas"]],
+                   pct(x["menores"]["razao"]) if x["menores"] else ""] for x in por], tam=7.8)
+        p.texto("Colunas do meio: a parcela das gotas de 0,5 a 1 mm que o RD-80 conta, por intensidade em mm/h. Última coluna: quantas gotas de 0,375 a 0,5 mm o Parsivel² conta, em relação "
+                "às que o RD-80 indica, na proporção das classes vizinhas. " + " ".join(f"O de série {x['serial']} quase não as vê, e por isso elas ficam fora da comparação." for x in por if (x["menores"] or {}).get("nao_ve")),
+                cor=TINTA2, tam=8)
     d = [x for x in r["tendencia"] if x.get("diametro")]
     if d:
         p.titulo("Escala de diâmetro")
@@ -734,7 +746,7 @@ def markdown(a) -> str:
     for x in r["recomendacoes"]:
         d = x.get("decisao")
         L.append(f"- **{x['id']}**, {NOME[x['aparelho']]}, {_data(x['de'], x['eventos'] == 0)}" + (f" a {_data(x['ate'], x['eventos'] == 0)}" if (x["eventos"] or x["causa"] == "mudo") and x["ate"][:10] != x["de"][:10] else "")
-                 + f": {x['o_que_fazer']}. {x['motivo'][0].upper() + x['motivo'][1:]}." + (f" Decisão: {d['resposta']} por {d['por']}." if d else ""))
+                 + f": {x['o_que_fazer']}. {x['motivo'][0].upper() + x['motivo'][1:]}." + (f" Decisão: {d['resposta']} por {d['por']}." if d else f" Esperando decisão ({x['ja_dito']}, e o problema continuou)." if x.get("ja_dito") else ""))
     if not r["recomendacoes"]:
         L.append("Nenhuma.")
     if len(a.e):

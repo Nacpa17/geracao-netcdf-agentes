@@ -4,6 +4,7 @@ estação meteorológica).
     atto-campina --ontem --avisar           # todo dia: ontem e os dias ainda incompletos
     atto-campina --de 2024-01-19 --ate 2024-01-21
     atto-campina --semana --avisar          # relatório da última semana completa, em PDF
+    atto-campina --aplicar-decisoes         # marca nos arquivos já gerados o que as pessoas aceitaram
     atto-campina --rastrear arquivo.nc      # do NetCDF ao bruto e à URL de origem
     atto-campina --verificar                # confere a máquina: rede, disco, relógio, e-mail
     atto-campina --testar-email             # manda um e-mail de teste
@@ -26,6 +27,9 @@ estação por volta das 10:20 UTC, com o arquivo da véspera; o Parsivel² em bl
 poucas semanas. Por isso o --ontem não se assusta com o dia pela metade e volta aos dias
 anteriores até eles se completarem (e recupera sozinho o que perdeu com a máquina desligada).
 
+O que uma pessoa aceitou, das recomendações do segundo agente, entra no arquivo como uma marca de
+qualidade (geracao_netcdf/decisoes.py). A rotina refaz sozinha os dias em que isso mudou, também os antigos.
+
 Saída: <saida>/<aparelho>/*.nc, <saida>/figuras/*.png, <saida>/conferencia.json,
 <saida>/CONFERENCIA.md, <saida>/estado.json (o livro dos dias) e <saida>/logs/. Códigos de
 saída: 0 sem alertas, 1 com alertas, 2 erro na chamada. Nada aqui usa GPU nem modelo de
@@ -34,6 +38,7 @@ linguagem.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shlex
 import shutil
@@ -44,11 +49,12 @@ from types import SimpleNamespace
 
 import pandas as pd
 
-from geracao_netcdf import VERSAO, autoconferencia as AC, coleta as C, fisica_ficha as FF, produto as P
+from geracao_netcdf import VERSAO, autoconferencia as AC, coleta as C, decisoes as DE, fisica_ficha as FF, produto as P
 from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar, listar as listar_aparelhos
 from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
 from geracao_netcdf.estado import EmUso, Estado, Trava, assinatura, gravar_json
 from geracao_netcdf.gerar import gerar
+from geracao_netcdf.utils import abrir_nc
 
 APARELHOS = ("rd80", "parsivel2", "met_campina")         # os da rotina, por padrão
 
@@ -169,8 +175,13 @@ def arquivo_do_esquema(ap: str, proposta: bool = False) -> Path:
     return novo if proposta and novo.exists() else pasta / "netCDF_info.json"
 
 
+def tem_marca(ap: str, proposta: bool = False) -> bool:
+    """Se o esquema do aparelho tem onde pôr a marca do que uma pessoa aceitou."""
+    return bool(carregar_esquema(arquivo_do_esquema(ap, proposta)).constantes.get("decision_bits"))
+
+
 def processar_dia(ap: str, dia: pd.Timestamp, arquivos: C.Brutos, saida: Path, serial_antes: str | None,
-                  linha: str, proposta: bool = False) -> tuple[dict, list[AC.Achado]]:
+                  linha: str, proposta: bool = False, decisoes: list[DE.Decisao] | None = None) -> tuple[dict, list[AC.Achado]]:
     """Lê, gera o NetCDF, valida e confere. Devolve o registro do dia e os achados. O NetCDF só
     vai para a pasta do aparelho se passar no validador; reprovado, fica em reprovados/."""
     pasta = caminho_do_aparelho(ap)
@@ -194,7 +205,7 @@ def processar_dia(ap: str, dia: pd.Timestamp, arquivos: C.Brutos, saida: Path, s
     trabalho = saida / ".trabalho" / ap
     shutil.rmtree(trabalho, ignore_errors=True)
     try:
-        rel = gerar(lido, arquivos.origem, esq, const, trabalho, dias=[dia], linha_de_comando=linha)
+        rel = gerar(lido, arquivos.origem, esq, const, trabalho, dias=[dia], linha_de_comando=linha, decisoes=decisoes)
     except Exception as e:                   # um dia ruim não para os outros
         return registro, [AC.Achado(ap, AC.ALERTA, "ERRO_NA_GERACAO", f"{type(e).__name__}: {e}", d)]
     if not rel:
@@ -219,6 +230,97 @@ def processar_dia(ap: str, dia: pd.Timestamp, arquivos: C.Brutos, saida: Path, s
         seriais = sorted({str(int(s)) for s in do_dia["serial_number"].dropna().unique()})
         registro["serial"] = seriais[-1] if seriais else None
     return registro, achados
+
+
+def _assinatura_do_dia(ap, dia, arquivos: C.Brutos, espelho, proposta: bool, decididas: list[DE.Decisao]) -> str:
+    """De que o arquivo do dia é feito: os brutos, o esquema e o que as pessoas aceitaram. Se algum muda, o dia é refeito."""
+    assin = assinatura([(p.name, espelho.sha(p)) for p in arquivos.origem])
+    if arquivo_do_esquema(ap, proposta) != arquivo_do_esquema(ap):
+        assin += "+proposta"
+    marcas = DE.assinatura(DE.do_dia(decididas, dia))
+    return assin + (f"+decisoes:{marcas}" if marcas else "")
+
+
+def _fazer(ap, dia, arquivos, saida, estado: Estado, linha, proposta, decididas, assin, agora) -> dict:
+    """Processa o dia e anota no livro."""
+    registro, achados = processar_dia(ap, dia, arquivos, saida, estado.serial_antes(ap, dia), linha, proposta, decididas)
+    registro.update(assinatura=assin, versao=VERSAO, processado_em=f"{agora:%Y-%m-%d %H:%M:%S}", achados=[a.to_dict() for a in achados],
+                    decisoes=DE.assinatura(DE.do_dia(decididas, dia)))
+    estado.anotar(ap, dia, registro)
+    return registro
+
+
+def dias_com_decisao_nova(saida: Path, estado: Estado, ap: str, decididas: list[DE.Decisao]) -> dict[pd.Timestamp, int]:
+    """{dia já gerado em que o que as pessoas aceitaram não é mais o que está no arquivo: de quantos brutos ele saiu}.
+    Um NetCDF de que o livro não sabe (veio de outra pasta) também conta."""
+    livro = estado.dias.get(ap, {})
+    tocados = DE.dias(decididas) | {d for d, r in livro.items() if r.get("decisoes")}
+    soltos = {p.name.split(".")[-3]: p for p in (saida / ap).glob("*.nc")} if tocados - set(livro) else {}
+    fora = {}
+    for d in sorted(tocados):
+        r, dia = livro.get(d), pd.Timestamp(d)
+        if r is None and (p := soltos.get(f"{dia:%Y%m%d}")):
+            with abrir_nc(p) as nc:
+                r = {"netcdf": p.name, "arquivos": len(json.loads(getattr(nc, "input_sha256", "{}")))}
+        if r and r.get("netcdf") and (r.get("decisoes") or "") != DE.assinatura(DE.do_dia(decididas, dia)):
+            fora[dia] = r.get("arquivos") or 1
+    return fora
+
+
+def _aplicar(ap, menos: set, espelho, estado: Estado, saida, linha, proposta, decididas, agora, trava, com_rede, log) -> tuple[list[str], list[str]]:
+    """Refaz os dias já gerados (fora os de `menos`) em que as decisões mudaram. Os achados desses dias ficam no
+    livro, e não viram alerta: são antigos. Devolve (os refeitos, os que ficaram como estavam por falta do bruto)."""
+    brutos_de = dias_com_decisao_nova(saida, estado, ap, decididas)
+    dias = [d for d in brutos_de if d not in menos]
+    feitos: list[str] = []
+    sem_bruto: list[str] = []
+    if not dias:
+        return feitos, sem_bruto
+    log(f"[decisoes] {ap}: o que as pessoas aceitaram mudou em {len(dias)} dia(s) já gerado(s), de {dias[0]:%d/%m/%Y} a {dias[-1]:%d/%m/%Y}")
+    indice = None
+    if ap in C.INDICES and com_rede:
+        try:
+            indice = C.listar(f"{espelho.base}{C.INDICES[ap]}")
+        except OSError:
+            com_rede = False                                 # com o que já está na máquina
+    for k in range(0, len(dias), 40):                        # em partes, para não perder tudo se cair no meio
+        parte = dias[k:k + 40]
+        try:
+            por_dia = brutos(ap, parte, espelho, indice, com_rede, log)
+        except OSError:
+            com_rede, indice = False, None
+            por_dia = brutos(ap, parte, espelho, None, False, log)
+        for dia in parte:
+            arquivos = por_dia.get(dia) or C.Brutos([], [])
+            if len(arquivos.origem) < brutos_de[dia]:                                     # faria um arquivo pior que o que já há
+                sem_bruto.append(f"{dia:%Y-%m-%d}")
+                continue
+            trava.renovar()
+            _fazer(ap, dia, arquivos, saida, estado, linha, proposta, decididas, _assinatura_do_dia(ap, dia, arquivos, espelho, proposta, decididas), agora)
+            feitos.append(f"{dia:%Y-%m-%d}")
+        estado.salvar()
+    log(f"[decisoes] {ap}: {len(feitos)} dia(s) refeito(s)" + (f"; {len(sem_bruto)} sem o bruto, que ficaram como estavam" if sem_bruto else ""))
+    return feitos, sem_bruto
+
+
+def aplicar_decisoes(aparelhos, dados: str | Path, saida: str | Path, baixar: bool = True, proposta: bool = False, log=print,
+                     agora: pd.Timestamp | None = None) -> dict[str, dict]:
+    """--aplicar-decisoes: o que a rotina faria amanhã, agora. Um registro por aparelho com alguma decisão."""
+    saida = Path(saida)
+    fora: dict[str, dict] = {}
+    agora = agora if agora is not None else pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
+    with Trava(saida) as trava:
+        espelho, estado, log = C.Espelho(Path(dados)), Estado(saida), Diario(saida, log)
+        linha = " ".join(shlex.quote(a) for a in sys.argv)
+        for ap in aparelhos:
+            todas = DE.aceitas(saida, ap)
+            marca = tem_marca(ap, proposta)
+            feitos, sem_bruto = _aplicar(ap, set(), espelho, estado, saida, linha, proposta, todas, agora, trava, baixar, log) if marca else ([], [])
+            if todas or feitos or sem_bruto:
+                fora[ap] = {"decisoes": len(todas), "refeitos": len(feitos), "sem_bruto": len(sem_bruto), "tem_marca": marca,
+                            "dias_marcados": sum(1 for r in estado.dias.get(ap, {}).values() if r.get("decisoes"))}
+        shutil.rmtree(saida / ".trabalho", ignore_errors=True)
+    return fora
 
 
 # --------------------------------------------------------------------------
@@ -288,9 +390,13 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
     log(f"[atto] {'rotina diária' if ao_vivo else 'período'}: "
         f"{', '.join(aparelhos)}; {min(dias):%d/%m/%Y}" + (f" a {ontem:%d/%m/%Y}" if len(dias) > 1 else ""))
     achados: list[AC.Achado] = []
+    if ilegiveis := DE.ler(saida)[1]:
+        achados.append(AC.Achado("decisoes", AC.AVISO, "DECISAO_ILEGIVEL", f"validacao/decisoes.jsonl tem {ilegiveis} linha(s) sem leitura (a energia caiu na "
+                                 "hora de gravar?); o que elas diziam precisa ser registrado de novo"))
     erros_ftp: list[str] = []
     olhados: set[pd.Timestamp] = set(dias)
     refeitos: dict[str, list[str]] = {}
+    marcados: dict[str, list[str]] = {}
     chegada: dict[str, str] = {}
 
     for ap in aparelhos:
@@ -302,6 +408,8 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
                 erros_ftp.append(str(e))
                 com_rede = False                    # segue com o que já está no espelho
         dias_ap = dias_a_olhar(ap, ontem, estado, recuperar) if ao_vivo else dias
+        marca = tem_marca(ap, proposta)
+        decididas = DE.aceitas(saida, ap) if marca else []
         try:
             por_dia = brutos(ap, dias_ap, espelho, indice, com_rede, log)
         except OSError as e:
@@ -312,17 +420,12 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
         for dia in dias_ap:
             d = f"{dia:%Y-%m-%d}"
             arquivos = por_dia.get(dia) or C.Brutos([], [])
-            assin = assinatura([(p.name, espelho.sha(p)) for p in arquivos.origem])
-            if arquivo_do_esquema(ap, proposta) != arquivo_do_esquema(ap):     # trocar de esquema refaz o dia
-                assin += "+proposta"
+            assin = _assinatura_do_dia(ap, dia, arquivos, espelho, proposta, decididas)
             registro = None if refazer else estado.feito(ap, dia, assin, VERSAO)
             novo = registro is None
             if novo:
                 trava.renovar()
-                registro, do_dia = processar_dia(ap, dia, arquivos, saida, estado.serial_antes(ap, dia), linha, proposta)
-                registro.update(assinatura=assin, versao=VERSAO, processado_em=f"{agora:%Y-%m-%d %H:%M:%S}",
-                                achados=[a.to_dict() for a in do_dia])
-                estado.anotar(ap, dia, registro)
+                registro = _fazer(ap, dia, arquivos, saida, estado, linha, proposta, decididas, assin, agora)
                 if registro["passos_com_dado"]:
                     refeitos.setdefault(ap, []).append(d)
             # na rotina diária, o relatório é do dia de ontem, do que foi refeito e do que falta
@@ -335,6 +438,13 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
             if not sem_leitura:
                 achados.append(AC.cobertura(ap, registro["passos_com_dado"], registro["passos"], d, falta))
             achados += [AC.Achado(**a) for a in registro["achados"]]
+        if ao_vivo and marca:                       # uma decisão pode ser sobre um mês de dois anos atrás
+            feitos, sem_bruto = _aplicar(ap, set(dias_ap), espelho, estado, saida, linha, proposta, decididas, agora, trava, com_rede, log)
+            if feitos:
+                marcados[ap] = feitos
+            if sem_bruto:
+                achados.append(AC.Achado(ap, AC.AVISO, "DECISAO_SEM_BRUTO", "o arquivo não ganhou a marca de uma decisão nova, porque o bruto não está na "
+                                         f"máquina nem no servidor: {AC._faixa_de_dias(sem_bruto)}"))
         estado.salvar()                             # o que já foi feito não se perde se algo cair
         if ap == "parsivel2" and ultimo is not None:       # até o último telegrama de verdade
             ultimo = min(ultimo, estado.ultimo_registro(ap) or ultimo)
@@ -370,6 +480,9 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
     if any(refeitos.values()) and ao_vivo:
         md += "\n## Processado agora\n" + "".join(
             f"- {AC.NOME.get(a, a)}: {AC._faixa_de_dias(ds)}\n" for a, ds in refeitos.items())
+    if marcados:
+        md += "\n## Refeitos pelas decisões\n\nO que as pessoas aceitaram das recomendações do segundo agente agora está marcado em:\n\n" + "".join(
+            f"- {AC.NOME.get(a, a)}: {AC._faixa_de_dias(ds)}\n" for a, ds in marcados.items())
     if semana:
         estado.salvar()
         shutil.rmtree(saida / ".trabalho", ignore_errors=True)
@@ -425,6 +538,20 @@ def _figuras(saida, dias, aparelhos, refeitos, ao_vivo, semana, ontem, achados) 
     return imagens
 
 
+def texto_das_decisoes(r: dict[str, dict]) -> str:
+    if not r:
+        return "Nenhuma decisão aceita: nada a marcar."
+    linhas = []
+    for ap, x in r.items():
+        nome = AC.NOME.get(ap, ap)
+        if not x["tem_marca"]:
+            linhas.append(f"{nome}: {x['decisoes']} decisão(ões) aceita(s), e o esquema do grupo não tem onde marcar. Com --proposta, tem (docs/decisoes_do_grupo.md, Q5).")
+            continue
+        linhas.append(f"{nome}: {x['decisoes']} decisão(ões) aceita(s), {x['refeitos']} dia(s) refeito(s) agora, {x['dias_marcados']} com marca"
+                      + (f"; {x['sem_bruto']} sem o bruto, que ficaram como estavam" if x["sem_bruto"] else "") + ".")
+    return "\n".join(linhas)
+
+
 def _semana(a, cfg) -> int:
     """--semana: garante os sete dias processados e faz o relatório."""
     from geracao_netcdf import aviso, relatorio_semanal as RS
@@ -463,6 +590,9 @@ def main(argv=None) -> int:
     quando.add_argument("--de", help="primeiro dia (AAAA-MM-DD, UTC)")
     quando.add_argument("--semana", nargs="?", const="ultima", metavar="AAAA-Wnn",
                         help="relatório da semana em PDF (padrão: a última completa)")
+    quando.add_argument("--aplicar-decisoes", action="store_true",
+                        help="marca nos NetCDFs já gerados o que as pessoas aceitaram das recomendações do segundo agente (a "
+                             "rotina diária faz isso sozinha)")
     quando.add_argument("--rastrear", metavar="NETCDF", help="do NetCDF ao bruto e à URL, conferindo cada passo")
     quando.add_argument("--verificar", action="store_true",
                         help="confere a máquina: programas, disco, relógio, FTP, e-mail, agendamento")
@@ -511,6 +641,9 @@ def main(argv=None) -> int:
                 return 2
             sem_email = str(e)               # processar é mais importante que avisar: segue
     try:
+        if a.aplicar_decisoes:
+            print(texto_das_decisoes(aplicar_decisoes(a.aparelhos, a.dados, a.saida, not a.sem_baixar, a.proposta)))
+            return 0
         if a.semana:
             return _semana(a, cfg)
         if a.ontem:
