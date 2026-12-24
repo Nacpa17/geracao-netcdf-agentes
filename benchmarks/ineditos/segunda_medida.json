@@ -1,0 +1,100 @@
+{
+ "sorteio": "24/12/2026, antes de corrigir o agente. Para cada marca, o primeiro resultado da busca de código do GitHub com mais de 6 KB, menos de 6 MB e mais de 60 linhas. Ninguém olhou o conteúdo. O gabarito destes arquivos é escrito com o agente já corrigido e congelado.",
+ "sem_resultado": [
+  "microaeth",
+  "dusttrak"
+ ],
+ "arquivos": [
+  {
+   "id": "hobo",
+   "busca": "\"Plot Title\" \"Temp, °C\" \"LGR S/N\"",
+   "url": "https://raw.githubusercontent.com/data-hydenv/data/9a15aaff18ddde80e926886f324d603813cacae7/hobo/2020/raw/10347342.csv",
+   "bytes": 10575,
+   "sha256": "1c4a0e766e9bf595c210428b919a86ee27c717ce7fe7c42ce2fb96c494f84129"
+  },
+  {
+   "id": "davis",
+   "busca": "\"Temp Out\" \"Hi Temp\" \"Low Temp\" \"Out Hum\"",
+   "url": "https://raw.githubusercontent.com/Estacion-metereologica/weather-data/60dbb825db0d3fab1835104c1b222ceb15295fff/data/2026/12/weather_20261217.csv",
+   "bytes": 6406,
+   "sha256": "b7e436ff518f6747648a481647362fd360e720c3e48c7cc0aa621fe15b2e856e"
+  },
+  {
+   "id": "campbell",
+   "busca": "TOA5 AirTC_Avg WS_ms_Avg",
+   "url": "https://raw.githubusercontent.com/IntersectAustralia/dc21/991081a72caf7f1d38ab4169942806446b25962d/spec/samples/toa5_subsetted_range.dat",
+   "bytes": 150598,
+   "sha256": "f5a5d0305fbc99dd5dba6ffd960059d49d162cf26bfa5685d8de769a33fada7d"
+  },
+  {
+   "id": "inmet",
+   "busca": "filename:INMET_SE_SP_A701",
+   "url": "https://raw.githubusercontent.com/domingos108/solar_forecasting/9aef6f403ca44870d6cc66562c6cdbb322f78a68/data/INMET_SE_SP_A701_SAO PAULO - MIRANTE_01-01-2020_A_31-12-2020_solar.csv",
+   "bytes": 124800,
+   "sha256": "15f68b54ceef45e7854e42d1bc2954654bde4b7887364932c869efdf3c9dccf9"
+  },
+  {
+   "id": "boia_ndbc",
+   "busca": "\"WDIR WSPD GST\" \"WVHT\" \"DPD\"",
+   "url": "https://raw.githubusercontent.com/dfosterhill/matlab_class/4f53a1f2ba014d1c4abdf5d5f005e130994472e8/homework/hw4_data.txt",
+   "bytes": 63722,
+   "sha256": "0e73f0a73fa5c62b07cb5d2a56f3a6e7e232ee6e1a3d5b3ad63d4fb63f6d56e1"
+  },
+  {
+   "id": "kestrel",
+   "busca": "\"FORMATTED DATE_TIME\" \"Relative Humidity\" \"Heat Index\"",
+   "url": "https://raw.githubusercontent.com/Rike117/Battery-Cooling-Project/d88fe479b7a3aece48c9401fb81958816879232f/257_Jul_29.csv",
+   "bytes": 228454,
+   "sha256": "56ff847dea3d4482749ebd898e0720fcd9bbc120a6afe512ffc8581679168b23"
+  },
+  {
+   "id": "ibutton",
+   "busca": "\"1-Wire/iButton Part Number\"",
+   "url": "https://raw.githubusercontent.com/gher-uliege/drifter-raspberry-pi/1960945bcc039d5d8034826452103f8f5c2e92ed/430000004B68CC41_050426_drifter04.csv",
+   "bytes": 9903,
+   "sha256": "f2e4e1d8f9582d5bd851ba559789610df9154c0331472c3f178ccb0f48ca8eab"
+  },
+  {
+   "id": "purpleair",
+   "busca": "\"PM2.5_CF1_ug/m3\" \"Temperature_F\" \"Humidity_%\"",
+   "url": "https://raw.githubusercontent.com/byu-cpe/ComputingBootCamp/c5ca8e3be8dcbce080ae817d3ae2876dc95ec9df/python-libs/example_data.csv",
+   "bytes": 74286,
+   "sha256": "f79811171de5543e4a8b030a1368e69b2964ab1e9bc34335a3e224f68f88236e"
+  },
+  {
+   "id": "ameriflux",
+   "busca": "\"TIMESTAMP_START,TIMESTAMP_END\" \"TA_1_1_1\"",
+   "url": "https://raw.githubusercontent.com/rouhinmitra/GEESEBAL_mod/b72ba80e39c4f6ba294e39eabd5e2e6932446d8a/Input_data/Af_dT_regular_volk_processed/US-SP1.csv",
+   "bytes": 148076,
+   "sha256": "6063ee2d434e8dc6de279db9be8f2d123bd7ac312117f0a002a056aa503cd49c"
+  },
+  {
+   "id": "decagon",
+   "busca": "\"m³/m³ VWC\" \"°C Temp\"",
+   "url": "https://raw.githubusercontent.com/schwilklab/skyisland-climate/df72226562500d6e900cbfcc01bcaca4b5d5c7c2/decagon/raw/soil-LCN-130626.csv",
+   "bytes": 45810,
+   "sha256": "86bbb3107b797534fc94563f4037bcb90124943a9be7c51f028bab33bcbab22d"
+  },
+  {
+   "id": "sonda_wyoming",
+   "busca": "\"PRES   HGHT   TEMP   DWPT   RELH\"",
+   "url": "https://raw.githubusercontent.com/Unidata/MetPy/db468230546b0f2b382d23ef13a5088fc498398c/staticdata/jan20_sounding.txt",
+   "bytes": 6084,
+   "sha256": "3de8c3a9daeffbfec3b6de9c67e14fe42728c4d6c2024d4543e2e74d4fb57315"
+  },
+  {
+   "id": "smps_tsi",
+   "busca": "\"Classifier Model\" \"DMA Model\" \"Sheath Flow\" \"Diameter Midpoint\"",
+   "url": "https://raw.githubusercontent.com/quant-aq/py-smps/8bf54a7ace55cfc4d03b545f92f6192680125fbf/tests/datafiles/test_data_column.txt",
+   "bytes": 93910,
+   "sha256": "c70b19f375afb584618e062915a83178e0d51a811ada3c0d4baf53201e596115"
+  },
+  {
+   "id": "ctd_seabird",
+   "busca": "\"* Sea-Bird\" \"# name 0\" \"*END*\"",
+   "url": "https://raw.githubusercontent.com/dankelley/oce/927a1bbdbd9e13ddaf07c920cae6bc4a8452e5e1/create_data/ctd/ctd.cnv",
+   "bytes": 15803,
+   "sha256": "36aa242b887ca189c058e168c8829607da8276e10ee07fee03f3bc7f86e0ad45"
+  }
+ ]
+}

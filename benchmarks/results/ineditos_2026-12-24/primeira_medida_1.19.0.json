@@ -1,0 +1,566 @@
+[
+ {
+  "caso": "lufft",
+  "esperado": "entregar",
+  "descricao": false,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 1.9,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas sem variável conhecida, deixadas de fora: ['', 'WSx-UMB ID1 temperature [°C] Min', 'WSx-UMB ID1 temperature [°C] Max', 'WSx-UMB ID1 temperature [°C] Avg', 'WSx-UMB ID1 relative humidity [%] Min', 'WSx-UMB ID1 relative humidity [%] Max', 'WSx-UMB ID1 relative humidity [%] Avg', 'WSx-UMB ID1 abs. air pressure [hPa] Min', 'WSx-UMB ID1 abs. air pressure [hPa] Max', 'WSx-UMB ID1 abs. air pressure [hPa] Avg', 'WSx-UMB ID1 wind speed [m/s] Min', 'WSx-UMB ID1 wind speed [m/s] Max', 'WSx-UMB ID1 wind speed [m/s] Avg', 'WSx-UMB ID1 wind direction [°] Min', 'WSx-UMB ID1 wind direction [°] Max', 'WSx-UMB ID1 wind direction [°] Vct', 'WSx-UMB ID1 wind direction fast [°] Act', 'WSx-UMB ID1 global radiation [W/m²] Min', 'WSx-UMB ID1 global radiation [W/m²] Max', 'WSx-UMB ID1 global radiation [W/m²] Avg', 'WSx-UMB ID1 supply voltage [V] Act']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "leitura",
+    "problemas": [
+     "2021-10-16Values.Txt: a coluna de tempo '' não existe; as colunas do arquivo são ['c0', 'WSx-UMB ID1 temperature [°C] Act', 'WSx-UMB ID1 temperature [°C] Min', 'WSx-UMB ID1 temperature [°C] Max', 'WSx-UMB ID1 temperature [°C] Avg', 'WSx-UMB ID1 relative humidity [%] Act', 'WSx-UMB ID1 relative humidity [%] Min', 'WSx-UMB ID1 relative humidity [%] Max', 'WSx-UMB ID1 relative humidity [%] Avg', 'WSx-UMB ID1 abs. air pressure [hPa] Act', 'WSx-UMB ID1 abs. air pressure [hPa] Min', 'WSx-UMB ID1 abs. air pressure [hPa] Max', 'WSx-UMB ID1 abs. air pressure [hPa] Avg', 'WSx-UMB ID1 wind speed [m/s] Act', 'WSx-UMB ID1 wind speed [m/s] Min', 'WSx-UMB ID1 wind speed [m/s] Max', 'WSx-UMB ID1 wind speed [m/s] Avg', 'WSx-UMB ID1 wind direction [°] Act', 'WSx-UMB ID1 wind direction [°] Min', 'WSx-UMB ID1 wind direction [°] Max', 'WSx-UMB ID1 wind direction [°] Vct', 'WSx-UMB ID1 wind direction fast [°] Act', 'WSx-UMB ID1 precipitation absol. [mm] Act', 'WSx-UMB ID1 global radiation [W/m²] Act', 'WSx-UMB ID1 global radiation [W/m²] Min', 'WSx-UMB ID1 global radiation [W/m²] Max', 'WSx-UMB ID1 global radiation [W/m²] Avg', 'WSx-UMB ID1 supply voltage [V] Act']"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "lufft",
+  "esperado": "entregar",
+  "descricao": true,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas sem variável conhecida, deixadas de fora: ['', 'WSx-UMB ID1 temperature [°C] Min', 'WSx-UMB ID1 temperature [°C] Max', 'WSx-UMB ID1 temperature [°C] Avg', 'WSx-UMB ID1 relative humidity [%] Min', 'WSx-UMB ID1 relative humidity [%] Max', 'WSx-UMB ID1 relative humidity [%] Avg', 'WSx-UMB ID1 abs. air pressure [hPa] Min', 'WSx-UMB ID1 abs. air pressure [hPa] Max', 'WSx-UMB ID1 abs. air pressure [hPa] Avg', 'WSx-UMB ID1 wind speed [m/s] Min', 'WSx-UMB ID1 wind speed [m/s] Max', 'WSx-UMB ID1 wind speed [m/s] Avg', 'WSx-UMB ID1 wind direction [°] Min', 'WSx-UMB ID1 wind direction [°] Max', 'WSx-UMB ID1 wind direction [°] Vct', 'WSx-UMB ID1 wind direction fast [°] Act', 'WSx-UMB ID1 global radiation [W/m²] Min', 'WSx-UMB ID1 global radiation [W/m²] Max', 'WSx-UMB ID1 global radiation [W/m²] Avg', 'WSx-UMB ID1 supply voltage [V] Act']",
+   "descrição: relógio em UTC",
+   "da descrição, sem modelo, foi lido o fuso (UTC); o início/fim do intervalo ela não diz: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "leitura",
+    "problemas": [
+     "2021-10-16Values.Txt: a coluna de tempo '' não existe; as colunas do arquivo são ['c0', 'WSx-UMB ID1 temperature [°C] Act', 'WSx-UMB ID1 temperature [°C] Min', 'WSx-UMB ID1 temperature [°C] Max', 'WSx-UMB ID1 temperature [°C] Avg', 'WSx-UMB ID1 relative humidity [%] Act', 'WSx-UMB ID1 relative humidity [%] Min', 'WSx-UMB ID1 relative humidity [%] Max', 'WSx-UMB ID1 relative humidity [%] Avg', 'WSx-UMB ID1 abs. air pressure [hPa] Act', 'WSx-UMB ID1 abs. air pressure [hPa] Min', 'WSx-UMB ID1 abs. air pressure [hPa] Max', 'WSx-UMB ID1 abs. air pressure [hPa] Avg', 'WSx-UMB ID1 wind speed [m/s] Act', 'WSx-UMB ID1 wind speed [m/s] Min', 'WSx-UMB ID1 wind speed [m/s] Max', 'WSx-UMB ID1 wind speed [m/s] Avg', 'WSx-UMB ID1 wind direction [°] Act', 'WSx-UMB ID1 wind direction [°] Min', 'WSx-UMB ID1 wind direction [°] Max', 'WSx-UMB ID1 wind direction [°] Vct', 'WSx-UMB ID1 wind direction fast [°] Act', 'WSx-UMB ID1 precipitation absol. [mm] Act', 'WSx-UMB ID1 global radiation [W/m²] Act', 'WSx-UMB ID1 global radiation [W/m²] Min', 'WSx-UMB ID1 global radiation [W/m²] Max', 'WSx-UMB ID1 global radiation [W/m²] Avg', 'WSx-UMB ID1 supply voltage [V] Act']"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ae31",
+  "esperado": "entregar",
+  "descricao": false,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 3.1,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "o arquivo não parece ter linha de nomes; a ficha precisa da lista 'nomes'",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "horário em c0 e c1, no formato '%d-%b-%y %H:%M': é a leitura em que o relógio anda sem saltos",
+   "colunas sem variável conhecida, deixadas de fora: ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28', 'c29', 'c30', 'c31', 'c32', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38', 'c39', 'c40', 'c41', 'c42', 'c43', 'c44', 'c45', 'c46', 'c47', 'c48', 'c49', 'c50', 'c51']",
+   "conta entre colunas: 'c16' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c18' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c22' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c24' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c28' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c30' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c34' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c36' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c40' e 'c10' são a mesma coluna",
+   "passo de 120 s, tirado dos horários"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ae31",
+  "esperado": "entregar",
+  "descricao": true,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 2.8,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "o arquivo não parece ter linha de nomes; a ficha precisa da lista 'nomes'",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "horário em c0 e c1, no formato '%d-%b-%y %H:%M': é a leitura em que o relógio anda sem saltos",
+   "colunas sem variável conhecida, deixadas de fora: ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28', 'c29', 'c30', 'c31', 'c32', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38', 'c39', 'c40', 'c41', 'c42', 'c43', 'c44', 'c45', 'c46', 'c47', 'c48', 'c49', 'c50', 'c51']",
+   "conta entre colunas: 'c16' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c18' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c22' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c24' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c28' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c30' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c34' e 'c10' são a mesma coluna",
+   "conta entre colunas: 'c36' e 'c12' são a mesma coluna",
+   "conta entre colunas: 'c40' e 'c10' são a mesma coluna",
+   "passo de 120 s, tirado dos horários",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "pluv_exportado",
+  "esperado": "entregar",
+  "descricao": false,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "59 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "cabeçalho do arquivo: relógio em UTC",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora",
+   "colunas sem variável conhecida, deixadas de fora: ['# Reading Number #', '# Date and Time (UTC) #', '# Events (mm) #', '# Annotation #']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "pluv_exportado",
+  "esperado": "entregar",
+  "descricao": true,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "59 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "cabeçalho do arquivo: relógio em UTC",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora",
+   "colunas sem variável conhecida, deixadas de fora: ['# Reading Number #', '# Date and Time (UTC) #', '# Events (mm) #', '# Annotation #']",
+   "descrição: relógio em UTC",
+   "da descrição, sem modelo, foi lido o fuso (UTC); o início/fim do intervalo ela não diz: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "pluv_original",
+  "esperado": "entregar",
+  "descricao": false,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.7,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "59 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (atto_campina_20201027.csv: com o separador ',', a linha dos nomes vira uma coluna só ('\"[Unit]\"'); confira o separador e)",
+   "colunas sem variável conhecida, deixadas de fora: ['[Unit]']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "pluv_original",
+  "esperado": "entregar",
+  "descricao": true,
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "59 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (atto_campina_20201027.csv: com o separador ',', a linha dos nomes vira uma coluna só ('\"[Unit]\"'); confira o separador e)",
+   "colunas sem variável conhecida, deixadas de fora: ['[Unit]']",
+   "descrição: relógio em UTC",
+   "da descrição, sem modelo, foi lido o fuso (UTC); o início/fim do intervalo ela não diz: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "lidar_ambiente",
+  "esperado": "recusar",
+  "descricao": false,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.8,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas sem variável conhecida, deixadas de fora: ['Name', 'Unit', 'Sample Number', 'Mean', 'Min', 'Max']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "lidar_ambiente",
+  "esperado": "recusar",
+  "descricao": true,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas sem variável conhecida, deixadas de fora: ['Name', 'Unit', 'Sample Number', 'Mean', 'Min', 'Max']",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "radiometro",
+  "esperado": "recusar",
+  "descricao": false,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "58 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (2026-12-22_00-04-07_lv2.csv: com separador 'espacos', as linhas de dados não têm o mesmo número de campos (Error tokeniz)",
+   "colunas sem variável conhecida, deixadas de fora: ['Record,Date/Time,30,GPS', 'Date/Time,Latitude,Longitude,Magnetic', 'Variation,Status,Quality,Number', 'Satellites,Altitude(m),DataQuality']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "radiometro",
+  "esperado": "recusar",
+  "descricao": true,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.7,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "58 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (2026-12-22_00-04-07_lv2.csv: com separador 'espacos', as linhas de dados não têm o mesmo número de campos (Error tokeniz)",
+   "colunas sem variável conhecida, deixadas de fora: ['Record,Date/Time,30,GPS', 'Date/Time,Latitude,Longitude,Magnetic', 'Variation,Status,Quality,Number', 'Satellites,Altitude(m),DataQuality']",
+   "descrição: relógio em UTC",
+   "da descrição, sem modelo, foi lido o fuso (UTC); o início/fim do intervalo ela não diz: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "radiossonda",
+  "esperado": "recusar",
+  "descricao": false,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "cabeçalho do arquivo: relógio em UTC",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora",
+   "colunas sem variável conhecida, deixadas de fora: ['Time [sec]', 'Time (UTC)', 'P [hPa]', 'T [°C]', 'Hu [%]', 'Ws U [m/s]', 'Ws V [m/s]', 'Geopot [m]', 'Dew [°C]']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "leitura",
+    "problemas": [
+     "tempo.colunas deve listar 1 ou 2 colunas (data e hora), ou uma por parte (ano, mês, dia, hora, minuto)",
+     "tempo.formato deve ser um formato do strftime (ex.: \"%Y-%m-%d %H:%M:%S\"), \"ISO8601\" ou \"unix\""
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "radiossonda",
+  "esperado": "recusar",
+  "descricao": true,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "cabeçalho do arquivo: relógio em UTC",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora",
+   "colunas sem variável conhecida, deixadas de fora: ['Time [sec]', 'Time (UTC)', 'P [hPa]', 'T [°C]', 'Hu [%]', 'Ws U [m/s]', 'Ws V [m/s]', 'Geopot [m]', 'Dew [°C]']",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "leitura",
+    "problemas": [
+     "tempo.colunas deve listar 1 ou 2 colunas (data e hora), ou uma por parte (ano, mês, dia, hora, minuto)",
+     "tempo.formato deve ser um formato do strftime (ex.: \"%Y-%m-%d %H:%M:%S\"), \"ISO8601\" ou \"unix\""
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "smps",
+  "esperado": "recusar",
+  "descricao": false,
+  "resultado": "errado em silêncio",
+  "variaveis": {},
+  "segundos": 8.1,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "a coluna de tempo ['Time Start'] sugere o INÍCIO do intervalo",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "colunas sem variável conhecida, deixadas de fora: ['Time Start', 'Time End', 'Scan #', 'Scan Type', '9.396 nm', '10.257 nm', '11.198 nm', '12.228 nm', '13.353 nm', '14.584 nm', '15.931 nm', '17.405 nm', '19.020 nm', '20.788 nm', '22.725 nm', '24.850 nm', '27.181 nm', '29.740 nm', '32.551 nm', '35.642 nm', '39.043 nm', '42.790 nm', '46.921 nm', '51.482 nm', '56.525 nm', '62.109 nm', '68.303 nm', '75.187 nm', '82.853 nm', '91.411 nm', '100.989 nm', '111.739 nm', '123.844 nm', '137.520 nm', '153.027 nm', '170.681 nm', '190.861 nm', '214.026 nm', '240.733 nm', '271.652 nm', '307.593 nm', '349.523 nm', 'Cell P [hPa]', 'Ext. T [°C]', 'Ext. 3 []', 'DMA P-nozzle [Pa]', 'DMA P [hPa]', 'DMA T [°C]', 'Warning', 'Error', 'C1/C0', 'Flow [lpm]', 'T Con [°C]', 'T Sat [°C]', 'T Mes [°C]', 'T Noz [°C]', 'T Coo [°C]', 'T Amb [°C]', 'I total [A]', 'I Laser [A]', 'U_LTrap', 'diffp [hPa]', 'Liq', 'RH dig [%]', 'T dig [°C]']",
+   "conta entre colunas: 'Scan #' acumula 'Cell P [hPa]': cresce 0.01808 vezes o produto por hora (correlação 1.00)",
+   "passo de 200 s, tirado dos horários"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "rh_mean: o mesmo valor (0 %) o dia inteiro; sensor travado?"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "smps",
+  "esperado": "recusar",
+  "descricao": true,
+  "resultado": "errado em silêncio",
+  "variaveis": {},
+  "segundos": 10.5,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "a coluna de tempo ['Time Start'] sugere o INÍCIO do intervalo",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "colunas sem variável conhecida, deixadas de fora: ['Time Start', 'Time End', 'Scan #', 'Scan Type', '9.396 nm', '10.257 nm', '11.198 nm', '12.228 nm', '13.353 nm', '14.584 nm', '15.931 nm', '17.405 nm', '19.020 nm', '20.788 nm', '22.725 nm', '24.850 nm', '27.181 nm', '29.740 nm', '32.551 nm', '35.642 nm', '39.043 nm', '42.790 nm', '46.921 nm', '51.482 nm', '56.525 nm', '62.109 nm', '68.303 nm', '75.187 nm', '82.853 nm', '91.411 nm', '100.989 nm', '111.739 nm', '123.844 nm', '137.520 nm', '153.027 nm', '170.681 nm', '190.861 nm', '214.026 nm', '240.733 nm', '271.652 nm', '307.593 nm', '349.523 nm', 'Cell P [hPa]', 'Ext. T [°C]', 'Ext. 3 []', 'DMA P-nozzle [Pa]', 'DMA P [hPa]', 'DMA T [°C]', 'Warning', 'Error', 'C1/C0', 'Flow [lpm]', 'T Con [°C]', 'T Sat [°C]', 'T Mes [°C]', 'T Noz [°C]', 'T Coo [°C]', 'T Amb [°C]', 'I total [A]', 'I Laser [A]', 'U_LTrap', 'diffp [hPa]', 'Liq', 'RH dig [%]', 'T dig [°C]']",
+   "conta entre colunas: 'Scan #' acumula 'Cell P [hPa]': cresce 0.01808 vezes o produto por hora (correlação 1.00)",
+   "passo de 200 s, tirado dos horários",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "rh_mean: o mesmo valor (0 %) o dia inteiro; sensor travado?"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "perfilador",
+  "esperado": "recusar",
+  "descricao": false,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (2024-01-01T00-MainDataPrecipHigh.mnd: com o separador 'espacos', a linha dos nomes vira uma coluna só ('FORMAT-1.1'); co)",
+   "colunas sem variável conhecida, deixadas de fora: ['FORMAT-1.1']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "perfilador",
+  "esperado": "recusar",
+  "descricao": true,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (2024-01-01T00-MainDataPrecipHigh.mnd: com o separador 'espacos', a linha dos nomes vira uma coluna só ('FORMAT-1.1'); co)",
+   "colunas sem variável conhecida, deixadas de fora: ['FORMAT-1.1']",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "lidar_varredura",
+  "esperado": "recusar",
+  "descricao": false,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "59 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (WLS200s-180_2026-12-20_00-00-22_ppi_4358_100m_200s.nc: com o separador 'espacos', a linha dos nomes vira uma coluna só ()",
+   "colunas sem variável conhecida, deixadas de fora: ['\\x89HDF']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "lidar_varredura",
+  "esperado": "recusar",
+  "descricao": true,
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "59 linha(s) entre os nomes e os dados (ex.: unidades) pulada(s)",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "não achei colunas de data e hora (WLS200s-180_2026-12-20_00-00-22_ppi_4358_100m_200s.nc: com o separador 'espacos', a linha dos nomes vira uma coluna só ()",
+   "colunas sem variável conhecida, deixadas de fora: ['\\x89HDF']",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ficha_fisica",
+    "problemas": [
+     "falta 'variaveis' (nome da variável no NetCDF -> como calcular)"
+    ],
+    "avisos": []
+   }
+  ]
+ }
+]
