@@ -107,6 +107,15 @@ class Resultado:
         return "\n".join(linhas)
 
 
+def _marcados(nc, nome: str, forma: tuple) -> np.ndarray:
+    """Onde o qc_<nome> do próprio arquivo aponta algum problema."""
+    qc = nc.variables.get(f"qc_{nome}")
+    if qc is None or qc.shape != forma:
+        return np.zeros(forma, dtype=bool)
+    v = _valores(qc)
+    return (v != 0) & ~_ausente(v, qc)
+
+
 def _bits_descritos(var, globais: dict[str, Any]) -> int | None:
     attrs = {a: var.getncattr(a) for a in var.ncattrs()}
     mascara = 0
@@ -250,15 +259,21 @@ def _checar_variaveis(nc, esquema: Esquema | None, out: list[Problema]) -> None:
                     out.append(Problema("E_NAN", "erro", f"{nan} valor(es) NaN; o ausente "
                                         f"declarado é missing_value={mv}", nome))
         if arr.dtype.kind in "fiu" and arr.size:
-            ok = arr[~_ausente(arr, var)].astype(float)
+            ok = ~_ausente(arr, var)
+            # um valor fora da faixa que o próprio arquivo marca como ruim está certo: o padrão da ARM
+            # guarda a medida e põe a marca no qc_. Erro é sair sem marca nenhuma
+            marcado = _marcados(nc, nome, arr.shape)
             for a, cmp in (("valid_min", np.less), ("valid_max", np.greater)):
                 lim = attrs.get(a)
                 if lim is None or isinstance(lim, str):
                     continue
-                fora = ok[cmp(ok, float(np.asarray(lim)))]
-                if fora.size:
-                    out.append(Problema("E_FAIXA", "erro", f"{fora.size} valor(es) fora de "
-                                        f"{a}={lim} (ex.: {fora[0]:.6g})", nome))
+                fora = ok & cmp(arr.astype(float), float(np.asarray(lim)))
+                for onde, codigo, nivel, fim in ((fora & ~marcado, "E_FAIXA", "erro", ""),
+                                                 (fora & marcado, "A_FAIXA_MARCADA", "aviso",
+                                                  f", marcado(s) no qc_{nome}")):
+                    if onde.any():
+                        out.append(Problema(codigo, nivel, f"{int(onde.sum())} valor(es) fora de "
+                                            f"{a}={lim} (ex.: {arr[onde].flat[0]:.6g}){fim}", nome))
 
 
 def _checar_tempo(nc, out: list[Problema]) -> None:

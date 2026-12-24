@@ -184,7 +184,7 @@ de saída é 1 se algum arquivo for reprovado (dá para usar em script).
 | `E_ATTR_TIPO` | `missing_value`, `valid_min/max`, `flag_masks`… com tipo diferente da variável ou em texto |
 | `E_ANCILLARY` | `ancillary_variables`/`bounds` citando variável que não existe |
 | `E_QC_BITS`, `A_QC_SEM_DESCRICAO` | valor de QC usando bit não descrito (na variável ou nos `qc_bit_N_description` globais, como a ARM faz) |
-| `E_NAN`, `E_FAIXA` | NaN onde deveria haver `missing_value`; valores fora de `valid_min/max` |
+| `E_NAN`, `E_FAIXA`, `A_FAIXA_MARCADA` | NaN onde deveria haver `missing_value`; valores fora de `valid_min/max`: erro se o arquivo não os marca, aviso se o `qc_` da variável já os marca |
 | `E_TEMPO` | tempo ausente/NaN ou fora de ordem, `units` sem data, `base_time + time_offset ≠ time` |
 | `E_TEMPO_LIMITES`, `A_TEMPO_LIMITES` | `time_bounds` com ausentes, com units próprias, em outra referência ou sem conter o `time` |
 | `E_VAZIO` | arquivo sem nenhuma observação |

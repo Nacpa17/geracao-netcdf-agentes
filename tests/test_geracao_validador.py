@@ -73,6 +73,26 @@ def test_erros_de_valores(copia):
     assert {"E_NAN", "E_QC_BITS", "E_FAIXA", "E_TEMPO"} <= c
 
 
+@pytest.mark.parametrize("marcar", [False, True])
+def test_valor_fora_da_faixa_vale_se_o_arquivo_o_marca(copia, marcar):
+    """Um pico isolado do vento reprovava o dia inteiro da estação (69 dias de 2022 a 2026), embora o
+    qc_wspd_mean já o marcasse. Guardar a medida e marcar é o que o padrão da ARM pede."""
+    def plantar(nc):
+        nc["rain_rate"].setncattr("valid_max", np.float32(300))
+        rr = nc["rain_rate"][:]
+        rr[100] = 900.0
+        nc["rain_rate"][:] = rr
+        q = nc.createVariable("qc_rain_rate", "i4", ("time",))
+        q.setncatts({"long_name": "Quality check results on variable: Rain rate", "units": "1",
+                     "bit_1_description": "Value is greater than the valid_max."})
+        q[:] = 0
+        if marcar:
+            q[100] = 1
+    _mexer(copia, plantar)
+    c = _codigos(validar(copia, ESQUEMA))
+    assert ("A_FAIXA_MARCADA" in c, "E_FAIXA" in c) == (marcar, not marcar)
+
+
 def test_avisos(copia):
     def plantar(nc):
         nc.renameAttribute("Conventions", "conventions")

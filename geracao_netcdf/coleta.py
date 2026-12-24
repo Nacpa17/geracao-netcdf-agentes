@@ -404,58 +404,80 @@ def _registros_no_arquivo(caminho: Path) -> int:
         return sum(linha.startswith(b"01:") for linha in f)
 
 
-def brutos_parsivel2(dias, espelho: Espelho, baixar: bool = True, log=print) -> dict[pd.Timestamp, Brutos]:
-    """Os brutos de cada dia pedido. O dia D precisa também do arquivo de D+1: o registro
-    das 00:00 marca o fim do último minuto de D."""
-    dias = list(dias)
-    datas = sorted({d for dia in dias for d in (dia, dia + UM_DIA)})
-    fontes: dict[pd.Timestamp, list[tuple[Path, Path]]] = {d: [] for d in datas}   # (origem, leitura)
+def _da_curadoria(datas, espelho: Espelho, baixar: bool, log) -> dict[pd.Timestamp, tuple[list, int]]:
+    """Dos arquivos diários da curadoria: {data: ([(origem, leitura)], registros)}."""
     curados = _na_curadoria(datas, espelho) if baixar else set(datas)
     alvos = [(d, f"{espelho.base}Curadoria_Parsivel/{d:%Y/%m/%d}/parsivel_{d:%Y%m%d}.txt")
              for d in datas if d in curados]
+    achados = {}
     if baixar:
-        for (d, url), (caminho, novo) in zip(alvos, espelho.baixar_varios([(u, "") for _, u in alvos])):
+        for (d, _), (caminho, novo) in zip(alvos, espelho.baixar_varios([(u, "") for _, u in alvos])):
             if caminho is not None:
-                fontes[d].append((caminho, caminho))
+                achados[d] = caminho
                 if novo:
                     log(f"[coleta] parsivel2: baixado {caminho.name}")
     else:
-        for d, url in alvos:
-            if espelho.local(url).exists():
-                fontes[d].append((espelho.local(url), espelho.local(url)))
-    # sem curadoria, ou com ela pela metade (o último dia dela, 26/08/2026, para às 08:00)
-    curados_n = {d: _registros_no_arquivo(f[0][1]) for d, f in fontes.items() if f}
-    faltam = [d for d in datas if curados_n.get(d, 0) < 1440]
-    dos_blocos: dict[pd.Timestamp, list[tuple[Path, Path, int]]] = {d: [] for d in faltam}
-    if faltam:
+        achados = {d: espelho.local(url) for d, url in alvos if espelho.local(url).exists()}
+    return {d: ([(p, p)], _registros_no_arquivo(p)) for d, p in achados.items()}
+
+
+def _dos_blocos(datas, espelho: Espelho, baixar: bool, log) -> dict[pd.Timestamp, tuple[list, int]]:
+    """Dos blocos do logger: {data: ([(bloco, recorte)], registros)}."""
+    if baixar:
+        blocos = blocos_parsivel2(listar(espelho.base + PASTA_BLOCOS))
+    else:
+        blocos = blocos_parsivel2([
+            Entrada(p.name, espelho.base + PASTA_BLOCOS + p.name,
+                    f"{datetime.fromtimestamp(p.stat().st_mtime, timezone.utc):%Y-%m-%d %H:%M}", "")
+            for p in sorted((espelho.raiz / PASTA_BLOCOS).glob("*.gz"))])
+    saida: dict[pd.Timestamp, tuple[list, int]] = {}
+    for b in blocos:
+        datas_b = [d for d in datas if b.pode_ter(d)]
+        if not datas_b:
+            continue
+        caminho = espelho.local(b.url)
         if baixar:
-            blocos = blocos_parsivel2(listar(espelho.base + PASTA_BLOCOS))
-        else:
-            blocos = blocos_parsivel2([
-                Entrada(p.name, espelho.base + PASTA_BLOCOS + p.name,
-                        f"{datetime.fromtimestamp(p.stat().st_mtime, timezone.utc):%Y-%m-%d %H:%M}", "")
-                for p in sorted((espelho.raiz / PASTA_BLOCOS).glob("*.gz"))])
-        for b in blocos:
-            datas_b = [d for d in faltam if b.pode_ter(d)]
-            if not datas_b:
+            try:
+                caminho, novo = espelho.baixar(b.url, b.modificado)
+            except OSError as e:
+                log(f"[coleta] parsivel2: não deu para baixar {b.nome}: {e}")
                 continue
-            caminho = espelho.local(b.url)
-            if baixar:
-                try:
-                    caminho, novo = espelho.baixar(b.url, b.modificado)
-                except OSError as e:
-                    log(f"[coleta] parsivel2: não deu para baixar {b.nome}: {e}")
-                    continue
-                if novo:
-                    log(f"[coleta] parsivel2: baixado o bloco {b.nome}")
-            for d, (recorte, n) in recortar_bloco(caminho, datas_b, espelho).items():
-                dos_blocos[d].append((caminho, recorte, n))
-    for d, partes in dos_blocos.items():
-        if sum(n for _, _, n in partes) > curados_n.get(d, 0):
-            fontes[d] = [(bloco, recorte) for bloco, recorte, _ in partes]
+            if novo:
+                log(f"[coleta] parsivel2: baixado o bloco {b.nome}")
+        for d, (recorte, n) in recortar_bloco(caminho, datas_b, espelho).items():
+            pares, total = saida.get(d, ([], 0))
+            saida[d] = (pares + [(caminho, recorte)], total + n)
+    return saida
+
+
+# a partir de quantos dias os blocos vêm antes da curadoria: um bloco de quatro meses tem 9 MB, e os
+# mesmos dias na curadoria passam de 1 GB
+DIAS_PARA_BLOCOS = 45
+
+
+def brutos_parsivel2(dias, espelho: Espelho, baixar: bool = True, log=print,
+                     blocos_antes: bool | None = None) -> dict[pd.Timestamp, Brutos]:
+    """Os brutos de cada dia pedido. O dia D precisa também do arquivo de D+1: o registro
+    das 00:00 marca o fim do último minuto de D.
+
+    A curadoria vem primeiro, e os blocos completam os dias que ela não tem ou tem pela metade (o
+    último dela, 26/08/2026, para às 08:00). Num período longo é o contrário (`blocos_antes`): o
+    conteúdo é o mesmo, e os blocos são compactados."""
+    dias = list(dias)
+    datas = sorted({d for dia in dias for d in (dia, dia + UM_DIA)})
+    if blocos_antes is None:
+        blocos_antes = len(dias) > DIAS_PARA_BLOCOS
+    primeira, segunda = (_dos_blocos, _da_curadoria) if blocos_antes else (_da_curadoria, _dos_blocos)
+    fontes = primeira(datas, espelho, baixar, log)
+    faltam = [d for d in datas if fontes.get(d, ([], 0))[1] < 1440]
+    if faltam:
+        for d, (pares, n) in segunda(faltam, espelho, baixar, log).items():
+            if n > fontes.get(d, ([], 0))[1]:
+                fontes[d] = (pares, n)
     saida = {}
     for dia in dias:
-        pares = fontes[dia] + (fontes[dia + UM_DIA] if fontes[dia] else [])
+        do_dia = fontes.get(dia, ([], 0))[0]
+        pares = do_dia + (fontes.get(dia + UM_DIA, ([], 0))[0] if do_dia else [])
         saida[dia] = Brutos(list(dict.fromkeys(o for o, _ in pares)), [r for _, r in pares])
     return saida
 
