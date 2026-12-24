@@ -36,33 +36,41 @@ def fatos(r: dict) -> list[str]:
     """As frases do resumo, da mais importante para a menos."""
     f = []
     cat, par, inv = r["catalogo"], r["pares"], r["investigacao"]
-    f.append(f"Foram {cat['eventos']} eventos de chuva de 1 mm ou mais, {cat['tres_completos']} deles medidos por inteiro pelos três instrumentos."
-             if len(r["inventario"]["instrumentos"]) == 3 else f"Foram {cat['eventos']} eventos de chuva de 1 mm ou mais.")
-    m = (par.get("rd80 x parsivel2") or {}).get("todos")
-    if m and m["n"] > 1:
-        f.append(f"Nos {m['n']} eventos que os dois disdrômetros mediram, o RD-80 somou {_dif(m['razao'])} o Parsivel² "
-                 f"(intervalo de 95% da razão: {n(m['ic_razao'][0], 2)} a {n(m['ic_razao'][1], 2)}).")
-    m = (par.get("rd80 x met_campina") or {}).get("referencia_confirmada")
-    if m and m["n"] > 1:
-        f.append(f"Contra o pluviômetro da estação, nos {m['n']} eventos em que o Parsivel² confirma o pluviômetro, o RD-80 somou {_dif(m['razao'])} ele "
-                 f"(razão de {n(m['ic_razao'][0], 2)} a {n(m['ic_razao'][1], 2)}).")
-    fab = r["fabricante"]
-    if fab.get("total_confirmado"):
-        f.append(f"No teste de campo do fabricante, {fab['passam_confirmado']} de {fab['total_confirmado']} eventos ficaram dentro de 15%.")
+    tres = len(r["inventario"]["instrumentos"]) == 3
+    f.append(f"Foram {cat['eventos']} eventos de chuva de 1 mm ou mais" + (f", {cat['tres_completos']} deles medidos por inteiro pelos três instrumentos." if tres else "."))
+    p, m = ((par.get(k) or {}).get("referencia_confirmada") for k in ("rd80 x parsivel2", "rd80 x met_campina"))
+    if p and m and p["n"] > 1 and p["razao"] and m["razao"]:
+        f.append(f"Nos {p['n']} em que o Parsivel² e o pluviômetro concordam, o RD-80 somou {_dif(p['razao'])} o Parsivel² (95%: razão de {n(p['ic_razao'][0], 2)} a "
+                 f"{n(p['ic_razao'][1], 2)}) e {_dif(m['razao'])} o pluviômetro (de {n(m['ic_razao'][0], 2)} a {n(m['ic_razao'][1], 2)}).")
+    else:
+        m = (par.get("rd80 x parsivel2") or {}).get("todos") or (par.get("rd80 x met_campina") or {}).get("todos")
+        if m and m["n"] > 1 and m["razao"]:
+            outro = "o Parsivel²" if (par.get("rd80 x parsivel2") or {}).get("todos") else "o pluviômetro da estação"
+            f.append(f"Nos {m['n']} eventos que os dois mediram, o RD-80 somou {_dif(m['razao'])} {outro} (95%: razão de {n(m['ic_razao'][0], 2)} a {n(m['ic_razao'][1], 2)}).")
+    g = r.get("energia")
+    if g and g["mm"] >= 1:
+        pior = max(g["por_mes"].items(), key=lambda x: x[1]["mm"])
+        f.append(f"O RD-80 marcou {n(g['mm'])} mm que não caíram, em {g['minutos']} minutos com um padrão eletrônico que acompanha falhas de energia"
+                 + (f"; {n(pior[1]['mm'])} mm foram em {pior[0][5:]}/{pior[0][:4]}." if len(g["por_mes"]) > 1 else "."))
     for a, causas in sorted(inv["suspeitos"].items(), key=lambda x: -sum(x[1].values())):
         total = sum(causas.values())
-        if total >= 3:
-            causa, vezes = max(causas.items(), key=lambda x: x[1])
-            f.append(f"{ARTIGO[a][0].upper() + ARTIGO[a][1:]} foi o suspeito em {total} eventos"
-                     + (f", {vezes} deles por: {CAUSAS[causa]}." if causa != "sem_explicacao" else ", a maioria sem explicação nos dados."))
+        causa, vezes = max(causas.items(), key=lambda x: x[1])
+        if total >= 3 and causa != "surto":
+            quem = ARTIGO[a][0].upper() + ARTIGO[a][1:]
+            trechos = [x for x in r["recomendacoes"] if x["aparelho"] == a and x["causa"] == causa]
+            quando = f", entre {trechos[0]['de'][8:10]}/{trechos[0]['de'][5:7]}/{trechos[0]['de'][:4]} e {trechos[-1]['ate'][8:10]}/{trechos[-1]['ate'][5:7]}/{trechos[-1]['ate'][:4]}" if trechos else ""
+            f.append(f"{quem} foi o suspeito em {total} eventos" + (f", {vezes} deles por: {CAUSAS[causa]}{quando}." if causa != "sem_explicacao" else ", a maioria sem explicação nos dados."))
     tm = (r.get("espectros") or {}).get("tempo_morto") or {}
     if tm.get("aparece"):
         x, y = tm["faixas"][0], [z for z in tm["faixas"] if z["de"] >= 10][0]
         f.append(f"O RD-80 perde gotas pequenas na chuva forte: das gotas até 1 mm que o Parsivel² conta, ele conta {pct(x['pequenas'])} "
                  f"abaixo de {n(x['ate'])} mm/h e {pct(y['pequenas'])} acima de {n(y['de'], 0)} mm/h.")
+    fab = r["fabricante"]
+    if fab.get("total_confirmado"):
+        f.append(f"No teste de campo do fabricante, {fab['passam_confirmado']} de {fab['total_confirmado']} eventos ficaram dentro de 15%.")
     ruins = {a: c.get("não usar", 0) for a, c in r["parecer"]["contagem"].items()}
     if any(ruins.values()):
-        f.append("Meses em que o dado não deve ser usado: " + _lista([f"{ARTIGO[a][2:]}, {k}" for a, k in ruins.items() if k]) + ".")
+        f.append("Meses em que o dado não deve ser usado como está: " + _lista([f"{ARTIGO[a][2:]}, {k}" for a, k in ruins.items() if k]) + ".")
     b = r["inventario"]["instrumentos"].get("met_campina", {}).get("bascula", [])
     for x, y in zip(b[:-1], b[1:]):
         f.append(f"A chuva por basculada do pluviômetro passou de {n(x['mm'], 3)} para {n(y['mm'], 3)} mm em {y['de'][5:]}/{y['de'][:4]}.")

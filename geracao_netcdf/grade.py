@@ -111,8 +111,20 @@ def preparar_observacoes(obs: pd.DataFrame, passo_s: int) -> pd.DataFrame:
         bits[1:][(dt > 0) & (dt < passo_s)] |= BIT_MENOR
         bits[1:][dt > passo_s] |= BIT_MAIOR
     obs["_qc_time"] = bits
-    obs["_nominal"] = nominal(obs.index, passo_s)
+    obs["_nominal"] = _sem_choque(obs.index, nominal(obs.index, passo_s), passo_s)
     return obs
+
+
+def _sem_choque(inicio: pd.DatetimeIndex, nom: pd.DatetimeIndex, passo_s: int) -> pd.DatetimeIndex:
+    """Duas observações no mesmo passo, e a primeira começou no passo anterior, que está vazio: ela
+    fica onde começou. Acontece quando o aparelho acerta o relógio e grava um intervalo curto: no
+    Parsivel² de 01/06/2024, os 20 s das 14:20:40 tomavam o lugar do minuto inteiro das 14:21."""
+    if len(nom) < 2:
+        return nom
+    passo = pd.Timedelta(passo_s, unit="s")
+    n = pd.Series(nom)
+    choque = (n == n.shift(-1)) & (pd.Series(inicio) < n) & (n.shift(1) != n - passo)
+    return pd.DatetimeIndex(n.where(~choque.to_numpy(), n - passo))
 
 
 def dias_com_dados(obs: pd.DataFrame) -> list[pd.Timestamp]:

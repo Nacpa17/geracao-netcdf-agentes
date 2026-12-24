@@ -25,6 +25,7 @@ from geracao_netcdf.validacao.relogios import Relogios, melhor_defasagem
 # o nome curto de cada causa, como aparece no relatório
 CAUSAS = {
     "lacuna": "ficou sem dado na hora da chuva",
+    "surto": "padrão eletrônico, de falha de energia",
     "falsa_chuva": "chuva que só o RD-80 marcou (toque ou ruído no cone)",
     "botao_de_teste": "botão de teste do processador",
     "basculadas_sem_chuva": "basculadas sem chuva (limpeza ou calibração)",
@@ -70,19 +71,38 @@ def _perto(marca: np.ndarray, folga: int) -> np.ndarray:
     return soma[np.minimum(i + folga + 1, len(marca))] - soma[np.maximum(i - folga, 0)] > 0
 
 
+def tem_padrao_eletronico(n: np.ndarray, c: dict) -> np.ndarray:
+    """Para cada minuto (linha de 20 contagens), se é o padrão que o processador do RD-80 grava quando a
+    energia oscila: sempre as mesmas contagens, com um pico na classe 20 e nada nas classes 18 e 19, o
+    que chuva nenhuma faz. Achado na primeira execução: 794 minutos de dez/2022 a dez/2026, 645 deles em
+    setembro de 2023. A classe 6 não entra na procura do pico e confirma todos."""
+    n = np.asarray(n, dtype=np.int64)
+    vezes = np.maximum(np.rint(n[:, 19] / c["gotas_na_20"]), 1)
+    return (n[:, 19] >= c["classe_20_min"]) & (n[:, 19] >= c["razao_para_18_e_19"] * (n[:, 17] + n[:, 18])) \
+        & (n[:, 5] >= c["classe_6_por_repeticao"] * vezes)
+
+
+def surto(rd: Serie, prot) -> np.ndarray:
+    return rd.onde[tem_padrao_eletronico(rd.n, prot["falsa_chuva"]["surto"])]
+
+
 def falsa_chuva(series: dict[str, Serie], prot) -> dict[str, np.ndarray]:
-    """Minutos em que o RD-80 marcou chuva que ninguém mais viu, pelo tipo: o botão de teste do
-    processador, uma pancada no cone (quase tudo numa classe só) ou outra coisa.
+    """Minutos em que o RD-80 marcou chuva que não houve, pelo tipo: o padrão eletrônico (`surto`), que
+    se reconhece sozinho, e os que ninguém mais viu: o botão de teste do processador, uma pancada no
+    cone (quase tudo numa classe só) ou outra coisa.
 
     O espectro sozinho não basta: na frente de uma pancada de chuva as gotas grandes chegam primeiro,
     e o RD-80 conta 15 gotas de 1,9 mm e nenhuma das menores (03/01/2024, 16:53). Quem decide é o
     Parsivel², que naquele minuto viu as mesmas gotas."""
     rd = series.get("rd80")
-    vazio = {k: np.zeros(0, dtype=np.int64) for k in ("botao", "pancada", "outra")}
+    vazio = {k: np.zeros(0, dtype=np.int64) for k in ("surto", "botao", "pancada", "outra")}
     if rd is None or rd.n is None or not len(rd.onde):
         return vazio
     c = prot["falsa_chuva"]
-    m = rd.onde[np.nan_to_num(rd.v["r"][rd.onde]) >= c["intensidade_min_mm_h"]]
+    eletronico = surto(rd, prot)
+    m = np.setdiff1d(rd.onde[np.nan_to_num(rd.v["r"][rd.onde]) >= c["intensidade_min_mm_h"]], eletronico)
+    if not len(m):
+        return vazio | {"surto": eletronico}
     n = rd.n[np.searchsorted(rd.onde, m)].astype(np.int64)
     total = n.sum(axis=1)
     chove = np.nan_to_num(rd.v["r"]) >= c["intensidade_min_mm_h"]
@@ -105,7 +125,7 @@ def falsa_chuva(series: dict[str, Serie], prot) -> dict[str, np.ndarray]:
     b = c["botao"]
     botao = (total >= b["gotas_min"]) & (n[:, [x - 1 for x in b["classes"]]].sum(axis=1) >= b["fracao_min"] * total)
     pancada = ~botao & (n.max(axis=1) >= c["pancada"]["fracao_min"] * total)
-    return {"botao": m[falsa & botao], "pancada": m[falsa & pancada], "outra": m[falsa & ~botao & ~pancada]}
+    return {"surto": eletronico, "botao": m[falsa & botao], "pancada": m[falsa & pancada], "outra": m[falsa & ~botao & ~pancada]}
 
 
 class Investigador:
@@ -169,7 +189,7 @@ class Investigador:
         sobra = float(x[f"mm_{a}"] - np.median([x[f"mm_{b}"] for b in outros]))
         return sobra > 0 and chuva >= self.h["falsa_chuva"]["parte_da_diferenca"] * sobra, {"minutos": [f"{tempo(self.inicio, k):%H:%M}" for k in m[:10]],
                                                     "mm": chuva}, \
-            f"{len(m)} min que só o RD-80 viu somam {mm(chuva)}"
+            f"{len(m)} min {'com o padrão eletrônico' if tipos == ('surto',) else 'que só o RD-80 viu'} somam {mm(chuva)}"
 
     def _sem_chuva(self, i, x, a, outros):
         if a != "met_campina" or not {"rd80", "parsivel2"} & set(outros):
@@ -226,7 +246,7 @@ class Investigador:
         """Chuva que a báscula registrou depois que os disdrômetros secaram: água presa no funil."""
         h, a = self.h["entupido"], "met_campina"
         molhados = [np.nonzero(np.nan_to_num(self.s[b].v["r"][x.a:x.b]) >= self.prot["evento"]["intensidade_min_mm_h"])[0] for b in outros]
-        fim = x.a + int(max(m.max(initial=0) for m in molhados)) + h["espera_min"]
+        fim = min(self.n, x.a + int(max(m.max(initial=0) for m in molhados)) + h["espera_min"])
         q = min(self.n, max(x.b, fim + h["escorre_h"] * 60))
         if max(self.ac[b].total(fim, q) for b in outros) >= 0.2:
             return 0.0
@@ -237,6 +257,8 @@ class Investigador:
         (mm, minutos). Um minuto de cada lado fica fora, pela diferença de relógio."""
         tips = np.nonzero(np.nan_to_num(self.s["met_campina"].v["mm"][x.a:x.b]) > 0)[0] + x.a
         ref = np.median([np.nan_to_num(self.s[b].v["mm"][x.a:x.b]) for b in outros], axis=0)
+        if not len(tips):                                    # nenhuma basculada no evento inteiro
+            return float(ref.sum()), int(x.b - x.a)
         soma, m = np.r_[0.0, np.cumsum(ref)], self.h["entupido"]["mudo_margem_min"]
         maior = (0.0, 0)
         for t, q in zip(tips, np.r_[tips[1:], x.b]):
@@ -314,11 +336,14 @@ class Investigador:
 
     # a ordem importa: o que é próprio do instrumento vem antes do que vale para qualquer um
     HIPOTESES = (
-        ("lacuna", "_lacuna", True), ("relogio", "_relogio", False), ("botao_de_teste", "_botao", True),
+        ("lacuna", "_lacuna", True), ("surto", "_surto", True), ("relogio", "_relogio", False), ("botao_de_teste", "_botao", True),
         ("falsa_chuva", "_toque", True), ("basculadas_sem_chuva", "_sem_chuva", True),
         ("incoerencia_interna", "_incoerencia", True), ("laser_fraco", "_laser", True), ("entupido", "_entupido", False),
         ("escala", "_escala", False), ("perdeu_chuva", "_perdeu", False), ("tempo_morto", "_tempo_morto", False),
         ("respingo", "_respingo", True), ("vento", "_vento", False))
+
+    def _surto(self, i, x, a, outros):
+        return self._falsa(i, x, a, outros, "surto")
 
     def _botao(self, i, x, a, outros):
         return self._falsa(i, x, a, outros, "botao")
@@ -391,11 +416,38 @@ class Investigador:
         for a in com:                         # algum traz a prova no próprio dado?
             outros = [b for b in com if b != a]
             if self._procurar_causa(i, x, a, outros, caso, so_proprias=True):
-                caso.suspeito, caso.confianca = a, "media"
+                caso.suspeito, caso.confianca = a, "alta" if caso.causa in ("surto", "botao_de_teste") else "media"
+                return caso
+        if set(com) == {"rd80", "met_campina"} and x["mm_met_campina"] < 0.5 * x["mm_rd80"]:
+            f = self._espectro_de_chuva(x)                      # choveu mesmo? o espectro do RD-80 responde
+            c = self.h["espectro_de_chuva"]
+            if f >= c["fracao_min"]:
+                caso.passos.append(f"{f:.0%} da chuva do RD-80 vem de minutos com gotas em {c['classes_seguidas_min']} ou mais classes seguidas: choveu, "
+                                   f"e o {prot.nome('met_campina')} não viu")
+                caso.suspeito, caso.confianca = "met_campina", "media"
+                if not self._procurar_causa(i, x, "met_campina", ["rd80"], caso):
+                    caso.causa = "sem_explicacao"
+                caso.evidencias["fracao_com_espectro_de_chuva"] = round(f, 2)
                 return caso
         caso.causa, caso.confianca = "sem_explicacao", "baixa"
         return caso
 
+    def _espectro_de_chuva(self, x) -> float:
+        """Parcela da chuva do RD-80 no evento que vem de minutos com cara de chuva: gotas em várias
+        classes seguidas e nenhuma classe com quase tudo."""
+        c, rd = self.h["espectro_de_chuva"], self.s["rd80"]
+        t, n = rd.contagens(x.a, x.b)
+        if not len(t):
+            return 0.0
+        n = n.astype(np.int64)
+        total, seguidas, maior = n.sum(axis=1), np.zeros(len(n), dtype=int), np.zeros(len(n), dtype=int)
+        for k in range(n.shape[1]):
+            seguidas = np.where(n[:, k] > 0, seguidas + 1, 0)
+            maior = np.maximum(maior, seguidas)
+        bom = (total >= c["gotas_min"]) & (maior >= c["classes_seguidas_min"]) & (n.max(axis=1) <= c["maior_classe_max"] * total) \
+            & ~np.isin(t, self.falsas["surto"])
+        mm_ = np.nan_to_num(rd.v["mm"][t])
+        return float(mm_[bom].sum() / max(mm_.sum(), 1e-9))
+
     def todos(self) -> list[Caso]:
         return [self.investigar(i) for i in range(len(self.e))]
-

@@ -112,6 +112,23 @@ def test_coerencia_pega_espectro_lido_na_ordem_errada():
     assert errado[0].nivel == "alerta" and errado[0].codigo == "COERENCIA"
 
 
+def test_auditoria_acha_o_padrao_eletronico_do_rd80():
+    """O padrão que o validador achou: 30 gotas na classe 20 e 13 na classe 6, sem chuva."""
+    c = const("rd80")
+    padrao = [1, 0, 0, 1, 2, 13, 1] + [0] * 12 + [30]
+    t = pd.DataFrame(0, index=pd.date_range("2023-09-09 09:00", periods=60, freq="min"), columns=c["drop_col"])
+    assert AU.padrao_eletronico(t, c) == []
+    t.iloc[5] = padrao
+    a, = AU.padrao_eletronico(t, c, "2023-09-09")
+    assert (a.nivel, a.codigo) == ("aviso", "PADRAO_ELETRONICO") and a.detalhes["minutos"] == ["09:05"]
+    assert a.detalhes["mm"] == pytest.approx(0.49, abs=0.01)
+    t.iloc[[7, 9]] = padrao
+    a, = AU.padrao_eletronico(t, c)
+    assert a.nivel == "alerta" and "3 minutos" in a.mensagem and "09:05, 09:07, 09:09" in a.mensagem
+    chuva = carregar("rd80").ler([RD80], c)
+    assert AU.padrao_eletronico(chuva, c) == []
+
+
 def test_relogios_do_parsivel_e_do_rd80():
     tab, _ = ler_telegramas([PARSIVEL])
     rd = carregar("rd80").ler([RD80], const("rd80"))

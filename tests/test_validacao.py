@@ -162,6 +162,65 @@ def test_chuva_de_uma_classe_so_nao_e_falsa_se_o_parsivel_viu(prot, perfeitos):
     assert not any(t in m for m in IN.falsa_chuva(s, prot).values())
 
 
+PADRAO = np.array([1, 0, 0, 1, 2, 13, 1] + [0] * 12 + [30])           # 09/09/2023, 09:35, e mais 793 minutos
+
+
+def test_padrao_eletronico_se_reconhece_sozinho(prot):
+    c = prot["falsa_chuva"]["surto"]
+    forte = np.array([4, 22, 27, 41, 29, 7, 3, 0, 2, 2, 3, 6, 10, 7, 7, 14, 15, 16, 11, 16])          # chuva de verdade, 23/03/2024, 19:36
+    dois = np.array([1, 0, 0, 2, 4, 26, 1, 0, 0, 1] + [0] * 9 + [59])                                 # duas vezes no minuto
+    sem_classe_6 = PADRAO.copy()
+    sem_classe_6[5] = 0
+    assert IN.tem_padrao_eletronico(np.array([PADRAO, forte, dois, sem_classe_6, np.zeros(20)]), c).tolist() == [True, False, True, False, False]
+
+
+def test_padrao_eletronico_sem_o_parsivel_e_as_recomendacoes(prot, perfeitos):
+    s = DF.copiar(perfeitos)
+    del s["parsivel2"]
+    seco = np.nonzero(~IN._perto(np.nan_to_num(s["rd80"].v["mm"]) > 0, 60))[0]
+    juntos = seco[(seco > 5000)][:60]                                      # uma hora seguida: 29 mm
+    so = [int(seco[seco > 20000][0]), int(seco[seco > 45000][0])]          # e dois isolados
+    minutos = np.r_[juntos, so]
+    DF.trocar_contagens(s["rd80"], prot, minutos, np.tile(PADRAO, (len(minutos), 1)))
+    s["met_campina"].v["mm"][juntos[0] - 2: juntos[0]] = np.nan            # a estação caiu junto
+    _, inv, casos = DF._rodar(s, prot)
+    assert sorted(inv.falsas["surto"]) == sorted(minutos)
+    quem = [c for c in casos if c.suspeito == "rd80"]
+    assert len(quem) == 1 and quem[0].causa == "surto" and quem[0].confianca == "alta"
+    recs = [r for r in PC.recomendar(casos, prot, inv.falsas, s) if r["causa"] == "surto"]
+    assert [r["minutos"] for r in recs] == [60, 2] and "espalhados por 2025" in recs[1]["motivo"] and len(recs[1]["dias"]) == 2
+    e = CO.energia(s, inv.falsas["surto"], prot)
+    assert e["episodios"] == 3 and e["com_falha_nos_outros"] == 1 and e["ao_acaso"] < 0.01 and e["mm"] == pytest.approx(62 * 0.488, rel=0.01)
+
+
+def test_com_o_rd80_e_o_pluviometro_o_espectro_decide(prot, perfeitos):
+    """De julho de 2024 a junho de 2025 só havia os dois. O espectro do RD-80 mostra que choveu."""
+    s = DF.copiar(perfeitos)
+    DF._entupir(0.0, False)(s, None, prot, None)
+    del s["parsivel2"]
+    _, _, casos = DF._rodar(s, prot)
+    divergem = [c for c in casos if c.situacao == "divergem"]
+    assert len(divergem) >= 10 and all(c.suspeito == "met_campina" and c.causa == "entupido" and c.confianca == "media" for c in divergem)
+    assert min(c.evidencias["fracao_com_espectro_de_chuva"] for c in divergem) > 0.9
+
+
+def test_a_temperatura_confirma_a_chuva_que_o_pluviometro_nao_viu(prot):
+    s = DF.simular(prot, dias=150, semente=4)
+    metade = len(s["rd80"]) // 2
+    DF.trocar_chuva(s["met_campina"], np.zeros(metade), metade, 2 * metade)          # entupido na segunda metade
+    for x in s["parsivel2"].v.values():
+        x[metade:] = np.nan                                                          # e sem o Parsivel²
+    t = 28 + np.random.default_rng(1).normal(0, 0.1, len(s["rd80"]))
+    e, _, casos = DF._rodar(s, prot)
+    assert CO.testemunha(s, e, casos, prot) is None                                  # sem temperatura, não há testemunha
+    for x in e.itertuples():
+        t[x.p: x.u + 30] -= 3
+    s["met_campina"].v["temp"] = t
+    r = CO.testemunha(s, e, casos, prot)
+    assert r["grupos"]["so_o_rd80_viu"]["fracao_que_esfriou"] > 0.95 and r["grupos"]["horas_secas"]["fracao_que_esfriou"] < 0.05
+    assert r["parcela_de_chuva"] == pytest.approx(1, abs=0.1) and r["ic"][0] > 0.8
+
+
 def test_com_dois_instrumentos_nao_aponta_culpado_sem_prova(prot, perfeitos):
     s = DF.copiar(perfeitos)
     DF._perde_gotas(s, None, prot, np.random.default_rng(0))
@@ -339,7 +398,7 @@ def test_de_ponta_a_ponta_com_o_trecho_de_20_01_2024(rodada, capsys):
     assert r["periodo"] == ["2024-01-20", "2024-01-20"] and r["catalogo"]["eventos"] == 1
     assert all(c["iguais"] == c["minutos"] > 0 and c["sha_ruim"] == 0 for c in r["produto"]["bruto"])
     assert r["produto"]["recalculo"]["rd80"]["pior"] < 1e-4
-    assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 13
+    assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 15
     for nome in ("VALIDACAO.md", "validacao.pdf", "eventos.csv", "excluidos.csv", "entradas.csv", "casos.jsonl", "recomendacoes.json"):
         assert (v / nome).stat().st_size > 0, nome
     assert {p: p.read_bytes() for p in saida.rglob("*.nc")} == antes                   # não mexe no dado
@@ -361,6 +420,24 @@ def test_acusa_o_netcdf_que_nao_bate_com_o_bruto(rodada, tmp_path):
         ds["num_drop"][19 * 60 + 51, 3] += 1
     r = BR.conferir(copia, dados, "rd80", "2024-01-20", "2024-01-20", 1, 1)
     assert r["diferentes"] == 1 and r["exemplos"] == ["2024-01-20 19:51"]
+
+
+def test_registro_de_20_segundos_e_achado_no_minuto_em_que_comecou():
+    """01/06/2024: o aparelho acertou o relógio e gravou das 14:20:40 às 14:21:00."""
+    import gzip
+
+    from geracao_netcdf.validacao import bruto as BR
+    modelo = "01:" + gzip.decompress((DADOS / "parsivel_20240120_trecho.txt.gz").read_bytes()).decode("latin-1").split("\n01:")[1]
+
+    def telegrama(hora, dura):
+        return "\r\n".join(f"20:{hora}" if x.startswith("20:") else f"09:{dura:05d}" if x.startswith("09:") else x.rstrip("\r") for x in modelo.split("\n"))
+    p = Path(__file__).parent / "nao_existe"
+    BR_linhas, BR._linhas = BR._linhas, lambda _: (telegrama("14:21:00", 20) + "\r\n" + telegrama("14:22:00", 60)).splitlines()
+    try:
+        r = BR._parsivel2([p], pd.Timestamp("2024-01-20"))
+    finally:
+        BR._linhas = BR_linhas
+    assert sorted((k[0], k[1]) for k in r) == [((860, 861), 20), ((861,), 60)]
 
 
 def test_resumo_escrito_por_modelo_que_inventa_e_recusado(rodada):

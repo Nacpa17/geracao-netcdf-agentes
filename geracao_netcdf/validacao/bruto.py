@@ -3,6 +3,10 @@
 Os três leitores daqui foram escritos à parte, só com o que o manual de cada aparelho diz do arquivo,
 e não usam nada do gerador. Para cada dia: o SHA-256 dos brutos é o que o NetCDF gravou? Cada minuto
 do bruto está no NetCDF com os mesmos valores? Sobrou no NetCDF algum minuto que o bruto não tem?
+
+Cada leitor devolve {(minutos em que o registro pode estar, duração em s): [valores]}. Um registro de 60 s
+só pode estar no minuto em que começou. O Parsivel² às vezes grava um intervalo mais curto ou mais longo,
+ao acertar o relógio ou ao ligar, e aí vale o minuto em que ele começou ou o mais próximo.
 """
 from __future__ import annotations
 
@@ -31,52 +35,56 @@ def _num(t: str) -> float:
         return np.nan
 
 
-def _rd80(arquivos: list[Path], dia: pd.Timestamp) -> dict[int, list]:
+def _rd80(arquivos: list[Path], dia: pd.Timestamp) -> dict[tuple, list]:
     """Início do minuto -> 20 contagens e a intensidade que o aparelho calculou."""
-    fora: dict[int, list] = {}
+    fora: dict[tuple, list] = {}
     for p in arquivos:
         for linha in _linhas(p)[1:]:
             c = linha.split("\t")
             if len(c) < 27 or not c[0].startswith(f"{dia:%Y-%m-%d}"):
                 continue
             h, m, _ = (int(x) for x in c[1].split(":"))
-            fora.setdefault(h * 60 + m, []).append([_num(x) for x in c[4:25]])
+            fora.setdefault(((h * 60 + m,), 60), []).append([_num(x) for x in c[4:25]])
     return fora
 
 
-def _met(arquivos: list[Path], dia: pd.Timestamp) -> dict[int, list]:
+def _met(arquivos: list[Path], dia: pd.Timestamp) -> dict[tuple, list]:
     """TOA5 da Campbell: o horário marca o fim do minuto. Chuva e vento."""
-    fora: dict[int, list] = {}
+    fora: dict[tuple, list] = {}
+    antes = f"{dia:%Y-%m-%d}", f"{dia + pd.Timedelta(1, unit='D'):%Y-%m-%d} 00:00"
     for p in arquivos:
         linhas = _linhas(p)
         nomes = [x.strip('"') for x in linhas[1].split(",")]
         i, j = nomes.index("Chuva_Tot"), nomes.index("Wind_Speed")
         for linha in linhas[4:]:
             c = [x.strip('"') for x in linha.split(",")]
-            if len(c) != len(nomes):
+            if len(c) != len(nomes) or not c[0].startswith(antes):
                 continue
             t = pd.Timestamp(c[0]) - pd.Timedelta(1, unit="min")
             if t.normalize() == dia:
-                fora.setdefault(t.hour * 60 + t.minute, []).append([_num(c[i]), _num(c[j])])
+                fora.setdefault(((t.hour * 60 + t.minute,), 60), []).append([_num(c[i]), _num(c[j])])
     return fora
 
 
-def _parsivel2(arquivos: list[Path], dia: pd.Timestamp) -> dict[int, list]:
-    """Telegrama da OTT, um campo por linha: 01 intensidade, 11 partículas, 20 hora, 21 data, 93 espectro
-    bruto. O horário marca o fim do minuto."""
-    fora: dict[int, list] = {}
+def _parsivel2(arquivos: list[Path], dia: pd.Timestamp) -> dict[tuple, list]:
+    """Telegrama da OTT, um campo por linha: 01 intensidade, 09 duração, 11 partículas, 20 hora, 21 data,
+    93 espectro bruto. O horário marca o fim do intervalo."""
+    fora: dict[tuple, list] = {}
     reg: dict[str, str] = {}
 
     def fechar():
-        if {"01", "11", "20", "21", "93"} <= set(reg):
+        if {"01", "09", "11", "20", "21", "93"} <= set(reg):
             try:
-                t = pd.to_datetime(f"{reg['21']} {reg['20'][:5]}", format="%d.%m.%Y %H:%M") - pd.Timedelta(1, unit="min")
+                dura = int(reg["09"])
+                s = (pd.to_datetime(f"{reg['21']} {reg['20'][:8]}", format="%d.%m.%Y %H:%M:%S") - dia).total_seconds() - dura
             except ValueError:
                 return
-            if t.normalize() == dia:
+            onde = tuple(sorted({int(s // 60)} | ({int((s + 30) // 60), int((s + dura) // 60)} if dura != 60 else set())))
+            if any(0 <= k < MIN_DIA for k in onde):
                 e = np.array([_num(x) for x in reg["93"].strip(";").split(";")])
                 por_tamanho = e.reshape(32, 32).sum(axis=0) if e.size == 1024 else np.full(32, np.nan)
-                fora.setdefault(t.hour * 60 + t.minute, []).append([_num(reg["01"]), _num(reg["11"]), *por_tamanho])
+                chave = (onde, dura) if dura == 60 else (onde, dura, len(fora))          # cada pedaço é um
+                fora.setdefault(chave, []).append([_num(reg["01"]), _num(reg["11"]), *por_tamanho])
     for p in arquivos:
         for linha in _linhas(p):
             if len(linha) > 2 and linha[2] == ":" and linha[:2].isdigit():
@@ -110,7 +118,7 @@ def _iguais(aparelho: str, a: np.ndarray, b: np.ndarray) -> bool:
 def conferir(saida: str | Path, dados: str | Path, aparelho: str, de, ate, quantos: int, semente: int) -> dict:
     """Sorteia `quantos` dias com NetCDF e confere cada um com os brutos do espelho."""
     dias = arquivos_do_periodo(saida, aparelho, pd.Timestamp(de), pd.Timestamp(ate))
-    r = {"aparelho": aparelho, "dias": 0, "minutos": 0, "iguais": 0, "diferentes": 0, "so_no_bruto": 0, "so_no_netcdf": 0,
+    r = {"aparelho": aparelho, "dias": 0, "minutos": 0, "iguais": 0, "diferentes": 0, "so_no_bruto": 0, "so_no_netcdf": 0, "curtos_sem_lugar": 0,
          "sha_ok": 0, "sha_ruim": 0, "sem_bruto": 0, "exemplos": [], "sorteados": []}
     if not dias:
         return r
@@ -141,14 +149,19 @@ def conferir(saida: str | Path, dados: str | Path, aparelho: str, de, ate, quant
         r["sorteados"].append(f"{dia:%Y-%m-%d}")
         tem = dict(zip(m[(m >= 0) & (m < MIN_DIA)], np.nonzero((m >= 0) & (m < MIN_DIA))[0]))
         com = {t for t, i in tem.items() if np.isfinite(x[i]).any()}
-        r["so_no_bruto"] += len(set(bruto) - com)
-        r["so_no_netcdf"] += len(com - set(bruto))
-        for t in sorted(com & set(bruto)):
-            r["minutos"] += 1
-            if any(_iguais(aparelho, np.array(v), x[tem[t]]) for v in bruto[t]):
-                r["iguais"] += 1
+        vistos: set[int] = set()
+        for (onde_pode, dura, *_), valores in sorted(bruto.items()):
+            la = [t for t in onde_pode if t in com]
+            certo = next((t for t in la if any(_iguais(aparelho, np.array(v), x[tem[t]]) for v in valores)), None)
+            vistos.update(la if certo is None else [certo])
+            if certo is None and dura < 60:                    # dois pedaços no mesmo minuto: a grade guarda um
+                r["curtos_sem_lugar"] += 1
+            elif not la:
+                r["so_no_bruto"] += any(0 <= t < MIN_DIA for t in onde_pode) and dura == 60
             else:
-                r["diferentes"] += 1
-                if len(r["exemplos"]) < 5:
-                    r["exemplos"].append(f"{dia + pd.Timedelta(int(t), unit='min'):%Y-%m-%d %H:%M}")
+                r["minutos"] += 1
+                r["iguais" if certo is not None else "diferentes"] += 1
+                if certo is None and len(r["exemplos"]) < 5:
+                    r["exemplos"].append(f"{dia + pd.Timedelta(int(la[0]), unit='min'):%Y-%m-%d %H:%M}")
+        r["so_no_netcdf"] += len(com - vistos)
     return r

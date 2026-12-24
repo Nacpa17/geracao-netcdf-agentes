@@ -214,8 +214,11 @@ COLUNAS_DO_PAR = [("Comparação", 0.0, "left"), ("N", 0.44, "right"), ("Razão"
 def _tendencia(ax, r: dict, fig_y_dir) -> None:
     t = r["tendencia"]
     rot = [x["trimestre"] for x in t]
+
+    def serve(m):
+        return m and m["razao"] is not None and None not in m["ic_razao"]
     for par, cor, sinal, nome in (("rd80 x parsivel2", CORES["parsivel2"], "o-", "RD-80 / Parsivel²"), ("rd80 x met_campina", CORES["met_campina"], "s--", "RD-80 / pluviômetro")):
-        i = [k for k, x in enumerate(t) if par in x["pares"]]
+        i = [k for k, x in enumerate(t) if serve(x["pares"].get(par))]
         if not i:
             continue
         v = [t[k]["pares"][par] for k in i]
@@ -232,6 +235,57 @@ def _tendencia(ax, r: dict, fig_y_dir) -> None:
     ax.set_xlim(-0.5, len(rot) - 0.5)
     ax.set_title("Razão entre os totais, por trimestre")
     ax.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2, borderaxespad=0.1)
+
+
+def _acumulada(ax, a) -> None:
+    """Chuva somada evento a evento no RD-80 e no pluviômetro, só nos eventos que os dois mediram inteiros,
+    sem o padrão eletrônico. Onde a curva do pluviômetro fica plana, ele não estava medindo."""
+    e = a.e[a.e["ok_rd80"] & a.e["ok_met_campina"]]
+    falsa = np.zeros(len(a.series["rd80"]))
+    m = np.concatenate(list(a.inv.falsas.values()))
+    falsa[m] = np.nan_to_num(a.series["rd80"].v["mm"][m])
+    soma = np.r_[0.0, np.cumsum(falsa)]
+    rd = e["mm_rd80"].to_numpy(float) - (soma[e["b"].to_numpy()] - soma[e["a"].to_numpy()])
+    t = e["fim"].to_numpy()
+    ax.step(t, np.cumsum(rd), where="post", color=CORES["rd80"], lw=1.7, label=f"RD-80 ({n(float(rd.sum()), 0)} mm)")
+    ax.step(t, np.cumsum(e["mm_met_campina"].to_numpy(float)), where="post", color=CORES["met_campina"], lw=1.7, ls="-.",
+            label=f"Pluviômetro ({n(float(e['mm_met_campina'].sum()), 0)} mm)")
+    ax.set_ylim(0)
+    ax.set_xlim(a.de, a.ate + pd.Timedelta(1, unit="D"))
+    k = 0
+    for x in a.recs:
+        if x["aparelho"] == "met_campina" and x["causa"] == "entupido":
+            ax.axvspan(pd.Timestamp(x["de"]), pd.Timestamp(x["ate"]), color="#f1f1f1", lw=0, zorder=0, label=None if k else "pluviômetro entupido")
+            k += 1
+    limpezas = [pd.Timestamp(x["de"]) for x in a.recs if x["causa"] == "basculadas_sem_chuva"]
+    if limpezas:
+        ax.plot(limpezas, [0] * len(limpezas), "^", color=TINTA, ms=5, clip_on=False, zorder=5, label="basculadas sem chuva")
+    ax.set_ylabel("mm")
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(maxticks=10))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%y"))
+    ax.set_title("Chuva acumulada nos eventos que os dois mediram")
+    ax.legend(loc="upper left", borderaxespad=0.2)
+
+
+def _padrao(ax, a) -> None:
+    """As contagens de um minuto com o padrão eletrônico, ao lado das de um minuto de chuva com a mesma água."""
+    rd = a.series["rd80"]
+    m = a.inv.falsas["surto"]
+    cont = rd.n[np.searchsorted(rd.onde, m)].astype(float)
+    um = np.median(cont[cont[:, 19] < 40], axis=0) if (cont[:, 19] < 40).any() else np.median(cont, axis=0)
+    r = np.nan_to_num(rd.v["r"][rd.onde])
+    chuva = rd.n[(r > 26) & (r < 33) & ~np.isin(rd.onde, m)].astype(float)
+    x = np.arange(1, 21)
+    ax.bar(x - 0.21, um, 0.38, color=CORES["rd80"], label="minuto com o padrão eletrônico")
+    if len(chuva):
+        ax.bar(x + 0.21, np.median(chuva, axis=0), 0.38, color="#b9b9b9", label="minuto de chuva com a mesma água (mediana)")
+    ax.set_ylim(0)
+    ax.set_xticks(x)
+    ax.set_xlabel("classe de tamanho do RD-80")
+    ax.set_ylabel("gotas no minuto")
+    ax.grid(axis="x", visible=False)
+    ax.set_title("O padrão eletrônico não se parece com chuva")
+    ax.legend(loc="upper right", borderaxespad=0.2)
 
 
 def _espectros(fig, y: float, r: dict) -> float:
@@ -366,6 +420,7 @@ def desenhar(a) -> Path:
             _pagina_pares(p, a)
             _pagina_espectros(p, a)
             _pagina_tempo(p, a)
+            _pagina_contexto(p, a)
             _pagina_divergencias(p, a)
         _pagina_registro(p, a)
         p.fecha()
@@ -396,7 +451,7 @@ def _pagina_resumo(p: Pdf, a) -> None:
     p.tabela([("Instrumento", 0.0, "left"), ("Apto", 0.22, "right"), ("Ressalva", 0.31, "right"), ("Não usar", 0.40, "right"), ("Sem evidência", 0.52, "right"),
               ("Suspeito em", 0.64, "right"), ("Causa mais comum", 0.68, "left")], linhas)
     p.titulo("O que fazer")
-    recs = sorted(r["recomendacoes"], key=lambda x: (x["eventos"] == 0, -abs(x["mm_dos_outros"] - x["mm"])))
+    recs = sorted(r["recomendacoes"], key=lambda x: -abs(x["mm_dos_outros"] - x["mm"]))
     if not recs:
         p.texto("Nenhuma recomendação neste período.")
     for x in recs[:9]:
@@ -433,13 +488,14 @@ def _pagina_pares(p: Pdf, a) -> None:
     p.texto(f"{f['total']} eventos servem para o teste (chuva contínua de 1 a 10 mm/h por 2 h ou mais, 5 mm no pluviômetro, vento médio até 3 m/s). "
             f"Em {f['total_confirmado']} deles o Parsivel² confirma o pluviômetro, e {f['passam_confirmado']} ficam dentro dos 15% do fabricante"
             + (f"; a diferença mediana é de {pct(f['diferenca_mediana'])}." if f.get("diferenca_mediana") is not None else "."))
-    ev = f["eventos"]
+    ev = sorted(f["eventos"], key=lambda x: (not x["pluviometro_confirmado"], x["inicio"]))
+    cabem = max(0, int((p.y - 0.09) / 0.0150))
     p.tabela([("Evento", 0.0, "left"), ("Início", 0.10, "left"), ("Horas", 0.36, "right"), ("RD-80", 0.47, "right"), ("Pluviômetro", 0.60, "right"), ("Vento", 0.69, "right"),
               ("Diferença", 0.80, "right"), ("Pluviômetro confirmado", 1.0, "right")],
              [[x["id"], _data(x["inicio"], True), n(x["horas"]), n(x["mm_rd80"]), n(x["mm_met_campina"]), n(x["vento"]), pct(x["diferenca"]), "sim" if x["pluviometro_confirmado"] else "não"]
-              for x in ev[:12]], tam=7.8, passo=0.0155)
-    if len(ev) > 12:
-        p.texto(f"E mais {len(ev) - 12}, em validacao.json.", cor=TINTA2, tam=8)
+              for x in ev[:cabem]], tam=7.8, passo=0.0150)
+    if len(ev) > cabem:
+        p.texto(f"E mais {len(ev) - cabem}, em validacao.json.", cor=TINTA2, tam=8)
 
 
 def _pagina_espectros(p: Pdf, a) -> None:
@@ -476,38 +532,69 @@ def _pagina_espectros(p: Pdf, a) -> None:
 
 def _pagina_tempo(p: Pdf, a) -> None:
     r = a.r
-    p.nova("Ao longo do tempo, com vento e com as marcações")
-    if len(r["tendencia"]) > 1:
+    if len(r["tendencia"]) < 2:
+        return
+    p.nova("Ao longo do tempo")
+    if {"rd80", "met_campina"} <= set(a.series):
+        p.y -= 0.018
+        _acumulada(p.eixo(0.23, abaixo=0.040), a)
+        if any(x["causa"] == "basculadas_sem_chuva" for x in a.recs):
+            dias = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+            p.texto("Basculadas sem chuva (limpeza ou teste do pluviômetro?): " + "; ".join(
+                f"{dias[pd.Timestamp(x['de']).weekday()]}, {_data(x['de'], True)}, {n(x['mm'])} mm" for x in a.recs if x["causa"] == "basculadas_sem_chuva") + ".", tam=8)
+    p.y -= 0.022
+    _tendencia(p.eixo(0.17, abaixo=0.050), r, (0.72, 1.32))
+    p.texto("Barras: intervalo de 95%. Só trimestres com 8 eventos ou mais, sem os eventos em que um dos dois tinha outro defeito.", cor=TINTA2, tam=8)
+    linhas = []
+    for x in r["tendencia"]:
+        d = x.get("diametro")
+        linhas.append([f"{x['trimestre'][4:]} de {x['trimestre'][:4]}", *[f"{n(x['pares'][k]['razao'], 2)} ({x['pares'][k]['n']})" if x["pares"].get(k) and x["pares"][k]["razao"] else ""
+                      for k in ("rd80 x parsivel2", "rd80 x met_campina", "parsivel2 x met_campina")], n(d["escala"], 3) if d else ""])
+    p.tabela([("Trimestre", 0.0, "left"), ("RD-80 / Parsivel² (eventos)", 0.36, "right"), ("RD-80 / pluviômetro", 0.58, "right"), ("Parsivel² / pluviômetro", 0.80, "right"),
+              ("Escala de diâmetro", 1.0, "right")], linhas, passo=0.0145, tam=7.8)
+
+
+def _pagina_contexto(p: Pdf, a) -> None:
+    r = a.r
+    p.nova("A chuva que só um viu, o vento e as marcações")
+    g = r.get("energia")
+    if g:
         p.y -= 0.02
-        _tendencia(p.eixo(0.20, abaixo=0.055), r, (0.62, 2.1))
-        p.texto("Barras: intervalo de 95%. Valores acima da escala são de trimestres em que o pluviômetro perdeu chuva.", cor=TINTA2, tam=8)
-        linhas = []
-        for x in r["tendencia"]:
-            d = x.get("diametro")
-            linhas.append([f"{x['trimestre'][4:]} de {x['trimestre'][:4]}", *[f"{n(x['pares'][k]['razao'], 2)} ({x['pares'][k]['n']})" if k in x["pares"] else "" for k in
-                          ("rd80 x parsivel2", "rd80 x met_campina", "parsivel2 x met_campina")], n(d["escala"], 3) if d else ""])
-        p.tabela([("Trimestre", 0.0, "left"), ("RD-80 / Parsivel² (eventos)", 0.36, "right"), ("RD-80 / pluviômetro", 0.58, "right"), ("Parsivel² / pluviômetro", 0.80, "right"),
-                  ("Escala de diâmetro", 1.0, "right")], linhas, passo=0.0150, tam=7.8)
-    p.titulo("Vento, em janelas de 10 minutos")
-    v = [x for x in r["vento"] if x["metricas"]]
-    if v:
-        p.tabela([("Par", 0.0, "left"), ("Vento (m/s)", 0.34, "left"), ("Janelas", 0.54, "right"), ("Razão", 0.64, "right"), ("Viés (mm)", 0.77, "right"), ("EMA (mm)", 0.90, "right")],
-                 [[" e ".join(NOME[k] for k in x["par"]), x["vento"], x["janelas"], n(x["metricas"]["razao"], 2), n(x["metricas"]["vies"], 2), n(x["metricas"]["mae"], 2)] for x in v], passo=0.0150, tam=7.8)
-    else:
-        p.texto("Sem vento medido durante a chuva.")
+        _padrao(p.eixo(0.15, abaixo=0.045), a)
+        meses = sorted(g["por_mes"].items(), key=lambda x: -x[1]["mm"])[:4]
+        p.texto(f"O RD-80 grava às vezes um minuto com sempre as mesmas contagens: cerca de 30 gotas na classe 20, 13 na classe 6 e quase nada nas outras. "
+                f"Foram {g['minutos']} minutos em {g['episodios']} episódios, e somam {n(g['mm'])} mm que não caíram. Os meses com mais: "
+                + ", ".join(f"{k[5:]}/{k[:4]}, {n(v['mm'])} mm" for k, v in meses) + ".")
+        p.texto(f"Em {g['com_falha_nos_outros']} dos {g['episodios']} episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até {g['perto_min']} minutos. Se fosse por acaso, isso "
+                f"aconteceria em {pct(g['ao_acaso'], 1)} dos minutos. É o sinal de uma falha de energia no sítio.")
+    w = r.get("testemunha")
+    if w:
+        p.titulo("Choveu mesmo quando só o RD-80 viu?")
+        x = w["grupos"]
+        p.tabela([("Eventos de dia (8 h às 18 h locais)", 0.0, "left"), ("N", 0.58, "right"), (f"Esfriou {w['queda_c']:g} °C ou mais", 0.80, "right"), ("Queda mediana (°C)", 1.0, "right")],
+                 [[nome, x[k]["n"], pct(x[k]["fracao_que_esfriou"]), n(x[k]["mediana_c"])] for k, nome in (
+                     ("chuva_confirmada", "chuva que os dois disdrômetros viram"), ("so_o_rd80_viu", "chuva que o RD-80 viu e o pluviômetro não"), ("horas_secas", "horas secas, sorteadas"))],
+                 passo=0.0150, tam=7.8)
+        p.texto(f"A temperatura não depende da báscula. Por ela, {pct(w['parcela_de_chuva'])} dos eventos que o pluviômetro não viu foram chuva (95%: {pct(w['ic'][0])} a {pct(min(w['ic'][1], 1.0))}).", tam=8)
     s = r["tempo_seco"]
     if s:
         p.titulo("O que o RD-80 conta sem chuva")
         fs = s["falsa_chuva_min"]
-        p.texto(f"Longe de qualquer chuva, com o Parsivel² sem nenhuma partícula, o RD-80 contou alguma gota em {pct(s['fracao'])} dos minutos ({n(s['gotas_por_hora'])} por hora, "
-                f"{pct(s['parcela_na_menor_classe'])} na menor classe). Isso soma {n(s['mm'], 2)} mm dos {n(s['mm_total'])} mm do período. "
-                f"Minutos com 0,1 mm/h ou mais que só ele viu: {sum(fs.values())}, com {n(s['falsa_chuva_mm'], 2)} mm.")
-        if s.get("por_vento"):
-            p.texto("Parcela dos minutos secos com alguma gota, por vento: " + ", ".join(f"{x['vento']} m/s, {pct(x['fracao'])}" for x in s["por_vento"] if x["minutos"] >= 60) + ".", tam=8)
+        outros = sum(v for k, v in fs.items() if k != "surto")
+        p.texto(f"Longe de qualquer chuva, com o Parsivel² sem nenhuma partícula, o RD-80 contou alguma gota em {pct(s['fracao'], 1)} dos minutos, "
+                f"{pct(s['parcela_na_menor_classe'])} delas na menor classe. Fora o padrão eletrônico, {outros} minutos com 0,1 mm/h ou mais que só ele viu."
+                + (" Parcela dos minutos secos com alguma gota, por vento: " + ", ".join(f"{x['vento']} m/s, {pct(x['fracao'])}" for x in s["por_vento"] if x["minutos"] >= 60) + "." if s.get("por_vento") else ""))
+    p.titulo("Vento, em janelas de 10 minutos")
+    v = [x for x in r["vento"] if x["metricas"]]
+    if v:
+        p.tabela([("Par", 0.0, "left"), ("Vento (m/s)", 0.34, "left"), ("Janelas", 0.54, "right"), ("Razão", 0.64, "right"), ("Viés (mm)", 0.77, "right"), ("EMA (mm)", 0.90, "right")],
+                 [[" e ".join(NOME[k] for k in x["par"]), x["vento"], x["janelas"], n(x["metricas"]["razao"], 2), n(x["metricas"]["vies"], 2), n(x["metricas"]["mae"], 2)] for x in v], passo=0.0145, tam=7.8)
+    else:
+        p.texto("Sem vento medido durante a chuva.")
     p.titulo("Com e sem as marcações, em janelas de 60 minutos")
-    nomes = {"todos": "todos os minutos", "sem_poucas_gotas": "sem os de menos de 10 gotas", "sem_marca_de_tempo": "sem os marcados no qc_time", "sem_falsa_chuva": "sem a chuva que só o RD-80 viu"}
+    nomes = {"todos": "todos os minutos", "sem_poucas_gotas": "sem os de menos de 10 gotas", "sem_marca_de_tempo": "sem os marcados no qc_time", "sem_falsa_chuva": "sem a chuva que não houve"}
     p.tabela([("Recorte do RD-80", 0.0, "left"), ("Minutos fora", 0.44, "right"), ("Chuva fora (mm)", 0.60, "right"), ("Razão, Parsivel²", 0.80, "right"), ("Razão, pluviômetro", 1.0, "right")],
-             [[nomes[x["recorte"]], x["minutos_fora"], n(x["mm_fora"], 2), *[n(x[b]["razao"], 3) if x.get(b) else "" for b in ("parsivel2", "met_campina")]] for x in r["marcacoes"]], passo=0.0150, tam=7.8)
+             [[nomes[x["recorte"]], x["minutos_fora"], n(x["mm_fora"], 2), *[n(x[b]["razao"], 3) if x.get(b) else "" for b in ("parsivel2", "met_campina")]] for x in r["marcacoes"]], passo=0.0145, tam=7.8)
 
 
 def _pagina_divergencias(p: Pdf, a) -> None:

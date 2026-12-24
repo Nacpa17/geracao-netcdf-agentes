@@ -233,6 +233,8 @@ class Agente:
         r["fabricante"] = self._passo("O RD-80 passa no teste do fabricante?", self._fabricante)
         r["espectros"] = self._passo("Os espectros de gotas concordam?", self._espectros)
         r["investigacao"] = self._passo("Quem errou, e por quê?", self._investigar)
+        r["energia"] = self._passo("O RD-80 marcou chuva sozinho?", self._energia)
+        r["testemunha"] = self._passo("Choveu mesmo quando só o RD-80 viu?", self._testemunha)
         r["vento"] = self._passo("O vento explica a diferença?", self._vento)
         r["tempo_seco"], r["marcacoes"] = self._passo("O que muda sem os minutos marcados?", self._marcacoes)
         r["tendencia"] = self._passo("Alguém está perdendo a calibração?", self._tendencia)
@@ -253,6 +255,25 @@ class Agente:
                           f"e {x['grandes']:.0%} das de 1,5 a 4 mm" for x in (f[0], f[-1]))
         return r, f"o RD-80 conta, em relação ao Parsivel²: {texto}" + ("; a falta das pequenas cresce com a chuva (tempo morto)" if m["aparece"] else "")
 
+    def _energia(self):
+        f = self.inv.falsas
+        r = CO.energia(self.series, f.get("surto", np.zeros(0, dtype=np.int64)), self.prot)
+        resto = sum(len(v) for k, v in f.items() if k != "surto")
+        if not r:
+            return r, f"nenhum minuto com o padrão eletrônico; {resto} minutos que os outros não viram"
+        return r, f"{r['minutos']} minutos com o padrão eletrônico, em {r['episodios']} episódios, somam {r['mm']:.1f} mm de chuva que não houve; ".replace(".", ",") + \
+            f"{r['com_falha_nos_outros']} dos episódios têm outro aparelho perdendo ou voltando a ter dado a até {r['perto_min']} min " \
+            f"(ao acaso seriam {100 * r['ao_acaso']:.1f}%)".replace(".", ",") + f"; {resto} minutos de outros tipos"
+
+    def _testemunha(self):
+        r = CO.testemunha(self.series, self.e, self.casos, self.prot)
+        if not r:
+            return r, "não há eventos assim o bastante para saber"
+        g = r["grupos"]
+        return r, f"o ar esfriou {r['queda_c']:g} °C ou mais em {g['so_o_rd80_viu']['fracao_que_esfriou']:.0%} desses eventos, em " \
+                  f"{g['chuva_confirmada']['fracao_que_esfriou']:.0%} dos de chuva confirmada e em {g['horas_secas']['fracao_que_esfriou']:.0%} das horas secas: " \
+                  f"{r['parcela_de_chuva']:.0%} deles foram chuva (95%: {r['ic'][0]:.0%} a {r['ic'][1]:.0%})"
+
     def _vento(self):
         r = CO.por_vento(self.series, self.prot)
         v = [x for x in r if x["par"] == ["rd80", "parsivel2"] and x["metricas"]]
@@ -266,7 +287,7 @@ class Agente:
         return (seco, rec), f"tirar os minutos marcados muda no máximo {maior:.1f} mm do RD-80".replace(".", ",")
 
     def _tendencia(self):
-        r = PC.tendencia(self.e, self.series, self.prot, PA.PARES)
+        r = PC.tendencia(self.e, self.casos, self.series, self.prot, PA.PARES)
         d = [x["diametro"]["escala"] for x in r if x.get("diametro")]
         return r, f"a escala de diâmetro entre os disdrômetros vai de {min(d):.3f} a {max(d):.3f}".replace(".", ",") if d else "período curto demais para ver tendência"
 

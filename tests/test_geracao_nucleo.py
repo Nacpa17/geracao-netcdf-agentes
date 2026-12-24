@@ -228,3 +228,21 @@ def test_qc_sample_interval_e_limites_por_passo():
     tb = r["time_bounds"]
     assert tb[1].tolist() == [60.0, 119.0] and tb[2].tolist() == [120.0, 181.0]
     assert tb[3].tolist() == [180.0, 240.0] and tb[4].tolist() == [240.0, 300.0]
+
+
+def test_intervalo_curto_nao_toma_o_lugar_do_minuto_seguinte():
+    """Parsivel², 01/06/2024: o aparelho acertou o relógio e gravou 20 s (14:20:40) e depois o minuto
+    inteiro das 14:21. Pelo passo mais próximo, os dois caíam nas 14:21, e o minuto inteiro se perdia."""
+    import pandas as pd
+    from geracao_netcdf.grade import montar_grade, preparar_observacoes
+    t = pd.DatetimeIndex(["2024-06-01 14:20:40", "2024-06-01 14:21:00", "2024-06-01 14:22:00"])
+    g = montar_grade(preparar_observacoes(pd.DataFrame({"x": [353, 1013, 602]}, index=t), 60), "2024-06-01", 60)
+    assert g.dados["x"].iloc[860:863].tolist() == [353, 1013, 602]
+    # sem choque, vale o passo mais próximo, como no RD80-Processing do grupo
+    t = pd.DatetimeIndex(["2024-06-01 14:20:40", "2024-06-01 14:22:00"])
+    g = montar_grade(preparar_observacoes(pd.DataFrame({"x": [1, 2]}, index=t), 60), "2024-06-01", 60)
+    assert g.presente[860:863].tolist() == [False, True, True]
+    # e se o passo anterior já tem dado, a primeira fica onde estava
+    t = pd.DatetimeIndex(["2024-06-01 14:20:00", "2024-06-01 14:20:40", "2024-06-01 14:21:00"])
+    g = montar_grade(preparar_observacoes(pd.DataFrame({"x": [1, 2, 3]}, index=t), 60), "2024-06-01", 60)
+    assert g.dados["x"].iloc[860:862].tolist() == [1, 2]

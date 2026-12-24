@@ -41,8 +41,9 @@ def por_mes(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot) 
             if len(e):
                 do_mes = ((e["inicio"] >= m.start_time) & (e["inicio"] <= m.end_time) & e[f"ok_{a}"]).to_numpy()
                 com_par = do_mes & e[[f"ok_{b}" for b in outros]].any(axis=1).to_numpy()
-                # a referência é a mediana dos outros, sem o que foi o suspeito naquele evento
-                vale = np.column_stack([e[f"ok_{b}"].to_numpy(bool) & (suspeito != b) for b in outros]) & com_par[:, None]
+                # a referência é a mediana dos outros, sem o que foi o
+                # suspeito no evento, nem os eventos em que não se sabe quem errou
+                vale = np.column_stack([e[f"ok_{b}"].to_numpy(bool) & (suspeito != b) for b in outros]) & (com_par & avaliado)[:, None]
                 ref = e[[f"mm_{b}" for b in outros]].where(vale).median(axis=1)
                 tem = ref.notna().to_numpy()
                 x, y = e.loc[tem, f"mm_{a}"].sum(), ref[tem].sum()
@@ -92,21 +93,23 @@ def resolucao_da_bascula(s: Serie) -> list[dict]:
     return trechos
 
 
-def tendencia(e: pd.DataFrame, series: dict[str, Serie], prot, pares, eventos_min: int = 8) -> list[dict]:
+def tendencia(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot, pares, eventos_min: int = 8) -> list[dict]:
     """A razão entre os totais de cada par por trimestre, e a escala de diâmetro entre os disdrômetros.
-    Um instrumento que perde a calibração aparece aqui antes de aparecer num evento."""
+    Um instrumento que perde a calibração aparece aqui antes de aparecer num evento. Ficam fora os
+    eventos em que um dos dois tinha outro defeito (entupido, falsa chuva): não falam da calibração."""
     if not len(e):
         return []
     inicio = next(iter(series.values())).inicio
     n = len(next(iter(series.values())))
     saida = []
     tri = e["inicio"].dt.to_period("Q")
+    outro_defeito = np.array([c.suspeito if c.causa != "escala" else None for c in casos], dtype=object)
     for q in sorted(tri.unique()):
         linha: dict = {"trimestre": str(q), "pares": {}}
         for a, b in pares:
             if f"ok_{a}" not in e or f"ok_{b}" not in e:
                 continue
-            s = e[(tri == q) & e[f"ok_{a}"] & e[f"ok_{b}"]]
+            s = e[(tri == q).to_numpy() & e[f"ok_{a}"].to_numpy(bool) & e[f"ok_{b}"].to_numpy(bool) & ~np.isin(outro_defeito, (a, b))]
             m = metricas(s[f"mm_{a}"], s[f"mm_{b}"], prot) if len(s) >= eventos_min else None
             if m:
                 linha["pares"][f"{a} x {b}"] = {k: m[k] for k in ("n", "razao", "ic_razao")}
@@ -127,8 +130,9 @@ O_QUE_FAZER = {
     ("rd80", "relogio"): "acertar o relógio do computador do RD-80 e corrigir o horário do período",
     ("parsivel2", "relogio"): "acertar o relógio do Parsivel² e corrigir o horário do período",
     ("met_campina", "entupido"): "não usar a chuva do pluviômetro da estação neste período, e registrar no caderno quando ele foi limpo",
-    ("met_campina", "basculadas_sem_chuva"): "marcar as basculadas como não sendo chuva",
+    ("met_campina", "basculadas_sem_chuva"): "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
     ("met_campina", "escala"): "conferir a constante da báscula no registrador e a calibração do pluviômetro",
+    ("rd80", "surto"): "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
     ("rd80", "falsa_chuva"): "marcar os minutos como não sendo chuva",
     ("rd80", "botao_de_teste"): "marcar os minutos como teste do processador",
     ("rd80", "escala"): "conferir a calibração do RD-80 com o teste de gotas",
@@ -173,6 +177,8 @@ def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: d
         for t in periodos_ruins(casos, a, prot):
             causas = pd.Series([c.causa for c in t]).value_counts()
             causa = causas.index[0]
+            if causa in ("surto", "falsa_chuva", "botao_de_teste"):
+                continue                                  # sai abaixo, com os minutos
             outros = float(np.sum([np.median([v for k, v in c.mm.items() if k != a]) for c in t]))
             dele = float(sum(c.mm[a] for c in t))
             recs.append({"id": _numero(a, causa, t[0].inicio[:10]), "aparelho": a, "de": t[0].inicio, "ate": t[-1].fim, "causa": causa,
@@ -180,18 +186,36 @@ def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: d
                          "o_que_fazer": O_QUE_FAZER.get((a, causa), "examinar o instrumento e o registro de campo do período"),
                          "motivo": f"foi o suspeito em {len(t)} eventos seguidos, com {dele:.1f} mm contra {outros:.1f} mm dos outros "
                                    f"({CAUSAS[causa]})".replace(".", ",")})
+    for c in casos:
+        if c.causa == "basculadas_sem_chuva":
+            recs.append({"id": _numero("met_campina", c.causa, c.inicio), "aparelho": "met_campina", "de": c.inicio, "ate": c.fim, "causa": c.causa, "eventos": 1,
+                         "mm": c.mm["met_campina"], "mm_dos_outros": 0.0, "o_que_fazer": O_QUE_FAZER["met_campina", c.causa],
+                         "motivo": f"registrou {c.mm['met_campina']:.1f} mm com os disdrômetros secos (limpeza ou teste?)".replace(".", ",")})
     if "rd80" in series:
-        s = series["rd80"]
-        for tipo, m in falsas.items():
-            mm = s.v["mm"][m]
-            for k, v in zip(m, mm):
-                if v >= prot["recomendacao"]["falsa_chuva_min_mm"]:      # só o que pesa no acumulado
-                    t = s.inicio + pd.Timedelta(int(k), unit="min")
-                    causa = "botao_de_teste" if tipo == "botao" else "falsa_chuva"
-                    recs.append({"id": _numero("rd80", causa, f"{t:%Y-%m-%d %H:%M}"), "aparelho": "rd80", "de": f"{t:%Y-%m-%d %H:%M}",
-                                 "ate": f"{t + pd.Timedelta(1, unit='min'):%Y-%m-%d %H:%M}", "causa": causa, "eventos": 0,
-                                 "mm": round(float(v), 2), "mm_dos_outros": 0.0, "o_que_fazer": O_QUE_FAZER["rd80", causa],
-                                 "motivo": f"o RD-80 marcou {v:.2f} mm neste minuto, e os outros instrumentos estavam secos".replace(".", ",")})
+        s, c_ = series["rd80"], prot["recomendacao"]
+        for tipo, minutos in falsas.items():
+            causa = {"surto": "surto", "botao": "botao_de_teste"}.get(tipo, "falsa_chuva")
+            minutos = np.sort(minutos[np.nan_to_num(s.v["mm"][minutos]) >= c_["falsa_chuva_min_mm"]])      # só o que pesa no acumulado
+            if not len(minutos):
+                continue
+            trechos = np.split(minutos, np.nonzero(np.diff(minutos) > c_["falsa_chuva_junta_dias"] * 1440)[0] + 1)
+            pequenos: dict[int, list] = {}
+            juntos = []
+            for m in trechos:
+                if np.nansum(s.v["mm"][m]) >= c_["falsa_chuva_a_parte_mm"]:
+                    juntos.append((m, None))
+                else:
+                    pequenos.setdefault((s.inicio + pd.Timedelta(int(m[0]), unit="min")).year, []).append(m)
+            for m, ano in juntos + [(np.concatenate(v), k) for k, v in pequenos.items()]:
+                de, ate = (s.inicio + pd.Timedelta(int(k), unit="min") for k in (m[0], m[-1] + 1))
+                soma = float(np.nansum(s.v["mm"][m]))
+                quantos = ("1 minuto" if len(m) == 1 else f"{len(m)} minutos") + (f" espalhado{'s' if len(m) > 1 else ''} por {ano}" if ano else "")
+                motivo = f"{quantos} com o padrão eletrônico, que somam {soma:.1f} mm" if causa == "surto" else \
+                    f"{quantos} em que os outros instrumentos estavam secos, e que somam {soma:.1f} mm"
+                recs.append({"id": _numero("rd80", causa, f"{ano}" if ano else f"{de:%Y-%m-%d %H:%M}"), "aparelho": "rd80", "de": f"{de:%Y-%m-%d %H:%M}",
+                             "ate": f"{ate:%Y-%m-%d %H:%M}", "causa": causa, "eventos": 0, "minutos": len(m), "mm": round(soma, 2), "mm_dos_outros": 0.0,
+                             "dias": sorted({f"{s.inicio + pd.Timedelta(int(k), unit='min'):%Y-%m-%d}" for k in m}),
+                             "o_que_fazer": O_QUE_FAZER["rd80", causa], "motivo": motivo.replace(".", ",")})
     return sorted(recs, key=lambda r: (r["de"], r["aparelho"]))
 
 
@@ -248,6 +272,7 @@ def ressalvas(saida: str | Path, de: str, ate: str) -> list[dict]:
     fora = []
     for r in json.loads((pasta / "recomendacoes.json").read_text(encoding="utf-8")):
         d = decisao_de(r, decisoes)
-        if r["de"][:10] <= ate and de <= r["ate"][:10] and not (d and d["resposta"] == "recusada"):
+        toca = any(de <= x <= ate for x in r["dias"]) if r.get("dias") else r["de"][:10] <= ate and de <= r["ate"][:10]
+        if toca and not (d and d["resposta"] == "recusada"):
             fora.append(r | {"decisao": d})
     return fora

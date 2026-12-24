@@ -20,7 +20,7 @@ import pandas as pd
 
 APARELHOS = ("rd80", "parsivel2", "met_campina")
 MIN_DIA = 1440
-FORMATO_DO_CACHE = 2
+FORMATO_DO_CACHE = 3
 
 # Parsivel²: limites das 32 classes de tamanho (mm) e de velocidade (m/s) do manual da OTT
 LARGURA_D = np.r_[[0.125] * 10, [0.25] * 5, [0.5] * 5, [1.0] * 5, [2.0] * 5, [3.0] * 2]
@@ -123,7 +123,7 @@ def _met(ds, prot) -> tuple[dict, None]:
     mm = _var(ds, "tbrg_precip_total")
     vento, direcao = _var(ds, "wspd_mean"), _var(ds, "wdir_mean")
     vento = np.where(np.nan_to_num(_var(ds, "qc_wspd_mean")) == 0, vento, np.nan)    # picos do sensor
-    return {"mm": mm, "r": mm * 60, "vento": vento, "direcao": direcao}, None
+    return {"mm": mm, "r": mm * 60, "vento": vento, "direcao": direcao, "temp": _var(ds, "temp_mean")}, None
 
 
 LEITORES = {"rd80": _rd80, "parsivel2": _parsivel2, "met_campina": _met}

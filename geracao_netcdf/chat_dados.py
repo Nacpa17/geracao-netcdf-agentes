@@ -256,10 +256,11 @@ def _ressalvas(per: Periodo, ctx: dict, aparelhos: list[str]) -> str:
         return ""
     partes = []
     for r in ressalvas(ctx["saida"], f"{per.inicio:%Y-%m-%d}", f"{per.fim:%Y-%m-%d}"):
-        if r["aparelho"] in aparelhos and r["eventos"]:
+        if r["aparelho"] in aparelhos and (r["eventos"] or r["mm"] >= 1):
             quem = f"aceito por {r['decisao']['por']}" if r["decisao"] else "esperando decisão"
+            minutos = f" ({r['motivo']})" if r.get("minutos") else ""
             partes.append(f"{ROTULO.get(r['aparelho'], r['aparelho'])} de {pd.Timestamp(r['de']):%d/%m/%Y} a "
-                          f"{pd.Timestamp(r['ate']):%d/%m/%Y}, {r['o_que_fazer']} ({quem})")
+                          f"{pd.Timestamp(r['ate']):%d/%m/%Y}, {r['o_que_fazer']}{minutos} ({quem})")
     return " Validação: " + "; ".join(partes[:3]) + "." if partes else ""
 
 

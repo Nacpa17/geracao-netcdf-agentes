@@ -165,17 +165,40 @@ def estado_parsivel2(tabela: pd.DataFrame, serial_anterior: str | None = None,
     return achados
 
 
+def padrao_eletronico(tabela: pd.DataFrame, const: dict, dia: str = "") -> list[Achado]:
+    """Os minutos em que o RD-80 grava chuva sem chover, porque a energia do sítio oscilou. O validador
+    achou o padrão nos dados de 2022 a 2026; aqui ele é procurado todo dia. Um minuto é aviso; três ou
+    mais no mesmo dia são alerta, porque a energia está caindo e a chuva do dia sai errada."""
+    from geracao_netcdf.validacao.investigacao import tem_padrao_eletronico
+    from geracao_netcdf.validacao.protocolo import carregar
+    colunas = [c for c in const["drop_col"] if c in tabela]
+    if len(colunas) != 20 or not len(tabela):
+        return []
+    n = tabela[colunas].apply(pd.to_numeric, errors="coerce").fillna(0).to_numpy()
+    quais = tem_padrao_eletronico(n, carregar()["falsa_chuva"]["surto"])
+    if not quais.any():
+        return []
+    mm = float(np.pi / 6 * 1e-6 / const["sensor_area"] * (n[quais] * np.array(const["drop_mean_diam"]) ** 3).sum())
+    horas = [f"{t:%H:%M}" for t in tabela.index[quais]]
+    k = len(horas)
+    return [Achado("rd80", ALERTA if k >= 3 else AVISO, "PADRAO_ELETRONICO",
+                   f"{k} minuto{'s' if k > 1 else ''} com o padrão eletrônico que o RD-80 grava quando a energia oscila "
+                   f"({', '.join(horas[:5])}{' e outros' if k > 5 else ''} UTC): {mm:.1f} mm de chuva que não houve. O NetCDF guarda as contagens como vieram",
+                   dia, {"minutos": horas, "mm": round(mm, 2)})]
+
+
 def coerencia_rd80(tabela: pd.DataFrame, const: dict, dia: str = "") -> list[Achado]:
     from geracao_netcdf.conferencia import coerencia_rd80 as conf
     if len(tabela) == 0:
         return []
+    extra = padrao_eletronico(tabela, const, dia)
     problemas, avisos = conf(tabela, const)
     if problemas:
-        return [Achado("rd80", ALERTA, "COERENCIA", problemas[0], dia)]
+        return [Achado("rd80", ALERTA, "COERENCIA", problemas[0], dia), *extra]
     if avisos:
         return [Achado("rd80", OK, "POUCA_CHUVA", "pouca chuva no dia para conferir as contagens "
-                       "com o RI do aparelho", dia)]
-    return [Achado("rd80", OK, "COERENCIA", "contagens coerentes com o RI do aparelho", dia)]
+                       "com o RI do aparelho", dia), *extra]
+    return [Achado("rd80", OK, "COERENCIA", "contagens coerentes com o RI do aparelho", dia), *extra]
 
 
 def netcdf(aparelho: str, arquivo, esquema, dia: str = "") -> Achado:
