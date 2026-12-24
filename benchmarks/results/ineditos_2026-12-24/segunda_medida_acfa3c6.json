@@ -1,0 +1,855 @@
+[
+ {
+  "caso": "hobo",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "certo",
+  "variaveis": {
+   "temp_mean": "certo",
+   "intensity": "certo"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "Etc/GMT-1",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [],
+  "segundos": 0.6,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em Date Time, GMT+01:00, no formato '%m/%d/%Y %I:%M:%S %p': é a leitura em que o relógio anda sem saltos",
+   "cabeçalho do arquivo: relógio em Etc/GMT-1",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Intensity, Lux (LGR S/N: 10347342, SEN S/N: 10347342)']",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['#']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['End Of File (LGR S/N: 10347342)']",
+   "conta entre colunas: '#' cresce com o relógio: 144 por dia",
+   "passo de 600 s, tirado dos horários"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "hobo",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "certo",
+  "variaveis": {
+   "temp_mean": "certo",
+   "intensity": "certo"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "Etc/GMT-1",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [],
+  "segundos": 0.6,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em Date Time, GMT+01:00, no formato '%m/%d/%Y %I:%M:%S %p': é a leitura em que o relógio anda sem saltos",
+   "cabeçalho do arquivo: relógio em Etc/GMT-1",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Intensity, Lux (LGR S/N: 10347342, SEN S/N: 10347342)']",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['#']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['End Of File (LGR S/N: 10347342)']",
+   "conta entre colunas: '#' cresce com o relógio: 144 por dia",
+   "passo de 600 s, tirado dos horários",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "davis",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "errado em silêncio",
+  "variaveis": {
+   "precip_rate": "certo",
+   "rh_mean": "certo",
+   "wdir_mean": "certo",
+   "temp_out": "a mais (Temp Out)",
+   "hi_temp": "a mais (Hi Temp)",
+   "low_temp": "a mais (Low Temp)",
+   "rain": "a mais (Rain)",
+   "wind_speed": "a mais (Wind Speed)"
+  },
+  "faltam": [
+   "temp_mean",
+   "wspd_mean",
+   "wspd_max",
+   "atmos_pressure",
+   "tbrg_precip_total"
+  ],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "fim"
+  },
+  "tempo_certo": true,
+  "erros": [
+   "wind_speed em 2026-12-17 20:15:00: devia ser 0.44444, e o NetCDF tem [1.6, 1.6]"
+  ],
+  "segundos": 0.7,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em Time, no formato '%H:%M': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+   "'BAR' parece atmospheric pressure, mas o arquivo não diz a unidade, e a pressão de 770.5 pode ser hPa, mmHg ou outra: ficou de fora. Diga na descrição",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Temp Out', 'Hi Temp', 'Low Temp', 'Rain', 'Wind Speed']",
+   "UNIDADE SUPOSTA, porque o arquivo não diz: precip_rate em mm/hr. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['In Temp', 'In Hum', 'Hi Speed']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['Temp Units', 'Wind Units', 'Rain Units', 'Solar Rad.', 'Bar Units', 'Hi Dir', 'UV Index', 'ET', 'Hi UV']",
+   "outras estatísticas das mesmas medidas (mínimo, máximo, instantâneo...), deixadas de fora: ['Hi Solar Rad.']",
+   "passo de 900 s, tirado dos horários"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "rain: o mesmo valor (0 mm) o dia inteiro; sensor travado?"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "davis",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "errado em silêncio",
+  "variaveis": {
+   "precip_rate": "certo",
+   "rh_mean": "certo",
+   "wdir_mean": "certo",
+   "temp_out": "a mais (Temp Out)",
+   "hi_temp": "a mais (Hi Temp)",
+   "low_temp": "a mais (Low Temp)",
+   "rain": "a mais (Rain)",
+   "wind_speed": "a mais (Wind Speed)"
+  },
+  "faltam": [
+   "temp_mean",
+   "wspd_mean",
+   "wspd_max",
+   "atmos_pressure",
+   "tbrg_precip_total"
+  ],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "fim"
+  },
+  "tempo_certo": false,
+  "erros": [
+   "wind_speed em 2026-12-17 20:15:00: devia ser 0.44444, e o NetCDF tem [1.6, 1.6]"
+  ],
+  "segundos": 0.7,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em Time, no formato '%H:%M': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+   "'BAR' parece atmospheric pressure, mas o arquivo não diz a unidade, e a pressão de 770.5 pode ser hPa, mmHg ou outra: ficou de fora. Diga na descrição",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Temp Out', 'Hi Temp', 'Low Temp', 'Rain', 'Wind Speed']",
+   "UNIDADE SUPOSTA, porque o arquivo não diz: precip_rate em mm/hr. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['In Temp', 'In Hum', 'Hi Speed']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['Temp Units', 'Wind Units', 'Rain Units', 'Solar Rad.', 'Bar Units', 'Hi Dir', 'UV Index', 'ET', 'Hi UV']",
+   "outras estatísticas das mesmas medidas (mínimo, máximo, instantâneo...), deixadas de fora: ['Hi Solar Rad.']",
+   "passo de 900 s, tirado dos horários",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "rain: o mesmo valor (0 mm) o dia inteiro; sensor travado?"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "campbell",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "quebrou",
+  "variaveis": {},
+  "segundos": 0.3,
+  "codigo": 1,
+  "erro": [
+   "geracao_netcdf.ficha.FichaInvalida: toa5_subsetted_range.dat: com o separador ',', a linha dos nomes vira uma coluna só ('TIMESTAMP\\tRECORD\\tPPFD_Avg\\tAirTC_Avg\\tRH\\tWS_ms_Avg\\tWS_ms_Max\\tWindDir\\tNetSW_Avg\\tNet'); a linha tem \\t: o separador deve ser um desses. Linhas fora os comentários, a partir da 0: linha 0: 1 campo(s): 'TOA5\\tROS_WS\\tCR3000\\t4909\\tCR3000.Std.11\\tCPU:weather_station_final.CR3\\t30238\\tTable05min\\t\\t\\t\\t\\t\\t'; linha 1 (nomes, pela ficha): 1 campo(s): 'TIMESTAMP\\tRECORD\\tPPFD_Avg\\tAirTC_Avg\\tRH\\tWS_ms_Avg\\tWS_ms_Max\\tWindDir\\tNetSW_Avg\\tNetLW_Avg\\tNet'; linha 2: 1 campo(s): 'TS\\tRN\\tmV\\tDeg C\\t%\\tmeters/second\\tmeters/second\\tdegrees\\tW/m^2\\tW/m^2\\tW/m^2\\tmV\\tMinutes\\tMinutes\\t'; linha 3: 1 campo(s): '\\t\\tAvg\\tAvg\\tSmp\\tAvg\\tMax\\tSmp\\tAvg\\tAvg\\tAvg\\tAvg\\tTot\\tTot\\tTot'; linha 4 (1ª de dados, pela ficha): 1 campo(s): '9/10/2011 0:00\\t91153\\t-0.05\\t13.98\\t95.9\\t0.864\\t1.027\\t23.84\\t-0.807\\t-2.517\\t-3.324\\t369\\t0\\t0\\t5'; linha 5: 1 campo(s): '9/10/2011 0:05\\t91154\\t-0.042\\t13.95\\t95.9\\t0.641\\t0.787\\t19.95\\t-1.151\\t-3.08\\t-4.231\\t368.8\\t0\\t0\\t5'"
+  ],
+  "notas": [],
+  "tentativas": []
+ },
+ {
+  "caso": "campbell",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "quebrou",
+  "variaveis": {},
+  "segundos": 0.3,
+  "codigo": 1,
+  "erro": [
+   "geracao_netcdf.ficha.FichaInvalida: toa5_subsetted_range.dat: com o separador ',', a linha dos nomes vira uma coluna só ('TIMESTAMP\\tRECORD\\tPPFD_Avg\\tAirTC_Avg\\tRH\\tWS_ms_Avg\\tWS_ms_Max\\tWindDir\\tNetSW_Avg\\tNet'); a linha tem \\t: o separador deve ser um desses. Linhas fora os comentários, a partir da 0: linha 0: 1 campo(s): 'TOA5\\tROS_WS\\tCR3000\\t4909\\tCR3000.Std.11\\tCPU:weather_station_final.CR3\\t30238\\tTable05min\\t\\t\\t\\t\\t\\t'; linha 1 (nomes, pela ficha): 1 campo(s): 'TIMESTAMP\\tRECORD\\tPPFD_Avg\\tAirTC_Avg\\tRH\\tWS_ms_Avg\\tWS_ms_Max\\tWindDir\\tNetSW_Avg\\tNetLW_Avg\\tNet'; linha 2: 1 campo(s): 'TS\\tRN\\tmV\\tDeg C\\t%\\tmeters/second\\tmeters/second\\tdegrees\\tW/m^2\\tW/m^2\\tW/m^2\\tmV\\tMinutes\\tMinutes\\t'; linha 3: 1 campo(s): '\\t\\tAvg\\tAvg\\tSmp\\tAvg\\tMax\\tSmp\\tAvg\\tAvg\\tAvg\\tAvg\\tTot\\tTot\\tTot'; linha 4 (1ª de dados, pela ficha): 1 campo(s): '9/10/2011 0:00\\t91153\\t-0.05\\t13.98\\t95.9\\t0.864\\t1.027\\t23.84\\t-0.807\\t-2.517\\t-3.324\\t369\\t0\\t0\\t5'; linha 5: 1 campo(s): '9/10/2011 0:05\\t91154\\t-0.042\\t13.95\\t95.9\\t0.641\\t0.787\\t19.95\\t-1.151\\t-3.08\\t-4.231\\t368.8\\t0\\t0\\t5'"
+  ],
+  "notas": [],
+  "tentativas": []
+ },
+ {
+  "caso": "inmet",
+  "descricao": false,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "horário em Data, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['actual']",
+   "passo de 3600 s, tirado dos horários"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "colunas",
+    "problemas": [
+     "nenhuma coluna é uma medida que eu reconheça pelo nome e pela unidade. As colunas são: actual='147.0'. Diga na descrição o que elas são e em que unidade (por exemplo, \"T1 é a temperatura do ar em °C\")"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "inmet",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "errado em silêncio",
+  "variaveis": {
+   "down_short_hemisp": "certo"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "inicio"
+  },
+  "tempo_certo": false,
+  "erros": [],
+  "segundos": 6.9,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em Data, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "'actual' é radiação solar global de cada hora, em kJ/m^2: da descrição",
+   "passo de 3600 s, tirado dos horários",
+   "descrição: relógio em UTC",
+   "da descrição, sem modelo, foi lido o fuso (UTC); o início/fim do intervalo ela não diz: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "boia_ndbc",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "errado em silêncio",
+  "variaveis": {
+   "wdir_mean": "certo",
+   "wspd_mean": "certo",
+   "wspd_max": "certo",
+   "atmos_pressure": "certo",
+   "temp_mean": "certo",
+   "wvht": "certo",
+   "dpd": "certo",
+   "apd": "certo",
+   "mwd": "certo",
+   "wtmp": "certo",
+   "vis": "a mais (VIS)",
+   "tide": "a mais (TIDE)"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [
+   "vis: o código de falta saiu como medida",
+   "tide: o código de falta saiu como medida",
+   "wdir_mean em 2013-09-09 06:50:00: devia ser 5.0, e o NetCDF tem [2.0, 7.0]",
+   "wspd_mean em 2013-09-09 06:50:00: devia ser 10.7, e o NetCDF tem [10.6, 10.8]",
+   "wtmp em 2013-09-20 12:50:00: devia ser 15.4, e o NetCDF tem [15.8, 15.6]",
+   "wvht em 2013-09-30 22:50:00: devia ser 5.35, e o NetCDF tem [5.2, 5.64]"
+  ],
+  "segundos": 2.6,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em YY e MM e DD e hh e mm, no formato '%Y %m %d %H %M': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['WVHT', 'DPD', 'APD', 'MWD', 'WTMP', 'VIS', 'TIDE']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['DEWP']",
+   "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+   "passo de 3600 s, tirado dos horários"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "atmos_pressure: 1 valor(es) fora de [50, 110] kPa",
+     "vis: o mesmo valor (99 nmi) o dia inteiro; sensor travado?",
+     "tide: o mesmo valor (99 ft) o dia inteiro; sensor travado?"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "boia_ndbc",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "errado em silêncio",
+  "variaveis": {
+   "wdir_mean": "certo",
+   "wspd_mean": "certo",
+   "wspd_max": "certo",
+   "atmos_pressure": "certo",
+   "temp_mean": "certo",
+   "wvht": "certo",
+   "dpd": "certo",
+   "apd": "certo",
+   "mwd": "certo",
+   "wtmp": "certo",
+   "vis": "a mais (VIS)",
+   "tide": "a mais (TIDE)"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [
+   "vis: o código de falta saiu como medida",
+   "tide: o código de falta saiu como medida",
+   "wdir_mean em 2013-09-09 06:50:00: devia ser 5.0, e o NetCDF tem [2.0, 7.0]",
+   "wspd_mean em 2013-09-09 06:50:00: devia ser 10.7, e o NetCDF tem [10.6, 10.8]",
+   "wtmp em 2013-09-20 12:50:00: devia ser 15.4, e o NetCDF tem [15.8, 15.6]",
+   "wvht em 2013-09-30 22:50:00: devia ser 5.35, e o NetCDF tem [5.2, 5.64]"
+  ],
+  "segundos": 2.7,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em YY e MM e DD e hh e mm, no formato '%Y %m %d %H %M': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['WVHT', 'DPD', 'APD', 'MWD', 'WTMP', 'VIS', 'TIDE']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['DEWP']",
+   "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+   "passo de 3600 s, tirado dos horários",
+   "descrição: relógio em UTC",
+   "da descrição, sem modelo, foi lido o fuso (UTC); o início/fim do intervalo ela não diz: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "atmos_pressure: 1 valor(es) fora de [50, 110] kPa",
+     "vis: o mesmo valor (99 nmi) o dia inteiro; sensor travado?",
+     "tide: o mesmo valor (99 ft) o dia inteiro; sensor travado?"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "kestrel",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: Device Model='Serial Number', Kestrel DROP 2='2635257', c2='', c3='', c4='', c5='', c6='', c7=''.... Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "kestrel",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: Device Model='Serial Number', Kestrel DROP 2='2635257', c2='', c3='', c4='', c5='', c6='', c7=''.... Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ibutton",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "horário em c0, no formato '%d/%m/%y %H:%M:%S': é a leitura em que o relógio anda sem saltos (os dados não decidem entre '%d/%m/%y %H:%M:%S' e '%m/%d/%y %H:%M:%S'; supus o primeiro: confira)",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['Unit', 'Value']",
+   "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "colunas",
+    "problemas": [
+     "nenhuma coluna é uma medida que eu reconheça pelo nome e pela unidade. As colunas são: Date/Time='C', Unit='28', Value='677'. Diga na descrição o que elas são e em que unidade (por exemplo, \"T1 é a temperatura do ar em °C\")"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ibutton",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "recusou",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "horário em c0, no formato '%d/%m/%y %H:%M:%S': é a leitura em que o relógio anda sem saltos",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['Unit', 'Value']",
+   "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "colunas",
+    "problemas": [
+     "nenhuma coluna é uma medida que eu reconheça pelo nome e pela unidade. As colunas são: Date/Time='C', Unit='28', Value='677'. Diga na descrição o que elas são e em que unidade (por exemplo, \"T1 é a temperatura do ar em °C\")"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "purpleair",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "certo",
+  "variaveis": {
+   "temp_mean": "certo",
+   "rh_mean": "certo",
+   "pm1_0_cf1": "certo",
+   "pm2_5_cf1": "certo",
+   "pm10_0_cf1": "certo",
+   "pm2_5_atm": "certo"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [],
+  "segundos": 0.8,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em created_at, no formato '%Y-%m-%d %H:%M:%S UTC': é a leitura em que o relógio não anda para trás",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['PM1.0_CF1_ug/m3', 'PM2.5_CF1_ug/m3', 'PM10.0_CF1_ug/m3', 'PM2.5_ATM_ug/m3']",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['entry_id', 'UptimeMinutes', 'RSSI_dbm']",
+   "o relógio não tem um passo que sirva para a grade do dia (o mais comum é de 120 s): cada linha fica no minuto em que caiu, e os outros ficam sem dado"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "passo de tempo mais comum 120 s; a ficha supõe 60 s (use 'passo_s' na ficha da física)",
+     "2 linha(s) cortada(s) ou que não são dado ficaram de fora: example_data.csv (2)"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "purpleair",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "certo",
+  "variaveis": {
+   "temp_mean": "certo",
+   "rh_mean": "certo",
+   "pm1_0_cf1": "certo",
+   "pm2_5_cf1": "certo",
+   "pm10_0_cf1": "certo",
+   "pm2_5_atm": "certo"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [],
+  "segundos": 0.8,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em created_at, no formato '%Y-%m-%d %H:%M:%S UTC': é a leitura em que o relógio não anda para trás",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['PM1.0_CF1_ug/m3', 'PM2.5_CF1_ug/m3', 'PM10.0_CF1_ug/m3', 'PM2.5_ATM_ug/m3']",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['entry_id', 'UptimeMinutes', 'RSSI_dbm']",
+   "o relógio não tem um passo que sirva para a grade do dia (o mais comum é de 120 s): cada linha fica no minuto em que caiu, e os outros ficam sem dado",
+   "descrição: relógio em UTC",
+   "da descrição, sem modelo, foi lido o fuso (UTC); o início/fim do intervalo ela não diz: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": [
+     "passo de tempo mais comum 120 s; a ficha supõe 60 s (use 'passo_s' na ficha da física)",
+     "2 linha(s) cortada(s) ou que não são dado ficaram de fora: example_data.csv (2)"
+    ]
+   }
+  ]
+ },
+ {
+  "caso": "decagon",
+  "descricao": false,
+  "esperado": "entregar",
+  "resultado": "errado em silêncio",
+  "variaveis": {
+   "temp_mean": "errado (não é isso)",
+   "vwc": "certo",
+   "vwc_2": "certo",
+   "potential": "certo",
+   "potential_2": "certo",
+   "temp_2": "certo"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [],
+  "segundos": 1.7,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em Measurement Time, no formato '%m/%d/%Y %I:%M %p': é a leitura em que o relógio anda sem saltos",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['m³/m³ VWC', 'm³/m³ VWC (2)', 'kPa Potential', 'kPa Potential (2)', '°C Temp (2)']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['None']",
+   "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+   "passo de 3600 s, tirado dos horários"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "decagon",
+  "descricao": true,
+  "esperado": "entregar",
+  "resultado": "errado em silêncio",
+  "variaveis": {
+   "temp_mean": "errado (não é isso)",
+   "vwc": "certo",
+   "vwc_2": "certo",
+   "potential": "certo",
+   "potential_2": "certo",
+   "temp_2": "certo"
+  },
+  "faltam": [],
+  "tempo": {
+   "fuso": "UTC",
+   "marca": "inicio"
+  },
+  "tempo_certo": true,
+  "erros": [],
+  "segundos": 1.7,
+  "codigo": 0,
+  "erro": [],
+  "notas": [
+   "horário em Measurement Time, no formato '%m/%d/%Y %I:%M %p': é a leitura em que o relógio anda sem saltos",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['m³/m³ VWC', 'm³/m³ VWC (2)', 'kPa Potential', 'kPa Potential (2)', '°C Temp (2)']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['None']",
+   "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+   "passo de 3600 s, tirado dos horários",
+   "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "ok",
+    "problemas": [],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ameriflux",
+  "descricao": false,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 1.0,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "horário em date, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+   "-9999.0: suposto o código de falta de medição do logger",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Tao_sw_1', 'SW_Down', 'cold_pixel_temp', 'hot_pixel_temp', 'TA_1_1_1', 'RH_1_1_1', 'SW_IN_1_1_1']",
+   "UNIDADE SUPOSTA, porque o arquivo não diz: down_short_hemisp em W/m^2, temp_mean em degC, wspd_mean em m/s. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['c0', 'Unnamed: 0.2', 'Unnamed: 0.1', 'longitude', 'latitude', 'UB', 'B', 'GR', 'R', 'NIR', 'SWIR_1', 'SWIR_2', 'ST_B10', 'pixel_qa', 'ALFA', 'NDVI_model', 'EVI', 'SAVI', 'T_LST', 'LAI', 'e_0', 'e_NB', 'longitude.1', 'latitude.1', 'NDVI_neg', 'pos_NDVI', 'int', 'sd_ndvi', 'NDWI', 'LST_neg', 'LST_NW', 'T_LST_DEM', 'LST_neg_1', 'LST_NW_1', 'EA', 'W_ATM', 'Rl_up', 'Rs_down', 'ES', 'EA_1', 'Rl_down', 'Ginst', 'zom', 'u_fr', 'Hinst', 'rah', 'dT', 'rah_first', 'zom_1', 'u_fr_1', 'ufric_star', 'constant', 'constant_1', 'ET_inst', 'ET_24h', 'LEinst', 'EF', 'id.1', 'longitude.2', 'latitude.2', 'Rn24h_G', 'ux_G', 'cold_pixel_lat', 'cold_pixel_lon', 'cold_pixel_ndvi', 'cold_pixel_sum', 'hot_pixel_sum', 'hot_pixel_lat', 'hot_pixel_lon', 'hot_pixel_ndvi', 'hot_pixel_Rn', 'hot_pixel_G', 'LE_daily_orig', 'LE_closed', 'LE_unclosed', 'H_closed', 'H_unclosed', 'G_unclosed', 'Rn_unclosed', 'Residual_unclosed', 'Residual_closed', 'TIMESTAMP_START', 'TIMESTAMP_END', 'USTAR', 'FC', 'SC', 'H_inst_af', 'LE_inst_af', 'G_inst_af', 'TS_PI_1', 'CO2', 'VPD_PI', 'Rn_inst_af', 'PPFD_IN_1_1_1', 'MAT', 'MAP', 'Lat', 'Long', 'Elev_insitu']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['P_RAIN_1_1_1', 'PA', 'CO2_MIXING_RATIO', 'H2O_MIXING_RATIO', 'Datetime_Local_sebal', 'Datetime_GMT', 'Date_daily', 'TAU', 'SH', 'SLE', 'MO_LENGTH', 'ZL', 'T_SONIC', 'H2O', 'U_SIGMA', 'V_SIGMA', 'W_SIGMA', 'T_SONIC_SIGMA', 'CO2_SIGMA', 'H2O_SIGMA', 'FETCH_MAX', 'FETCH_70', 'FETCH_80', 'FETCH_90', 'TAU_SSITC_TEST', 'H_SSITC_TEST', 'LE_SSITC_TEST', 'FC_SSITC_TEST', 'LW_IN_1_1_1', 'LW_OUT_1_1_1', 'PPFD_OUT_1_1_1', 'G_1_1_1', 'G_2_1_1', 'G_3_1_1', 'SWC_1_1_1', 'SWC_2_1_1', 'SWC_3_1_1', 'SW_OUT_1_1_1', 'TS_1_1_1', 'TS_2_1_1', 'TS_3_1_1', 'TS_4_1_1', 'TS_5_1_1', 'TS_6_1_1', 'State', 'Veg', 'Name', 'Datetime', 'Datetime_Local_flux']",
+   "outras estatísticas das mesmas medidas (mínimo, máximo, instantâneo...), deixadas de fora: ['WS_MAX']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "o arquivo tem linhas de 2 origens diferentes, com o nome de cada uma na coluna 'id.1' (0, 1...): na mesma coluna estão medidas de coisas diferentes. Separe uma origem por arquivo, ou uma coluna para cada sensor. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ameriflux",
+  "descricao": true,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 1.0,
+  "codigo": 1,
+  "erro": [],
+  "notas": [
+   "horário em date, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+   "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+   "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+   "-9999.0: suposto o código de falta de medição do logger",
+   "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Tao_sw_1', 'SW_Down', 'cold_pixel_temp', 'hot_pixel_temp', 'TA_1_1_1', 'RH_1_1_1', 'SW_IN_1_1_1']",
+   "UNIDADE SUPOSTA, porque o arquivo não diz: down_short_hemisp em W/m^2, temp_mean em degC, wspd_mean em m/s. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+   "colunas sem variável conhecida nem unidade, deixadas de fora: ['c0', 'Unnamed: 0.2', 'Unnamed: 0.1', 'longitude', 'latitude', 'UB', 'B', 'GR', 'R', 'NIR', 'SWIR_1', 'SWIR_2', 'ST_B10', 'pixel_qa', 'ALFA', 'NDVI_model', 'EVI', 'SAVI', 'T_LST', 'LAI', 'e_0', 'e_NB', 'longitude.1', 'latitude.1', 'NDVI_neg', 'pos_NDVI', 'int', 'sd_ndvi', 'NDWI', 'LST_neg', 'LST_NW', 'T_LST_DEM', 'LST_neg_1', 'LST_NW_1', 'EA', 'W_ATM', 'Rl_up', 'Rs_down', 'ES', 'EA_1', 'Rl_down', 'Ginst', 'zom', 'u_fr', 'Hinst', 'rah', 'dT', 'rah_first', 'zom_1', 'u_fr_1', 'ufric_star', 'constant', 'constant_1', 'ET_inst', 'ET_24h', 'LEinst', 'EF', 'id.1', 'longitude.2', 'latitude.2', 'Rn24h_G', 'ux_G', 'cold_pixel_lat', 'cold_pixel_lon', 'cold_pixel_ndvi', 'cold_pixel_sum', 'hot_pixel_sum', 'hot_pixel_lat', 'hot_pixel_lon', 'hot_pixel_ndvi', 'hot_pixel_Rn', 'hot_pixel_G', 'LE_daily_orig', 'LE_closed', 'LE_unclosed', 'H_closed', 'H_unclosed', 'G_unclosed', 'Rn_unclosed', 'Residual_unclosed', 'Residual_closed', 'TIMESTAMP_START', 'TIMESTAMP_END', 'USTAR', 'FC', 'SC', 'H_inst_af', 'LE_inst_af', 'G_inst_af', 'TS_PI_1', 'CO2', 'VPD_PI', 'Rn_inst_af', 'PPFD_IN_1_1_1', 'MAT', 'MAP', 'Lat', 'Long', 'Elev_insitu']",
+   "colunas sem nenhum valor no arquivo olhado, deixadas de fora: ['P_RAIN_1_1_1', 'PA', 'CO2_MIXING_RATIO', 'H2O_MIXING_RATIO', 'Datetime_Local_sebal', 'Datetime_GMT', 'Date_daily', 'TAU', 'SH', 'SLE', 'MO_LENGTH', 'ZL', 'T_SONIC', 'H2O', 'U_SIGMA', 'V_SIGMA', 'W_SIGMA', 'T_SONIC_SIGMA', 'CO2_SIGMA', 'H2O_SIGMA', 'FETCH_MAX', 'FETCH_70', 'FETCH_80', 'FETCH_90', 'TAU_SSITC_TEST', 'H_SSITC_TEST', 'LE_SSITC_TEST', 'FC_SSITC_TEST', 'LW_IN_1_1_1', 'LW_OUT_1_1_1', 'PPFD_OUT_1_1_1', 'G_1_1_1', 'G_2_1_1', 'G_3_1_1', 'SWC_1_1_1', 'SWC_2_1_1', 'SWC_3_1_1', 'SW_OUT_1_1_1', 'TS_1_1_1', 'TS_2_1_1', 'TS_3_1_1', 'TS_4_1_1', 'TS_5_1_1', 'TS_6_1_1', 'State', 'Veg', 'Name', 'Datetime', 'Datetime_Local_flux']",
+   "outras estatísticas das mesmas medidas (mínimo, máximo, instantâneo...), deixadas de fora: ['WS_MAX']"
+  ],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "o arquivo tem linhas de 2 origens diferentes, com o nome de cada uma na coluna 'id.1' (0, 1...): na mesma coluna estão medidas de coisas diferentes. Separe uma origem por arquivo, ou uma coluna para cada sensor. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "sonda_wyoming",
+  "descricao": false,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: c0='978.0', c1='345', c2='7.8', c3='0.8', c4='61', c5='4.16', c6='325', c7='14'.... Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "sonda_wyoming",
+  "descricao": true,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: c0='978.0', c1='345', c2='7.8', c3='0.8', c4='61', c5='4.16', c6='325', c7='14'.... Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "smps_tsi",
+  "descricao": false,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: c0='Sample #', c1='1', c2='2', c3='3', c4='4', c5='5', c6='6', c7='7'.... Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "smps_tsi",
+  "descricao": true,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.6,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: c0='Sample #', c1='1', c2='2', c3='3', c4='4', c5='5', c6='6', c7='7'.... Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ctd_seabird",
+  "descricao": false,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: c0='130', c1='129.000', c2='1.480', c3='1.468', c4='14.2245', c5='29.9210', c6='0.000e+00'. Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ },
+ {
+  "caso": "ctd_seabird",
+  "descricao": true,
+  "esperado": "recusar",
+  "resultado": "recusou, como devia",
+  "variaveis": {},
+  "segundos": 0.5,
+  "codigo": 1,
+  "erro": [],
+  "notas": [],
+  "tentativas": [
+   {
+    "n": 1,
+    "etapa": "arquivo",
+    "problemas": [
+     "não achei a data e a hora de cada linha. A primeira linha da tabela é: c0='130', c1='129.000', c2='1.480', c3='1.468', c4='14.2245', c5='29.9210', c6='0.000e+00'. Sem o horário não há como fazer uma série no tempo"
+    ],
+    "avisos": []
+   }
+  ]
+ }
+]
