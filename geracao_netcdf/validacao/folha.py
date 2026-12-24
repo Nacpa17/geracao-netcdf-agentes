@@ -5,6 +5,9 @@
 
 A folha não decide nada. Só entra no registro a linha com a resposta e o nome de quem decidiu, escritos por
 uma pessoa; o resto continua esperando. Importar a mesma folha de novo não repete decisões.
+
+A segunda aba traz as decisões sobre o arquivo NetCDF do RD-80 (docs/decisoes_do_grupo.md). Com elas
+respondidas, a importação diz o comando que gera o esquema só com os itens aprovados.
 """
 from __future__ import annotations
 
@@ -21,6 +24,21 @@ COLUNAS = ["Número", "Instrumento", "De (UTC)", "Até (UTC)", "O que o agente v
            "Chuva dele (mm)", "Chuva dos outros (mm)", "Resposta", "Quem decidiu", "Por quê, ou o que diz o caderno de campo"]
 RESPOSTA, QUEM, NOTA = COLUNAS[-3:]
 LARGURAS = [11, 24, 17, 17, 48, 48, 12, 12, 13, 22, 48]
+COLUNAS_ITENS = ["Item", "Ponto", "Proposta", "O que muda para quem usa", RESPOSTA, QUEM, "Comentário"]
+ITENS = [
+    ("A1", "data_level", '"b1", só o código', "Um atributo"),
+    ("A2", "doi", "Só o número, com a URL em doi_url", "Quem lia a URL em doi passa a ler em doi_url"),
+    ("A3", "title", "Incluir um título em inglês (o texto é do grupo)", "Um atributo novo"),
+    ("A4", "Tipo do QC e do base_time", "Inteiro de 32 bits", "Só o tipo; os valores são os mesmos"),
+    ("A5", "qc_number_detected_particles", 'Manter o nome; long_name "Quality check results"', "Um atributo"),
+    ("A6", "qc_calibration", "Renomear para calibration_period", "Quem lê qc_calibration troca o nome"),
+    ("A7", "Formato", "NETCDF4_CLASSIC com compressão (precisa do A4)", "Python, MATLAB e ncdump abrem do mesmo jeito"),
+    ("A8", "Conventions", '"ARM-1.3 CF-1.8"', "Um atributo"),
+    ("O", "Trilha observation_*", "Opção 3: um arquivo a0 por dia, à parte. Senão, opção 1: deixar fora", "Escreva a opção no comentário: 1, 2 ou 3"),
+    ("Q1", "Botão TEST do RD-80", 'Bit 5, "Bad", nos minutos com a cara do teste, longe de chuva', "Nenhum minuto de 2020 a 2026; se houve teste, diga as datas"),
+    ("Q2", "Ruído na menor classe", 'Bit 6, "Indeterminate"', "3,8% dos minutos de quatro anos, que somam 3,6 mm"),
+    ("Q3", "Tempo morto", "Manter o que foi gravado e pôr ao lado as contagens e a chuva corrigidas", "Duas variáveis novas"),
+    ("Q4", "Padrão eletrônico, de falha de energia", 'Bit 7, "Bad"', "794 minutos em quatro anos, 458,5 mm de chuva que não houve")]
 COMO = ["Preencha só as três últimas colunas. Uma linha sem resposta continua esperando decisão.",
         "Resposta: aceita (o período sai das contas ou ganha a marca proposta) ou recusada (o dado vale como está).",
         "Quem decidiu: nome e sobrenome. Sem o nome, a resposta não é registrada.",
@@ -84,13 +102,30 @@ def gravar(pasta: str | Path, destino: str | Path, so_pendentes: bool = True) ->
     w.page_setup.orientation, w.page_setup.fitToWidth, w.page_setup.fitToHeight = "landscape", 1, 0
     w.sheet_properties.pageSetUpPr.fitToPage = True
     w.print_title_rows = f"{topo}:{topo}"
+    y = livro.create_sheet("Arquivo NetCDF")
+    y.append(COLUNAS_ITENS)
+    for x in ITENS:
+        y.append([*x, None, None, None])
+    for linha in y.iter_rows():
+        for c in linha:
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+            if c.row == 1:
+                c.font, c.fill = Font(bold=True), PatternFill("solid", fgColor="E6E6E6")
+            elif c.column >= 5:
+                c.fill = PatternFill("solid", fgColor="FFF7DB")
+    for i, largura in enumerate((7, 32, 44, 44, 13, 22, 44), 1):
+        y.column_dimensions[get_column_letter(i)].width = largura
+    lista = DataValidation(type="list", formula1='"aprovado,recusado,conversar"', allow_blank=True, showErrorMessage=True)
+    y.add_data_validation(lista)
+    lista.add(f"E2:E{len(ITENS) + 1}")
+    y.freeze_panes = "B2"
     Path(destino).parent.mkdir(parents=True, exist_ok=True)
     livro.save(destino)
     return len(quais)
 
 
-def _ler(arquivo: Path) -> pd.DataFrame:
-    """A tabela da folha, em .xlsx (de qualquer aba) ou .csv, com o cabeçalho onde ele estiver."""
+def _abas(arquivo: Path) -> dict[str, pd.DataFrame]:
+    """As abas de um .xlsx, ou as leituras possíveis de um .csv, tudo como texto."""
     if arquivo.suffix.lower() in (".csv", ".txt"):
         dados = arquivo.read_bytes()
         try:
@@ -102,25 +137,44 @@ def _ler(arquivo: Path) -> pd.DataFrame:
             linhas_ = list(csv.reader(io.StringIO(texto), delimiter=s))
             n = max((len(x) for x in linhas_), default=0)
             abas[s] = pd.DataFrame([x + [""] * (n - len(x)) for x in linhas_], dtype=object)
-    else:
-        abas = pd.read_excel(arquivo, sheet_name=None, header=None, dtype=str, engine="openpyxl")
+        return abas
+    return pd.read_excel(arquivo, sheet_name=None, header=None, dtype=str, engine="openpyxl")
+
+
+def _tabela(abas: dict[str, pd.DataFrame], chave: str) -> pd.DataFrame | None:
+    """A tabela que tem a coluna `chave`, a resposta e o nome, com o cabeçalho onde ele estiver."""
     for t in abas.values():
         for i in range(min(len(t), 30)):
             nomes = [str(x).strip() for x in t.iloc[i]]
-            if COLUNAS[0] in nomes and RESPOSTA in nomes and QUEM in nomes:
+            if chave in nomes and RESPOSTA in nomes and QUEM in nomes:
                 dados = t.iloc[i + 1:].set_axis(nomes, axis=1)
                 return dados.loc[:, ~dados.columns.duplicated()].fillna("")
-    raise ValueError(f"{arquivo.name} não tem as colunas {COLUNAS[0]!r}, {RESPOSTA!r} e {QUEM!r}")
+    return None
+
+
+def _itens(abas: dict[str, pd.DataFrame]) -> dict[str, list[str]]:
+    """As respostas sobre o arquivo NetCDF que têm nome: {resposta: itens}."""
+    t = _tabela(abas, "Item")
+    fora: dict[str, list[str]] = {}
+    validos = {x[0] for x in ITENS}
+    for _, x in (t.iterrows() if t is not None else ()):
+        item, resposta = str(x["Item"]).strip().upper(), str(x[RESPOSTA]).strip().lower()
+        if item in validos and resposta and str(x[QUEM]).strip():
+            fora.setdefault(resposta, []).append(item)
+    return fora
 
 
 def importar(pasta: str | Path, arquivo: str | Path) -> dict:
-    """Registra as linhas com resposta e nome. Devolve {registradas, ja_estavam, esperando, problemas}."""
+    """Registra as linhas com resposta e nome. Devolve {registradas, ja_estavam, esperando, problemas, itens}."""
     pasta, arquivo = Path(pasta), Path(arquivo)
-    t = _ler(arquivo)
+    abas = _abas(arquivo)
+    t, itens = _tabela(abas, COLUNAS[0]), _itens(abas)
+    if t is None and not itens:
+        raise ValueError(f"{arquivo.name} não tem as colunas {COLUNAS[0]!r}, {RESPOSTA!r} e {QUEM!r}")
     recs = {r["id"]: r for r in json.loads((pasta / "recomendacoes.json").read_text(encoding="utf-8"))}
     antes = PC.ler_decisoes(pasta)
-    r: dict = {"registradas": [], "ja_estavam": [], "esperando": [], "problemas": []}
-    for _, x in t.iterrows():
+    r: dict = {"registradas": [], "ja_estavam": [], "esperando": [], "problemas": [], "itens": itens}
+    for _, x in (t.iterrows() if t is not None else ()):
         id_, resposta, por = str(x[COLUNAS[0]]).strip().upper(), str(x[RESPOSTA]).strip().lower(), str(x[QUEM]).strip()
         nota = str(x.get(NOTA, "")).strip()
         if not id_:

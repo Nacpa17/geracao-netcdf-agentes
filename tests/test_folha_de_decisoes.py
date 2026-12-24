@@ -68,6 +68,27 @@ def test_ida_e_volta(pasta, tmp_path, capsys):
     assert FO.gravar(pasta, x) == 1                                                             # só falta uma
 
 
+def test_itens_do_arquivo_netcdf(pasta, tmp_path, capsys):
+    """A segunda aba não mexe no registro: diz o comando do esquema com os itens que alguém aprovou."""
+    x = tmp_path / "folha.xlsx"
+    FO.gravar(pasta, x)
+    livro = openpyxl.load_workbook(x)
+    w = livro["Arquivo NetCDF"]
+    assert [w.cell(r, 1).value for r in range(2, w.max_row + 1)] == [i[0] for i in FO.ITENS]
+    for r, (resposta, quem) in zip(range(2, 6), (("aprovado", "Fulana"), ("aprovado", None), ("recusado", "Fulana"), ("Aprovado", "Fulana"))):
+        w.cell(r, 5).value, w.cell(r, 6).value = resposta, quem
+    livro.save(x)
+    assert AG.main(["--saida", str(pasta.parent), "--importar-folha", str(x)]) == 0
+    texto = capsys.readouterr().out
+    assert "aprovados A1, A4" in texto and "--itens A1 A4" in texto and not (pasta / "decisoes.jsonl").exists()
+
+
+def test_itens_da_folha_sao_os_do_script():
+    texto = (Path(__file__).resolve().parents[1] / "scripts" / "esquema_rd80_proposta_arm.py").read_text(encoding="utf-8")
+    linha = next(x for x in texto.splitlines() if x.startswith("ITENS = "))
+    assert [i[0] for i in FO.ITENS if i[0] != "O"] == json.loads(linha.removeprefix("ITENS = "))
+
+
 def test_csv_exportado_de_outra_planilha(pasta, tmp_path):
     t = pd.DataFrame(FO.linhas(pasta))
     t.loc[t["Número"] == "R000003", ["Resposta", "Quem decidiu"]] = ["aceita", "Fulana"]

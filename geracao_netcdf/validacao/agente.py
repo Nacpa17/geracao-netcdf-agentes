@@ -462,6 +462,9 @@ def _folha(pasta: Path, gravar: str | None, importar: str | None) -> int:
             r = FO.importar(pasta, importar)
             print(f"{len(r['registradas'])} decisão(ões) registrada(s)" + (f": {', '.join(r['registradas'])}" if r["registradas"] else "")
                   + f"; {len(r['ja_estavam'])} já estavam; {len(r['esperando'])} continuam esperando.")
+            if aprovados := [x for x in r["itens"].get("aprovado", []) if x != "O"]:
+                print(f"Arquivo NetCDF: aprovados {', '.join(aprovados)}. Para gerar o esquema só com eles:\n  python scripts/esquema_rd80_proposta_arm.py "
+                      f"geracao_netcdf/aparelhos/rd80/netCDF_info.json <novo.json> --itens {' '.join(aprovados)}")
             for p in r["problemas"]:
                 print(f"Não registrada: {p}.", file=sys.stderr)
             return 1 if r["problemas"] else 0

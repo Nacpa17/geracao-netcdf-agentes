@@ -223,7 +223,7 @@ def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: d
             for m, ano in juntos + [(np.concatenate(v), k) for k, v in pequenos.items()]:
                 de, ate = (s.inicio + pd.Timedelta(int(k), unit="min") for k in (m[0], m[-1] + 1))
                 soma = float(np.nansum(s.v["mm"][m]))
-                quantos = ("1 minuto" if len(m) == 1 else f"{len(m)} minutos") + (f" espalhado{'s' if len(m) > 1 else ''} por {ano}" if ano else "")
+                quantos = "1 minuto" if len(m) == 1 else f"{len(m)} minutos" + (f" espalhados por {ano}" if ano else "")
                 somam = "soma" if len(m) == 1 else "somam"
                 motivo = f"{quantos} com o padrão eletrônico, que {somam} {soma:.1f} mm" if causa == "surto" else \
                     f"{quantos} em que os outros instrumentos estavam secos, e que {somam} {soma:.1f} mm"
