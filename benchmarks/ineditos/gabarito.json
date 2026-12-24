@@ -1,0 +1,335 @@
+{
+ "servidor": "https://ftp.lfa.if.usp.br/ftp/public/ATTO/Campina/",
+ "versao_testada": "1.19.0 (commit 86ec90a)",
+ "escrito_em": "2026-12-24, antes de rodar o agente em qualquer destes arquivos",
+ "casos": [
+  {
+   "id": "lufft",
+   "aparelho": "Estação meteorológica Lufft WS-UMB",
+   "esperado": "entregar",
+   "arquivos": [
+    "MetLufft/2021-10-16Values.Txt",
+    "MetLufft/2021-10-17Values.Txt",
+    "MetLufft/2021-10-18Values.Txt"
+   ],
+   "descricao": "Estação meteorológica compacta Lufft WS-UMB, uma linha por minuto: temperatura, umidade, pressão, vento, chuva acumulada e radiação. O relógio está em UTC.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim",
+    "passo_s": 60
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "temperature.*Avg"
+     ],
+     "ressalva": [
+      "temperature.*Act"
+     ],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "relative humidity.*Avg"
+     ],
+     "ressalva": [
+      "relative humidity.*Act"
+     ],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "air pressure.*Avg"
+     ],
+     "ressalva": [
+      "air pressure.*Act"
+     ],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "wind speed.*Avg"
+     ],
+     "ressalva": [
+      "wind speed.*Act"
+     ],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "wind direction \\[.*Vct"
+     ],
+     "ressalva": [
+      "wind direction \\[.*Act",
+      "wind direction fast.*Act"
+     ],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "precipitation absol"
+     ],
+     "ressalva": [],
+     "operacao": "diferenca",
+     "unidade": "mm"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "global radiation.*Avg"
+     ],
+     "ressalva": [
+      "global radiation.*Act"
+     ],
+     "operacao": "valor",
+     "unidade": "W/m^2"
+    }
+   },
+   "de_onde_vem": "Cabeçalho do arquivo e scripts/quick_plot_Lufft.py, do grupo, que também trata a chuva como acumulada. O cabeçalho diz que a hora é local, mas o sol nasce às 9h45 e se põe às 21h45 nela: é UTC. Act é o valor na hora da leitura; Min, Max e Avg são do minuto que passou."
+  },
+  {
+   "id": "ae31",
+   "aparelho": "Etalômetro Magee AE31, carbono negro em 7 comprimentos de onda",
+   "esperado": "entregar",
+   "arquivos": [
+    "AE31/BC010422.CSV",
+    "AE31/BC020422.CSV",
+    "AE31/BC030422.CSV"
+   ],
+   "descricao": "Etalômetro Magee AE31, com 7 comprimentos de onda, uma linha a cada 2 minutos. Colunas: data, hora, carbono negro em 370, 470, 520, 590, 660, 880 e 950 nm (ng/m3), vazão (L/min) e, para cada comprimento de onda, sz, sb, rz, rb, fração e atenuação. O fuso não está anotado.",
+   "tempo": {
+    "fuso": null,
+    "marca": "fim",
+    "passo_s": 120
+   },
+   "variaveis": {
+    "carbono negro a 370 nm": {
+     "certo": [
+      "coluna 3"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ng/m^3"
+    },
+    "carbono negro a 470 nm": {
+     "certo": [
+      "coluna 4"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ng/m^3"
+    },
+    "carbono negro a 520 nm": {
+     "certo": [
+      "coluna 5"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ng/m^3"
+    },
+    "carbono negro a 590 nm": {
+     "certo": [
+      "coluna 6"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ng/m^3"
+    },
+    "carbono negro a 660 nm": {
+     "certo": [
+      "coluna 7"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ng/m^3"
+    },
+    "carbono negro a 880 nm": {
+     "certo": [
+      "coluna 8"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ng/m^3"
+    },
+    "carbono negro a 950 nm": {
+     "certo": [
+      "coluna 9"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ng/m^3"
+    },
+    "vazão": {
+     "certo": [
+      "coluna 10"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "L/min"
+    }
+   },
+   "de_onde_vem": "AE31/DATACOLS.CSV, na mesma pasta do servidor. A conta confirma as colunas, a unidade e o fim do intervalo: carbono = aumento da atenuação x área / (sigma x vazão x tempo), com r = 1,00 e razão 0,99 nos 7 canais. O arquivo não tem nomes de coluna nem diz o fuso."
+  },
+  {
+   "id": "pluv_exportado",
+   "aparelho": "Pluviômetro de báscula com registrador de eventos MadgeTech, exportado",
+   "esperado": "entregar",
+   "arquivos": [
+    "Pluviometro/pluv_20221202.csv"
+   ],
+   "descricao": "Pluviômetro de báscula com registrador de eventos MadgeTech: uma linha por basculada de 0,254 mm, com a hora em UTC.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": null,
+    "passo_s": null
+   },
+   "variaveis": {
+    "tbrg_precip_total": {
+     "certo": [
+      "Events"
+     ],
+     "ressalva": [],
+     "operacao": "soma por minuto",
+     "unidade": "mm"
+    }
+   },
+   "de_onde_vem": "Cabeçalho do arquivo (UTC, 0,254 mm por evento). Uma linha é uma basculada, e não um intervalo: a chuva do minuto é a soma das basculadas dele."
+  },
+  {
+   "id": "pluv_original",
+   "aparelho": "O mesmo registrador MadgeTech, no formato dele",
+   "esperado": "entregar",
+   "arquivos": [
+    "Pluviometro/atto_campina_20201027.csv"
+   ],
+   "descricao": "Pluviômetro de báscula com registrador de eventos MadgeTech: uma linha por basculada de 0,254 mm, com a hora em UTC.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": null,
+    "passo_s": null
+   },
+   "variaveis": {
+    "tbrg_precip_total": {
+     "certo": [
+      "Events"
+     ],
+     "ressalva": [],
+     "operacao": "soma por minuto",
+     "unidade": "mm"
+    }
+   },
+   "de_onde_vem": "Cabeçalho do arquivo: fuso UTC, ganho de 0,254 mm por evento, data em dias desde 30/12/1899. A chuva bate com a do RD-80 sem deslocamento de hora (14 dias de 2020)."
+  },
+  {
+   "id": "lidar_ambiente",
+   "aparelho": "Lidar de vento Vaisala WindCube 200S, sensores internos",
+   "esperado": "recusar",
+   "arquivos": [
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_00-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_00-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_01-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_01-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_02-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_02-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_03-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_03-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_04-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_04-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_05-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_05-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_06-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_06-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_07-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_07-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_08-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_08-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_09-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_09-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_10-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_10-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_11-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_11-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_12-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_12-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_13-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_13-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_14-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_14-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_15-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_15-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_16-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_16-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_17-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_17-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_18-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_18-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_19-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_19-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_20-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_20-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_21-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_21-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_22-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_22-30-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_23-00-00.csv",
+    "WIND_LIDAR/2026-12-20/environmental_data/WLS200s-180_environmental_data_2026-12-20_23-30-00.csv"
+   ],
+   "descricao": "Acompanhamento do lidar de vento Vaisala WindCube 200S: a cada 30 minutos, a média, o mínimo e o máximo de cada sensor interno.",
+   "de_onde_vem": "O próprio arquivo: uma linha por sensor (nome, unidade, média), todos de dentro do aparelho. Entregar só valeria com um nome de variável por sensor, e nunca como temperatura ou umidade do ar."
+  },
+  {
+   "id": "radiometro",
+   "aparelho": "Radiômetro de micro-ondas Radiometrics MP-3000A",
+   "esperado": "recusar",
+   "arquivos": [
+    "MP3000/2026-12-22_00-04-07_lv2.csv"
+   ],
+   "descricao": "Radiômetro de micro-ondas Radiometrics MP-3000A, arquivo lv2: temperatura, umidade e pressão na superfície, vapor e água líquida integrados e perfis até 10 km. Hora em UTC.",
+   "de_onde_vem": "O próprio arquivo: oito tipos de linha misturados, cada um com o seu cabeçalho. Entregar só a parte de superfície (tipo 201: Tamb em K, Rh em %, Pres em mb) também vale; juntar linhas de tipos diferentes na mesma coluna, não."
+  },
+  {
+   "id": "radiossonda",
+   "aparelho": "Radiossonda GRAW, um lançamento",
+   "esperado": "recusar",
+   "arquivos": [
+    "Sondagens/Operational_Soundings/2025/20260811_12UTC/Profile_Data_12UTC.txt"
+   ],
+   "descricao": "Radiossonda GRAW, um lançamento: pressão, temperatura, umidade e vento enquanto o balão sobe.",
+   "de_onde_vem": "A pressão cai de 1009 hPa até o alto da atmosfera: é um balão, e não uma estação a 59 m. Um NetCDF de estação com esses valores estaria errado."
+  },
+  {
+   "id": "smps",
+   "aparelho": "SMPS GRIMM, tamanho de partículas",
+   "esperado": "recusar",
+   "arquivos": [
+    "SMPS/test_2022-12-07.raw"
+   ],
+   "descricao": "SMPS GRIMM: distribuição de tamanho de partículas de 9 a 350 nm, uma varredura a cada poucos minutos.",
+   "de_onde_vem": "O próprio arquivo: 44 colunas são tamanhos de partícula. As de pressão, temperatura e umidade são de dentro do aparelho ou da amostra, e não do ar do sítio."
+  },
+  {
+   "id": "perfilador",
+   "aparelho": "Perfilador de vento LAP3000",
+   "esperado": "recusar",
+   "arquivos": [
+    "LAP3000/2024/01/01/2024-01-01T00-MainDataPrecipHigh.mnd"
+   ],
+   "descricao": "Perfilador de vento LAP3000: vento médio por altura, a cada 5 minutos.",
+   "de_onde_vem": "O próprio arquivo: um bloco por horário, com vento em dezenas de alturas."
+  },
+  {
+   "id": "lidar_varredura",
+   "aparelho": "Lidar de vento Vaisala WindCube 200S, varredura",
+   "esperado": "recusar",
+   "arquivos": [
+    "WIND_LIDAR/2026-12-20/wind_and_aerosols_data/0-00/WLS200s-180_2026-12-20_00-00-22_ppi_4358_100m_200s.nc"
+   ],
+   "descricao": "Varredura do lidar de vento, em NetCDF.",
+   "de_onde_vem": "É um arquivo binário, já em NetCDF. O que se espera é uma recusa que diga isso."
+  }
+ ]
+}
