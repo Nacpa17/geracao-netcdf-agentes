@@ -1,5 +1,5 @@
 {
-    "_sobre": "Proposta para o grupo, não é o padrão do pacote: esquema do RD-80 com as mudanças A1 a A8 de docs/decisoes_do_grupo.md para o padrão ARM 1.3, gerado por scripts/esquema_rd80_proposta_arm.py a partir de netCDF_info.json. Uso: python -m geracao_netcdf.gerar --aparelho rd80 --esquema <este arquivo> ...",
+    "_sobre": "Proposta para o grupo, não é o padrão do pacote: esquema do RD-80 com as mudanças A1 a A8 e os testes Q1 a Q4 de docs/decisoes_do_grupo.md, gerado por scripts/esquema_rd80_proposta_arm.py a partir de netCDF_info.json. Uso: python -m geracao_netcdf.gerar --aparelho rd80 --esquema <este arquivo> ...",
     "global attributes": {
         "title": {
             "Name": "title",
@@ -600,7 +600,8 @@
             "missing_value": -9999,
             "valid_min": "__AUTO__",
             "valid_max": "__AUTO__",
-            "ancillary_variables": "qc_time qc_sample_interval qc_number_detected_particles"
+            "ancillary_variables": "qc_time qc_sample_interval qc_number_detected_particles",
+            "comment": "As recorded, no dead-time correction applied: in heavy rain the sensor misses part of the drops, mostly the small ones. See num_drop_dead_time_corrected."
         },
         "number_detected_drops": {
             "Name": "number_detected_drops",
@@ -641,7 +642,7 @@
             ],
             "missing_value": -9999,
             "valid_min": 0,
-            "valid_max": 15,
+            "valid_max": 127,
             "ancillary_variables": "number_detected_drops",
             "flag_method": "bit",
             "standard_name": "quality_flag"
@@ -917,6 +918,49 @@
             "valid_min": 0,
             "ancillary_variables": "__AUTO__",
             "plugin_name": "qc_calibration"
+        },
+        "num_drop_dead_time_corrected": {
+            "Name": "num_drop_dead_time_corrected",
+            "Shortname": "Number of raindrops for each class, corrected for the sensor dead time",
+            "Description": "Number of raindrops for each class, corrected for the sensor dead time",
+            "Classification": "TBD",
+            "Datatype": "float32",
+            "Optional": false,
+            "Multivalue": true,
+            "Parent ID": "__AUTO__",
+            "long_name": "Number of raindrops for each class, corrected for the sensor dead time",
+            "units": "1",
+            "value": "__AUTO__",
+            "dimensions": [
+                "time",
+                "drop_avg_class"
+            ],
+            "missing_value": -9999,
+            "valid_min": "__AUTO__",
+            "valid_max": "__AUTO__",
+            "ancillary_variables": "num_drop qc_time qc_sample_interval qc_number_detected_particles",
+            "comment": "Manufacturer's correction (Sheppard and Joe, 1994; Maki et al., 2001): N*(i) = N(i) exp[0.035/T sum_k N(k) ln(Dk / (0.85 (Di - 0.25)))] over the classes with Dk >= 0.85 Di, T = sample_interval in s, D in mm. Classes without recorded drops stay empty."
+        },
+        "rain_rate_dead_time_corrected": {
+            "Name": "rain_rate_dead_time_corrected",
+            "Shortname": "Rain intensity from the counts corrected for the sensor dead time",
+            "Description": "Rain intensity from the counts corrected for the sensor dead time",
+            "Classification": "TBD",
+            "Datatype": "float32",
+            "Optional": false,
+            "Multivalue": true,
+            "Parent ID": "__AUTO__",
+            "long_name": "Rain intensity from the counts corrected for the sensor dead time",
+            "units": "mm/h",
+            "value": "__AUTO__",
+            "dimensions": [
+                "time"
+            ],
+            "missing_value": -9999,
+            "valid_min": "__AUTO__",
+            "valid_max": "__AUTO__",
+            "ancillary_variables": "rain_rate qc_time qc_sample_interval qc_number_detected_particles",
+            "comment": "Same formula as rain_rate, from num_drop_dead_time_corrected."
         }
     },
     "variable_specific_attrs": {
@@ -934,10 +978,19 @@
                 1,
                 2,
                 4,
-                8
+                8,
+                16,
+                32,
+                64
             ],
-            "flag_meanings": "no_drops low_positive_count invalid_class_counts invalid_interval",
-            "comment": "A dry valid record sets bit 1 as information, not a failed measurement. Time steps without observation have undefined counts and interval (bits 3 and 4); see qc_time."
+            "flag_meanings": "no_drops low_positive_count invalid_class_counts invalid_interval test_button noise_in_smallest_class electronic_pattern",
+            "comment": "A dry valid record sets bit 1 as information, not a failed measurement. Time steps without observation have undefined counts and interval (bits 3 and 4); see qc_time. Bits 5 to 7 flag drops that did not fall; the counts and every variable derived from them are kept as recorded. To leave them out, ignore the minutes whose value has a bit assessed as Bad.",
+            "bit_5_description": "Counts match the processor TEST button: 100 or more drops, at least 90% of them in size classes 6 and 7 and half or more in class 7, with no rain rate of 0.1 mm/h or more within 5 minutes.",
+            "bit_5_assessment": "Bad",
+            "bit_6_description": "Drops only in the smallest size class, with no rain rate of 0.1 mm/h or more within 5 minutes: likely wind or acoustic noise.",
+            "bit_6_assessment": "Indeterminate",
+            "bit_7_description": "Counts match the pattern the processor records when the site power fluctuates (about 29 drops in class 20, none in classes 18 and 19, 13 in class 6; once or more in the interval): not rain.",
+            "bit_7_assessment": "Bad"
         },
         "qc_sample_interval": {
             "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
@@ -982,5 +1035,27 @@
             "comment": "State indicator, not a quality test. Zero means data before all calibration dates or a time step without observation."
         }
     },
-    "netcdf_format": "NETCDF4_CLASSIC"
+    "netcdf_format": "NETCDF4_CLASSIC",
+    "constantes": {
+        "count_tests": {
+            "test_button": {
+                "min_drops": 100,
+                "min_fraction": 0.9,
+                "rain_rate_mm_h": 0.1,
+                "dry_minutes": 5
+            },
+            "noise": {
+                "min_fraction": 1.0,
+                "rain_rate_mm_h": 0.1,
+                "dry_minutes": 5
+            },
+            "electronic_pattern": {
+                "class_20_min": 25,
+                "ratio_to_18_and_19": 5,
+                "class_20_per_burst": 29.5,
+                "class_6_per_burst": 11
+            }
+        },
+        "dead_time_correction": true
+    }
 }

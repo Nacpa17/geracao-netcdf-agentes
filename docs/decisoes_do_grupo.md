@@ -2,7 +2,7 @@
 
 Situação em 28/11/2026, com a parte de qualidade atualizada em 23/12/2026 · para o Alan e o grupo do ATTO-Campina
 
-O gerador reproduz o RD80-Processing 3.1 (25 das 26 variáveis em comum idênticas) e passa no validador com o padrão ARM 1.3 sem erros, mas com 11 avisos. Esses avisos, a trilha `observation_*` do 3.1, três cuidados de qualidade do manual e um padrão achado na validação dependem de decisões do grupo. Para cada ponto, este documento traz o que o padrão ou o manual diz, a proposta e o que muda para quem já usa os arquivos do 3.1. O esquema padrão do pacote não mudou: a proposta é um esquema à parte, para o grupo ver o resultado antes de decidir.
+O gerador reproduz o RD80-Processing 3.1 (25 das 26 variáveis em comum idênticas) e passa no validador com o padrão ARM 1.3 sem erros, mas com 11 avisos. Esses avisos, a trilha `observation_*` do 3.1, três cuidados de qualidade do manual e um padrão achado na validação dependem de decisões do grupo. Para cada ponto, este documento traz o que o padrão ou o manual diz, a proposta e o que muda para quem já usa os arquivos do 3.1. O esquema padrão do pacote não mudou: a proposta é um esquema à parte, já pronto, para o grupo ver o resultado antes de decidir. As respostas cabem na [folha de decisões](folha_de_decisoes.md).
 
 **Como ver a proposta funcionando**
 
@@ -13,7 +13,9 @@ python -m geracao_netcdf.validador saida/proposta/*.nc --padrao arm \
     --esquema geracao_netcdf/aparelhos/rd80/netCDF_info_proposta_arm.json
 ```
 
-Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias, e nenhum valor muda em relação ao esquema atual (`tests/test_geracao_proposta_arm.py`). O esquema da proposta é gerado por `scripts/esquema_rd80_proposta_arm.py`, que dá para editar para aplicar só os itens aprovados.
+Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias. Nenhuma medida muda em relação ao esquema atual (`tests/test_geracao_proposta_arm.py`): entram três bits de qualidade e duas variáveis novas. O esquema da proposta é gerado por `scripts/esquema_rd80_proposta_arm.py`, que dá para editar para aplicar só os itens aprovados.
+
+**Como ligar na rotina, depois da aprovação:** `atto-campina --ontem --proposta`, ou `ATTO_PROPOSTA=sim`, ou `instalar.sh --proposta`. Os dias já feitos são refeitos sozinhos quando o esquema muda. Sem a opção, a rotina continua com o esquema do grupo.
 
 ## Resumo
 
@@ -28,10 +30,10 @@ Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias, e nenh
 | A7 | formato | `NETCDF4_CLASSIC` com compressão | formato | 1 |
 | A8 | `Conventions` | `"ARM-1.3 CF-1.8"` | um atributo | — |
 | O | trilha `observation_*` | arquivo a0 à parte, ou nada | — | — |
-| Q1 | botão TEST (classe 7) | novo bit de QC, "Bad" | um bit | — |
-| Q2 | ruído de vento (classe 1) | novo bit de QC, "Indeterminate" | um bit | — |
-| Q3 | tempo morto | não corrigir e dizer isso no arquivo | um `comment` | — |
-| Q4 | padrão eletrônico (falha de energia) | novo bit de QC, "Bad" | um bit | — |
+| Q1 | botão TEST (classe 7) | novo bit de QC, "Bad" | bit 5 | — |
+| Q2 | ruído de vento (classe 1) | novo bit de QC, "Indeterminate" | bit 6 | — |
+| Q3 | tempo morto | manter o que foi gravado e pôr a versão corrigida ao lado | duas variáveis novas e um `comment` | — |
+| Q4 | padrão eletrônico (falha de energia) | novo bit de QC, "Bad" | bit 7 | — |
 
 ## Padrão ARM
 
@@ -111,24 +113,38 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 
 - **O que acontece:** com o TEST apertado, o processador manda ao sensor um trem de pulsos de 1000 Hz, com o circuito de reconhecimento de sinal desligado (manual do RD-80, seções 8 e 9). O manual da ARM (TR-111, seção 8.0) diz que o teste semanal gera algumas centenas de gotas na classe 7 (1 mm), com pouca ou nenhuma gota nas outras classes, e que esses minutos devem ser ignorados. Trezentas gotas de 1,1 mm num minuto equivalem a uma chuva falsa de cerca de 2,6 mm/h.
 - **Nos dados de 15 a 18/12/2024:** nenhum minuto com 100 ou mais gotas na classe 7 e 90% ou mais das gotas nela. Os máximos da classe 7 (até 249 gotas) aparecem em chuva de verdade, espalhada pelas classes.
-- **Proposta:** um teste novo em `qc_number_detected_particles` (bit 5, avaliação "Bad"): minuto com N ou mais gotas na classe 7 e quase nenhuma nas outras. O N sai das datas reais de teste no ATTO-Campina.
-- **De dezembro de 2022 a dezembro de 2026** ([validação](validacao.md)): nenhum minuto com a assinatura do TEST longe de chuva.
-- **Pedido ao grupo:** as datas (ou o dia da semana e o horário) em que o TEST é apertado, e se preferem marcar esses minutos ou apagá-los.
+- **Proposta, já no esquema:** um teste novo em `qc_number_detected_particles` (bit 5, avaliação "Bad"): 100 ou mais gotas no minuto, 90% delas nas classes 6 e 7 e metade ou mais na 7, sem chuva de 0,1 mm/h ou mais a até 5 minutos.
+- **De março de 2020 a dezembro de 2026:** nenhum minuto com essa assinatura longe de chuva. Nove a têm no meio da chuva, com minutos molhados dos dois lados: são garoas de gotas parecidas, e é por isso que o teste olha os vizinhos.
+- **Pedido ao grupo:** as datas em que o TEST foi apertado, se foi. Sem um caso real, o limite de 100 gotas veio do manual, e não do dado daqui.
 
 ### Q2. Vento e ruído
 
 - **O que acontece:** o vento faz o sensor vibrar e gera gotas pequenas falsas, em geral na classe de 0,3 mm, a primeira (TR-111, seção 8.0). O manual do RD-80 (seção 5) recomenda instalar o sensor no nível do chão, longe de prédios, com material amortecedor, porque ruído acústico alto prejudica as gotas pequenas.
 - **Nos dados de 15 a 18/12/2024:** um critério simples (5 ou mais gotas, com 90% ou mais na classe 1) marca 3 minutos, todos no fim de eventos de chuva (ex.: 285, 156, 38, 10 e 1 gotas em minutos seguidos), o que parece garoa de verdade. Por isso o teste não pode olhar só o minuto.
-- **Proposta:** um teste novo (bit 6, avaliação "Indeterminate"): gotas só na classe 1, sem chuva nos minutos vizinhos. Se houver anemômetro no sítio, dá para usar o vento diretamente.
+- **Proposta, já no esquema:** um teste novo (bit 6, avaliação "Indeterminate"): gotas só na classe 1, sem chuva de 0,1 mm/h ou mais a até 5 minutos.
 - **Com o anemômetro da estação** ([validação](validacao.md)): longe de qualquer chuva, com o Parsivel² sem nenhuma partícula, o RD-80 contou alguma gota em 6% dos minutos com vento até 1 m/s e em 12% com 1 a 2 m/s, 80% delas na menor classe. No acumulado isso quase não pesa.
+- **O que o teste marca em quatro anos:** 77.437 minutos, 3,8% do total, que somam 3,6 mm. Quando o Parsivel² tinha dado, ele viu alguma partícula a até 5 minutos em só 0,7% deles. De dia são 6% dos minutos, e à noite, 2,3%.
+- **Não é só vento:** em 13 dias o ruído durou 2 horas ou mais, com dezenas de gotas por minuto. Onze deles são de novembro de 2024 (06, 09 e 10) e de maio de 2026 (05 a 12). Alguma coisa encostava no cone ou vibrava perto dele. A auditoria diária passou a avisar.
+- **Pedido ao grupo:** aprovar o bit, e ver no caderno de campo o que houve em maio de 2026.
 
 ### Q3. Tempo morto
 
 - **O que acontece:** depois de cada gota, o cone do sensor ainda vibra, e o aparelho perde gotas pequenas na chuva forte. O fabricante fornece uma matriz de correção (Sheppard e Joe, 1994), mas ela não acrescenta gotas em classes vazias e aumenta muito os momentos altos, como a taxa de chuva; por isso muitos usuários não a aplicam (Tokay et al., 2001). O relatório TR-275 da ARM (2021) põe o tempo morto entre as limitações conhecidas do Joss-Waldvogel.
 - **Hoje:** nem o 3.1 nem o gerador corrigem, e o guia do DISDRODATA 2.0 não descreve correção.
-- **Proposta:** não corrigir e dizer isso no arquivo, num `comment` de `num_drop` (ex.: *No dead-time correction applied*). Para avaliar o efeito, a comparação com um pluviômetro que o manual do RD-80 sugere (seção 6.3: até cerca de 15% de diferença em chuva contínua de 1 a 10 mm/h) serve também para isso.
-- **O tamanho do efeito aqui** ([validação](validacao.md)): das gotas até 1 mm que o Parsivel² conta, o RD-80 conta 93% em chuva de 0,5 a 2,5 mm/h, 50% de 10 a 50 mm/h e 8% acima de 50 mm/h. As de 1,5 a 4 mm não mudam. No acumulado o efeito é pequeno; em N(D) abaixo de 1 mm, não.
-- **Pedido ao grupo:** confirmar que não querem a correção, ou mandar a matriz do fabricante, se tiverem.
+- **O que falta aqui** ([validação](validacao.md)): das gotas até 1 mm que o Parsivel² conta, o RD-80 conta 93% em chuva de 0,5 a 2,5 mm/h, 50% de 10 a 50 mm/h e 8% acima de 50 mm/h.
+- **A fórmula do fabricante foi medida nos quatro anos** (`scripts/avaliar_tempo_morto.py`, [resultados](../benchmarks/results/tempo_morto_2026-12-23/README.md)). Nos 313 eventos em que o Parsivel² confirma o pluviômetro:
+
+  | | sem correção | com correção |
+  |---|---|---|
+  | RD-80 / pluviômetro | 0,87 | 0,97 |
+  | chuva moderada / forte / violenta | 0,92 / 0,87 / 0,85 | 0,97 / 0,97 / 0,96 |
+  | eventos a menos de 15% do pluviômetro | 59% | 82% |
+  | RD-80 / Parsivel² | 1,02 | 1,14 |
+
+- **Como ler:** sem a correção, o RD-80 fica mais longe do pluviômetro quanto mais forte a chuva, como o tempo morto faria. Com ela, essa dependência some. Do Parsivel² ele se afasta, porque o próprio Parsivel² mede 15% menos que o pluviômetro. Uma versão anterior deste documento dizia que no acumulado o efeito é pequeno. Está errado: são 11%.
+- **O que ela não resolve:** acima de 50 mm/h muitas classes pequenas ficaram vazias, e classe vazia continua vazia: as gotas até 1 mm vão de 8% para 26% das do Parsivel². E em chuva de 2,5 a 10 mm/h ela passa do ponto na menor classe (de 1,4 para 2,6 vezes o Parsivel²).
+- **Proposta, já no esquema:** manter `num_drop` e `rain_rate` como o aparelho gravou e pôr ao lado `num_drop_dead_time_corrected` e `rain_rate_dead_time_corrected`. É o que a ARM fez, com um produto que traz as contagens originais e as corrigidas. O arquivo do dia passa de 105 a 153 KB para 120 a 191 KB.
+- **Pedido ao grupo:** aprovar as duas variáveis, ou ficar só com o que foi gravado; e, se tiverem a matriz do fabricante para o sensor daqui, mandá-la para conferir a fórmula.
 
 ### Q4. Padrão eletrônico, de falha de energia
 
@@ -136,18 +152,20 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 - **Por que não é chuva:** nenhuma chuva repete as 20 contagens, nem enche a última classe e deixa vazias as duas anteriores. Nos 313 minutos com o padrão em que o Parsivel² tinha dado, ele marcou zero.
 - **Por que parece energia:** em 30 dos 57 episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até 5 minutos. Por acaso seriam 0,3% dos minutos.
 - **Quanto pesa:** 794 minutos e 458,5 mm de dezembro de 2022 a dezembro de 2026, 5,8% da chuva do RD-80. Em setembro de 2023, 366,6 dos 441 mm do mês. De março de 2020 a novembro de 2022, outros 100 minutos e 57 mm, 54 deles em 01/05/2021.
-- **Hoje:** a auditoria diária avisa, e o NetCDF guarda as contagens como vieram.
-- **Proposta:** um teste novo em `qc_number_detected_particles` (bit 7, avaliação "Bad"): 25 ou mais gotas na classe 20, pelo menos 5 vezes a soma das classes 18 e 19, e 11 ou mais na classe 6 por repetição.
+- **Hoje:** a auditoria diária avisa, o NetCDF guarda as contagens como vieram, e o chat, o painel e o relatório da semana dizem quanto do total do RD-80 é falso.
+- **Proposta, já no esquema:** um teste novo em `qc_number_detected_particles` (bit 7, avaliação "Bad"): 25 ou mais gotas na classe 20, pelo menos 5 vezes a soma das classes 18 e 19, e 11 ou mais na classe 6 por repetição.
+- **Conferido:** nos quatro anos, o arquivo da proposta marca 794 minutos, os mesmos que o validador acha com uma regra escrita à parte.
 - **Pedido ao grupo:** aprovar o bit, e conferir no caderno de campo as quedas de energia de setembro de 2023.
 
 ## O que preciso do grupo
 
 1. Aprovar ou ajustar A1 a A8; o texto do `title` é de vocês.
 2. Trilha `observation_*`: opção 1, 2 ou 3.
-3. Q1: datas dos testes com o botão TEST, e marcar ou apagar esses minutos.
-4. Q2: aprovar o bit do ruído de vento.
-5. Q3: confirmar que fica sem correção de tempo morto.
-6. Q4: aprovar o bit do padrão eletrônico.
+3. Q1: aprovar o bit do botão TEST; as datas em que ele foi apertado, se foi.
+4. Q2: aprovar o bit do ruído; o que houve com o sensor em maio de 2026.
+5. Q3: as duas variáveis com a correção do tempo morto, ou só o que foi gravado.
+6. Q4: aprovar o bit do padrão eletrônico; as quedas de energia de setembro de 2023.
+7. As recomendações da validação, uma a uma, na [folha de decisões](folha_de_decisoes.md).
 
 Com as respostas, a mudança no gerador é pequena: o esquema aprovado passa a ser o `netCDF_info.json` do RD-80, e os testes Q1, Q2 e Q4 entram no plug-in, com os bits descritos no esquema.
 

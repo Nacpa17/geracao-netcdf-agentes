@@ -96,6 +96,7 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
         raise ValueError("nenhum arquivo de entrada")
     formato = formato or esquema.formato or "NETCDF4"
     conferir_formato(esquema, formato)
+    const = {**const, **esquema.constantes}
     passo = int(const.get("integration_time", 60))
     obs = plugin.ler(list(arquivos), const)
     if not isinstance(obs, pd.DataFrame):

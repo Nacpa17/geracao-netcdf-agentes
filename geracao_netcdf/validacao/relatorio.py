@@ -671,6 +671,11 @@ def _pagina_registro(p: Pdf, a) -> None:
     if q.get("rd80", {}).get("minutos"):
         igual = "é idêntica" if q["rd80"]["pior"] < 1e-6 else f"difere no máximo {q['rd80']['pior']:.0e}"
         p.texto(f"RD-80: a chuva refeita das contagens, com a tabela de classes do manual, {igual} em {q['rd80']['minutos']} minutos.", marca="• ")
+    if (x := r["produto"].get("marcas")) is not None:
+        difere = x["so_no_arquivo"] + x["so_no_validador"]
+        p.texto(f"RD-80: o arquivo marca {x['no_arquivo']} minutos do padrão eletrônico, " + (
+            "os mesmos que o validador acha com a regra dele." if not difere else
+            f"e o validador discorda: {x['so_no_arquivo']} só no arquivo e {x['so_no_validador']} só no validador."), marca="• ")
     if q.get("parsivel2", {}).get("minutos"):
         x = q["parsivel2"]
         p.texto(f"Parsivel²: a chuva refeita do espectro, com filtro de velocidade e área efetiva, dá {n(x['mediana'], 3)} da que o aparelho informa, na mediana de {x['minutos']} minutos "

@@ -20,7 +20,7 @@ import pandas as pd
 
 APARELHOS = ("rd80", "parsivel2", "met_campina")
 MIN_DIA = 1440
-FORMATO_DO_CACHE = 4
+FORMATO_DO_CACHE = 5
 
 # Parsivel²: limites das 32 classes de tamanho (mm) e de velocidade (m/s) do manual da OTT
 LARGURA_D = np.r_[[0.125] * 10, [0.25] * 5, [0.5] * 5, [1.0] * 5, [2.0] * 5, [3.0] * 2]
@@ -92,8 +92,11 @@ def _rd80(ds, prot) -> tuple[dict, np.ndarray, list]:
     r = _var(ds, "rain_rate")
     with np.errstate(invalid="ignore", divide="ignore"):
         calc = np.pi / 6 * 3.6e-3 / (area * dt) * (n * classes[:, 0] ** 3).sum(axis=1)
-    return {"r": r, "r_calc": calc, "mm": r * dt / 3600, "gotas": n.sum(axis=1),
-            "marca_tempo": _var(ds, "qc_time")}, np.nan_to_num(n), []
+    v = {"r": r, "r_calc": calc, "mm": r * dt / 3600, "gotas": n.sum(axis=1), "marca_tempo": _var(ds, "qc_time")}
+    q = ds.variables.get("qc_number_detected_particles")
+    if q is not None and hasattr(q, "bit_7_description"):       # o esquema da proposta já marca o padrão eletrônico
+        v["marca_padrao"] = (np.nan_to_num(_var(ds, "qc_number_detected_particles")).astype(np.int64) >> 6 & 1).astype(float)
+    return v, np.nan_to_num(n), []
 
 
 def _parsivel2(ds, prot) -> tuple[dict, np.ndarray, list]:

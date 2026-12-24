@@ -1,0 +1,138 @@
+{
+  "aparelho": "gnss",
+  "titulo": "Vapor d'água por GNSS do ATTO-Campina",
+  "passo_s": 600,
+  "descricao": "Ten-minute zenith tropospheric delays and precipitable water vapour from the GNSS station at ATTO-Campina, processed by the group.",
+  "variaveis": {
+    "precipitable_water_vapor": {
+      "coluna": "PWV",
+      "de": "mm",
+      "para": "mm",
+      "long_name": "Precipitable water vapour",
+      "valid_min": 0,
+      "valid_max": 90,
+      "comment": "1 mm is 1 kg/m^2 of water in the column.",
+      "depende_de": [
+        "atmos_pressure",
+        "temp_mean",
+        "mean_tropospheric_temperature"
+      ],
+      "operacao": "valor"
+    },
+    "zenith_total_delay": {
+      "coluna": "ZTD",
+      "de": "m",
+      "para": "m",
+      "long_name": "Zenith total tropospheric delay",
+      "valid_min": 2.2,
+      "valid_max": 2.9,
+      "operacao": "valor"
+    },
+    "zenith_hydrostatic_delay": {
+      "coluna": "ZHD",
+      "de": "m",
+      "para": "m",
+      "long_name": "Zenith hydrostatic delay",
+      "valid_min": 2.1,
+      "valid_max": 2.4,
+      "depende_de": [
+        "atmos_pressure"
+      ],
+      "operacao": "valor"
+    },
+    "zenith_wet_delay": {
+      "coluna": "ZWD",
+      "de": "m",
+      "para": "m",
+      "long_name": "Zenith wet delay",
+      "valid_min": 0,
+      "valid_max": 0.6,
+      "depende_de": [
+        "atmos_pressure"
+      ],
+      "operacao": "valor"
+    },
+    "mean_tropospheric_temperature": {
+      "coluna": "Tm",
+      "de": "K",
+      "para": "K",
+      "long_name": "Water-vapour-weighted mean temperature of the atmosphere",
+      "valid_min": 270,
+      "valid_max": 310,
+      "depende_de": [
+        "temp_mean"
+      ],
+      "operacao": "valor"
+    },
+    "atmos_pressure": {
+      "coluna": "P",
+      "de": "hPa",
+      "para": "kPa",
+      "long_name": "Atmospheric pressure",
+      "valid_min": 98,
+      "valid_max": 102.5,
+      "standard_name": "air_pressure",
+      "operacao": "valor"
+    },
+    "temp_mean": {
+      "coluna": "T",
+      "de": "degC",
+      "para": "degC",
+      "long_name": "Temperature mean",
+      "valid_min": 10,
+      "valid_max": 45,
+      "standard_name": "air_temperature",
+      "operacao": "valor"
+    },
+    "rh_mean": {
+      "coluna": "UR",
+      "de": "%",
+      "para": "%",
+      "long_name": "Relative humidity mean",
+      "valid_min": 0,
+      "valid_max": 104,
+      "standard_name": "relative_humidity",
+      "comment": "The sensor saturates at 110 % at night since the end of 2023.",
+      "fora_da_faixa_porque": "o sensor de umidade satura em 110% à noite desde o fim de 2023; a água precipitável não depende dele",
+      "operacao": "valor"
+    },
+    "met_source": {
+      "coluna": "meteorologia",
+      "operacao": "codigo",
+      "codigos": {
+        "RADIO": 1,
+        "GNSSM": 2
+      },
+      "long_name": "Source of the surface meteorology",
+      "comment": "As labelled in the raw file; the file does not explain the labels.",
+      "de": "1",
+      "para": "1"
+    }
+  },
+  "conferencias": [
+    {
+      "nome": "o atraso total é o hidrostático mais o úmido",
+      "a": "{ZTD}",
+      "b": "{ZHD} + {ZWD}",
+      "tolerancia": 0.00016
+    },
+    {
+      "nome": "o atraso hidrostático é o da pressão (Saastamoinen)",
+      "a": "{ZHD}",
+      "b": "0.0022829 * {P}",
+      "tolerancia": 0.0005
+    },
+    {
+      "nome": "a água precipitável sai do atraso úmido e da temperatura média",
+      "a": "{PWV}",
+      "b": "{ZWD} * 216685 / (373900 / {Tm} + 22.1)",
+      "tolerancia": 0.03
+    },
+    {
+      "nome": "os segundos contam desde 01/01/2000, 12 h",
+      "a": "{segundos}",
+      "b": "tempo - 946728000",
+      "tolerancia": 1
+    }
+  ]
+}

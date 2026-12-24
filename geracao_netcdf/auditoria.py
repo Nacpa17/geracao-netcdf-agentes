@@ -58,6 +58,7 @@ def cobertura(aparelho: str, presentes: int, total: int, dia: str, falta_chegar:
 
 
 REGISTRO_LONGO_S = 600
+RUIDO_MIN = 120               # minutos de ruído no dia, no RD-80, para avisar
 
 
 def registros_longos(tabela: pd.DataFrame, dia: str = "") -> list[Achado]:
@@ -185,17 +186,40 @@ def estado_parsivel2(tabela: pd.DataFrame, serial_anterior: str | None = None,
     return achados
 
 
+def _contagens(tabela: pd.DataFrame, const: dict) -> np.ndarray | None:
+    colunas = [c for c in const["drop_col"] if c in tabela]
+    if len(colunas) != 20 or not len(tabela):
+        return None
+    return tabela[colunas].apply(pd.to_numeric, errors="coerce").fillna(0).to_numpy(dtype=float)
+
+
+def ruido_persistente(tabela: pd.DataFrame, const: dict, dia: str = "") -> list[Achado]:
+    """Horas seguidas de gotas na menor classe sem chover: alguma coisa está encostando no cone ou
+    vibrando perto dele. O vento só dá uma ou outra gota. Na chuva do dia não pesa, e nas gotas
+    pequenas, sim. De dezembro de 2022 a dezembro de 2026 foram 13 dias, 11 deles em novembro de 2024 e em
+    maio de 2026."""
+    from geracao_netcdf.aparelhos.rd80 import qualidade as Q
+    n = _contagens(tabela, const)
+    if n is None:
+        return []
+    chuva = np.pi / 6 * 3.6e-3 / (const["sensor_area"] * 60) * (n * np.array(const["drop_mean_diam"]) ** 3).sum(axis=1)
+    quais = Q.ruido(n, chuva, Q.RUIDO) & (n[:, 0] >= 10)
+    if quais.sum() < RUIDO_MIN:
+        return []
+    return [Achado("rd80", AVISO, "RUIDO", f"{int(quais.sum())} minutos sem chuva com 10 ou mais gotas na menor classe (mediana de "
+                   f"{np.median(n[quais, 0]):.0f} por minuto): algo encosta no cone ou vibra perto dele; vale olhar o sensor",
+                   dia, {"minutos": int(quais.sum())})]
+
+
 def padrao_eletronico(tabela: pd.DataFrame, const: dict, dia: str = "") -> list[Achado]:
     """Os minutos em que o RD-80 grava chuva sem chover, porque a energia do sítio oscilou. O validador
     achou o padrão nos dados de 2022 a 2026; aqui ele é procurado todo dia. Um minuto é aviso; três ou
     mais no mesmo dia são alerta, porque a energia está caindo e a chuva do dia sai errada."""
-    from geracao_netcdf.validacao.investigacao import tem_padrao_eletronico
-    from geracao_netcdf.validacao.protocolo import carregar
-    colunas = [c for c in const["drop_col"] if c in tabela]
-    if len(colunas) != 20 or not len(tabela):
+    from geracao_netcdf.aparelhos.rd80 import qualidade as Q
+    n = _contagens(tabela, const)
+    if n is None:
         return []
-    n = tabela[colunas].apply(pd.to_numeric, errors="coerce").fillna(0).to_numpy()
-    quais = tem_padrao_eletronico(n, carregar()["falsa_chuva"]["surto"])
+    quais = Q.padrao_eletronico(n)
     if not quais.any():
         return []
     mm = float(np.pi / 6 * 1e-6 / const["sensor_area"] * (n[quais] * np.array(const["drop_mean_diam"]) ** 3).sum())
@@ -211,7 +235,7 @@ def coerencia_rd80(tabela: pd.DataFrame, const: dict, dia: str = "") -> list[Ach
     from geracao_netcdf.conferencia import coerencia_rd80 as conf
     if len(tabela) == 0:
         return []
-    extra = padrao_eletronico(tabela, const, dia)
+    extra = padrao_eletronico(tabela, const, dia) + ruido_persistente(tabela, const, dia)
     problemas, avisos = conf(tabela, const)
     if problemas:
         return [Achado("rd80", ALERTA, "COERENCIA", problemas[0], dia), *extra]
@@ -326,6 +350,20 @@ def _correlacao_ate(a: pd.Series, b: pd.Series, max_min: int) -> float:
     return 0.0 if np.isnan(corr) else corr
 
 
+def contas(aparelho: str, conferencias: list[dict], dia: str = "") -> list[Achado]:
+    """As contas entre colunas que a ficha declara (geracao_netcdf.identidades). Conta que não fecha é
+    coluna trocada, unidade errada ou aparelho que mudou de formato."""
+    achados = []
+    for c in conferencias:
+        if not c["linhas"]:
+            continue
+        quanto = f"em {c['fracao']:.1%} de {c['linhas']} linhas".replace(".0%", "%").replace(".", ",")
+        achados.append(Achado(aparelho, OK if c["ok"] else ALERTA, "CONTA",
+                              f"{c['nome']}: fecha {quanto}" if c["ok"] else
+                              f"{c['nome']}: só fecha {quanto}; coluna trocada, unidade errada ou formato novo?", dia, c))
+    return achados
+
+
 def faixas(aparelho: str, tabela_calculada: dict, ficha: dict, dia: str = "") -> list[Achado]:
     """Aparelho descrito por ficha da física: valores fora da faixa válida
     (muitos = unidade ou coluna trocada; poucos = picos) e sensor travado (o
@@ -344,7 +382,14 @@ def faixas(aparelho: str, tabela_calculada: dict, ficha: dict, dia: str = "") ->
             if vmax is not None:
                 fora |= ok & (x > vmax)
         frac = fora.sum() / ok.sum()
-        if frac > 0.05:
+        meio = float(np.median(x[ok]))
+        if (v.get("alerta_abaixo") is not None and meio < v["alerta_abaixo"]) or (v.get("alerta_acima") is not None and meio > v["alerta_acima"]):
+            achados.append(Achado(aparelho, AVISO, "MANUTENCAO", f"{nome} em {meio:.3g} {v['para']} (mediana do dia): "
+                                  f"{v.get('alerta_porque') or 'fora do normal'}", dia, {"variavel": nome, "mediana": round(meio, 4)}))
+        if frac > 0.05 and v.get("fora_da_faixa_porque"):
+            achados.append(Achado(aparelho, AVISO, "SENSOR_RUIM", f"{nome}: {frac:.0%} dos valores fora de [{vmin}, {vmax}] {v['para']}: "
+                                  f"{v['fora_da_faixa_porque']}", dia, {"variavel": nome, "fracao": round(float(frac), 4)}))
+        elif frac > 0.05:
             achados.append(Achado(aparelho, ALERTA, "FORA_DA_FAIXA",
                                   f"{nome}: {frac:.0%} dos valores fora de [{vmin}, {vmax}] {v['para']} "
                                   f"(mediana {np.nanmedian(x[ok]):.4g}): unidade ou coluna trocada?",
@@ -353,7 +398,7 @@ def faixas(aparelho: str, tabela_calculada: dict, ficha: dict, dia: str = "") ->
             achados.append(Achado(aparelho, AVISO, "PICO",
                                   f"{nome}: {int(fora.sum())} valor(es) fora de [{vmin}, {vmax}] {v['para']}",
                                   dia, {"variavel": nome, "minutos": int(fora.sum())}))
-        if "precip" not in nome and ok.sum() >= 60 and np.nanstd(x[ok]) == 0:
+        if "precip" not in nome and v.get("operacao", "valor") in ("valor", "taxa") and ok.sum() >= 60 and np.nanstd(x[ok]) == 0:
             achados.append(Achado(aparelho, AVISO, "SENSOR_TRAVADO",
                                   f"{nome}: o mesmo valor ({x[ok][0]:.4g} {v['para']}) o dia inteiro; "
                                   "sensor travado?", dia, {"variavel": nome}))
@@ -434,6 +479,7 @@ def atraso(aparelho: str, ultimo: pd.Timestamp | None, agora: pd.Timestamp,
 DE = {"parsivel2": "do Parsivel²", "rd80": "do RD-80", "met_campina": "da estação meteorológica"}
 EM = {"parsivel2": "no Parsivel²", "rd80": "no RD-80", "met_campina": "na estação meteorológica"}
 NOME = {"parsivel2": "Parsivel²", "rd80": "RD-80", "met_campina": "estação meteorológica",
+        "picarro": "Picarro", "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS",
         "parsivel2+rd80": "Parsivel² × RD-80", "met_campina+rd80": "estação meteorológica × RD-80",
         "met_campina+parsivel2": "estação meteorológica × Parsivel²", "ftp": "FTP do LFA/USP"}
 

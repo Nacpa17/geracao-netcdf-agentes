@@ -16,7 +16,9 @@ Extensões deste pacote (opcionais):
 - "plugin_name" numa variável: nome com que o plug-in a devolve, para renomear
   uma variável no esquema sem mexer no plug-in;
 - "netcdf_format" no topo do arquivo: formato de saída (NETCDF4, NETCDF4_CLASSIC
-  ou NETCDF3_64BIT_OFFSET); sem ele, NETCDF4.
+  ou NETCDF3_64BIT_OFFSET); sem ele, NETCDF4;
+- "constantes" no topo do arquivo: valores que se somam às constantes do aparelho na hora
+  de calcular (ex.: os limites de um teste de qualidade cujo bit só este esquema descreve).
 
 Campos de catálogo (Name, Variable ID, Shortname, Description,
 Classification, Multivalue, Parent ID) servem ao banco de metadados do
@@ -73,6 +75,7 @@ class Esquema:
     globais_opcionais: set[str] = field(default_factory=set)
     origem: str | None = None
     formato: str | None = None        # "netcdf_format" do esquema (None = NETCDF4)
+    constantes: dict[str, Any] = field(default_factory=dict)      # "constantes" do esquema
 
     @property
     def obrigatorias(self) -> list[str]:
@@ -140,7 +143,8 @@ def carregar_esquema(caminho: str | Path) -> Esquema:
         globais[nome] = None if vazio(valor) else valor
     return Esquema(variaveis=variaveis, globais=globais,
                    globais_opcionais=opcionais, origem=str(caminho),
-                   formato=dados.get("netcdf_format") or None)
+                   formato=dados.get("netcdf_format") or None,
+                   constantes=dados.get("constantes") or {})
 
 
 def carregar_constantes(caminho: str | Path) -> dict[str, Any]:

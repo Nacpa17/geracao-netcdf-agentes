@@ -6,6 +6,7 @@
 #   bash instalar.sh --pasta /dados/atto      # outra pasta
 #   bash instalar.sh --cron                   # agenda pelo cron
 #   bash instalar.sh --sem-painel             # só a rotina, sem o painel no navegador
+#   bash instalar.sh --proposta               # NetCDF do RD-80 com o esquema que espera a aprovação do grupo
 #   bash instalar.sh --remover                # tira o agendamento (não apaga dado nenhum)
 #
 # O que faz: cria um ambiente Python próprio, instala o pacote do GitHub, deixa um modelo da
@@ -23,6 +24,7 @@ VERSAO="main"
 ORIGEM=""
 AGENDA="systemd"
 PAINEL="sim"
+PROPOSTA=""
 CONFIG="$HOME/.config/atto-campina"
 UNIDADES="$HOME/.config/systemd/user"
 
@@ -37,6 +39,7 @@ while [ $# -gt 0 ]; do
     --cron) AGENDA="cron" ;;
     --sem-agendar) AGENDA="nenhuma" ;;
     --sem-painel) PAINEL="nao" ;;
+    --proposta) PROPOSTA=" --proposta" ;;
     --remover) AGENDA="remover" ;;
     -h|--help) ajuda; exit 0 ;;
     *) erro "opção desconhecida: $1 (veja --help)" ;;
@@ -136,9 +139,9 @@ Persistent=true
 WantedBy=timers.target
 UNIDADE
   }
-  servico atto-campina "ATTO-Campina: busca o dado, gera os NetCDFs, audita e avisa" "--ontem"
+  servico atto-campina "ATTO-Campina: busca o dado, gera os NetCDFs, audita e avisa" "--ontem$PROPOSTA"
   relogio atto-campina "ATTO-Campina todo dia, depois que o FTP recebe o dado" "*-*-* 11:00:00 UTC"
-  servico atto-campina-semana "ATTO-Campina: relatório da semana" "--semana"
+  servico atto-campina-semana "ATTO-Campina: relatório da semana" "--semana$PROPOSTA"
   relogio atto-campina-semana "ATTO-Campina: relatório da semana, às segundas" "Mon *-*-* 11:30:00 UTC"
   servico atto-campina-validacao "ATTO-Campina: validação dos instrumentos" "" atto-campina-validar
   relogio atto-campina-validacao "ATTO-Campina: validação, todo dia 2" "*-*-02 12:30:00 UTC"
@@ -185,8 +188,8 @@ agendar_cron() {
   local antes="$senha \"$BIN/atto-campina\""
   { tirar_do_cron
     echo "# >>> atto-campina (instalar.sh)"
-    echo "$dia * * * $antes --ontem --avisar $OPCOES >/dev/null 2>&1"
-    echo "$semana * * 1 $antes --semana --avisar $OPCOES >/dev/null 2>&1"
+    echo "$dia * * * $antes --ontem$PROPOSTA --avisar $OPCOES >/dev/null 2>&1"
+    echo "$semana * * 1 $antes --semana$PROPOSTA --avisar $OPCOES >/dev/null 2>&1"
     echo "$mes 2 * * $senha \"$BIN/atto-campina-validar\" --avisar $OPCOES >/dev/null 2>&1"
     echo "# <<< atto-campina"
   } | crontab -
@@ -215,5 +218,5 @@ Falta configurar o e-mail:
   3. teste: set -a; . "$CONFIG/senha.env"; "$BIN/atto-campina" --testar-email
 
 Rodar agora, sem esperar o horário:
-  "$BIN/atto-campina" --ontem $OPCOES
+  "$BIN/atto-campina" --ontem$PROPOSTA $OPCOES
 FIM

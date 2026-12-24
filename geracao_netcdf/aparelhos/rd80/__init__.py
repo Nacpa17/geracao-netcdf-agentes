@@ -37,6 +37,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from geracao_netcdf.aparelhos.rd80 import qualidade, tempo_morto
+
 
 def _sem_estrago(arquivo):
     """O texto do arquivo sem o que a queda de energia estraga: os bytes nulos que ficam no
@@ -132,6 +134,7 @@ def calcular(grade, const):
     qc_part[(total > 0) & (total < float(const.get("filter_ni", 0)))] |= 2
     qc_part[~contagens_ok] |= 4
     qc_part[~dt_ok] |= 8
+    qc_part |= qualidade.marcar(nc, rain_rate, const.get("count_tests"))       # bits 5 a 7, se o esquema os tem
 
     # mesmos bits do RD80-Processing 3.1 (4 e 5 são de agregação, que o núcleo não faz)
     passo = float(grade.passo_s)
@@ -148,6 +151,12 @@ def calcular(grade, const):
     for i, data in enumerate(sorted(const.get("calibration_date") or [])):
         depois = grade.presente & np.asarray(pd.DatetimeIndex(inicio) >= pd.Timestamp(data))
         qc_cal[depois] |= 1 << i
+
+    corrigidas = {}
+    if const.get("dead_time_correction"):              # só com um esquema que peça: vai ao lado do que foi gravado
+        nd = tempo_morto.corrigir(nc, D, dtc)
+        corrigidas = {"num_drop_dead_time_corrected": nd,
+                      "rain_rate_dead_time_corrected": (pi / 6.0) * (3.6 / 10.0**3) * k * (nd * D**3).sum(axis=1)}
 
     return {
         # início real da integração (o DISDRODATA marca o INÍCIO: guia 2.0,
@@ -171,4 +180,5 @@ def calcular(grade, const):
         "sample_interval": dt,
         "qc_sample_interval": qc_si,
         "qc_calibration": qc_cal,
+        **corrigidas,
     }

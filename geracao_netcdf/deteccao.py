@@ -21,7 +21,7 @@ from geracao_netcdf.ficha import FichaInvalida, Receita, _linhas_uteis, _texto
 COMENTARIOS = ("#", "%", "//", "!")
 CANDIDATOS_SEP = {"\t": "\t", ";": ";", ",": ",", "|": "|"}
 FORMATOS_DATA = ["%Y-%m-%d", "%d/%m/%Y", "%d.%m.%Y", "%Y/%m/%d", "%d-%m-%Y", "%m/%d/%Y", "%Y%m%d"]
-FORMATOS_HORA = ["%H:%M:%S", "%H:%M", "%H%M%S", "%H%M"]
+FORMATOS_HORA = ["%H:%M:%S", "%H:%M", "%H:%M:%S.%f", "%H%M%S", "%H%M"]
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$")
 COM_FUSO = re.compile(r"(?:Z|[+-]\d{2}:?\d{2})$")
 DE_TEMPO = re.compile(r"(?i)time|hora|data|date|tempo|stamp|utc|gmt")
@@ -242,8 +242,37 @@ def arquivo_de_amostra(arquivos: list[Path]) -> Path:
     return Path(arquivos[0])
 
 
+_COLCHETES = re.compile(r"^\s*\[[^\]]*\d{2}:\d{2}[^\]]*\]\s*\S")
+_COLADO = re.compile(r"\s-?\d+\.\d+-\d")
+
+
+def detectar_limpeza(linhas: list[str]) -> tuple[list[str], list[str]]:
+    """Os consertos de linha que o arquivo pede (ver `limpar` em geracao_netcdf.ficha), e as notas."""
+    limpar, notas = [], []
+    if linhas and sum(bool(_COLCHETES.match(x)) for x in linhas) >= 0.5 * len(linhas):
+        limpar.append("prefixo_entre_colchetes")
+        notas.append("cada linha começa com um horário entre colchetes, o do computador que gravou: tirado, e comparado com o do aparelho")
+    if n := sum(bool(_COLADO.search(x)) for x in linhas):
+        limpar.append("menos_colado")
+        notas.append(f"{n} linha(s) com um valor negativo grudado no anterior: separado")
+    return limpar, notas
+
+
+def _larguras(linhas: list[str], sep: str) -> tuple[int, bool]:
+    """(número de campos, há linhas com um contador a mais na frente?)."""
+    conta = Counter(len(_campos(x, sep)) for x in linhas)
+    maior = conta.most_common(1)[0][0]
+    for n in (maior - 1, maior):                            # 12 e 13 campos: as de 13 têm um inteiro antes
+        if conta.get(n) and conta.get(n + 1) and conta[n] + conta[n + 1] >= 0.95 * sum(conta.values()):
+            largas = [_campos(x, sep)[0] for x in linhas if len(_campos(x, sep)) == n + 1]
+            if all(re.fullmatch(r"\d+", c) for c in largas):
+                return n, True
+    return maior, False
+
+
 def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
     """Ficha proposta só pelos arquivos, e as notas do que ficou suposto."""
+    from geracao_netcdf.ficha import _limpar
     notas: list[str] = []
     primeiro = arquivo_de_amostra(arquivos)
     bruto = _texto(primeiro, "utf-8")
@@ -253,6 +282,9 @@ def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
     linhas = _linhas_uteis(bruto, comentario)
     if not linhas:
         raise FichaInvalida(["todos os arquivos de entrada estão vazios"])
+    limpar, n_limpar = detectar_limpeza(linhas)
+    notas += n_limpar
+    linhas, _ = _limpar(linhas, {"limpar": limpar})
     nome_sep, sep = detectar_separador(linhas)
     campos = [_campos(l, sep) for l in linhas[:60]]
     # linha dos nomes: a primeira com letras na maioria dos campos, antes do primeiro dado
@@ -265,7 +297,12 @@ def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
             break
     if linha_dos_nomes is None:
         notas.append("o arquivo não parece ter linha de nomes; a ficha precisa da lista 'nomes'")
-        nomes = [f"c{i}" for i in range(len(campos[0]))]
+        largura, contador = _larguras(linhas, sep)
+        if contador:
+            limpar.append("campos_a_mais_na_frente")
+            notas.append(f"umas linhas têm {largura} campos e outras têm um contador antes deles: valem os {largura} últimos")
+        nomes = [f"c{i}" for i in range(largura)]
+        campos = [c[-largura:] for c in campos]
         inicio = 0
     else:
         nomes = [x.strip().strip('"').strip("'").strip() for x in campos[linha_dos_nomes]]
@@ -309,6 +346,8 @@ def propor_ficha(arquivos: list[Path], rec: Receita) -> tuple[dict, list[str]]:
     }
     if linha_dos_nomes is None:
         leitura["nomes"] = nomes
+    if limpar:
+        leitura["limpar"] = limpar
     ausentes = detectar_ausentes([_campos(x, sep) for x in linhas[inicio + depois:]])
     if ausentes:
         leitura["ausentes"] = ausentes

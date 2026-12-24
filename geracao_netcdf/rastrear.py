@@ -108,9 +108,11 @@ def _refazer(r: Rastro, espelho: C.Espelho) -> None:
             leitura += [x for x, _ in recortes.values()]
         else:
             leitura.append(p)
+    with netCDF4.Dataset(r.arquivo) as nc:            # só o esquema da proposta tem esta variável
+        proposta = r.aparelho == "rd80" and "calibration_period" in nc.variables
     with tempfile.TemporaryDirectory() as tmp:
         registro, _ = processar_dia(r.aparelho, r.dia, C.Brutos(origem, leitura), Path(tmp), None,
-                                    "atto-campina --rastrear")
+                                    "atto-campina --rastrear", proposta)
         achados = list(Path(tmp).rglob("*.nc"))
         if not achados or not registro["passos_com_dado"]:
             r.refeito = "os brutos não geraram o arquivo de novo"

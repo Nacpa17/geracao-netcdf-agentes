@@ -43,8 +43,10 @@ def _situacao(st, CD, ctx) -> None:
         valor = f"{CD._n(r['chuva_mm'])} mm" if pd.notna(r.get("chuva_mm")) else "—"
         col.metric(CD.ROTULO.get(ap, ap), valor, help="chuva no último dia com dado (UTC)")
         parcial = "" if r["cobertura"] >= 0.9 else f", {r['cobertura']:.0%} do dia"
+        falsa = r.get("chuva_falsa_mm")
         col.caption(f"{pd.Timestamp(r['dia']):%d/%m/%Y}{parcial}" + (
-            f" · no FTP até {pd.Timestamp(chegada[ap]):%d/%m %H:%M}" if ap in chegada else ""))
+            f" · no FTP até {pd.Timestamp(chegada[ap]):%d/%m %H:%M}" if ap in chegada else "")
+            + (f" · {CD._n(falsa)} mm são falsos, do padrão eletrônico" if pd.notna(falsa) and falsa else ""))
 
 
 def _alertas(st, CD, aud) -> None:

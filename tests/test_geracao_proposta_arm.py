@@ -22,6 +22,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 PASTA = caminho_do_aparelho("rd80")
 PROPOSTA = PASTA / "netCDF_info_proposta_arm.json"
 RENOMEADAS = {"qc_calibration": "calibration_period"}
+NOVAS = {"num_drop_dead_time_corrected", "rain_rate_dead_time_corrected"}
 
 
 @pytest.fixture(scope="module")
@@ -51,9 +52,12 @@ def test_proposta_nao_muda_nenhum_valor(nc_proposta, rd80_netcdf):
             a.set_auto_mask(False)
             b.set_auto_mask(False)
             assert b.data_model == "NETCDF4_CLASSIC"
-            assert set(b.variables) == {RENOMEADAS.get(n, n) for n in a.variables}
+            assert set(b.variables) == {RENOMEADAS.get(n, n) for n in a.variables} | NOVAS
             for n in a.variables:
-                assert np.array_equal(a[n][:], b[RENOMEADAS.get(n, n)][:], equal_nan=True), n
+                antes, depois = a[n][:], b[RENOMEADAS.get(n, n)][:]
+                if n == "qc_number_detected_particles":            # só ganha os bits 5 a 7
+                    depois = depois & 15
+                assert np.array_equal(antes, depois, equal_nan=True), n
             assert b.data_level == "b1" and b.datastream == "attrd80CA.b1"
             assert b.doi_url.endswith(b.doi) and not b.doi.startswith("http")
             assert b["qc_time"].dtype == np.int32 and b["base_time"].dtype == np.int32

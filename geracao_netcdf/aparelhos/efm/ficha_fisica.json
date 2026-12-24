@@ -1,0 +1,77 @@
+{
+  "aparelho": "efm",
+  "titulo": "Medidor de campo elétrico (Campbell CS110) do ATTO-Campina",
+  "globais": {
+    "serial_number": "75467 (CR1000 logger)"
+  },
+  "descricao": "One-minute means of the vertical atmospheric electric field from the electric field meter (Campbell CS110) at ATTO-Campina.",
+  "variaveis": {
+    "electric_field": {
+      "coluna": "E_field_Avg",
+      "de": "V/m",
+      "para": "V/m",
+      "long_name": "Vertical atmospheric electric field",
+      "valid_min": -20000,
+      "valid_max": 20000,
+      "operacao": "valor"
+    },
+    "leakage_current": {
+      "coluna": "leakage_cur_Avg",
+      "de": "nA",
+      "para": "nA",
+      "long_name": "Leakage current of the sensor insulator",
+      "valid_min": -4.2,
+      "valid_max": 4.2,
+      "operacao": "valor"
+    },
+    "logger_volt": {
+      "coluna": "Tensao_Bateria_Avg",
+      "de": "V",
+      "para": "V",
+      "long_name": "Supply battery voltage",
+      "valid_min": 11,
+      "valid_max": 16,
+      "operacao": "valor"
+    },
+    "lithium_volt": {
+      "coluna": "Bateria_Litio_Avg",
+      "de": "V",
+      "para": "V",
+      "long_name": "Lithium battery voltage of the logger",
+      "valid_min": 0,
+      "valid_max": 4,
+      "comment": "Keeps the clock of the logger when the supply fails.",
+      "alerta_abaixo": 2.7,
+      "alerta_porque": "a bateria de lítio do logger precisa ser trocada; sem ela, o relógio se perde quando falta energia",
+      "operacao": "valor"
+    },
+    "internal_rh": {
+      "coluna": "Umidade_Interna_Avg",
+      "de": "%",
+      "para": "%",
+      "long_name": "Relative humidity inside the enclosure",
+      "valid_min": 0,
+      "valid_max": 100,
+      "operacao": "valor"
+    },
+    "internal_temperature": {
+      "coluna": "Temp_Interna_Avg",
+      "de": "degC",
+      "para": "degC",
+      "long_name": "Temperature inside the enclosure",
+      "valid_min": -10,
+      "valid_max": 70,
+      "operacao": "valor"
+    }
+  },
+  "conferencias": [
+    {
+      "nome": "o contador do logger anda um por minuto",
+      "a": "variacao({RECORD})",
+      "b": "dt / 60",
+      "tolerancia": 0.01,
+      "fracao_min": 0.98
+    }
+  ],
+  "passo_s": 60
+}

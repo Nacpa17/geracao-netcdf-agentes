@@ -1,0 +1,458 @@
+{
+  "_sobre": "Gerado por geracao_netcdf.fisica_ficha a partir da ficha da física de gnss; não edite à mão: edite a ficha e gere de novo.",
+  "netcdf_format": "NETCDF4_CLASSIC",
+  "global attributes": {
+    "command_line": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "process_version": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "dod_version": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "Conventions": {
+      "value": "ARM-1.2",
+      "Optional": false
+    },
+    "data_level": {
+      "value": "b1",
+      "Optional": false
+    },
+    "platform_id": {
+      "value": "gnss",
+      "Optional": false
+    },
+    "input_source": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "site_id": {
+      "value": "att",
+      "Optional": false
+    },
+    "location_description": {
+      "value": "ATTO-Campina site, Amazonas, Brazil",
+      "Optional": false
+    },
+    "facility_id": {
+      "value": "CA",
+      "Optional": false
+    },
+    "sampling_interval": {
+      "value": "1 minute",
+      "Optional": false
+    },
+    "doi": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "datastream": {
+      "value": "attgnssCA.b1",
+      "Optional": false
+    },
+    "history": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "title": {
+      "value": "Vapor d'água por GNSS do ATTO-Campina",
+      "Optional": false
+    },
+    "description": {
+      "value": "Ten-minute zenith tropospheric delays and precipitable water vapour from the GNSS station at ATTO-Campina, processed by the group.",
+      "Optional": false
+    },
+    "averaging_interval": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "doi_url": {
+      "value": "unknown",
+      "Optional": false
+    }
+  },
+  "dimensions": {
+    "time": "arquivo diário: o núcleo cria",
+    "bound": 2
+  },
+  "variables": {
+    "base_time": {
+      "Datatype": "int32",
+      "dimensions": [],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Base time in Epoch",
+      "units": "seconds since 1970-1-1 0:00:00 0:00",
+      "ancillary_variables": "time_offset"
+    },
+    "time_offset": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from base_time",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "ancillary_variables": "base_time"
+    },
+    "time": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from midnight",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "standard_name": "time",
+      "bounds": "time_bounds"
+    },
+    "time_bounds": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time",
+        "bound"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Start and end of each sampling interval",
+      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). The Parsivel2 telegram stamps the END of each sampling interval; start = sensor time - sample interval, end = sensor time. Time steps without observation carry the nominal step [time, time + step]; see qc_time."
+    },
+    "precipitable_water_vapor": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Precipitable water vapour",
+      "units": "mm",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 90.0,
+      "ancillary_variables": "qc_precipitable_water_vapor",
+      "comment": "1 mm is 1 kg/m^2 of water in the column. From column 'PWV' of the raw file."
+    },
+    "qc_precipitable_water_vapor": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Precipitable water vapour",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "A quantity used to compute this one (atmos_pressure, temp_mean, mean_tropospheric_temperature) is outside its valid range.",
+      "bit_4_assessment": "Bad"
+    },
+    "zenith_total_delay": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Zenith total tropospheric delay",
+      "units": "m",
+      "missing_value": -9999.0,
+      "valid_min": 2.2,
+      "valid_max": 2.9,
+      "ancillary_variables": "qc_zenith_total_delay",
+      "comment": "From column 'ZTD' of the raw file."
+    },
+    "qc_zenith_total_delay": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Zenith total tropospheric delay",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad"
+    },
+    "zenith_hydrostatic_delay": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Zenith hydrostatic delay",
+      "units": "m",
+      "missing_value": -9999.0,
+      "valid_min": 2.1,
+      "valid_max": 2.4,
+      "ancillary_variables": "qc_zenith_hydrostatic_delay",
+      "comment": "From column 'ZHD' of the raw file."
+    },
+    "qc_zenith_hydrostatic_delay": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Zenith hydrostatic delay",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "A quantity used to compute this one (atmos_pressure) is outside its valid range.",
+      "bit_4_assessment": "Bad"
+    },
+    "zenith_wet_delay": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Zenith wet delay",
+      "units": "m",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 0.6,
+      "ancillary_variables": "qc_zenith_wet_delay",
+      "comment": "From column 'ZWD' of the raw file."
+    },
+    "qc_zenith_wet_delay": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Zenith wet delay",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "A quantity used to compute this one (atmos_pressure) is outside its valid range.",
+      "bit_4_assessment": "Bad"
+    },
+    "mean_tropospheric_temperature": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Water-vapour-weighted mean temperature of the atmosphere",
+      "units": "K",
+      "missing_value": -9999.0,
+      "valid_min": 270.0,
+      "valid_max": 310.0,
+      "ancillary_variables": "qc_mean_tropospheric_temperature",
+      "comment": "From column 'Tm' of the raw file."
+    },
+    "qc_mean_tropospheric_temperature": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Water-vapour-weighted mean temperature of the atmosphere",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "A quantity used to compute this one (temp_mean) is outside its valid range.",
+      "bit_4_assessment": "Bad"
+    },
+    "atmos_pressure": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Atmospheric pressure",
+      "units": "kPa",
+      "missing_value": -9999.0,
+      "valid_min": 98.0,
+      "valid_max": 102.5,
+      "standard_name": "air_pressure",
+      "ancillary_variables": "qc_atmos_pressure",
+      "comment": "From column 'P' of the raw file, converted from hPa to kPa."
+    },
+    "qc_atmos_pressure": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Atmospheric pressure",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad"
+    },
+    "temp_mean": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Temperature mean",
+      "units": "degC",
+      "missing_value": -9999.0,
+      "valid_min": 10.0,
+      "valid_max": 45.0,
+      "standard_name": "air_temperature",
+      "ancillary_variables": "qc_temp_mean",
+      "comment": "From column 'T' of the raw file."
+    },
+    "qc_temp_mean": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Temperature mean",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad"
+    },
+    "rh_mean": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Relative humidity mean",
+      "units": "%",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 104.0,
+      "standard_name": "relative_humidity",
+      "ancillary_variables": "qc_rh_mean",
+      "comment": "The sensor saturates at 110 % at night since the end of 2023. From column 'UR' of the raw file."
+    },
+    "qc_rh_mean": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Relative humidity mean",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad"
+    },
+    "met_source": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Source of the surface meteorology",
+      "units": "1",
+      "missing_value": -9999,
+      "flag_values": [
+        1,
+        2
+      ],
+      "flag_meanings": "RADIO GNSSM",
+      "comment": "As labelled in the raw file; the file does not explain the labels. From column 'meteorologia' of the raw file."
+    },
+    "lat": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -2.1815896,
+      "long_name": "North latitude",
+      "units": "degree_N",
+      "valid_min": -90.0,
+      "valid_max": 90.0,
+      "standard_name": "latitude"
+    },
+    "lon": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -59.0218639,
+      "long_name": "East longitude",
+      "units": "degree_E",
+      "valid_min": -180.0,
+      "valid_max": 180.0,
+      "standard_name": "longitude"
+    },
+    "alt": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": 59.0,
+      "long_name": "Altitude above mean sea level",
+      "units": "m",
+      "standard_name": "altitude"
+    }
+  }
+}

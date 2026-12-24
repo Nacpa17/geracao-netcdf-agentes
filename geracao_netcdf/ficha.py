@@ -45,6 +45,10 @@ Exemplo (o formato `cabecalho_longo` do benchmark do RD-80):
 - `ausentes` (opcional): os códigos com que o logger marca a falta de medição, como
   ["-9999", "NAN"]; viram ausentes no NetCDF. O que não é número já vira ausente sozinho.
 - `integracao_s` (opcional): a duração do intervalo, quando não é a das constantes do aparelho.
+- `limpar` (opcional): consertos feitos em cada linha antes de dividir em colunas, pelo nome:
+  "prefixo_entre_colchetes" (o horário do computador que gravou, como em "[2026-10-08 17:08:03] ...";
+  a diferença para o relógio do aparelho sai nos avisos), "menos_colado" (o valor negativo grudado no
+  anterior, "0.00-0.90") e "campos_a_mais_na_frente" (linhas com um contador antes: valem os últimos campos).
 - `formato` (opcional): "gotas" para o dado cru do RD-80, um código por gota (ver
   `aparelhos/rd80/gotas.py`); aí só valem `codificacao`, `tempo.fuso` e `tempo.marca`.
 
@@ -72,6 +76,9 @@ from geracao_netcdf import tempo as T
 SEPARADORES = {"\t": "\t", "tab": "\t", "\\t": "\t", ";": ";", ",": ",", "|": "|", " ": " ",
                "espacos": r"\s+", "espaços": r"\s+"}
 MARCAS = ("inicio", "fim")
+LIMPEZAS = ("prefixo_entre_colchetes", "menos_colado", "campos_a_mais_na_frente")
+_PREFIXO = re.compile(r"^\s*\[([^\]]*)\]\s*")
+_MENOS_COLADO = re.compile(r"(\d\.\d+)-(?=\d)")          # só depois de casa decimal: não parte data nem expoente
 
 
 class FichaInvalida(ValueError):
@@ -208,6 +215,9 @@ def normalizar(ficha: dict) -> dict:
         s = L["integracao_s"]
         if not isinstance(s, (int, float)) or isinstance(s, bool) or s < 1 or s != int(s) or 86400 % int(s):
             p.append(f"integracao_s {s!r} inválida; use os segundos do intervalo (ex.: 120)")
+    limpar = L.setdefault("limpar", [])
+    if not isinstance(limpar, list) or any(x not in LIMPEZAS for x in limpar):
+        p.append(f"limpar {limpar!r} inválido; use uma lista com {list(LIMPEZAS)}")
     # as contagens só são obrigatórias para aparelho que conta gotas (confere o `ler`)
     if p:
         raise FichaInvalida(p)
@@ -287,10 +297,38 @@ def _linhas_uteis(texto: str, comentario: str | None) -> list[str]:
     return linhas
 
 
+def _limpar(linhas: list[str], L: dict) -> tuple[list[str], list[str]]:
+    """(linhas consertadas, prefixos): os consertos que a ficha pede, e o que estava entre colchetes."""
+    prefixos = []
+    if "prefixo_entre_colchetes" in (L.get("limpar") or []):
+        achados = [_PREFIXO.match(x) for x in linhas]
+        prefixos = [m.group(1) if m else "" for m in achados]
+        linhas = [x[m.end():] if m else x for x, m in zip(linhas, achados)]
+    if "menos_colado" in (L.get("limpar") or []):
+        linhas = [_MENOS_COLADO.sub(r"\1 -", x) for x in linhas]
+    if "campos_a_mais_na_frente" in (L.get("limpar") or []) and L.get("nomes"):
+        n, sep = len(L["nomes"]), SEPARADORES[L["separador"]]
+        cola = " " if sep == r"\s+" else sep
+        linhas = [cola.join(c[-n:]) if n < len(c := nomes_da_linha(x, sep)) <= n + 2 else x for x in linhas]
+    return linhas, prefixos
+
+
+def _relogio_do_computador(prefixos: list[str], horas: pd.DatetimeIndex) -> dict | None:
+    """Quanto o relógio do aparelho está adiantado (min) em relação ao do computador que gravou a linha."""
+    pc = pd.to_datetime(pd.Series(prefixos, dtype=str).replace("", None), errors="coerce", format="ISO8601")
+    if len(pc) != len(horas) or pc.notna().sum() < 5:
+        return None
+    dif = (pd.DatetimeIndex(horas) - pd.DatetimeIndex(pc)).total_seconds() / 60
+    dif = pd.Series(dif, index=pc).dropna()
+    ponta = max(20, len(dif) // 10)
+    return {"de": dif.index.min(), "ate": dif.index.max(), "comeco": float(dif.iloc[:ponta].median()),
+            "fim": float(dif.iloc[-ponta:].median()), "linhas": int(len(dif))}
+
+
 def nomes_da_linha(linha: str, sep: str) -> list[str]:
     """Campos de uma linha, sem as aspas do CSV (o separador dentro das aspas não divide)."""
     if sep == r"\s+":
-        partes = re.split(r"\s+", linha.strip())
+        partes = linha.split()
     elif '"' in linha:
         partes = next(csv.reader([linha], delimiter=sep))
     else:
@@ -378,7 +416,7 @@ def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tup
     (tudo texto) e os nomes encontrados. As poucas linhas com outro número de campos, depois
     da primeira de dados, ficam de fora (`attrs["fora"]` diz quantas)."""
     if linhas is None:
-        linhas = _linhas_uteis(_texto(arquivo, L["codificacao"]), L.get("comentario"))
+        linhas, _ = _limpar(_linhas_uteis(_texto(arquivo, L["codificacao"]), L.get("comentario")), L)
     sep = SEPARADORES[L["separador"]]
     if L.get("linha_dos_nomes") is not None:
         i = L["linha_dos_nomes"]
@@ -405,15 +443,15 @@ def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tup
     if not linhas_dados:
         return pd.DataFrame(columns=nomes, dtype=str), nomes
     campos = [len(nomes_da_linha(x, sep)) if '"' in x or sep == r"\s+" else x.count(sep) + 1 for x in linhas_dados]
-    fora = [j for j, k in enumerate(campos) if k != campos[0]]
+    # o número certo é o dos nomes; a primeira linha pode ser justamente a estragada
+    certo = len(nomes) if len(nomes) in campos else campos[0]
+    fora = [j for j, k in enumerate(campos) if k != certo]
     if fora and poucas(len(fora), len(campos)):
-        linhas_dados = [x for x, k in zip(linhas_dados, campos) if k == campos[0]]
+        linhas_dados = [x for x, k in zip(linhas_dados, campos) if k == certo]
     else:
         fora = []
     dados = "\n".join(linhas_dados)
     kw = dict(sep=sep, header=None, dtype=str, keep_default_na=False, quotechar='"')
-    if sep == r"\s+":
-        kw["engine"] = "python"
     try:
         df = pd.read_csv(io.StringIO(dados), **kw)
     except pd.errors.ParserError as e:
@@ -434,6 +472,8 @@ def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tup
             f"A 1ª linha de dados, campo a campo: {_campos_numerados(linhas[inicio], sep)}"])
     df.columns = nomes
     df.attrs["fora"] = len(fora)
+    ruins = set(fora)
+    df.attrs["linhas"] = [inicio + j for j in range(len(campos)) if j not in ruins] if ruins else None
     return df, nomes
 
 
@@ -499,16 +539,17 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
     passo = float(constantes(f, const).get("integration_time", 60))
     if L.get("formato") == "gotas":
         return _ler_gotas(L, t, list(map(Path, arquivos)), int(passo))
-    partes, vazios, sem_hora, fora = [], [], 0, {}
+    partes, vazios, sem_hora, fora, relogios = [], [], 0, {}, {}
     for arquivo in map(Path, arquivos):
         # o logger reiniciado deixa arquivo vazio ou só com o cabeçalho: um deles não pode
         # reprovar os outros
         texto = _texto(arquivo, L["codificacao"])
-        linhas = _linhas_uteis(texto, L.get("comentario"))
+        linhas, prefixos = _limpar(_linhas_uteis(texto, L.get("comentario")), L)
         if len(linhas) <= _primeira_de_dados(L):
             vazios.append(arquivo)
             continue
         df, nomes = tabela_bruta(L, arquivo, linhas)
+        quais = df.attrs.get("linhas") or range(_primeira_de_dados(L), len(linhas))
         problemas = []
         # contagens (só para aparelho que conta gotas por classe)
         cont = cols.get("contagens")
@@ -565,6 +606,10 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
         if n_fora := df.attrs.get("fora", 0) + int((~fica).sum()):
             fora[arquivo.name] = n_fora
         df = df[fica]
+        if any(prefixos):
+            r = _relogio_do_computador([prefixos[j] for j, k in zip(quais, fica) if k], h.inicio)
+            if r:
+                relogios[arquivo.name] = r
         saida = pd.DataFrame(index=h.inicio.rename("time"))
         for canon in [*rec.canonicas, *rec.contagens]:
             if canon not in mapa:
@@ -601,7 +646,12 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
         ([f"{sum(fora.values())} linha(s) cortada(s) ou que não são dado ficaram de fora: "
           + ", ".join(f"{a} ({n})" for a, n in list(fora.items())[:3])] if fora else []) + \
         ([f"{sem_hora} registro(s) na virada do horário de verão ficaram de fora: a hora se repete ou não existe"]
-         if sem_hora else [])
+         if sem_hora else []) + \
+        [f"{a}: o relógio do aparelho está {abs(r['fim']):.1f} min {'adiantado' if r['fim'] > 0 else 'atrasado'} em relação ao do "
+         f"computador que gravou, em {r['ate']:%d/%m/%Y}" + (f" (era {r['comeco']:+.1f} min em {r['de']:%d/%m/%Y})"
+                                                            if abs(r["fim"] - r["comeco"]) >= 0.2 else "")
+         for a, r in relogios.items() if abs(r["fim"]) >= 1]
+    tabela.attrs["relogios"] = relogios
     return tabela
 
 

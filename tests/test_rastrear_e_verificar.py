@@ -30,6 +30,14 @@ def test_do_netcdf_ao_bruto(gerado, ftp, capsys):  # noqa: F811
     assert r.completo and r.igual is False and "rain_rate" in r.refeito and not r.ok
 
 
+def test_rastreio_do_arquivo_da_proposta(ftp, minutos, tmp_path):  # noqa: F811
+    """O NetCDF feito com o esquema da proposta é refeito com ele, e não com o do grupo."""
+    rd80(ftp, minutos, tmp_path, "2026-12-20 00:00", "2026-12-21 00:00")
+    rotina(tmp_path, "2026-12-21 11:00", recuperar=1, proposta=True)
+    r = R.rastrear(tmp_path / "saida" / "rd80" / "attrd80CA.b1.20261220.000000.nc", tmp_path / "dados")
+    assert r.ok, r.refeito
+
+
 def test_bruto_que_mudou_ou_sumiu(gerado):
     nc, dados = gerado
     um, outro = sorted((dados / "JOSS" / "trf").glob("*.trf"))

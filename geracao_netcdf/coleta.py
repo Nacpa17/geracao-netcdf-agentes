@@ -482,6 +482,78 @@ def brutos_parsivel2(dias, espelho: Espelho, baixar: bool = True, log=print,
     return saida
 
 
+# --------------------------------------------------------------------------
+# os aparelhos descritos por fichas: o lugar deles no FTP também é uma ficha
+# --------------------------------------------------------------------------
+
+def fonte(aparelho: str) -> dict | None:
+    """A seção `ftp` das constantes do aparelho (variables_info.json), se houver:
+
+        {"pasta": "Picarro/%Y/%m/%d/", "nome": "CFGDS2402-(\\d{8}-\\d{6})Z-.*", "formato": "%Y%m%d-%H%M%S",
+         "cobre_h": 2, "atraso_h": 40}
+
+    `pasta` pode ter a data; o grupo de `nome` é a data do arquivo, lida com `formato`; `cobre_h` é quantas
+    horas ele cobre a partir dela, e "ate_o_proximo" vale para o que vai até o arquivo seguinte. Sem grupo,
+    é um arquivo só, com o período todo."""
+    from geracao_netcdf.aparelhos import caminho_do_aparelho
+    p = caminho_do_aparelho(aparelho) / "variables_info.json"
+    return json.loads(p.read_text(encoding="utf-8")).get("ftp") if p.exists() else None
+
+
+def _escolher(cfg: dict, entradas: list[Entrada], dia: pd.Timestamp) -> list[Entrada]:
+    """Os arquivos com algum minuto do dia, pela data do nome."""
+    padrao = re.compile(cfg["nome"])
+    com = [(m, e) for e in entradas if (m := padrao.fullmatch(e.nome))]
+    if not padrao.groups:
+        return [e for _, e in com]
+    datados = sorted(((pd.to_datetime(m.group(1), format=cfg["formato"]), e) for m, e in com), key=lambda x: (x[0], x[1].nome))
+    escolhidos = []
+    for i, (inicio, e) in enumerate(datados):
+        if cfg.get("cobre_h") == "ate_o_proximo":
+            seguinte = next((t for t, _ in datados[i + 1:] if t > inicio), pd.Timestamp.max)
+            fim = seguinte + UM_DIA if seguinte < pd.Timestamp.max - UM_DIA else seguinte     # o último dia fica nos dois
+        else:
+            fim = inicio + pd.Timedelta(float(cfg.get("cobre_h", 24)), unit="h")
+        if inicio < dia + UM_DIA and fim > dia:
+            escolhidos.append(e)
+    return escolhidos
+
+
+def brutos_da_ficha(aparelho: str, dias, espelho: Espelho, baixar: bool = True, log=print) -> dict[pd.Timestamp, Brutos]:
+    """Os brutos de cada dia de um aparelho com a seção `ftp`. Sem `baixar`, só o que já está no espelho."""
+    cfg = fonte(aparelho)
+    if not cfg:
+        raise ValueError(f"não sei onde está o bruto de {aparelho!r} no FTP")
+    pastas: dict[str, list[Entrada]] = {}
+
+    def listar_pasta(p: str) -> list[Entrada]:
+        if p not in pastas:
+            if baixar:
+                try:
+                    pastas[p] = [e for e in listar(espelho.base + p) if not e.pasta]
+                except ArquivoNaoExiste:                       # o dia ainda não tem pasta
+                    pastas[p] = []
+            else:
+                aqui = espelho.raiz / p
+                pastas[p] = [Entrada(x.name, str(x), "", "") for x in sorted(aqui.glob("*")) if x.is_file()] if aqui.is_dir() else []
+        return pastas[p]
+    por_dia = {}
+    for d in dias:
+        nomes = dict.fromkeys(f"{x:{cfg['pasta']}}" for x in (d - UM_DIA, d, d + UM_DIA))
+        por_dia[d] = _escolher(cfg, [e for p in nomes for e in listar_pasta(p)], d)
+    if not baixar:
+        return {d: Brutos([Path(e.url) for e in x], [Path(e.url) for e in x]) for d, x in por_dia.items()}
+    alvos = list(dict.fromkeys((e.url, e.modificado) for x in por_dia.values() for e in x))
+    feitos = dict(zip((u for u, _ in alvos), espelho.baixar_varios(alvos)))
+    if novos := [c.name for c, novo in feitos.values() if c is not None and novo]:
+        log(f"[coleta] {aparelho}: {len(novos)} arquivo(s) novo(s), de {novos[0]} a {novos[-1]}")
+    saida = {}
+    for d, x in por_dia.items():
+        arquivos = [feitos[e.url][0] for e in x if feitos[e.url][0] is not None]
+        saida[d] = Brutos(arquivos, arquivos)
+    return saida
+
+
 def coletar(aparelho: str, dias, espelho: Espelho, log=print,
             indice_rd80: list[Entrada] | None = None) -> list[Path]:
     """Baixa (ou reaproveita) os brutos do aparelho para os dias pedidos.
@@ -495,7 +567,8 @@ def coletar(aparelho: str, dias, espelho: Espelho, log=print,
     elif aparelho == "met_campina":
         alvos = urls_met(dias, listar(f"{espelho.base}EstacaoMet/"))
     else:
-        raise ValueError(f"não sei onde está o bruto de {aparelho!r} no FTP")
+        brutos = brutos_da_ficha(aparelho, dias, espelho, log=log)
+        return list(dict.fromkeys(p for b in brutos.values() for p in b.origem))
     locais = []
     for (url, _), (caminho, novo) in zip(alvos, espelho.baixar_varios(alvos)):
         if caminho is None:

@@ -1,0 +1,12 @@
+{
+  "integration_time": 300,
+  "time_zone": "UTC",
+  "timestamp_reference": "end",
+  "ftp": {
+    "pasta": "MAAP/MAAP_Campina/",
+    "nome": "campina_maap_(\\d{8})(?:\\.txt)?",
+    "formato": "%Y%m%d",
+    "cobre_h": "ate_o_proximo",
+    "atraso_h": 960
+  }
+}

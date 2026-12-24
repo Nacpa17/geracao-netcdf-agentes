@@ -64,8 +64,34 @@ CONHECIDAS = [
     (("rad", "solar", "sw_in", "swin", "radiacao", "glob"), "down_short_hemisp", "W/m^2",
      "Downwelling shortwave hemispheric irradiance", "surface_downwelling_shortwave_flux_in_air", -10, 1500),
     (("batt", "bateria", "bat_v", "vbat"), "logger_volt", "V", "Logger battery voltage", None, 9, 16),
+    (("e_field", "efield", "campo_eletrico"), "electric_field", "V/m", "Vertical atmospheric electric field", None, -20000, 20000),
+    (("co2",), "co2", "ppm", "Carbon dioxide mole fraction", None, 200, 3000),
+    (("ch4",), "ch4", "ppm", "Methane mole fraction", None, 0.5, 50),
+    (("h2o",), "h2o", "%", "Water vapour mole fraction", None, 0, 10),
 ]
+# o que o aparelho mede dele mesmo: a pressão da cavidade não é a do ar
+INTERNAS = ("cavity", "interna", "interno", "internal", "box", "cell", "chamber", "etalon", "das", "panel", "ptemp", "enclosure")
 IGNORAR = ("record", "registro", "rn", "timestamp", "time", "date", "data", "hora", "ts")
+
+
+def _palavras(coluna: str) -> list[str]:
+    """As palavras do nome de uma coluna: "Umidade_Interna_Avg" e "CavityTemp" têm mais de uma."""
+    separado = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", coluna)
+    return [x for x in re.split(r"[^a-z0-9]+", _sem_acento(separado)) if x]
+
+
+def _e_dessa(coluna: str, prefixos: tuple[str, ...]) -> bool:
+    """Se o nome da coluna traz um dos prefixos. Os curtos ("ur", "ws", "rad") só valem no começo de uma
+    palavra e quase inteiros: "leakage_cur" e "CavityPressure" não são umidade relativa."""
+    palavras = _palavras(coluna)
+    junto = "_".join(palavras)
+    for p in prefixos:
+        if "_" in p:
+            if junto.startswith(p) or f"_{p}" in junto:
+                return True
+        elif any(re.fullmatch(p + r"\d*", x) if len(p) <= 3 else x.startswith(p) for x in palavras):
+            return True
+    return False
 
 
 def _sem_acento(t: str) -> str:
@@ -102,14 +128,55 @@ def propor_leitura(arquivos: list[Path], nome: str) -> tuple[dict, dict, list[st
     rec = F.Receita(nome=nome, contagens=[], obrigatorias=[], opcionais=[], numericas=[], texto=[])
     leitura, notas = deteccao.propor_ficha(arquivos, rec)
     L = leitura["leitura"]
+    if not L["tempo"].get("colunas"):
+        notas = [n for n in notas if n != "não achei colunas de data e hora"] + _procurar_o_tempo(L, amostra)
     nomes = L.get("nomes", []) if L.get("linha_dos_nomes") is None else F.nomes_da_linha(
         F._linhas_uteis(F._texto(amostra, L["codificacao"]), L["comentario"])[L["linha_dos_nomes"]],
         F.SEPARADORES[L["separador"]])
     return leitura, {"tipo": "tabela", "nomes": nomes, "unidades": [""] * len(nomes)}, notas
 
 
+def _tabela_de_texto(L: dict, arquivo: Path) -> tuple[pd.DataFrame, list[str]]:
+    linhas, _ = F._limpar(F._linhas_uteis(F._texto(arquivo, L["codificacao"]), L.get("comentario")), L)
+    return F.tabela_bruta({**L, "comentario": None}, arquivo, linhas[:F._primeira_de_dados(L) + 20000])
+
+
+def _procurar_o_tempo(L: dict, arquivo: Path) -> list[str]:
+    """Os detectores simples não acharam a data: procura a leitura que faz o relógio andar."""
+    from geracao_netcdf import tempo as T
+    try:
+        df, nomes = _tabela_de_texto(L, arquivo)
+        amostra = df.iloc[:3000].reset_index(drop=True).set_axis(range(len(nomes)), axis=1)
+        achados = T.descobrir([T.Tabela(arquivo.name, amostra, [])], nomes)
+    except (F.FichaInvalida, ValueError, TypeError) as e:
+        return [f"não achei colunas de data e hora ({str(e)[:120]})"]
+    if not achados:
+        return ["não achei colunas de data e hora"]
+    t = achados[0].ficha(nomes)
+    L["tempo"].update(t)
+    return [f"horário em {' e '.join(t['colunas'])}, no formato {t['formato']!r}: é a leitura em que o relógio anda sem saltos"
+            + (f" ({achados[0].obs})" if achados[0].obs else "")]
+
+
+def olhar_as_colunas(leitura: dict, arquivos: list[Path]) -> tuple[int | None, list[str]]:
+    """(passo mais comum em s, relações entre as colunas), lendo o arquivo como a ficha manda. O que a física
+    amarra, como uma soma ou um acumulado, diz o que é uma coluna sem nome."""
+    from geracao_netcdf import deteccao, identidades as ID
+    L = F.normalizar({"leitura": {**leitura["leitura"], "colunas": {}}})["leitura"]
+    arquivo = deteccao.arquivo_de_amostra(arquivos)
+    df, nomes = _tabela_de_texto(L, arquivo)
+    h, fica = F._tempos(df, nomes, L["tempo"], arquivo, [])
+    df = df[fica]
+    numeros = pd.DataFrame({c: F._numero(df[c].reset_index(drop=True), L["decimal"], L.get("ausentes")).to_numpy()
+                            for c in nomes if c not in L["tempo"]["colunas"]}, index=pd.DatetimeIndex(h.inicio))
+    numeros = numeros[numeros.index.notna()].sort_index(kind="mergesort")
+    passos = pd.Series(numeros.index).diff().dt.total_seconds().dropna()
+    passo = float(passos.median()) if len(passos) else None
+    return passo, [r["texto"] for r in ID.relacoes(numeros)]
+
+
 def propor_fisica(nome: str, cab: dict, titulo: str = "") -> tuple[dict, list[str]]:
-    variaveis, notas, ignoradas = {}, [], []
+    variaveis, notas, ignoradas, internas = {}, [], [], []
     tempo = {c.lower() for c in ("TIMESTAMP",)}
     for col, uni in zip(cab.get("nomes", []), cab.get("unidades", [""] * 999)):
         chave = _sem_acento(col)
@@ -117,11 +184,18 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "") -> tuple[dict, list[st
             continue
         achou = None
         for prefixos, arm, para, ln, sn, vmin, vmax in CONHECIDAS:
-            if any(chave.startswith(p) or p in chave.replace("-", "_") for p in prefixos):
+            de = FF.unidade(uni) if uni else para
+            # a unidade desempata: uma coluna em nA não é umidade, com o nome que tiver
+            cabe = (de, para) in FF.CONVERSOES or uni in ("", None) or arm in ("temp_mean", "atmos_pressure") and de in ("degree", "1")
+            if _e_dessa(col, prefixos) and cabe and arm != "logger_volt" and any(x.startswith(INTERNAS) for x in _palavras(col)):
+                internas.append(col)
+                break
+            if _e_dessa(col, prefixos) and cabe:
                 achou = (arm, para, ln, sn, vmin, vmax)
                 break
         if not achou:
-            ignoradas.append(col)
+            if col not in internas:
+                ignoradas.append(col)
             continue
         arm, para, ln, sn, vmin, vmax = achou
         de = FF.unidade(uni) if uni else para
@@ -143,6 +217,8 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "") -> tuple[dict, list[st
                                              "valid_min": 0, "valid_max": 1800}
     if ignoradas:
         notas.append(f"colunas sem variável conhecida, deixadas de fora: {ignoradas}")
+    if internas:
+        notas.append(f"medidas de dentro do aparelho, que não são do ar, deixadas de fora: {internas}")
     fisica = {"aparelho": nome, "titulo": titulo or nome, "globais": {}, "variaveis": variaveis}
     if "tbrg_precip_rate" in variaveis:
         fisica["chuva"] = "tbrg_precip_rate"
@@ -228,7 +304,7 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
     rec = FF.receita(fisica_n)
     const = {"integration_time": int(fisica.get("passo_s", 60))}
     try:
-        tabela = F.ler(leitura, arquivos, rec, const)
+        tabela = FF.ler(leitura, fisica_n, arquivos, rec, const)
     except F.FichaInvalida as e:
         res.update(etapa="leitura", problemas=e.problemas)
         return res
@@ -259,6 +335,8 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
     if registrados is not None:
         res["avisos"] += mesmo_sensor(calc, tabela.index, fisica_n, registrados)
     res["avisos"] += tabela.attrs.get("avisos", [])
+    for a in AU.contas(fisica_n["aparelho"], tabela.attrs.get("conferencias") or []):
+        (res["problemas"] if a.nivel == AU.ALERTA else res["avisos"]).append(a.mensagem)
     if res["problemas"]:
         res["etapa"] = "conferencia"
         return res
@@ -287,7 +365,7 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
 
 def FF_plugin(leitura, fisica, rec):
     from types import SimpleNamespace
-    return SimpleNamespace(ler=lambda arquivos, const: F.ler(leitura, arquivos, rec, const),
+    return SimpleNamespace(ler=lambda arquivos, const: FF.ler(leitura, fisica, arquivos, rec, const),
                            dimensoes=rec.dimensoes, calcular=rec.calcular)
 
 
@@ -376,6 +454,18 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
     leitura, cab, notas = propor_leitura(arquivos, nome)
     fisica, n2 = propor_fisica(nome, cab, titulo)
     notas += n2
+    try:
+        passo, contas = olhar_as_colunas(leitura, arquivos)
+    except (F.FichaInvalida, ValueError, TypeError, KeyError) as e:      # sem o horário não há o que comparar
+        log(f"[aparelho_novo] não deu para olhar as colunas: {str(e)[:160]}")
+        passo, contas = None, []
+    notas += [f"conta entre colunas: {c}" for c in contas]
+    if passo and passo < 45:
+        fisica["agregar"] = {"amostras_min": max(1, int(30 / passo))}
+        notas.append(f"uma linha a cada {passo:.3g} s: o NetCDF sai com médias de 1 minuto, desvio-padrão e número de amostras")
+    elif passo and round(passo) != 60 and 86400 % max(1, round(passo)) == 0:
+        fisica["passo_s"] = int(round(passo))
+        notas.append(f"passo de {passo:.0f} s, tirado dos horários")
     dito = DE.ler(descricao, nome)                    # o fuso e o início/fim, por regras
     com_o_dito, notas_da_descricao = DE.aplicar(leitura, dito)
     if cliente is None and descricao.strip():

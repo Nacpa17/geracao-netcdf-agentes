@@ -1,0 +1,12 @@
+{
+  "integration_time": 60,
+  "time_zone": "UTC",
+  "timestamp_reference": "end",
+  "ftp": {
+    "pasta": "FieldMill/manual/",
+    "nome": "EFM_ATTO_slow_(\\d{4}_\\d\\d_\\d\\d_\\d{4})\\.dat",
+    "formato": "%Y_%m_%d_%H%M",
+    "cobre_h": 24,
+    "atraso_h": 960
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "aparelho": "gnss",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "separador": "espacos",
+    "decimal": ".",
+    "linha_dos_nomes": null,
+    "linhas_depois_dos_nomes": 0,
+    "nomes": [
+      "estacao",
+      "meteorologia",
+      "data",
+      "segundos",
+      "P",
+      "T",
+      "UR",
+      "ZTD",
+      "ZHD",
+      "ZWD",
+      "Tm",
+      "PWV"
+    ],
+    "limpar": [
+      "campos_a_mais_na_frente"
+    ],
+    "integracao_s": 600,
+    "tempo": {
+      "colunas": [
+        "data"
+      ],
+      "formato": "%Y%m%d%H%M%S",
+      "fuso": "UTC",
+      "marca": "inicio"
+    },
+    "colunas": {
+      "PWV": "PWV",
+      "ZTD": "ZTD",
+      "ZHD": "ZHD",
+      "ZWD": "ZWD",
+      "Tm": "Tm",
+      "P": "P",
+      "T": "T",
+      "UR": "UR",
+      "meteorologia": "meteorologia",
+      "segundos": "segundos"
+    }
+  }
+}

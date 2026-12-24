@@ -1,0 +1,601 @@
+{
+  "_sobre": "Gerado por geracao_netcdf.fisica_ficha a partir da ficha da física de picarro; não edite à mão: edite a ficha e gere de novo.",
+  "netcdf_format": "NETCDF4_CLASSIC",
+  "global attributes": {
+    "command_line": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "process_version": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "dod_version": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "Conventions": {
+      "value": "ARM-1.2",
+      "Optional": false
+    },
+    "data_level": {
+      "value": "b1",
+      "Optional": false
+    },
+    "platform_id": {
+      "value": "picarro",
+      "Optional": false
+    },
+    "input_source": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "site_id": {
+      "value": "att",
+      "Optional": false
+    },
+    "location_description": {
+      "value": "ATTO-Campina site, Amazonas, Brazil",
+      "Optional": false
+    },
+    "facility_id": {
+      "value": "CA",
+      "Optional": false
+    },
+    "sampling_interval": {
+      "value": "1 minute",
+      "Optional": false
+    },
+    "doi": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "datastream": {
+      "value": "attpicarroCA.b1",
+      "Optional": false
+    },
+    "history": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "title": {
+      "value": "Analisador de isótopos de CO2 (Picarro CFGDS2402) do ATTO-Campina",
+      "Optional": false
+    },
+    "description": {
+      "value": "One-minute means of the CO2 isotope analyzer (Picarro cavity ring-down spectrometer, unit CFGDS2402) at ATTO-Campina, as reported by the instrument: no calibration against reference gases applied. Since 2026 the analyzer cycles through six inlets, five minutes each.",
+      "Optional": false
+    },
+    "averaging_interval": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "doi_url": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "serial_number": {
+      "value": "CFGDS2402",
+      "Optional": false
+    }
+  },
+  "dimensions": {
+    "time": "arquivo diário: o núcleo cria",
+    "bound": 2
+  },
+  "variables": {
+    "base_time": {
+      "Datatype": "int32",
+      "dimensions": [],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Base time in Epoch",
+      "units": "seconds since 1970-1-1 0:00:00 0:00",
+      "ancillary_variables": "time_offset"
+    },
+    "time_offset": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from base_time",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "ancillary_variables": "base_time"
+    },
+    "time": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from midnight",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "standard_name": "time",
+      "bounds": "time_bounds"
+    },
+    "time_bounds": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time",
+        "bound"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Start and end of each sampling interval",
+      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). The Parsivel2 telegram stamps the END of each sampling interval; start = sensor time - sample interval, end = sensor time. Time steps without observation carry the nominal step [time, time + step]; see qc_time."
+    },
+    "co2_dry": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Carbon dioxide dry-air mole fraction (12C and 13C)",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "valid_min": 300.0,
+      "valid_max": 2000.0,
+      "ancillary_variables": "qc_co2_dry",
+      "comment": "Mean of the samples in the interval. From the expression '{12CO2_dry} + {13CO2_dry}' over the columns of the raw file.",
+      "cell_methods": "time: mean"
+    },
+    "co2_dry_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Carbon dioxide dry-air mole fraction (12C and 13C)",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_co2_dry",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_co2_dry": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Carbon dioxide dry-air mole fraction (12C and 13C)",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "co2_12c_dry": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Dry-air mole fraction of 12C carbon dioxide",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "valid_min": 300.0,
+      "valid_max": 2000.0,
+      "ancillary_variables": "qc_co2_12c_dry",
+      "comment": "Mean of the samples in the interval. From column '12CO2_dry' of the raw file.",
+      "cell_methods": "time: mean"
+    },
+    "co2_12c_dry_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Dry-air mole fraction of 12C carbon dioxide",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_co2_12c_dry",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_co2_12c_dry": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Dry-air mole fraction of 12C carbon dioxide",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "co2_13c_dry": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Dry-air mole fraction of 13C carbon dioxide",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "valid_min": 3.0,
+      "valid_max": 25.0,
+      "ancillary_variables": "qc_co2_13c_dry",
+      "comment": "Mean of the samples in the interval. From column '13CO2_dry' of the raw file.",
+      "cell_methods": "time: mean"
+    },
+    "co2_13c_dry_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Dry-air mole fraction of 13C carbon dioxide",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_co2_13c_dry",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_co2_13c_dry": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Dry-air mole fraction of 13C carbon dioxide",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "delta_13c": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Isotopic composition of carbon in carbon dioxide (delta 13C)",
+      "units": "permil",
+      "missing_value": -9999.0,
+      "valid_min": -40.0,
+      "valid_max": 10.0,
+      "ancillary_variables": "qc_delta_13c",
+      "comment": "Minute mean of the instantaneous value. The running means of the instrument (2 and 5 minutes) are not used: they mix two inlets. Mean of the samples in the interval. From column 'Delta_Raw' of the raw file.",
+      "cell_methods": "time: mean"
+    },
+    "delta_13c_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Isotopic composition of carbon in carbon dioxide (delta 13C)",
+      "units": "permil",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_delta_13c",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_delta_13c": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Isotopic composition of carbon in carbon dioxide (delta 13C)",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "ch4": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Methane mole fraction",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "valid_min": 1.0,
+      "valid_max": 20.0,
+      "ancillary_variables": "qc_ch4",
+      "comment": "The raw file does not say whether it is corrected for water vapour. Mean of the samples in the interval. From column 'CH4' of the raw file.",
+      "cell_methods": "time: mean"
+    },
+    "ch4_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Methane mole fraction",
+      "units": "ppm",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_ch4",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_ch4": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Methane mole fraction",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "h2o": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Water vapour mole fraction in the cavity",
+      "units": "%",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 7.0,
+      "ancillary_variables": "qc_h2o",
+      "comment": "The sample is dried before the analyzer: this is not the humidity of the air. Mean of the samples in the interval. From column 'H2O' of the raw file.",
+      "cell_methods": "time: mean"
+    },
+    "h2o_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Water vapour mole fraction in the cavity",
+      "units": "%",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_h2o",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_h2o": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Water vapour mole fraction in the cavity",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "cavity_pressure": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Cavity pressure",
+      "units": "kPa",
+      "missing_value": -9999.0,
+      "valid_min": 18.53,
+      "valid_max": 18.8,
+      "ancillary_variables": "qc_cavity_pressure",
+      "comment": "Mean of the samples in the interval. From column 'CavityPressure' of the raw file, converted from Torr to kPa.",
+      "cell_methods": "time: mean"
+    },
+    "cavity_pressure_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Cavity pressure",
+      "units": "kPa",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_cavity_pressure",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_cavity_pressure": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Cavity pressure",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "cavity_temperature": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Cavity temperature",
+      "units": "degC",
+      "missing_value": -9999.0,
+      "valid_min": 44.9,
+      "valid_max": 45.1,
+      "ancillary_variables": "qc_cavity_temperature",
+      "comment": "Mean of the samples in the interval. From column 'CavityTemp' of the raw file.",
+      "cell_methods": "time: mean"
+    },
+    "cavity_temperature_std": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of Cavity temperature",
+      "units": "degC",
+      "missing_value": -9999.0,
+      "ancillary_variables": "qc_cavity_temperature",
+      "cell_methods": "time: standard_deviation"
+    },
+    "qc_cavity_temperature": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Cavity temperature",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "Fewer than 30 samples in the interval.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "The inlet (MPVPosition) changed less than 120 s before a sample of the interval: the value may still be from the previous inlet.",
+      "bit_5_assessment": "Bad"
+    },
+    "inlet_position": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Position of the inlet selector valve",
+      "units": "1",
+      "missing_value": -9999,
+      "comment": "The height of each inlet is not in the raw file. Missing in the minutes when the valve moved. From column 'MPVPosition' of the raw file."
+    },
+    "number_samples": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Number of samples in the interval",
+      "units": "1",
+      "missing_value": -9999
+    },
+    "lat": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -2.1815896,
+      "long_name": "North latitude",
+      "units": "degree_N",
+      "valid_min": -90.0,
+      "valid_max": 90.0,
+      "standard_name": "latitude"
+    },
+    "lon": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -59.0218639,
+      "long_name": "East longitude",
+      "units": "degree_E",
+      "valid_min": -180.0,
+      "valid_max": 180.0,
+      "standard_name": "longitude"
+    },
+    "alt": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": 59.0,
+      "long_name": "Altitude above mean sea level",
+      "units": "m",
+      "standard_name": "altitude"
+    }
+  }
+}

@@ -29,7 +29,8 @@ from geracao_netcdf.llm import por_que_caiu
 from geracao_netcdf.produto import resumo_diario
 from geracao_netcdf.validacao.parecer import ressalvas
 
-ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "estação meteorológica"}
+ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "estação meteorológica", "picarro": "Picarro",
+          "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS"}
 ORDEM = ["rd80", "parsivel2", "met_campina"]
 MESES = {m: i + 1 for i, m in enumerate(["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho",
                                          "agosto", "setembro", "outubro", "novembro", "dezembro"])}
@@ -230,6 +231,14 @@ def _incompleto(t: pd.DataFrame, n_dias: int) -> str:
     return "" if bons >= n_dias else f", com dado em {bons} dos {n_dias} dias"
 
 
+def _falsa(x: pd.DataFrame) -> str:
+    """Quanto do total é o padrão que o RD-80 grava quando a energia oscila."""
+    falsa = float(x["chuva_falsa_mm"].fillna(0).sum()) if "chuva_falsa_mm" in x else 0.0
+    if falsa < 0.05:
+        return ""
+    return f", dos quais {_n(falsa)} mm são falsos, do padrão eletrônico: sem eles, {_n(x['chuva_mm'].sum() - falsa)} mm"
+
+
 def _chuva(per: Periodo, ctx: dict) -> str:
     t = _com_dado(_recorte(ctx, per))
     if t.empty:
@@ -241,12 +250,12 @@ def _chuva(per: Periodo, ctx: dict) -> str:
         if per.um_dia:
             parcial = f", com dado em {x['cobertura'].iloc[0]:.0%} do dia" if x["cobertura"].iloc[0] < 0.9 else ""
             partes.append(f"{ROTULO.get(a, a)}: {_n(x['chuva_mm'].iloc[0])} mm "
-                          f"(máx. {_n(pico['intensidade_max_mm_h'] or 0)} mm/h{parcial})")
+                          f"(máx. {_n(pico['intensidade_max_mm_h'] or 0)} mm/h{parcial}){_falsa(x)}")
         else:
             chuvosos = int((x["chuva_mm"] >= CHOVEU).sum())
             partes.append(f"{ROTULO.get(a, a)}: {_n(x['chuva_mm'].sum())} mm em {chuvosos} dia(s) de chuva "
                           f"(máx. {_n(pico['intensidade_max_mm_h'] or 0)} mm/h em "
-                          f"{pd.Timestamp(pico['dia']):%d/%m}{_incompleto(x, _n_dias(per, ctx))})")
+                          f"{pd.Timestamp(pico['dia']):%d/%m}{_incompleto(x, _n_dias(per, ctx))}){_falsa(x)}")
     return f"Chuva {per.texto} (UTC): " + "; ".join(partes) + "." + _ressalvas(per, ctx, _aparelhos(t))
 
 

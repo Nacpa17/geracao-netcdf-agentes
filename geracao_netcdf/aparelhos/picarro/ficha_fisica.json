@@ -1,0 +1,119 @@
+{
+  "aparelho": "picarro",
+  "titulo": "Analisador de isótopos de CO2 (Picarro CFGDS2402) do ATTO-Campina",
+  "descricao": "One-minute means of the CO2 isotope analyzer (Picarro cavity ring-down spectrometer, unit CFGDS2402) at ATTO-Campina, as reported by the instrument: no calibration against reference gases applied. Since 2026 the analyzer cycles through six inlets, five minutes each.",
+  "globais": {
+    "serial_number": "CFGDS2402"
+  },
+  "agregar": {
+    "estado": "MPVPosition",
+    "assenta_s": 120,
+    "amostras_min": 30
+  },
+  "variaveis": {
+    "co2_dry": {
+      "expressao": "{12CO2_dry} + {13CO2_dry}",
+      "de": "ppm",
+      "para": "ppm",
+      "long_name": "Carbon dioxide dry-air mole fraction (12C and 13C)",
+      "valid_min": 300,
+      "valid_max": 2000,
+      "operacao": "valor"
+    },
+    "co2_12c_dry": {
+      "coluna": "12CO2_dry",
+      "de": "ppm",
+      "para": "ppm",
+      "long_name": "Dry-air mole fraction of 12C carbon dioxide",
+      "valid_min": 300,
+      "valid_max": 2000,
+      "operacao": "valor"
+    },
+    "co2_13c_dry": {
+      "coluna": "13CO2_dry",
+      "de": "ppm",
+      "para": "ppm",
+      "long_name": "Dry-air mole fraction of 13C carbon dioxide",
+      "valid_min": 3,
+      "valid_max": 25,
+      "operacao": "valor"
+    },
+    "delta_13c": {
+      "coluna": "Delta_Raw",
+      "de": "permil",
+      "para": "permil",
+      "long_name": "Isotopic composition of carbon in carbon dioxide (delta 13C)",
+      "valid_min": -40,
+      "valid_max": 10,
+      "comment": "Minute mean of the instantaneous value. The running means of the instrument (2 and 5 minutes) are not used: they mix two inlets.",
+      "operacao": "valor"
+    },
+    "ch4": {
+      "coluna": "CH4",
+      "de": "ppm",
+      "para": "ppm",
+      "long_name": "Methane mole fraction",
+      "valid_min": 1,
+      "valid_max": 20,
+      "comment": "The raw file does not say whether it is corrected for water vapour.",
+      "operacao": "valor"
+    },
+    "h2o": {
+      "coluna": "H2O",
+      "de": "%",
+      "para": "%",
+      "long_name": "Water vapour mole fraction in the cavity",
+      "valid_min": 0,
+      "valid_max": 7,
+      "comment": "The sample is dried before the analyzer: this is not the humidity of the air.",
+      "operacao": "valor"
+    },
+    "cavity_pressure": {
+      "coluna": "CavityPressure",
+      "de": "Torr",
+      "para": "kPa",
+      "long_name": "Cavity pressure",
+      "valid_min": 18.53,
+      "valid_max": 18.8,
+      "operacao": "valor"
+    },
+    "cavity_temperature": {
+      "coluna": "CavityTemp",
+      "de": "degC",
+      "para": "degC",
+      "long_name": "Cavity temperature",
+      "valid_min": 44.9,
+      "valid_max": 45.1,
+      "operacao": "valor"
+    },
+    "inlet_position": {
+      "coluna": "MPVPosition",
+      "operacao": "estado",
+      "long_name": "Position of the inlet selector valve",
+      "comment": "The height of each inlet is not in the raw file. Missing in the minutes when the valve moved.",
+      "de": "1",
+      "para": "1"
+    }
+  },
+  "conferencias": [
+    {
+      "nome": "o CO2 seco é o úmido sem o vapor",
+      "a": "{12CO2_dry}",
+      "b": "{12CO2} / (1 - 0.0183 * {H2O})",
+      "tolerancia_rel": 0.001
+    },
+    {
+      "nome": "a razão isotópica é a do 13CO2 pelo 12CO2",
+      "a": "{13CO2} / {12CO2}",
+      "b": "{Ratio_Raw}",
+      "tolerancia_rel": 0.005
+    },
+    {
+      "nome": "o relógio em segundos é o da data",
+      "a": "{EPOCH_TIME}",
+      "b": "tempo",
+      "tolerancia": 1
+    }
+  ],
+  "passo_s": 60
+}

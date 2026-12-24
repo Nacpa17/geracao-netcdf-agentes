@@ -1,0 +1,43 @@
+{
+  "aparelho": "maap",
+  "leitura": {
+    "codificacao": "latin-1",
+    "comentario": null,
+    "separador": "espacos",
+    "decimal": ".",
+    "linha_dos_nomes": null,
+    "linhas_depois_dos_nomes": 0,
+    "nomes": [
+      "data",
+      "hora",
+      "estado",
+      "bc",
+      "massa",
+      "vazao",
+      "media_1",
+      "media_2",
+      "media_3",
+      "media_4"
+    ],
+    "limpar": [
+      "prefixo_entre_colchetes",
+      "menos_colado"
+    ],
+    "integracao_s": 300,
+    "tempo": {
+      "colunas": [
+        "data",
+        "hora"
+      ],
+      "formato": "%y-%m-%d %H:%M:%S",
+      "fuso": "UTC",
+      "marca": "fim"
+    },
+    "colunas": {
+      "bc": "bc",
+      "massa": "massa",
+      "vazao": "vazao",
+      "estado": "estado"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "aparelho": "efm",
+  "leitura": {
+    "codificacao": "utf-8",
+    "comentario": null,
+    "separador": ",",
+    "decimal": ".",
+    "linha_dos_nomes": 1,
+    "linhas_depois_dos_nomes": 2,
+    "ausentes": [
+      "NAN"
+    ],
+    "tempo": {
+      "colunas": [
+        "TIMESTAMP"
+      ],
+      "formato": "%Y-%m-%d %H:%M:%S",
+      "fuso": "UTC",
+      "marca": "fim"
+    },
+    "colunas": {
+      "E_field_Avg": "E_field_Avg",
+      "leakage_cur_Avg": "leakage_cur_Avg",
+      "Tensao_Bateria_Avg": "Tensao_Bateria_Avg",
+      "Bateria_Litio_Avg": "Bateria_Litio_Avg",
+      "Umidade_Interna_Avg": "Umidade_Interna_Avg",
+      "Temp_Interna_Avg": "Temp_Interna_Avg",
+      "RECORD": "RECORD"
+    }
+  }
+}

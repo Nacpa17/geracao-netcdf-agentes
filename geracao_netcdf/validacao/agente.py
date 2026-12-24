@@ -128,6 +128,14 @@ class Agente:
         q = r["recalculo"].get("rd80")
         if q and q["pior"] is not None:
             frases.append("a chuva do RD-80, refeita das contagens, " + ("sai idêntica" if q["pior"] < 1e-6 else f"difere em até {q['pior']:.2%}".replace(".", ",")))
+        marca = self.series["rd80"].v.get("marca_padrao") if "rd80" in self.series else None
+        if marca is not None:                                    # duas regras escritas à parte têm de achar os mesmos minutos
+            ditos = set(np.nonzero(np.nan_to_num(marca) > 0)[0].tolist())
+            achados = {int(i) for i in IN.surto(self.series["rd80"], self.prot) if np.isfinite(marca[i])}
+            r["marcas"] = {"no_arquivo": len(ditos), "so_no_arquivo": len(ditos - achados), "so_no_validador": len(achados - ditos)}
+            frases.append(f"o arquivo marca {len(ditos)} minutos do padrão eletrônico, " + (
+                "os mesmos que o validador acha sozinho" if ditos == achados else
+                f"e o validador discorda de {len(ditos ^ achados)}"))
         return r, "; ".join(frases) or "nada para conferir"
 
     def _relogios(self):

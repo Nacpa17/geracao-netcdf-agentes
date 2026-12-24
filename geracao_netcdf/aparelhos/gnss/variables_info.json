@@ -1,0 +1,10 @@
+{
+  "integration_time": 600,
+  "time_zone": "UTC",
+  "timestamp_reference": "start",
+  "ftp": {
+    "pasta": "GNSS/",
+    "nome": "timeSeries\\.ATTO\\.txt",
+    "atraso_h": 960
+  }
+}

@@ -100,6 +100,7 @@ class Semana:
     avisos: list[str]
     texto: str = ""
     validacao: list[str] = field(default_factory=list)        # o que o validador aponta nestes dias
+    chuva_falsa: float = 0.0                                   # mm do padrão eletrônico no RD-80
 
 
 def _aparelho(ap: str, dias, estado: Estado, saida: Path, achados: list[AU.Achado]) -> Aparelho:
@@ -134,6 +135,8 @@ def resumir(saida: Path, rotulo: str, dias, aparelhos, achados: list[AU.Achado])
                avisos=AU.linhas_por_dia([a for a in achados if a.nivel == AU.AVISO]))
     s.validacao = [f"{NOME.get(r['aparelho'], r['aparelho'])}, de {r['de'][8:10]}/{r['de'][5:7]} a {r['ate'][8:10]}/{r['ate'][5:7]}: {CAUSAS[r['causa']]}"
                    for r in ressalvas(saida, f"{dias[0]:%Y-%m-%d}", f"{dias[-1]:%Y-%m-%d}") if r["aparelho"] in aps]
+    rd = [r for d in dias if (r := (estado.dia("rd80", d) or {}).get("resumo"))] if "rd80" in aps else []
+    s.chuva_falsa = sum(r.get("chuva_falsa_mm") or 0.0 for r in rd)
     s.texto = _em_palavras(s)
     return s
 
@@ -157,6 +160,9 @@ def _em_palavras(s: Semana) -> str:
         frases.append(f"Choveu {num(ref.chuva)} mm {onde}" +
                       (f", {parte:.0%} em {s.dias[maior]:%d/%m}" if parte >= 0.4 else "") +
                       f"; a maior intensidade foi {num(ref.maxima, 0)} mm/h, em {ref.quando:%d/%m às %H:%M} UTC.")
+    if s.chuva_falsa >= 0.05:
+        frases.append(f"Dos {num(s.aparelhos['rd80'].chuva)} mm do RD-80, {num(s.chuva_falsa)} mm são falsos, do padrão que ele grava "
+                      "quando a energia oscila.")
     ruins = {k: [NOME[a.nome] for a in s.aparelhos.values() if a.situacao == k]
              for k in ("sem_dado", "falhas", "espera")}
     if ruins["sem_dado"]:

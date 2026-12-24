@@ -1,0 +1,58 @@
+{
+  "aparelho": "maap",
+  "titulo": "Fotômetro de absorção MAAP (carbono negro) do ATTO-Campina",
+  "passo_s": 300,
+  "descricao": "Five-minute equivalent black carbon mass concentration from the Multi-Angle Absorption Photometer (MAAP) at ATTO-Campina, as reported by the instrument.",
+  "variaveis": {
+    "bc_mass_concentration": {
+      "coluna": "bc",
+      "de": "ug/m^3",
+      "para": "ug/m^3",
+      "long_name": "Equivalent black carbon mass concentration",
+      "valid_min": -5,
+      "valid_max": 100,
+      "operacao": "valor"
+    },
+    "bc_mass_on_filter": {
+      "coluna": "massa",
+      "de": "ug",
+      "para": "ug",
+      "long_name": "Black carbon mass on the filter spot",
+      "valid_min": 0,
+      "valid_max": 60,
+      "comment": "Returns to zero when the filter tape advances.",
+      "operacao": "valor"
+    },
+    "sample_flow": {
+      "coluna": "vazao",
+      "de": "L/h",
+      "para": "L/min",
+      "long_name": "Sample air flow rate",
+      "valid_min": 0,
+      "valid_max": 20,
+      "alerta_abaixo": 7.5,
+      "alerta_porque": "a bomba parou ou a vazão caiu; a concentração não vale com pouca vazão",
+      "operacao": "valor"
+    },
+    "instrument_status": {
+      "coluna": "estado",
+      "operacao": "hexadecimal",
+      "long_name": "Instrument status word",
+      "de": "1",
+      "para": "1"
+    }
+  },
+  "conferencias": [
+    {
+      "nome": "a massa no filtro cresce com a concentração vezes a vazão",
+      "a": "variacao({massa})",
+      "b": "{bc} * {vazao} / 1000 * dt / 3600",
+      "tolerancia": 0.03,
+      "fracao_min": 0.9,
+      "quando": [
+        "variacao({massa}) > -0.05",
+        "dt < 400"
+      ]
+    }
+  ]
+}

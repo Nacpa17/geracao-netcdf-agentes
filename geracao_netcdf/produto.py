@@ -48,9 +48,21 @@ def chuva_do_dia(saida: str | Path, aparelho: str, dia: pd.Timestamp) -> pd.Seri
     return s if len(s) else None
 
 
+def chuva_falsa_do_dia(nc: Path) -> float:
+    """Chuva (mm) dos minutos em que o RD-80 gravou o padrão eletrônico. Ela está no total do dia,
+    porque o arquivo guarda o que o aparelho contou."""
+    from geracao_netcdf.aparelhos.rd80.qualidade import padrao_eletronico
+    with netCDF4.Dataset(nc) as ds:
+        if "num_drop" not in ds.variables:
+            return 0.0
+        n = np.ma.filled(ds["num_drop"][:].astype(float), np.nan)
+        r = np.ma.filled(ds[CHUVA["rd80"]][:].astype(float), np.nan)
+    return float(np.nansum(r[padrao_eletronico(n)])) / 60.0
+
+
 def resumo_do_dia(saida: str | Path, aparelho: str, dia: pd.Timestamp) -> dict | None:
-    """Chuva total, intensidade máxima e cobertura do dia; e, da estação, temperatura
-    média, mínima e máxima, umidade e pressão médias."""
+    """Chuva total, intensidade máxima e cobertura do dia; do RD-80, quanto dela é do padrão
+    eletrônico; e, da estação, temperatura média, mínima e máxima, umidade e pressão médias."""
     nc = arquivo_do_dia(saida, aparelho, dia)
     if nc is None:
         return None
@@ -61,6 +73,9 @@ def resumo_do_dia(saida: str | Path, aparelho: str, dia: pd.Timestamp) -> dict |
         linha.update(chuva_mm=round(float(np.nansum(r)) / 60.0, 2),
                      intensidade_max_mm_h=round(float(np.nanmax(r)), 2) if np.isfinite(r).any() else None,
                      cobertura=round(float(np.isfinite(r).mean()), 3))
+        falsa = chuva_falsa_do_dia(nc) if aparelho == "rd80" and linha["chuva_mm"] else 0.0
+        if falsa:
+            linha["chuva_falsa_mm"] = round(falsa, 2)
     if "temp_mean" in v and np.isfinite(v["temp_mean"]).any():
         t = v["temp_mean"]
         linha.update(temp_media=round(float(np.nanmean(t)), 2), temp_min=round(float(np.nanmin(t)), 2),

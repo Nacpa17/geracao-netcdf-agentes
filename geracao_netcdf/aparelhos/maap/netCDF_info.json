@@ -1,0 +1,272 @@
+{
+  "_sobre": "Gerado por geracao_netcdf.fisica_ficha a partir da ficha da física de maap; não edite à mão: edite a ficha e gere de novo.",
+  "netcdf_format": "NETCDF4_CLASSIC",
+  "global attributes": {
+    "command_line": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "process_version": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "dod_version": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "Conventions": {
+      "value": "ARM-1.2",
+      "Optional": false
+    },
+    "data_level": {
+      "value": "b1",
+      "Optional": false
+    },
+    "platform_id": {
+      "value": "maap",
+      "Optional": false
+    },
+    "input_source": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "site_id": {
+      "value": "att",
+      "Optional": false
+    },
+    "location_description": {
+      "value": "ATTO-Campina site, Amazonas, Brazil",
+      "Optional": false
+    },
+    "facility_id": {
+      "value": "CA",
+      "Optional": false
+    },
+    "sampling_interval": {
+      "value": "1 minute",
+      "Optional": false
+    },
+    "doi": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "datastream": {
+      "value": "attmaapCA.b1",
+      "Optional": false
+    },
+    "history": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "title": {
+      "value": "Fotômetro de absorção MAAP (carbono negro) do ATTO-Campina",
+      "Optional": false
+    },
+    "description": {
+      "value": "Five-minute equivalent black carbon mass concentration from the Multi-Angle Absorption Photometer (MAAP) at ATTO-Campina, as reported by the instrument.",
+      "Optional": false
+    },
+    "averaging_interval": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "doi_url": {
+      "value": "unknown",
+      "Optional": false
+    }
+  },
+  "dimensions": {
+    "time": "arquivo diário: o núcleo cria",
+    "bound": 2
+  },
+  "variables": {
+    "base_time": {
+      "Datatype": "int32",
+      "dimensions": [],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Base time in Epoch",
+      "units": "seconds since 1970-1-1 0:00:00 0:00",
+      "ancillary_variables": "time_offset"
+    },
+    "time_offset": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from base_time",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "ancillary_variables": "base_time"
+    },
+    "time": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from midnight",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "standard_name": "time",
+      "bounds": "time_bounds"
+    },
+    "time_bounds": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time",
+        "bound"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Start and end of each sampling interval",
+      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). The Parsivel2 telegram stamps the END of each sampling interval; start = sensor time - sample interval, end = sensor time. Time steps without observation carry the nominal step [time, time + step]; see qc_time."
+    },
+    "bc_mass_concentration": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Equivalent black carbon mass concentration",
+      "units": "ug/m^3",
+      "missing_value": -9999.0,
+      "valid_min": -5.0,
+      "valid_max": 100.0,
+      "ancillary_variables": "qc_bc_mass_concentration",
+      "comment": "From column 'bc' of the raw file."
+    },
+    "qc_bc_mass_concentration": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Equivalent black carbon mass concentration",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad"
+    },
+    "bc_mass_on_filter": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Black carbon mass on the filter spot",
+      "units": "ug",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 60.0,
+      "ancillary_variables": "qc_bc_mass_on_filter",
+      "comment": "Returns to zero when the filter tape advances. From column 'massa' of the raw file."
+    },
+    "qc_bc_mass_on_filter": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Black carbon mass on the filter spot",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad"
+    },
+    "sample_flow": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Sample air flow rate",
+      "units": "L/min",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 20.0,
+      "ancillary_variables": "qc_sample_flow",
+      "comment": "From column 'vazao' of the raw file, converted from L/h to L/min."
+    },
+    "qc_sample_flow": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Sample air flow rate",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "Value is equal to missing_value.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad"
+    },
+    "instrument_status": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Instrument status word",
+      "units": "1",
+      "missing_value": -9999,
+      "comment": "Integer value of the hexadecimal status word in column 'estado' of the raw file."
+    },
+    "lat": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -2.1815896,
+      "long_name": "North latitude",
+      "units": "degree_N",
+      "valid_min": -90.0,
+      "valid_max": 90.0,
+      "standard_name": "latitude"
+    },
+    "lon": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -59.0218639,
+      "long_name": "East longitude",
+      "units": "degree_E",
+      "valid_min": -180.0,
+      "valid_max": 180.0,
+      "standard_name": "longitude"
+    },
+    "alt": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": 59.0,
+      "long_name": "Altitude above mean sea level",
+      "units": "m",
+      "standard_name": "altitude"
+    }
+  }
+}
