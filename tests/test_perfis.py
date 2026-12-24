@@ -280,9 +280,9 @@ def test_tabela_de_diametros_que_muda_no_dia(raiz, tmp_path):
     assert any("1 registros usaram outra" in a for a in avisos)
     # a conta do diâmetro precisa da altitude: sem ela, só fechava em 43% das linhas
     assert any("o diâmetro de cada linha é o da velocidade de queda: fecha em 100%" in a for a in avisos)
-    with netCDF4.Dataset(so(nc, "mrr"), "a") as ds:
+    assert auditar(nc, tmp_path, "mrr", DIAS["mrr"])[0]["parecer"] == "confere"
+    with netCDF4.Dataset(so(nc, "mrr"), "a") as ds:          # no Windows, o auditor não abre um arquivo que ainda está aberto aqui
         assert ds.configured_altitude.startswith("123 m ")
-        assert auditar(nc, tmp_path, "mrr", DIAS["mrr"])[0]["parecer"] == "confere"
         ds.configured_altitude = ds.configured_altitude.replace("123", "0")
     p, = auditar(nc, tmp_path, "mrr", DIAS["mrr"])
     assert p["parecer"] != "confere" and any("configured_altitude diz 0 m" in x for x in p["problemas"]), p
