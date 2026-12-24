@@ -1,0 +1,78 @@
+{
+  "versao": "1.0",
+  "fixado_em": "2026-12-23",
+  "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\"",
+  "ja_vistos": {
+    "porque": "Períodos cujos dados já tinham sido analisados antes de o protocolo ser escrito. O relatório separa os resultados deles.",
+    "periodos": [["2024-01-01", "2024-01-31"], ["2024-03-06", "2024-03-08"], ["2026-11-23", "2026-12-22"]]
+  },
+  "instrumentos": {
+    "rd80": {
+      "nome": "RD-80", "papel": "o que está sendo validado", "area_m2": 0.005,
+      "porque": "Diâmetro médio (mm), velocidade de queda (m/s) e largura (mm) das 20 classes, digitados do manual do grupo e do guia do fabricante, e não do programa que gera o NetCDF.",
+      "classes": [[0.359, 1.435, 0.092], [0.455, 1.862, 0.100], [0.551, 2.267, 0.091], [0.656, 2.692, 0.119], [0.771, 3.154, 0.112],
+                  [0.913, 3.717, 0.172], [1.116, 4.382, 0.233], [1.331, 4.986, 0.197], [1.506, 5.423, 0.153], [1.665, 5.793, 0.166],
+                  [1.912, 6.315, 0.329], [2.259, 7.009, 0.364], [2.584, 7.546, 0.286], [2.869, 7.903, 0.284], [3.198, 8.258, 0.374],
+                  [3.544, 8.556, 0.319], [3.916, 8.784, 0.423], [4.350, 8.965, 0.446], [4.859, 9.076, 0.572], [5.373, 9.137, 0.455]]
+    },
+    "parsivel2": {"nome": "Parsivel²", "papel": "disdrômetro independente; não é tratado como a verdade", "area_m2": 0.0054},
+    "met_campina": {"nome": "pluviômetro da estação", "papel": "referência do acumulado; também pode errar"}
+  },
+  "evento": {
+    "intensidade_min_mm_h": 0.1,
+    "seco_min": 15,
+    "total_min_mm": 1.0,
+    "folga_min": 5,
+    "cobertura_min": 0.95,
+    "porque": "Um evento começa no primeiro minuto com chuva em qualquer instrumento e acaba depois de 15 minutos seguidos sem chuva em nenhum. Entra na comparação se algum instrumento somar 1 mm. Regra e limite de Tokay et al. (2001). Um par só é comparado se os dois tiverem dado em 95% dos minutos do evento; os outros são listados com o motivo."
+  },
+  "classes_de_intensidade_mm_h": {
+    "limites": [2.5, 10, 50], "nomes": ["fraca", "moderada", "forte", "violenta"],
+    "porque": "Pela maior média de 10 minutos do evento, na mediana dos instrumentos com dado, para a classe não depender de um só. Limites usuais da OMM."
+  },
+  "janelas": {
+    "minutos": [10, 60], "total_min_mm": {"10": 0.5, "60": 1.0},
+    "disdrometros": {"minutos": 5, "intensidade_min_mm_h": 0.5, "gotas_min": 50},
+    "porque": "O manual pede janelas de 10 e 60 minutos. O total mínimo evita comparar meia báscula de chuva. Entre os disdrômetros, também janelas de 5 minutos com os filtros de Wang et al. (2021), para o resultado ser comparável ao da ARM."
+  },
+  "concordancia": {
+    "tolerancia_rel": 0.25, "tolerancia_mm": 1.0,
+    "porque": "Dois instrumentos concordam num evento se a diferença for de até 25% da média dos dois ou de até 1 mm. Fica entre os 15% que o fabricante espera em condições ideais e os 28% entre pares de disdrômetros da ARM (Wang et al., 2021)."
+  },
+  "fabricante": {
+    "duracao_min_h": 2.0, "intensidade_mm_h": [1.0, 10.0], "fracao_das_janelas_de_10_min": 0.7,
+    "total_min_mm": 5.0, "vento_max_m_s": 3.0, "tolerancia_rel": 0.15,
+    "porque": "RD-80 Operating Instructions (2015), seção 6.3: chuva contínua de 1 a 10 mm/h por várias horas, pouco vento, total acima de 5 a 10 mm, diferença de até uns 15% para um bom pluviômetro. Várias horas foi lido como 2 h ou mais; pouco vento, como média de até 3 m/s."
+  },
+  "relogio": {
+    "busca_min": 30, "tolerancia_min": {"parsivel2": 1, "met_campina": 3}, "correlacao_min": 0.8, "ganho_min": 0.05,
+    "porque": "A báscula só registra quando enche, e por isso o pluviômetro pode atrasar um pouco."
+  },
+  "vento": {
+    "limites_m_s": [1, 2, 4],
+    "porque": "Média de 10 minutos do anemômetro da estação. Classes escolhidas antes, como pede o manual."
+  },
+  "espectro": {
+    "faixa_mm": [0.375, 5.0], "velocidade_tolerancia": 0.5, "intensidades_mm_h": [0.5, 2.5, 10, 50],
+    "porque": "Faixa de diâmetros que os dois disdrômetros medem, nas classes do Parsivel². Contagens do RD-80 repartidas em proporção à largura, o que conserva o número de gotas. No Parsivel², só partículas a até 50% da velocidade esperada para o tamanho (Tokay et al., 2013; Wang et al., 2021), com a área efetiva 180 x (30 - D/2) mm²."
+  },
+  "marcacoes": {
+    "subconjuntos": ["todos", "sem_poucas_gotas", "sem_marca_de_tempo", "sem_espectro_estranho"],
+    "poucas_gotas": 10,
+    "porque": "O resultado sai com todos os minutos e com cada recorte, sempre com o número de minutos e a chuva que ficou de fora. Uma marca avisa, não apaga."
+  },
+  "espectro_estranho": {
+    "classes_vazias_min": 5, "gotas_acima_min": 10,
+    "botao": {"classes": [6, 7, 8], "fracao_min": 0.5, "gotas_min": 100, "fracao_max_abaixo": 0.1},
+    "porque": "Chuva não deixa cinco classes vazias embaixo de dez gotas maiores. O botão de teste do processador enche a classe 7 e às vezes a 6 (manual do grupo)."
+  },
+  "parecer": {
+    "eventos_min": 5, "razao_max": 0.20, "suspeitos_ressalva": 0.20, "suspeitos_nao_usar": 0.50,
+    "porque": "Por mês e instrumento. Não usar: suspeito em metade ou mais dos eventos. Com ressalva: suspeito em mais de 20% ou total mais de 20% longe da mediana dos outros. Com menos de 5 eventos, não há evidência para um parecer."
+  },
+  "incerteza": {
+    "reamostragens": 2000, "semente": 20261223, "intervalo": 0.95,
+    "porque": "Intervalo de confiança por reamostragem dos eventos, que são independentes entre si; os minutos de um mesmo evento não são."
+  },
+  "mudancas": []
+}
