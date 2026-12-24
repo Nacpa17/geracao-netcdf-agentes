@@ -32,12 +32,13 @@ curl -fsSLO https://raw.githubusercontent.com/Nacpa17/geracao-netcdf-agentes/mai
 bash instalar.sh                       # ou --pasta /dados/atto, --cron, --sem-painel, --remover
 ```
 
-Sem root e sem GPU. O script cria um ambiente Python próprio, instala o pacote do GitHub, deixa um modelo da configuração do e-mail em `~/.config/atto-campina/` e agenda três coisas, pelo systemd do usuário (ou pelo cron, com `--cron`):
+Sem root e sem GPU. O script cria um ambiente Python próprio, instala o pacote do GitHub, deixa um modelo da configuração do e-mail em `~/.config/atto-campina/` e agenda quatro coisas, pelo systemd do usuário (ou pelo cron, com `--cron`):
 
 | Quando | O quê |
 |---|---|
 | todo dia, 11:00 UTC (08:00 em Brasília) | `atto-campina --ontem --avisar` |
 | segunda-feira, 11:30 UTC | `atto-campina --semana --avisar`, o relatório da semana |
+| dia 2 do mês, 12:30 UTC | `atto-campina-validar --avisar`, a [validação](validacao.md) dos instrumentos |
 | sempre | o painel em `http://localhost:8501`, só para a própria máquina |
 
 Rodar de novo atualiza o pacote e o agendamento, sem mexer nos dados. No fim, ele roda o `atto-campina --verificar`, que confere a máquina: versão do Python e dos pacotes, espaço em disco, relógio contra o do servidor, FTP, e-mail, agendamento e a última rodada.
@@ -50,6 +51,7 @@ atto-campina --de 2024-01-01 --ate 2024-01-31         # um período
 atto-campina --semana 2026-W50                        # relatório de uma semana, em PDF
 atto-campina --rastrear netcdf_atto/rd80/arquivo.nc   # de onde veio este NetCDF
 atto-campina --verificar                              # a máquina está pronta?
+atto-campina-validar --saida netcdf_atto              # compara os três aparelhos e recomenda
 atto-campina-painel --saida netcdf_atto               # painel no navegador
 ```
 
@@ -84,10 +86,12 @@ A saída fica em `netcdf_atto/`: os NetCDFs por aparelho, `figuras/`, `relatorio
 | Dado chegando | data do último registro no FTP | alerta com mais de 30 h (RD-80), 40 h (estação) ou 40 dias (Parsivel²) |
 | Coerência do Parsivel² | intensidade e refletividade calculadas do espectro bruto contra as do próprio aparelho; soma do espectro contra o número de partículas | alerta se não bate na maioria dos minutos (leitura errada); aviso para minutos isolados (partícula que o aparelho descartou, telegrama corrompido) |
 | Coerência do RD-80 | chuva das contagens contra a coluna RI do aparelho | alerta |
+| Padrão eletrônico do RD-80 | minutos com as contagens que ele grava quando a energia do sítio oscila, sem chover (achado pela [validação](validacao.md)) | aviso; alerta com 3 minutos ou mais no dia |
 | Faixas válidas (estação) | valores fora de [valid_min, valid_max]; o mesmo valor o dia inteiro | alerta acima de 5% (unidade ou coluna trocada); aviso para picos e sensor travado |
 | Relógios | a chuva de cada aparelho contra a do RD-80, minuto a minuto, dia a dia | alerta, dizendo a defasagem |
 | Chuva do dia | um aparelho com menos de 30% da chuva que os outros viram | aviso (entupido, parado?) |
 | Chuva perdida | um aparelho que não viu a chuva em 3 ou mais dias chuvosos, inclusive o último | alerta (entupido ou desconectado) |
+| Registro longo do Parsivel² | um registro de mais de 10 minutos: ele ficou sem mandar dado e continuou medindo | aviso, com a chuva do intervalo, que não entra no total do dia |
 | Estado do Parsivel² | status do sensor, tensão, número de série | alerta (aparelho trocado, laser danificado) ou aviso |
 | NetCDF | validador do esquema e do padrão ARM 1.3 | alerta se reprovado |
 
@@ -117,7 +121,11 @@ O e-mail é **por ocorrência**, não por dia: um problema novo é avisado uma v
 
 `atto-campina --semana` faz um PDF de duas páginas da última semana completa (segunda a domingo; `--semana 2026-W50` para outra): a chuva dos três aparelhos no mesmo gráfico, a tabela de chuva e cobertura por dia, o acumulado, a distribuição das gotas, a estação e os alertas da semana. O relatório semanal do grupo (`Relatorio/` no FTP) tem só a chuva do RD-80 e o vapor d'água do GNSS, e dá o Parsivel² como quebrado nos relatórios de 2026; os blocos brutos têm dado dele desde 14/04/2026.
 
-Na semana 50 de 2026 (7 a 13/12), os picos do RD-80 são os mesmos do gráfico do grupo (97,3 mm/h em 07/12, às 13:15 UTC). A chuva da semana foi de 66,7 mm no RD-80 e 75,1 mm na estação; no Parsivel², 4,5 mm, porque ele parou das 04:08 às 18:54 UTC de 07/12, bem na chuva mais forte.
+Na semana 50 de 2026 (7 a 13/12), os picos do RD-80 são os mesmos do gráfico do grupo (97,3 mm/h em 07/12, às 13:15 UTC). A chuva da semana foi de 66,7 mm no RD-80 e 75,1 mm na estação; no Parsivel², 4,5 mm minuto a minuto, porque ele ficou sem comunicação das 04:08 às 18:54 UTC de 07/12, bem na chuva mais forte. Ele continuou medindo: o primeiro telegrama depois traz a chuva do intervalo, 59,0 mm, contra 61,6 mm do RD-80 nas mesmas horas.
+
+## Validação
+
+Todo dia 2, o `atto-campina-validar` compara os três aparelhos entre si, evento por evento, aponta qual errou quando eles discordam e diz em que meses cada um serve. O relatório vai por e-mail, com as recomendações que esperam a decisão de uma pessoa. O que ele aponta aparece também ao lado do número no chat, no painel e no relatório da semana. Tudo em [`validacao.md`](validacao.md).
 
 ## Do NetCDF ao bruto
 
@@ -181,11 +189,11 @@ As cores (RD-80 azul, Parsivel² laranja, estação verde) foram conferidas para
 `atto-campina-painel --saida netcdf_atto` abre no navegador:
 
 - **Situação:** o último dia de cada aparelho, os alertas e o que ainda está por chegar.
-- **Abas:** as figuras; a disponibilidade, um calendário com quanto de cada dia tem dado; os relatórios da semana; a tabela diária com os NetCDFs para baixar; a auditoria; e o chat.
+- **Abas:** as figuras; a disponibilidade, um calendário com quanto de cada dia tem dado; os relatórios da semana; a validação, onde se aceita ou recusa cada recomendação; a tabela diária com os NetCDFs para baixar; a auditoria; e o chat.
 
-O chat responde a partir da tabela diária e da auditoria, e diz quando a resposta não está nos dados:
+O chat responde a partir da tabela diária, da auditoria e da validação, e diz quando a resposta não está nos dados:
 
-- **Sem modelo:** chuva, temperatura ou cobertura num dia, numa semana, num mês ou entre duas datas; o dia mais chuvoso; os alertas; o dia mais recente.
+- **Sem modelo:** chuva, temperatura ou cobertura num dia, numa semana, num mês ou entre duas datas; o dia mais chuvoso; os alertas; o dia mais recente; se um aparelho serve num mês ("posso usar o pluviômetro em janeiro de 2024?").
 - **Com modelo:** qualquer pergunta. As somas e as médias do período são feitas em Python e entregues prontas ao modelo, que só as conta: um modelo pequeno erra conta. Sem GPU, use um modelo pequeno pelo Ollama (`--llm openai:qwen2.5:3b@http://localhost:11434/v1`) ou um modelo por API. Se o modelo não responde, vale a resposta calculada.
 
 ## Treino do modelo (SDumont2nd)
@@ -199,7 +207,7 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 
 ## Resultados
 
-- **Janeiro de 2024**, RD-80 e Parsivel²: 62 NetCDFs aprovados; coerência com o próprio aparelho nos 23 dias de chuva; os relógios batem (correlação 0,993). Com a estação: em 13 dos 16 dias em que os dois disdrômetros mediram mais de 1 mm, o pluviômetro dela registrou nada ou quase nada. Vale olhar isso antes de usar a chuva da estação daquele mês.
+- **Janeiro de 2024**, RD-80 e Parsivel²: 62 NetCDFs aprovados; coerência com o próprio aparelho nos 23 dias de chuva; os relógios batem (correlação 0,993). Com a estação: em 13 dos 16 dias em que os dois disdrômetros mediram mais de 1 mm, o pluviômetro dela registrou nada ou quase nada. A [validação](validacao.md) mostrou depois que ele ficou entupido até junho de 2025.
 - **23/11 a 21/12/2026**, os três aparelhos: em 21/12, a rotina antiga daria 4 alertas falsos; a nova não dá nenhum. No dia seguinte, quando o lote chegou, o RD-80 de 21/12 passou de 480 para 1440 minutos sozinho. A primeira rodada processa 24 dias em cerca de 1 minuto; as seguintes levam de 6 a 17 s, e só refazem o que mudou.
 - **06 a 08/03/2024**, com a queda de energia do dia 7: os 9 NetCDFs aprovados, com 75 a 79% do dia 7 nos três aparelhos.
 
@@ -207,6 +215,7 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 
 - **E-mail:** a conta que vai mandar os e-mails e o endereço do professor.
 - **Máquina:** o computador Linux que vai rodar o `instalar.sh`.
-- **Pluviômetro da estação:** por que ele não viu a chuva de janeiro de 2024, e se isso continua.
+- **Pluviômetro da estação:** as datas de limpeza e de troca. Pelo dado, ele ficou entupido de 22/12/2023 a 17/06/2025 e está bom desde então ([`validacao.md`](validacao.md)).
+- **Energia do sítio:** as quedas de setembro de 2023, em que o RD-80 marcou 367 mm que não caíram.
 - **Modelo na máquina (opcional):** `ollama pull qwen2.5-coder:7b` (4,7 GB, sem treino e sem placa de vídeo) para o segundo leitor da descrição de um formato novo. Sem ele, o agente segue só com as regras; a rotina diária não usa modelo.
 - **Outros aparelhos do FTP:** o ceilômetro, o GNSS, o MRR. Os de física simples entram pelo `aparelho-novo`; os outros precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.

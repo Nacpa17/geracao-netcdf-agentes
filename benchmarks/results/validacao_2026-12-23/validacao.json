@@ -1,0 +1,5144 @@
+{
+ "versao": "geracao-1.13.0",
+ "quando_utc": "2026-12-24 02:11",
+ "periodo": [
+  "2022-12-01",
+  "2026-12-22"
+ ],
+ "protocolo": {
+  "versao": "1.5",
+  "fixado_em": "2026-12-23",
+  "sha256": "25822e93f920f7b1fad569bd6908a539eabbcedc495dc14f419c4a52b64dae97",
+  "diferencas": [],
+  "mudancas": [
+   {
+    "versao": "1.1",
+    "data": "2026-12-23",
+    "o_que": "relogio.busca_min de 30 para 360",
+    "porque": "Com 30 minutos, um relógio em hora local (4 h) não seria achado. Mudado antes da primeira execução com os dados novos; não altera nenhum critério de aceitação."
+   },
+   {
+    "versao": "1.2",
+    "data": "2026-12-23",
+    "o_que": "espectro_estranho virou falsa_chuva e passou a exigir que os outros instrumentos estejam secos",
+    "porque": "Testada em janeiro de 2024 (já visto), a regra só com o espectro do RD-80 apontava chuva de verdade: na frente de uma pancada as gotas grandes chegam primeiro, e chuva fraca pode ter um tamanho só. Em 03/01/2024 às 16:53 o Parsivel² viu as mesmas gotas. Mudado antes da primeira execução com os dados novos."
+   },
+   {
+    "versao": "1.3",
+    "data": "2026-12-23",
+    "o_que": "relogio.vizinhos_dias, e os limites das hipóteses e das recomendações passaram do programa para cá",
+    "porque": "Com defeitos postos de propósito em janeiro de 2024 (já visto), um relógio 20 minutos atrasado passava, porque o total do evento não muda; agora a defasagem repetida basta. O pluviômetro que escorre depois da chuva também passava. Mudado antes da primeira execução com os dados novos."
+   },
+   {
+    "versao": "1.4",
+    "data": "2026-12-23",
+    "o_que": "entupido.mudo_min_mm: o pluviômetro que para de bascular no meio da chuva",
+    "porque": "Em 09/01/2024 (já visto), o pluviômetro ficou parado 5 minutos com 50 a 80 mm/h e depois voltou. O total ficou em 57% dos outros, e o evento saía sem explicação. Com esse defeito posto de propósito, a chuva perdida no pico parecia um relógio adiantado; agora o relógio só é acusado se os totais concordam. Mudado antes da primeira execução com os dados novos."
+   },
+   {
+    "versao": "1.5",
+    "data": "2026-12-23",
+    "depois_da_primeira_execucao": true,
+    "o_que": "falsa_chuva.surto, hipoteses.espectro_de_chuva, testemunha, registros_longos e a razão do parecer só com os eventos avaliados",
+    "porque": "A primeira execução, com a versão 1.4, mostrou quatro coisas: a falsa chuva do RD-80 é quase toda um padrão que se repete igual, e a regra perdia os minutos sem Parsivel²; de julho de 2024 a junho de 2025, com dois instrumentos, 193 divergências ficavam sem dono, embora o espectro do RD-80 mostre que choveu; a razão do parecer usava como referência o pluviômetro nos eventos em que ele era justamente o que estava em dúvida; e alguns registros do Parsivel² cobrem horas, e não um minuto. Nenhum critério de concordância mudou."
+   }
+  ],
+  "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\""
+ },
+ "inventario": {
+  "instrumentos": {
+   "rd80": {
+    "nome": "RD-80",
+    "papel": "o que está sendo validado",
+    "dias_com_netcdf": 1431,
+    "horas_com_dado": 33633.8,
+    "cobertura": 0.944982,
+    "mm": 7971.48,
+    "primeiro_dia": "2022-12-01",
+    "ultimo_dia": "2026-12-22",
+    "seriais": [
+     {
+      "serial": "2102502",
+      "de": "2022-12-01",
+      "ate": "2026-12-22"
+     }
+    ],
+    "versoes": [
+     "geracao-1.13.0"
+    ]
+   },
+   "parsivel2": {
+    "nome": "Parsivel²",
+    "papel": "disdrômetro independente; não é tratado como a verdade",
+    "dias_com_netcdf": 780,
+    "horas_com_dado": 17990.2,
+    "cobertura": 0.505455,
+    "mm": 3930.5,
+    "primeiro_dia": "2022-12-01",
+    "ultimo_dia": "2026-12-16",
+    "seriais": [
+     {
+      "serial": "390637",
+      "de": "2022-12-01",
+      "ate": "2024-07-15"
+     },
+     {
+      "serial": "452948",
+      "de": "2026-04-14",
+      "ate": "2026-12-16"
+     }
+    ],
+    "versoes": [
+     "geracao-1.13.0"
+    ]
+   },
+   "met_campina": {
+    "nome": "pluviômetro da estação",
+    "papel": "referência do acumulado; também pode errar",
+    "dias_com_netcdf": 1434,
+    "horas_com_dado": 33828.3,
+    "cobertura": 0.950447,
+    "mm": 5579.82,
+    "primeiro_dia": "2022-12-03",
+    "ultimo_dia": "2026-12-22",
+    "seriais": [
+     {
+      "serial": "16840 (Campbell CR800 logger)",
+      "de": "2022-12-03",
+      "ate": "2026-12-22"
+     }
+    ],
+    "versoes": [
+     "geracao-1.13.0"
+    ],
+    "bascula": [
+     {
+      "mm": 0.254,
+      "de": "2022-12",
+      "ate": "2025-03"
+     },
+     {
+      "mm": 0.203,
+      "de": "2025-06",
+      "ate": "2026-12"
+     }
+    ]
+   }
+  },
+  "dias_no_periodo": 1483,
+  "horas_em_comum": 17488.0
+ },
+ "produto": {
+  "recalculo": {
+   "rd80": {
+    "minutos": 92008,
+    "mediana": 1.0,
+    "pior": 0.0,
+    "p01": 1.0,
+    "p99": 1.0
+   },
+   "parsivel2": {
+    "minutos": 51756,
+    "mediana": 0.999506,
+    "pior": 13.1368,
+    "p01": 0.956676,
+    "p99": 1.00634
+   }
+  },
+  "bruto": [
+   {
+    "aparelho": "rd80",
+    "dias": 20,
+    "minutos": 27258,
+    "iguais": 27258,
+    "diferentes": 0,
+    "so_no_bruto": 0,
+    "so_no_netcdf": 0,
+    "curtos_sem_lugar": 0,
+    "sha_ok": 759,
+    "sha_ruim": 0,
+    "sem_bruto": 0,
+    "exemplos": [],
+    "sorteados": [
+     "2023-02-26",
+     "2023-03-17",
+     "2023-05-03",
+     "2023-05-23",
+     "2023-08-18",
+     "2024-03-29",
+     "2024-12-12",
+     "2025-01-27",
+     "2025-03-23",
+     "2025-07-07",
+     "2025-11-20",
+     "2026-01-10",
+     "2026-01-31",
+     "2026-03-27",
+     "2026-04-08",
+     "2026-05-09",
+     "2026-05-18",
+     "2026-07-25",
+     "2026-09-09",
+     "2026-10-26"
+    ]
+   },
+   {
+    "aparelho": "parsivel2",
+    "dias": 20,
+    "minutos": 26958,
+    "iguais": 26958,
+    "diferentes": 0,
+    "so_no_bruto": 0,
+    "so_no_netcdf": 0,
+    "curtos_sem_lugar": 0,
+    "sha_ok": 20,
+    "sha_ruim": 0,
+    "sem_bruto": 0,
+    "exemplos": [],
+    "sorteados": [
+     "2022-12-02",
+     "2022-12-08",
+     "2022-12-10",
+     "2023-01-14",
+     "2023-02-10",
+     "2023-03-31",
+     "2023-04-07",
+     "2023-07-23",
+     "2023-08-21",
+     "2023-12-02",
+     "2023-12-13",
+     "2024-02-10",
+     "2024-04-11",
+     "2024-06-01",
+     "2024-06-02",
+     "2024-06-12",
+     "2024-06-21",
+     "2026-04-15",
+     "2026-09-20",
+     "2026-09-23"
+    ]
+   },
+   {
+    "aparelho": "met_campina",
+    "dias": 20,
+    "minutos": 26895,
+    "iguais": 26895,
+    "diferentes": 0,
+    "so_no_bruto": 0,
+    "so_no_netcdf": 0,
+    "curtos_sem_lugar": 0,
+    "sha_ok": 40,
+    "sha_ruim": 0,
+    "sem_bruto": 0,
+    "exemplos": [],
+    "sorteados": [
+     "2022-12-13",
+     "2023-01-31",
+     "2023-03-26",
+     "2023-04-04",
+     "2023-04-21",
+     "2023-12-31",
+     "2024-10-22",
+     "2024-11-18",
+     "2025-01-05",
+     "2025-05-04",
+     "2025-05-18",
+     "2025-07-19",
+     "2025-07-26",
+     "2025-09-18",
+     "2025-11-24",
+     "2026-04-01",
+     "2026-04-07",
+     "2026-09-17",
+     "2026-10-02",
+     "2026-12-06"
+    ]
+   }
+  ],
+  "classes_do_parsivel2_certas": true
+ },
+ "catalogo": {
+  "eventos": 927,
+  "ja_vistos": 33,
+  "por_classe": {
+   "forte": 463,
+   "moderada": 339,
+   "violenta": 80,
+   "fraca": 45
+  },
+  "tres_completos": 467,
+  "excluidos": {
+   "parsivel2 x met_campina": 460,
+   "rd80 x parsivel2": 437,
+   "rd80 x met_campina": 64
+  }
+ },
+ "relogios": {
+  "pares": [
+   {
+    "par": [
+     "rd80",
+     "parsivel2"
+    ],
+    "eventos": 471,
+    "mediana_min": 0.0,
+    "dentro": 1.0,
+    "tolerancia_min": 1,
+    "fora": []
+   },
+   {
+    "par": [
+     "rd80",
+     "met_campina"
+    ],
+    "eventos": 496,
+    "mediana_min": 0.0,
+    "dentro": 0.997984,
+    "tolerancia_min": 3,
+    "fora": [
+     {
+      "id": "E0759",
+      "inicio": "2026-01-21 20:05",
+      "defasagem_min": -5,
+      "correlacao": 0.828
+     }
+    ]
+   },
+   {
+    "par": [
+     "parsivel2",
+     "met_campina"
+    ],
+    "eventos": 314,
+    "mediana_min": 0.0,
+    "dentro": 1.0,
+    "tolerancia_min": 3,
+    "fora": []
+   }
+  ],
+  "errados": []
+ },
+ "pares": {
+  "rd80 x met_campina": {
+   "todos": {
+    "n": 863,
+    "soma_x": 7027.64,
+    "soma_y": 5291.76,
+    "razao": 1.32804,
+    "vies": 2.01145,
+    "mae": 3.6393,
+    "rmse": 7.1895,
+    "r": 0.790699,
+    "vies_rel": 0.328035,
+    "mae_rel": 0.593511,
+    "ic_razao": [
+     1.23931,
+     1.44047
+    ],
+    "ic_vies": [
+     1.58232,
+     2.51988
+    ],
+    "ic_mae": [
+     3.24378,
+     4.07136
+    ],
+    "dentro_15": 0.374276,
+    "dentro_25": 0.552723,
+    "horas": 1269.35
+   },
+   "referencia_confirmada": {
+    "n": 313,
+    "soma_x": 2595.18,
+    "soma_y": 2974.7,
+    "razao": 0.872418,
+    "vies": -1.21252,
+    "mae": 1.40626,
+    "rmse": 2.46409,
+    "r": 0.994371,
+    "vies_rel": -0.127582,
+    "mae_rel": 0.147968,
+    "ic_razao": [
+     0.860665,
+     0.886528
+    ],
+    "ic_vies": [
+     -1.46003,
+     -0.990713
+    ],
+    "ic_mae": [
+     1.18698,
+     1.6368
+    ],
+    "dentro_15": 0.587859,
+    "dentro_25": 0.907348,
+    "horas": 505.283
+   },
+   "confirmada_novos": {
+    "n": 304,
+    "soma_x": 2543.49,
+    "soma_y": 2918.16,
+    "razao": 0.871609,
+    "vies": -1.23246,
+    "mae": 1.42058,
+    "rmse": 2.48391,
+    "r": 0.994287,
+    "vies_rel": -0.128391,
+    "mae_rel": 0.147989,
+    "ic_razao": [
+     0.860223,
+     0.886917
+    ],
+    "ic_vies": [
+     -1.47044,
+     -0.991131
+    ],
+    "ic_mae": [
+     1.19366,
+     1.65335
+    ],
+    "dentro_15": 0.585526,
+    "dentro_25": 0.911184,
+    "horas": 495.45
+   },
+   "confirmada_ja_vistos": {
+    "n": 9,
+    "soma_x": 51.6917,
+    "soma_y": 56.543,
+    "razao": 0.914202,
+    "vies": -0.539033,
+    "mae": 0.922617,
+    "rmse": 1.66099,
+    "r": 0.999481,
+    "vies_rel": -0.0857984,
+    "mae_rel": 0.146854,
+    "ic_razao": [
+     0.864445,
+     1.18932
+    ],
+    "ic_vies": [
+     -1.74703,
+     0.304307
+    ],
+    "ic_mae": [
+     0.167973,
+     1.98362
+    ],
+    "dentro_15": 0.666667,
+    "dentro_25": 0.777778,
+    "horas": 9.83333
+   },
+   "por_classe": {
+    "fraca": {
+     "n": 14,
+     "soma_x": 24.4674,
+     "soma_y": 22.295,
+     "razao": 1.09744,
+     "vies": 0.155174,
+     "mae": 0.547549,
+     "rmse": 0.951949,
+     "r": 0.765311,
+     "vies_rel": 0.0974404,
+     "mae_rel": 0.34383,
+     "ic_razao": [
+      0.876761,
+      1.71776
+     ],
+     "ic_vies": [
+      -0.243182,
+      0.75299
+     ],
+     "ic_mae": [
+      0.242837,
+      1.04807
+     ],
+     "dentro_15": 0.428571,
+     "dentro_25": 0.571429,
+     "horas": 35.7167
+    },
+    "moderada": {
+     "n": 111,
+     "soma_x": 302.118,
+     "soma_y": 329.481,
+     "razao": 0.91695,
+     "vies": -0.246516,
+     "mae": 0.475286,
+     "rmse": 0.759775,
+     "r": 0.996473,
+     "vies_rel": -0.0830497,
+     "mae_rel": 0.160121,
+     "ic_razao": [
+      0.893808,
+      0.948754
+     ],
+     "ic_vies": [
+      -0.379541,
+      -0.121842
+     ],
+     "ic_mae": [
+      0.372349,
+      0.594711
+     ],
+     "dentro_15": 0.504505,
+     "dentro_25": 0.810811,
+     "horas": 157.167
+    },
+    "forte": {
+     "n": 153,
+     "soma_x": 1297.13,
+     "soma_y": 1485.22,
+     "razao": 0.873359,
+     "vies": -1.22935,
+     "mae": 1.27291,
+     "rmse": 1.89724,
+     "r": 0.998177,
+     "vies_rel": -0.126641,
+     "mae_rel": 0.131128,
+     "ic_razao": [
+      0.86537,
+      0.882551
+     ],
+     "ic_vies": [
+      -1.46929,
+      -1.01135
+     ],
+     "ic_mae": [
+      1.06008,
+      1.5054
+     ],
+     "dentro_15": 0.69281,
+     "dentro_25": 1.0,
+     "horas": 227.25
+    },
+    "violenta": {
+     "n": 35,
+     "soma_x": 971.464,
+     "soma_y": 1137.7,
+     "razao": 0.853884,
+     "vies": -4.74961,
+     "mae": 5.28522,
+     "rmse": 6.03078,
+     "r": 0.97436,
+     "vies_rel": -0.146116,
+     "mae_rel": 0.162594,
+     "ic_razao": [
+      0.828037,
+      0.89109
+     ],
+     "ic_vies": [
+      -5.96929,
+      -3.43042
+     ],
+     "ic_mae": [
+      4.30627,
+      6.3033
+     ],
+     "dentro_15": 0.457143,
+     "dentro_25": 0.942857,
+     "horas": 85.15
+    }
+   },
+   "janelas": {
+    "10": {
+     "n": 3371,
+     "soma_x": 6447.43,
+     "soma_y": 4925.96,
+     "razao": 1.30887,
+     "vies": 0.451343,
+     "mae": 0.899021,
+     "rmse": 1.67806,
+     "r": 0.745856,
+     "vies_rel": 0.308869,
+     "mae_rel": 0.615231,
+     "ic_razao": [
+      1.21285,
+      1.42296
+     ],
+     "ic_vies": [
+      0.33456,
+      0.575475
+     ],
+     "ic_mae": [
+      0.804033,
+      0.999076
+     ],
+     "fora_por_falta_de_dado": 346
+    },
+    "60": {
+     "n": 1365,
+     "soma_x": 6818.03,
+     "soma_y": 5175.38,
+     "razao": 1.3174,
+     "vies": 1.20341,
+     "mae": 2.25306,
+     "rmse": 4.36072,
+     "r": 0.728613,
+     "vies_rel": 0.317397,
+     "mae_rel": 0.594243,
+     "ic_razao": [
+      1.22146,
+      1.43581
+     ],
+     "ic_vies": [
+      0.910166,
+      1.51727
+     ],
+     "ic_mae": [
+      2.00531,
+      2.49982
+     ],
+     "fora_por_falta_de_dado": 116
+    }
+   },
+   "confirmada_por_bascula": [
+    {
+     "mm": 0.254,
+     "de": "2022-12",
+     "ate": "2025-03",
+     "metricas": {
+      "n": 219,
+      "soma_x": 1770.57,
+      "soma_y": 2051.05,
+      "razao": 0.863252,
+      "vies": -1.28072,
+      "mae": 1.4948,
+      "rmse": 2.61319,
+      "r": 0.993913,
+      "vies_rel": -0.136748,
+      "mae_rel": 0.159606,
+      "ic_razao": [
+       0.849965,
+       0.881879
+      ],
+      "ic_vies": [
+       -1.60444,
+       -0.993381
+      ],
+      "ic_mae": [
+       1.22837,
+       1.79364
+      ],
+      "dentro_15": 0.520548,
+      "dentro_25": 0.917808,
+      "horas": 372.817
+     }
+    },
+    {
+     "mm": 0.203,
+     "de": "2025-06",
+     "ate": "2026-12",
+     "metricas": {
+      "n": 94,
+      "soma_x": 824.609,
+      "soma_y": 923.65,
+      "razao": 0.892773,
+      "vies": -1.05362,
+      "mae": 1.19999,
+      "rmse": 2.07557,
+      "r": 0.996506,
+      "vies_rel": -0.107227,
+      "mae_rel": 0.122124,
+      "ic_razao": [
+       0.875055,
+       0.911437
+      ],
+      "ic_vies": [
+       -1.43724,
+       -0.720685
+      ],
+      "ic_mae": [
+       0.892066,
+       1.56868
+      ],
+      "dentro_15": 0.744681,
+      "dentro_25": 0.882979,
+      "horas": 132.467
+     }
+    }
+   ]
+  },
+  "rd80 x parsivel2": {
+   "todos": {
+    "n": 490,
+    "soma_x": 4047.96,
+    "soma_y": 3760.77,
+    "razao": 1.07637,
+    "vies": 0.586112,
+    "mae": 0.751154,
+    "rmse": 3.22826,
+    "r": 0.947162,
+    "vies_rel": 0.0763661,
+    "mae_rel": 0.0978698,
+    "ic_razao": [
+     1.04495,
+     1.12172
+    ],
+    "ic_vies": [
+     0.349895,
+     0.912317
+    ],
+    "ic_mae": [
+     0.521611,
+     1.08182
+    ],
+    "dentro_15": 0.853061,
+    "dentro_25": 0.942857,
+    "horas": 769.567
+   },
+   "referencia_confirmada": {
+    "n": 313,
+    "soma_x": 2595.18,
+    "soma_y": 2537.79,
+    "razao": 1.02262,
+    "vies": 0.183366,
+    "mae": 0.399576,
+    "rmse": 0.779201,
+    "r": 0.99718,
+    "vies_rel": 0.0226156,
+    "mae_rel": 0.049282,
+    "ic_razao": [
+     1.01216,
+     1.03238
+    ],
+    "ic_vies": [
+     0.0985153,
+     0.262692
+    ],
+    "ic_mae": [
+     0.328343,
+     0.47865
+    ],
+    "dentro_15": 0.904153,
+    "dentro_25": 0.977636,
+    "horas": 505.283
+   },
+   "confirmada_novos": {
+    "n": 304,
+    "soma_x": 2543.49,
+    "soma_y": 2488.47,
+    "razao": 1.02211,
+    "vies": 0.180978,
+    "mae": 0.401342,
+    "rmse": 0.787544,
+    "r": 0.997147,
+    "vies_rel": 0.0221089,
+    "mae_rel": 0.0490292,
+    "ic_razao": [
+     1.01092,
+     1.03253
+    ],
+    "ic_vies": [
+     0.0900598,
+     0.262317
+    ],
+    "ic_mae": [
+     0.329267,
+     0.483007
+    ],
+    "dentro_15": 0.914474,
+    "dentro_25": 0.980263,
+    "horas": 495.45
+   },
+   "confirmada_ja_vistos": {
+    "n": 9,
+    "soma_x": 51.6917,
+    "soma_y": 49.3154,
+    "razao": 1.04819,
+    "vies": 0.26403,
+    "mae": 0.33994,
+    "rmse": 0.406978,
+    "r": 0.99918,
+    "vies_rel": 0.0481852,
+    "mae_rel": 0.0620386,
+    "ic_razao": [
+     1.00597,
+     1.15658
+    ],
+    "ic_vies": [
+     0.0596802,
+     0.479393
+    ],
+    "ic_mae": [
+     0.225572,
+     0.505291
+    ],
+    "dentro_15": 0.555556,
+    "dentro_25": 0.888889,
+    "horas": 9.83333
+   },
+   "por_classe": {
+    "fraca": {
+     "n": 14,
+     "soma_x": 24.4674,
+     "soma_y": 20.8335,
+     "razao": 1.17443,
+     "vies": 0.259567,
+     "mae": 0.389573,
+     "rmse": 0.907255,
+     "r": 0.76966,
+     "vies_rel": 0.174428,
+     "mae_rel": 0.261791,
+     "ic_razao": [
+      0.956958,
+      1.82095
+     ],
+     "ic_vies": [
+      -0.0746152,
+      0.820691
+     ],
+     "ic_mae": [
+      0.0783802,
+      0.92124
+     ],
+     "dentro_15": 0.785714,
+     "dentro_25": 0.857143,
+     "horas": 35.7167
+    },
+    "moderada": {
+     "n": 111,
+     "soma_x": 302.118,
+     "soma_y": 293.163,
+     "razao": 1.03055,
+     "vies": 0.0806756,
+     "mae": 0.153493,
+     "rmse": 0.205483,
+     "r": 0.998076,
+     "vies_rel": 0.0305462,
+     "mae_rel": 0.0581169,
+     "ic_razao": [
+      1.01711,
+      1.04421
+     ],
+     "ic_vies": [
+      0.0462427,
+      0.11749
+     ],
+     "ic_mae": [
+      0.129901,
+      0.181913
+     ],
+     "dentro_15": 0.864865,
+     "dentro_25": 0.963964,
+     "horas": 157.167
+    },
+    "forte": {
+     "n": 153,
+     "soma_x": 1297.13,
+     "soma_y": 1250.23,
+     "razao": 1.03752,
+     "vies": 0.306572,
+     "mae": 0.37899,
+     "rmse": 0.516976,
+     "r": 0.998505,
+     "vies_rel": 0.0375176,
+     "mae_rel": 0.0463799,
+     "ic_razao": [
+      1.03029,
+      1.04516
+     ],
+     "ic_vies": [
+      0.243255,
+      0.373877
+     ],
+     "ic_mae": [
+      0.32614,
+      0.436071
+     ],
+     "dentro_15": 0.928105,
+     "dentro_25": 0.993464,
+     "horas": 227.25
+    },
+    "violenta": {
+     "n": 35,
+     "soma_x": 971.464,
+     "soma_y": 973.564,
+     "razao": 0.997842,
+     "vies": -0.0600261,
+     "mae": 1.27401,
+     "rmse": 1.9489,
+     "r": 0.989248,
+     "vies_rel": -0.00215796,
+     "mae_rel": 0.045801,
+     "ic_razao": [
+      0.971503,
+      1.01859
+     ],
+     "ic_vies": [
+      -0.77788,
+      0.521863
+     ],
+     "ic_mae": [
+      0.799447,
+      1.82412
+     ],
+     "dentro_15": 0.971429,
+     "dentro_25": 1.0,
+     "horas": 85.15
+    }
+   },
+   "janelas": {
+    "10": {
+     "n": 1818,
+     "soma_x": 3631.4,
+     "soma_y": 3340.62,
+     "razao": 1.08704,
+     "vies": 0.159944,
+     "mae": 0.218856,
+     "rmse": 0.472328,
+     "r": 0.979371,
+     "vies_rel": 0.0870433,
+     "mae_rel": 0.119104,
+     "ic_razao": [
+      1.05393,
+      1.137
+     ],
+     "ic_vies": [
+      0.10224,
+      0.238403
+     ],
+     "ic_mae": [
+      0.159276,
+      0.30047
+     ],
+     "fora_por_falta_de_dado": 1536
+    },
+    "60": {
+     "n": 773,
+     "soma_x": 3899.05,
+     "soma_y": 3610.84,
+     "razao": 1.07982,
+     "vies": 0.372855,
+     "mae": 0.497301,
+     "rmse": 1.31457,
+     "r": 0.972314,
+     "vies_rel": 0.0798201,
+     "mae_rel": 0.106461,
+     "ic_razao": [
+      1.04491,
+      1.12608
+     ],
+     "ic_vies": [
+      0.216845,
+      0.572929
+     ],
+     "ic_mae": [
+      0.341701,
+      0.698758
+     ],
+     "fora_por_falta_de_dado": 633
+    }
+   }
+  },
+  "parsivel2 x met_campina": {
+   "todos": {
+    "n": 467,
+    "soma_x": 3637.42,
+    "soma_y": 3296.86,
+    "razao": 1.1033,
+    "vies": 0.729244,
+    "mae": 2.96049,
+    "rmse": 5.62666,
+    "r": 0.858673,
+    "vies_rel": 0.103297,
+    "mae_rel": 0.419353,
+    "ic_razao": [
+     1.03244,
+     1.19293
+    ],
+    "ic_vies": [
+     0.25121,
+     1.24236
+    ],
+    "ic_mae": [
+     2.55576,
+     3.40537
+    ],
+    "dentro_15": 0.327623,
+    "dentro_25": 0.663812,
+    "horas": 723.233
+   },
+   "referencia_confirmada": {
+    "n": 323,
+    "soma_x": 2672.87,
+    "soma_y": 3168.92,
+    "razao": 0.843463,
+    "vies": -1.53577,
+    "mae": 1.62222,
+    "rmse": 2.7444,
+    "r": 0.994092,
+    "vies_rel": -0.156537,
+    "mae_rel": 0.165348,
+    "ic_razao": [
+     0.832531,
+     0.85673
+    ],
+    "ic_vies": [
+     -1.79588,
+     -1.28931
+    ],
+    "ic_mae": [
+     1.38994,
+     1.86888
+    ],
+    "dentro_15": 0.470588,
+    "dentro_25": 0.950464,
+    "horas": 532.55
+   },
+   "confirmada_novos": {
+    "n": 315,
+    "soma_x": 2624.37,
+    "soma_y": 3112.38,
+    "razao": 0.843203,
+    "vies": -1.54924,
+    "mae": 1.63691,
+    "rmse": 2.76442,
+    "r": 0.993999,
+    "vies_rel": -0.156797,
+    "mae_rel": 0.16567,
+    "ic_razao": [
+     0.832219,
+     0.856664
+    ],
+    "ic_vies": [
+     -1.81269,
+     -1.29836
+    ],
+    "ic_mae": [
+     1.3964,
+     1.88591
+    ],
+    "dentro_15": 0.466667,
+    "dentro_25": 0.949206,
+    "horas": 522.833
+   },
+   "confirmada_ja_vistos": {
+    "n": 8,
+    "soma_x": 48.502,
+    "soma_y": 56.543,
+    "razao": 0.857789,
+    "vies": -1.00513,
+    "mae": 1.04361,
+    "rmse": 1.78589,
+    "r": 0.999666,
+    "vies_rel": -0.142211,
+    "mae_rel": 0.147656,
+    "ic_razao": [
+     0.836755,
+     0.936888
+    ],
+    "ic_vies": [
+     -2.12771,
+     -0.122955
+    ],
+    "ic_mae": [
+     0.192917,
+     2.1662
+    ],
+    "dentro_15": 0.625,
+    "dentro_25": 1.0,
+    "horas": 9.71667
+   },
+   "por_classe": {
+    "fraca": {
+     "n": 12,
+     "soma_x": 20.8335,
+     "soma_y": 22.295,
+     "razao": 0.934447,
+     "vies": -0.121792,
+     "mae": 0.263328,
+     "rmse": 0.296766,
+     "r": 0.983833,
+     "vies_rel": -0.0655531,
+     "mae_rel": 0.141733,
+     "ic_razao": [
+      0.861819,
+      1.02851
+     ],
+     "ic_vies": [
+      -0.27855,
+      0.0398809
+     ],
+     "ic_mae": [
+      0.189565,
+      0.343748
+     ],
+     "dentro_15": 0.416667,
+     "dentro_25": 0.833333,
+     "horas": 35.6167
+    },
+    "moderada": {
+     "n": 107,
+     "soma_x": 289.709,
+     "soma_y": 329.481,
+     "razao": 0.879289,
+     "vies": -0.371702,
+     "mae": 0.462846,
+     "rmse": 0.81732,
+     "r": 0.997981,
+     "vies_rel": -0.120711,
+     "mae_rel": 0.150311,
+     "ic_razao": [
+      0.862215,
+      0.902235
+     ],
+     "ic_vies": [
+      -0.515981,
+      -0.241621
+     ],
+     "ic_mae": [
+      0.344678,
+      0.597254
+     ],
+     "dentro_15": 0.560748,
+     "dentro_25": 0.925234,
+     "horas": 155.95
+    },
+    "forte": {
+     "n": 168,
+     "soma_x": 1385.86,
+     "soma_y": 1664.38,
+     "razao": 0.832657,
+     "vies": -1.65787,
+     "mae": 1.66823,
+     "rmse": 2.36953,
+     "r": 0.997172,
+     "vies_rel": -0.167343,
+     "mae_rel": 0.168389,
+     "ic_razao": [
+      0.824868,
+      0.841549
+     ],
+     "ic_vies": [
+      -1.92429,
+      -1.40497
+     ],
+     "ic_mae": [
+      1.41765,
+      1.93421
+     ],
+     "dentro_15": 0.434524,
+     "dentro_25": 0.970238,
+     "horas": 250.983
+    },
+    "violenta": {
+     "n": 36,
+     "soma_x": 976.469,
+     "soma_y": 1152.77,
+     "razao": 0.847065,
+     "vies": -4.89716,
+     "mae": 5.30635,
+     "rmse": 6.27373,
+     "r": 0.974853,
+     "vies_rel": -0.152935,
+     "mae_rel": 0.165713,
+     "ic_razao": [
+      0.822377,
+      0.878995
+     ],
+     "ic_vies": [
+      -6.14989,
+      -3.60573
+     ],
+     "ic_mae": [
+      4.22563,
+      6.39501
+     ],
+     "dentro_15": 0.388889,
+     "dentro_25": 0.972222,
+     "horas": 90.0
+    }
+   },
+   "janelas": {
+    "10": {
+     "n": 1892,
+     "soma_x": 3319.92,
+     "soma_y": 3077.53,
+     "razao": 1.07876,
+     "vies": 0.128114,
+     "mae": 0.71218,
+     "rmse": 1.2999,
+     "r": 0.847411,
+     "vies_rel": 0.0787618,
+     "mae_rel": 0.437834,
+     "ic_razao": [
+      1.00505,
+      1.16845
+     ],
+     "ic_vies": [
+      0.00851195,
+      0.254121
+     ],
+     "ic_mae": [
+      0.6246,
+      0.806228
+     ],
+     "fora_por_falta_de_dado": 878
+    },
+    "60": {
+     "n": 741,
+     "soma_x": 3498.41,
+     "soma_y": 3207.67,
+     "razao": 1.09064,
+     "vies": 0.392355,
+     "mae": 1.80696,
+     "rmse": 3.39996,
+     "r": 0.832232,
+     "vies_rel": 0.0906374,
+     "mae_rel": 0.417424,
+     "ic_razao": [
+      1.0135,
+      1.19233
+     ],
+     "ic_vies": [
+      0.0646495,
+      0.760008
+     ],
+     "ic_mae": [
+      1.57956,
+      2.07887
+     ],
+     "fora_por_falta_de_dado": 369
+    }
+   },
+   "confirmada_por_bascula": [
+    {
+     "mm": 0.254,
+     "de": "2022-12",
+     "ate": "2025-03",
+     "metricas": {
+      "n": 228,
+      "soma_x": 1868.6,
+      "soma_y": 2261.11,
+      "razao": 0.82641,
+      "vies": -1.72152,
+      "mae": 1.81706,
+      "rmse": 3.07041,
+      "r": 0.993947,
+      "vies_rel": -0.17359,
+      "mae_rel": 0.183225,
+      "ic_razao": [
+       0.813568,
+       0.843233
+      ],
+      "ic_vies": [
+       -2.05826,
+       -1.4089
+      ],
+      "ic_mae": [
+       1.52111,
+       2.13865
+      ],
+      "dentro_15": 0.355263,
+      "dentro_25": 0.942982,
+      "horas": 398.05
+     }
+    },
+    {
+     "mm": 0.203,
+     "de": "2025-06",
+     "ate": "2026-12",
+     "metricas": {
+      "n": 95,
+      "soma_x": 804.269,
+      "soma_y": 907.816,
+      "razao": 0.885939,
+      "vies": -1.08997,
+      "mae": 1.15458,
+      "rmse": 1.72686,
+      "r": 0.997894,
+      "vies_rel": -0.114061,
+      "mae_rel": 0.120823,
+      "ic_razao": [
+       0.874649,
+       0.898754
+      ],
+      "ic_vies": [
+       -1.3758,
+       -0.833357
+      ],
+      "ic_mae": [
+       0.901318,
+       1.42537
+      ],
+      "dentro_15": 0.747368,
+      "dentro_25": 0.968421,
+      "horas": 134.5
+     }
+    }
+   ]
+  },
+  "disdrometros_5min": {
+   "n": 7124,
+   "soma_x": 47614.2,
+   "soma_y": 45937.9,
+   "razao": 1.03649,
+   "vies": 0.235303,
+   "mae": 0.542236,
+   "rmse": 1.34473,
+   "r": 0.993389,
+   "vies_rel": 0.0364905,
+   "mae_rel": 0.0840893,
+   "ic_razao": [
+    1.0275,
+    1.0444
+   ],
+   "ic_vies": [
+    0.179053,
+    0.285265
+   ],
+   "ic_mae": [
+    0.489489,
+    0.59832
+   ],
+   "unidade": "mm/h"
+  }
+ },
+ "longos": [
+  {
+   "inicio": "2023-10-15 22:40",
+   "horas": 20.9667,
+   "mm_parsivel2": 30.4432,
+   "mm_rd80": 29.9769,
+   "cob_rd80": 0.996025,
+   "mm_met_campina": 36.068,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2023-10-16 21:26",
+   "horas": 19.7,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 0.000969857,
+   "cob_rd80": 0.996616,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 0.989002
+  },
+  {
+   "inicio": "2023-11-06 22:42",
+   "horas": 20.6333,
+   "mm_parsivel2": 33.8588,
+   "mm_rd80": 33.4369,
+   "cob_rd80": 0.995961,
+   "mm_met_campina": 41.148,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2023-11-27 03:47",
+   "horas": 15.0167,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 0.00197748,
+   "cob_rd80": 0.99556,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2024-02-28 21:13",
+   "horas": 0.5,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 0.0,
+   "cob_rd80": 0.0666667,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2024-02-29 13:02",
+   "horas": 1.4,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 0.0,
+   "cob_rd80": 0.309524,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2024-06-03 18:32",
+   "horas": 0.266667,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 0.0,
+   "cob_rd80": 0.6875,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2024-06-03 18:52",
+   "horas": 0.783333,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 0.0,
+   "cob_rd80": 0.893617,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2026-06-22 18:59",
+   "horas": 0.183333,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 6.78328e-05,
+   "cob_rd80": 0.272727,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2026-08-18 03:59",
+   "horas": 8.91667,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 0.00239838,
+   "cob_rd80": 0.138318,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2026-10-08 04:23",
+   "horas": 8.3,
+   "mm_parsivel2": 0.0,
+   "mm_rd80": 4.8452e-06,
+   "cob_rd80": 0.983936,
+   "mm_met_campina": 0.0,
+   "cob_met_campina": 1.0
+  },
+  {
+   "inicio": "2026-12-07 04:08",
+   "horas": 14.7667,
+   "mm_parsivel2": 58.9633,
+   "mm_rd80": 61.6387,
+   "cob_rd80": 0.992099,
+   "mm_met_campina": 70.644,
+   "cob_met_campina": 1.0
+  }
+ ],
+ "fabricante": {
+  "eventos": [
+   {
+    "id": "E0012",
+    "inicio": "2022-12-17 12:54:00",
+    "horas": 2.05,
+    "mm_rd80": 5.05493,
+    "mm_met_campina": 5.588,
+    "vento": 0.595708,
+    "diferenca": -0.0953956,
+    "passa": true,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0044",
+    "inicio": "2023-01-21 10:37:00",
+    "horas": 5.08333,
+    "mm_rd80": 56.0276,
+    "mm_met_campina": 65.786,
+    "vento": 0.676135,
+    "diferenca": -0.148335,
+    "passa": true,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0077",
+    "inicio": "2023-02-19 20:10:00",
+    "horas": 5.93333,
+    "mm_rd80": 13.9432,
+    "mm_met_campina": 16.764,
+    "vento": 0.536025,
+    "diferenca": -0.168265,
+    "passa": false,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0098",
+    "inicio": "2023-03-07 09:23:00",
+    "horas": 5.73333,
+    "mm_rd80": 41.9559,
+    "mm_met_campina": 50.038,
+    "vento": 0.441073,
+    "diferenca": -0.16152,
+    "passa": false,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0112",
+    "inicio": "2023-03-26 05:14:00",
+    "horas": 3.36667,
+    "mm_rd80": 11.3397,
+    "mm_met_campina": 13.462,
+    "vento": 0.460122,
+    "diferenca": -0.157655,
+    "passa": false,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0127",
+    "inicio": "2023-04-08 08:26:00",
+    "horas": 2.16667,
+    "mm_rd80": 9.10091,
+    "mm_met_campina": 10.668,
+    "vento": 0.558643,
+    "diferenca": -0.146896,
+    "passa": true,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0137",
+    "inicio": "2023-04-17 13:21:00",
+    "horas": 2.13333,
+    "mm_rd80": 5.28006,
+    "mm_met_campina": 6.096,
+    "vento": 0.911244,
+    "diferenca": -0.133849,
+    "passa": true,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0154",
+    "inicio": "2023-05-04 11:07:00",
+    "horas": 4.15,
+    "mm_rd80": 10.054,
+    "mm_met_campina": 11.684,
+    "vento": 0.545866,
+    "diferenca": -0.139506,
+    "passa": true,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0272",
+    "inicio": "2023-12-11 11:27:00",
+    "horas": 4.8,
+    "mm_rd80": 42.6404,
+    "mm_met_campina": 21.082,
+    "vento": 0.89846,
+    "diferenca": 1.0226,
+    "passa": false,
+    "pluviometro_confirmado": false
+   },
+   {
+    "id": "E0654",
+    "inicio": "2025-07-04 12:14:00",
+    "horas": 3.0,
+    "mm_rd80": 10.5883,
+    "mm_met_campina": 11.571,
+    "vento": 1.11043,
+    "diferenca": -0.0849282,
+    "passa": true,
+    "pluviometro_confirmado": false
+   },
+   {
+    "id": "E0722",
+    "inicio": "2025-12-03 23:15:00",
+    "horas": 3.78333,
+    "mm_rd80": 15.6371,
+    "mm_met_campina": 17.458,
+    "vento": 0.561568,
+    "diferenca": -0.104305,
+    "passa": true,
+    "pluviometro_confirmado": false
+   },
+   {
+    "id": "E0735",
+    "inicio": "2025-12-24 04:36:00",
+    "horas": 3.8,
+    "mm_rd80": 16.4168,
+    "mm_met_campina": 19.285,
+    "vento": 0.57146,
+    "diferenca": -0.148727,
+    "passa": true,
+    "pluviometro_confirmado": false
+   },
+   {
+    "id": "E0792",
+    "inicio": "2026-02-26 10:55:00",
+    "horas": 9.15,
+    "mm_rd80": 35.7522,
+    "mm_met_campina": 42.63,
+    "vento": 0.563599,
+    "diferenca": -0.161337,
+    "passa": false,
+    "pluviometro_confirmado": false
+   },
+   {
+    "id": "E0795",
+    "inicio": "2026-03-06 21:54:00",
+    "horas": 4.3,
+    "mm_rd80": 16.5209,
+    "mm_met_campina": 18.676,
+    "vento": 0.366129,
+    "diferenca": -0.115395,
+    "passa": true,
+    "pluviometro_confirmado": false
+   },
+   {
+    "id": "E0812",
+    "inicio": "2026-04-01 05:15:00",
+    "horas": 11.2667,
+    "mm_rd80": 78.2997,
+    "mm_met_campina": 89.32,
+    "vento": 0.46875,
+    "diferenca": -0.12338,
+    "passa": true,
+    "pluviometro_confirmado": false
+   },
+   {
+    "id": "E0861",
+    "inicio": "2026-05-24 08:28:00",
+    "horas": 3.58333,
+    "mm_rd80": 13.3508,
+    "mm_met_campina": 15.225,
+    "vento": 0.290089,
+    "diferenca": -0.123101,
+    "passa": true,
+    "pluviometro_confirmado": true
+   },
+   {
+    "id": "E0914",
+    "inicio": "2026-10-26 09:06:00",
+    "horas": 4.46667,
+    "mm_rd80": 12.5457,
+    "mm_met_campina": 14.819,
+    "vento": 0.404442,
+    "diferenca": -0.153403,
+    "passa": false,
+    "pluviometro_confirmado": false
+   }
+  ],
+  "total": 17,
+  "passam": 11,
+  "total_confirmado": 9,
+  "passam_confirmado": 6,
+  "diferenca_mediana": -0.146896
+ },
+ "espectros": {
+  "diametro_mm": [
+   0.4375,
+   0.5625,
+   0.6875,
+   0.8125,
+   0.9375,
+   1.0625,
+   1.1875,
+   1.375,
+   1.625,
+   1.875,
+   2.125,
+   2.375,
+   2.75,
+   3.25,
+   3.75,
+   4.25,
+   4.75
+  ],
+  "faixas": [
+   {
+    "de": 0.5,
+    "ate": 2.5,
+    "minutos": 18109,
+    "dias": 474,
+    "gotas_rd80": 4293667,
+    "gotas_parsivel2": 4917669,
+    "n_rd80": [
+     617.983,
+     503.788,
+     333.314,
+     218.262,
+     176.75,
+     97.0562,
+     81.7525,
+     30.3769,
+     12.8533,
+     4.54369,
+     2.15479,
+     0.973204,
+     0.212665,
+     0.0296343,
+     0.00490904,
+     0.00156528,
+     0.000422502
+    ],
+    "n_parsivel2": [
+     487.181,
+     529.758,
+     419.718,
+     312.572,
+     245.353,
+     132.989,
+     60.4454,
+     27.4066,
+     10.6552,
+     4.2767,
+     1.70466,
+     0.666023,
+     0.181792,
+     0.0307351,
+     0.00619835,
+     0.0013686,
+     0.00044973
+    ],
+    "razao": [
+     1.26849,
+     0.950978,
+     0.794138,
+     0.698279,
+     0.720391,
+     0.729807,
+     1.3525,
+     1.10838,
+     1.20629,
+     1.06243,
+     1.26405,
+     1.46122,
+     1.16983,
+     0.964183,
+     0.791992,
+     1.14371,
+     0.939457
+    ],
+    "ic_razao": [
+     [
+      1.18489,
+      0.921874,
+      0.77388,
+      0.684318,
+      0.71602,
+      0.722996,
+      1.32393,
+      1.09673,
+      1.19043,
+      1.04198,
+      1.23646,
+      1.41742,
+      1.12587,
+      0.877175,
+      0.631592,
+      0.736165,
+      0.464485
+     ],
+     [
+      1.36705,
+      0.980501,
+      0.816238,
+      0.711933,
+      0.724924,
+      0.736404,
+      1.38407,
+      1.12132,
+      1.22315,
+      1.08323,
+      1.29411,
+      1.51417,
+      1.21157,
+      1.05815,
+      0.996819,
+      1.84515,
+      2.1881
+     ]
+    ],
+    "momentos": {
+     "gotas": 0.93565,
+     "agua": 0.9372,
+     "refletividade": 1.10168
+    }
+   },
+   {
+    "de": 2.5,
+    "ate": 10,
+    "minutos": 11081,
+    "dias": 405,
+    "gotas_rd80": 5788009,
+    "gotas_parsivel2": 6573473,
+    "n_rd80": [
+     836.679,
+     674.247,
+     502.693,
+     410.953,
+     404.243,
+     358.324,
+     307.499,
+     146.614,
+     68.804,
+     27.5865,
+     14.0519,
+     7.1557,
+     2.00892,
+     0.39165,
+     0.085714,
+     0.0210692,
+     0.00519491
+    ],
+    "n_parsivel2": [
+     597.555,
+     694.048,
+     643.559,
+     575.002,
+     638.257,
+     486.21,
+     258.111,
+     128.741,
+     53.4823,
+     23.8101,
+     10.5255,
+     4.6976,
+     1.55874,
+     0.36923,
+     0.0813835,
+     0.0233828,
+     0.00741648
+    ],
+    "razao": [
+     1.40017,
+     0.97147,
+     0.781114,
+     0.714698,
+     0.633355,
+     0.736973,
+     1.19135,
+     1.13883,
+     1.28648,
+     1.1586,
+     1.33503,
+     1.52327,
+     1.28881,
+     1.06072,
+     1.05321,
+     0.901057,
+     0.700456
+    ],
+    "ic_razao": [
+     [
+      1.3208,
+      0.956296,
+      0.762704,
+      0.698716,
+      0.626382,
+      0.729209,
+      1.16064,
+      1.12467,
+      1.26745,
+      1.14473,
+      1.30489,
+      1.48709,
+      1.26344,
+      1.0165,
+      0.984505,
+      0.804211,
+      0.52175
+     ],
+     [
+      1.4893,
+      0.988424,
+      0.80096,
+      0.729794,
+      0.63985,
+      0.743695,
+      1.22374,
+      1.15473,
+      1.30935,
+      1.17577,
+      1.37264,
+      1.5687,
+      1.31708,
+      1.11041,
+      1.13286,
+      1.01772,
+      0.922008
+     ]
+    ],
+    "momentos": {
+     "gotas": 0.928558,
+     "agua": 1.01585,
+     "refletividade": 1.17891
+    }
+   },
+   {
+    "de": 10,
+    "ate": 50,
+    "minutos": 4827,
+    "dias": 328,
+    "gotas_rd80": 4589279,
+    "gotas_parsivel2": 6327828,
+    "n_rd80": [
+     562.663,
+     602.133,
+     503.698,
+     452.542,
+     458.271,
+     570.684,
+     517.229,
+     423.666,
+     306.46,
+     178.036,
+     103.313,
+     61.5053,
+     19.3764,
+     4.58325,
+     1.32231,
+     0.412266,
+     0.110733
+    ],
+    "n_parsivel2": [
+     1209.95,
+     1202.86,
+     975.556,
+     853.974,
+     915.864,
+     832.44,
+     613.727,
+     436.789,
+     263.409,
+     151.949,
+     79.724,
+     38.9946,
+     14.1751,
+     4.17299,
+     1.32801,
+     0.425536,
+     0.147554
+    ],
+    "razao": [
+     0.465031,
+     0.500585,
+     0.516319,
+     0.529925,
+     0.50037,
+     0.685556,
+     0.842768,
+     0.969956,
+     1.16344,
+     1.17169,
+     1.29589,
+     1.57728,
+     1.36693,
+     1.09831,
+     0.995705,
+     0.968815,
+     0.750459
+    ],
+    "ic_razao": [
+     [
+      0.428821,
+      0.479656,
+      0.501982,
+      0.51986,
+      0.492951,
+      0.680909,
+      0.829905,
+      0.956831,
+      1.1479,
+      1.15819,
+      1.27689,
+      1.5509,
+      1.34579,
+      1.07307,
+      0.956789,
+      0.90832,
+      0.68561
+     ],
+     [
+      0.506847,
+      0.523089,
+      0.530914,
+      0.540132,
+      0.507881,
+      0.690249,
+      0.855636,
+      0.983265,
+      1.18027,
+      1.18611,
+      1.31645,
+      1.60416,
+      1.38768,
+      1.12403,
+      1.03618,
+      1.03073,
+      0.813584
+     ]
+    ],
+    "momentos": {
+     "gotas": 0.685793,
+     "agua": 1.05172,
+     "refletividade": 1.17359
+    }
+   },
+   {
+    "de": 50,
+    "ate": null,
+    "minutos": 740,
+    "dias": 125,
+    "gotas_rd80": 1012997,
+    "gotas_parsivel2": 2166951,
+    "n_rd80": [
+     29.1489,
+     117.929,
+     191.151,
+     317.413,
+     406.149,
+     590.949,
+     543.203,
+     509.597,
+     472.281,
+     407.229,
+     301.128,
+     226.461,
+     104.271,
+     35.6656,
+     11.526,
+     3.30899,
+     0.779546
+    ],
+    "n_parsivel2": [
+     3252.08,
+     3450.35,
+     2572.68,
+     1985.18,
+     1638.55,
+     1227.65,
+     883.782,
+     687.958,
+     511.861,
+     398.245,
+     281.468,
+     175.059,
+     84.3585,
+     33.7999,
+     12.0495,
+     4.03221,
+     1.3637
+    ],
+    "razao": [
+     0.00896317,
+     0.0341787,
+     0.0743003,
+     0.159891,
+     0.247871,
+     0.481367,
+     0.614635,
+     0.740739,
+     0.922674,
+     1.02256,
+     1.06985,
+     1.29362,
+     1.23604,
+     1.0552,
+     0.956552,
+     0.820638,
+     0.571642
+    ],
+    "ic_razao": [
+     [
+      0.00711316,
+      0.0291625,
+      0.064925,
+      0.145531,
+      0.23057,
+      0.461731,
+      0.592064,
+      0.722912,
+      0.907546,
+      1.00434,
+      1.05031,
+      1.2633,
+      1.20476,
+      1.02293,
+      0.900829,
+      0.743768,
+      0.471504
+     ],
+     [
+      0.0114872,
+      0.0406538,
+      0.085555,
+      0.176257,
+      0.267156,
+      0.502045,
+      0.6381,
+      0.760289,
+      0.938275,
+      1.04203,
+      1.09271,
+      1.32555,
+      1.26492,
+      1.08659,
+      1.00811,
+      0.894833,
+      0.67669
+     ]
+    ],
+    "momentos": {
+     "gotas": 0.338296,
+     "agua": 0.936559,
+     "refletividade": 1.01146
+    }
+   }
+  ],
+  "tempo_morto": {
+   "faixas": [
+    {
+     "de": 0.5,
+     "ate": 2.5,
+     "minutos": 18109,
+     "pequenas": 0.927562,
+     "grandes": 1.18485
+    },
+    {
+     "de": 2.5,
+     "ate": 10,
+     "minutos": 11081,
+     "pequenas": 0.898487,
+     "grandes": 1.26971
+    },
+    {
+     "de": 10,
+     "ate": 50,
+     "minutos": 4827,
+     "pequenas": 0.50004,
+     "grandes": 1.22052
+    },
+    {
+     "de": 50,
+     "ate": null,
+     "minutos": 740,
+     "pequenas": 0.0823167,
+     "grandes": 1.051
+    }
+   ],
+   "queda_das_pequenas": 0.515001,
+   "variacao_das_grandes": 0.01568,
+   "aparece": true
+  }
+ },
+ "investigacao": {
+  "situacao": {
+   "concordam": 512,
+   "divergem": 349,
+   "sem_par": 41,
+   "limite": 25
+  },
+  "suspeitos": {
+   "rd80": {
+    "surto": 15,
+    "tempo_morto": 1
+   },
+   "met_campina": {
+    "entupido": 324,
+    "basculadas_sem_chuva": 6
+   }
+  },
+  "confianca": {
+   "media": 195,
+   "alta": 151,
+   "baixa": 3
+  },
+  "sem_explicacao": [
+   "E0479",
+   "E0481",
+   "E0521"
+  ]
+ },
+ "energia": {
+  "minutos": 794,
+  "mm": 458.527,
+  "episodios": 57,
+  "perto_min": 5,
+  "com_falha_nos_outros": 30,
+  "minutos_com_falha": 0.399244,
+  "ao_acaso": 0.00280213,
+  "por_mes": {
+   "2023-03": {
+    "minutos": 3,
+    "mm": 1.6
+   },
+   "2023-04": {
+    "minutos": 2,
+    "mm": 1.1
+   },
+   "2023-06": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2023-07": {
+    "minutos": 7,
+    "mm": 4.7
+   },
+   "2023-08": {
+    "minutos": 4,
+    "mm": 2.1
+   },
+   "2023-09": {
+    "minutos": 645,
+    "mm": 366.6
+   },
+   "2023-10": {
+    "minutos": 56,
+    "mm": 30.9
+   },
+   "2023-12": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2024-12": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2025-03": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2025-04": {
+    "minutos": 2,
+    "mm": 1.0
+   },
+   "2025-05": {
+    "minutos": 2,
+    "mm": 1.0
+   },
+   "2025-06": {
+    "minutos": 2,
+    "mm": 1.0
+   },
+   "2025-07": {
+    "minutos": 3,
+    "mm": 1.5
+   },
+   "2025-10": {
+    "minutos": 52,
+    "mm": 39.0
+   },
+   "2025-12": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2026-01": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2026-02": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2026-04": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2026-07": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2026-08": {
+    "minutos": 1,
+    "mm": 0.5
+   },
+   "2026-09": {
+    "minutos": 2,
+    "mm": 1.0
+   },
+   "2026-10": {
+    "minutos": 3,
+    "mm": 1.5
+   },
+   "2026-12": {
+    "minutos": 1,
+    "mm": 0.5
+   }
+  }
+ },
+ "testemunha": {
+  "queda_c": 1.0,
+  "grupos": {
+   "chuva_confirmada": {
+    "n": 176,
+    "mediana_c": 4.22867,
+    "fracao_que_esfriou": 0.880682
+   },
+   "so_o_rd80_viu": {
+    "n": 117,
+    "mediana_c": 3.57866,
+    "fracao_que_esfriou": 0.837607
+   },
+   "horas_secas": {
+    "n": 2000,
+    "mediana_c": 0.585167,
+    "fracao_que_esfriou": 0.3615
+   }
+  },
+  "parcela_de_chuva": 0.917033,
+  "ic": [
+   0.764575,
+   1.07568
+  ]
+ },
+ "vento": [
+  {
+   "par": [
+    "rd80",
+    "met_campina"
+   ],
+   "vento": "até 1",
+   "janelas": 1508,
+   "metricas": {
+    "n": 1508,
+    "soma_x": 1926.2,
+    "soma_y": 2174.05,
+    "razao": 0.885996,
+    "vies": -0.164356,
+    "mae": 0.281723,
+    "rmse": 0.43626,
+    "r": 0.96643,
+    "vies_rel": -0.114004,
+    "mae_rel": 0.195414,
+    "ic_razao": [
+     0.868875,
+     0.906375
+    ],
+    "ic_vies": [
+     -0.189983,
+     -0.134693
+    ],
+    "ic_mae": [
+     0.257718,
+     0.310706
+    ]
+   }
+  },
+  {
+   "par": [
+    "rd80",
+    "met_campina"
+   ],
+   "vento": "1 a 2",
+   "janelas": 724,
+   "metricas": {
+    "n": 724,
+    "soma_x": 2013.95,
+    "soma_y": 2251.92,
+    "razao": 0.894328,
+    "vies": -0.32868,
+    "mae": 0.542177,
+    "rmse": 0.859628,
+    "r": 0.988505,
+    "vies_rel": -0.105672,
+    "mae_rel": 0.174312,
+    "ic_razao": [
+     0.882876,
+     0.908376
+    ],
+    "ic_vies": [
+     -0.39289,
+     -0.2652
+    ],
+    "ic_mae": [
+     0.483709,
+     0.612945
+    ]
+   }
+  },
+  {
+   "par": [
+    "rd80",
+    "met_campina"
+   ],
+   "vento": "2 a 4",
+   "janelas": 79,
+   "metricas": {
+    "n": 79,
+    "soma_x": 311.079,
+    "soma_y": 353.821,
+    "razao": 0.879198,
+    "vies": -0.54104,
+    "mae": 0.754994,
+    "rmse": 1.15177,
+    "r": 0.985837,
+    "vies_rel": -0.120802,
+    "mae_rel": 0.168573,
+    "ic_razao": [
+     0.843823,
+     0.922408
+    ],
+    "ic_vies": [
+     -0.816653,
+     -0.286366
+    ],
+    "ic_mae": [
+     0.551048,
+     1.00485
+    ]
+   }
+  },
+  {
+   "par": [
+    "rd80",
+    "met_campina"
+   ],
+   "vento": "acima de 4",
+   "janelas": 0,
+   "metricas": null
+  },
+  {
+   "par": [
+    "rd80",
+    "parsivel2"
+   ],
+   "vento": "até 1",
+   "janelas": 999,
+   "metricas": {
+    "n": 999,
+    "soma_x": 1402.7,
+    "soma_y": 1349.32,
+    "razao": 1.03957,
+    "vies": 0.0534395,
+    "mae": 0.0863494,
+    "rmse": 0.1355,
+    "r": 0.99551,
+    "vies_rel": 0.0395653,
+    "mae_rel": 0.0639309,
+    "ic_razao": [
+     1.03267,
+     1.04702
+    ],
+    "ic_vies": [
+     0.0438205,
+     0.0640454
+    ],
+    "ic_mae": [
+     0.0783315,
+     0.0945664
+    ]
+   }
+  },
+  {
+   "par": [
+    "rd80",
+    "parsivel2"
+   ],
+   "vento": "1 a 2",
+   "janelas": 588,
+   "metricas": {
+    "n": 588,
+    "soma_x": 1680.39,
+    "soma_y": 1592.58,
+    "razao": 1.05513,
+    "vies": 0.149324,
+    "mae": 0.216719,
+    "rmse": 0.31782,
+    "r": 0.994905,
+    "vies_rel": 0.055132,
+    "mae_rel": 0.0800151,
+    "ic_razao": [
+     1.04107,
+     1.06864
+    ],
+    "ic_vies": [
+     0.118238,
+     0.176359
+    ],
+    "ic_mae": [
+     0.194341,
+     0.239455
+    ]
+   }
+  },
+  {
+   "par": [
+    "rd80",
+    "parsivel2"
+   ],
+   "vento": "2 a 4",
+   "janelas": 69,
+   "metricas": {
+    "n": 69,
+    "soma_x": 271.681,
+    "soma_y": 264.61,
+    "razao": 1.02672,
+    "vies": 0.102469,
+    "mae": 0.381794,
+    "rmse": 0.539528,
+    "r": 0.988202,
+    "vies_rel": 0.0267199,
+    "mae_rel": 0.0995568,
+    "ic_razao": [
+     0.987653,
+     1.06912
+    ],
+    "ic_vies": [
+     -0.0577151,
+     0.231504
+    ],
+    "ic_mae": [
+     0.286506,
+     0.496655
+    ]
+   }
+  },
+  {
+   "par": [
+    "rd80",
+    "parsivel2"
+   ],
+   "vento": "acima de 4",
+   "janelas": 0,
+   "metricas": null
+  }
+ ],
+ "tempo_seco": {
+  "minutos": 968740,
+  "com_gotas": 71754,
+  "fracao": 0.0740694,
+  "gotas_por_hora": 47.4713,
+  "parcela_na_menor_classe": 0.803536,
+  "mm": 164.52,
+  "mm_total": 7971.48,
+  "falsa_chuva_min": {
+   "surto": 794,
+   "botao": 0,
+   "pancada": 155,
+   "outra": 423
+  },
+  "falsa_chuva_mm": 460.22,
+  "por_vento": [
+   {
+    "vento": "até 1",
+    "minutos": 780358,
+    "fracao": 0.0629327
+   },
+   {
+    "vento": "1 a 2",
+    "minutos": 149864,
+    "fracao": 0.122324
+   },
+   {
+    "vento": "2 a 4",
+    "minutos": 10973,
+    "fracao": 0.107992
+   },
+   {
+    "vento": "acima de 4",
+    "minutos": 1,
+    "fracao": 0.0
+   }
+  ]
+ },
+ "marcacoes": [
+  {
+   "recorte": "todos",
+   "minutos_fora": 0,
+   "minutos_de_chuva_fora": 0,
+   "mm_fora": 0.0,
+   "met_campina": {
+    "n": 891,
+    "razao": 0.885478,
+    "vies": -0.650297,
+    "mae": 0.868236,
+    "r": 0.987565
+   },
+   "parsivel2": {
+    "n": 773,
+    "razao": 1.07982,
+    "vies": 0.372855,
+    "mae": 0.497301,
+    "r": 0.972314
+   }
+  },
+  {
+   "recorte": "sem_poucas_gotas",
+   "minutos_fora": 131410,
+   "minutos_de_chuva_fora": 131410,
+   "mm_fora": 8.92647,
+   "met_campina": {
+    "n": 904,
+    "razao": 0.899806,
+    "vies": -0.558884,
+    "mae": 0.930215,
+    "r": 0.982859
+   },
+   "parsivel2": {
+    "n": 773,
+    "razao": 1.0798,
+    "vies": 0.372432,
+    "mae": 0.497043,
+    "r": 0.972318
+   }
+  },
+  {
+   "recorte": "sem_marca_de_tempo",
+   "minutos_fora": 92,
+   "minutos_de_chuva_fora": 15,
+   "mm_fora": 0.00657909,
+   "met_campina": {
+    "n": 913,
+    "razao": 0.89948,
+    "vies": -0.55751,
+    "mae": 0.926217,
+    "r": 0.982896
+   },
+   "parsivel2": {
+    "n": 777,
+    "razao": 1.08007,
+    "vies": 0.37277,
+    "mae": 0.496576,
+    "r": 0.972349
+   }
+  },
+  {
+   "recorte": "sem_falsa_chuva",
+   "minutos_fora": 1372,
+   "minutos_de_chuva_fora": 1372,
+   "mm_fora": 460.22,
+   "met_campina": {
+    "n": 888,
+    "razao": 0.883605,
+    "vies": -0.663694,
+    "mae": 0.861813,
+    "r": 0.987916
+   },
+   "parsivel2": {
+    "n": 747,
+    "razao": 1.03676,
+    "vies": 0.178005,
+    "mae": 0.306806,
+    "r": 0.995265
+   }
+  }
+ ],
+ "tendencia": [
+  {
+   "trimestre": "2022Q4",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 27,
+     "razao": 0.846814,
+     "ic_razao": [
+      0.834466,
+      0.867289
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 29,
+     "razao": 1.05634,
+     "ic_razao": [
+      1.02303,
+      1.0951
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 27,
+     "razao": 0.802569,
+     "ic_razao": [
+      0.765564,
+      0.836405
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.9425,
+    "erro_antes": 0.210653,
+    "erro_depois": 0.0872823,
+    "minutos": 2009
+   }
+  },
+  {
+   "trimestre": "2023Q1",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 89,
+     "razao": 0.845074,
+     "ic_razao": [
+      0.838728,
+      0.852506
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 89,
+     "razao": 1.02513,
+     "ic_razao": [
+      1.01357,
+      1.03566
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 89,
+     "razao": 0.82436,
+     "ic_razao": [
+      0.815951,
+      0.834237
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.95,
+    "erro_antes": 0.211481,
+    "erro_depois": 0.0980089,
+    "minutos": 9373
+   }
+  },
+  {
+   "trimestre": "2023Q2",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 69,
+     "razao": 0.85161,
+     "ic_razao": [
+      0.841034,
+      0.865719
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 69,
+     "razao": 1.04782,
+     "ic_razao": [
+      1.03373,
+      1.06253
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 69,
+     "razao": 0.812747,
+     "ic_razao": [
+      0.803491,
+      0.82423
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.9475,
+    "erro_antes": 0.187974,
+    "erro_depois": 0.0761221,
+    "minutos": 4086
+   }
+  },
+  {
+   "trimestre": "2023Q3",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 25,
+     "razao": 0.838154,
+     "ic_razao": [
+      0.787071,
+      0.900801
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 24,
+     "razao": 1.0085,
+     "ic_razao": [
+      0.956097,
+      1.06463
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 26,
+     "razao": 0.828774,
+     "ic_razao": [
+      0.809143,
+      0.861638
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.9525,
+    "erro_antes": 0.1484,
+    "erro_depois": 0.0781278,
+    "minutos": 838
+   }
+  },
+  {
+   "trimestre": "2023Q4",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 25,
+     "razao": 0.90748,
+     "ic_razao": [
+      0.839877,
+      1.01834
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 27,
+     "razao": 1.05495,
+     "ic_razao": [
+      1.04246,
+      1.07311
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 17,
+     "razao": 0.9101,
+     "ic_razao": [
+      0.82144,
+      1.05396
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.9475,
+    "erro_antes": 0.184198,
+    "erro_depois": 0.0814175,
+    "minutos": 2227
+   }
+  },
+  {
+   "trimestre": "2024Q1",
+   "pares": {
+    "rd80 x parsivel2": {
+     "n": 69,
+     "razao": 1.05121,
+     "ic_razao": [
+      1.03492,
+      1.06717
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.94,
+    "erro_antes": 0.220582,
+    "erro_depois": 0.0757357,
+    "minutos": 5321
+   }
+  },
+  {
+   "trimestre": "2024Q2",
+   "pares": {
+    "rd80 x parsivel2": {
+     "n": 67,
+     "razao": 1.05623,
+     "ic_razao": [
+      1.03631,
+      1.07716
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.9425,
+    "erro_antes": 0.209484,
+    "erro_depois": 0.0853508,
+    "minutos": 3022
+   }
+  },
+  {
+   "trimestre": "2024Q3",
+   "pares": {},
+   "diametro": null
+  },
+  {
+   "trimestre": "2024Q4",
+   "pares": {},
+   "diametro": null
+  },
+  {
+   "trimestre": "2025Q1",
+   "pares": {},
+   "diametro": null
+  },
+  {
+   "trimestre": "2025Q2",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 9,
+     "razao": 1.05236,
+     "ic_razao": [
+      0.989591,
+      1.23459
+     ]
+    }
+   },
+   "diametro": null
+  },
+  {
+   "trimestre": "2025Q3",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 35,
+     "razao": 0.949541,
+     "ic_razao": [
+      0.902313,
+      1.03199
+     ]
+    }
+   },
+   "diametro": null
+  },
+  {
+   "trimestre": "2025Q4",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 51,
+     "razao": 0.888229,
+     "ic_razao": [
+      0.872005,
+      0.907423
+     ]
+    }
+   },
+   "diametro": null
+  },
+  {
+   "trimestre": "2026Q1",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 67,
+     "razao": 0.892318,
+     "ic_razao": [
+      0.879635,
+      0.913302
+     ]
+    }
+   },
+   "diametro": null
+  },
+  {
+   "trimestre": "2026Q2",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 81,
+     "razao": 0.892457,
+     "ic_razao": [
+      0.880208,
+      0.905813
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 70,
+     "razao": 1.01413,
+     "ic_razao": [
+      0.996467,
+      1.0311
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 70,
+     "razao": 0.879656,
+     "ic_razao": [
+      0.869504,
+      0.890907
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.955,
+    "erro_antes": 0.159335,
+    "erro_depois": 0.0804894,
+    "minutos": 4905
+   }
+  },
+  {
+   "trimestre": "2026Q3",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 16,
+     "razao": 0.942243,
+     "ic_razao": [
+      0.902027,
+      1.04837
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 14,
+     "razao": 1.01125,
+     "ic_razao": [
+      0.948819,
+      1.11401
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 14,
+     "razao": 0.928665,
+     "ic_razao": [
+      0.876792,
+      0.969302
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.9425,
+    "erro_antes": 0.167455,
+    "erro_depois": 0.0698438,
+    "minutos": 501
+   }
+  },
+  {
+   "trimestre": "2026Q4",
+   "pares": {
+    "rd80 x met_campina": {
+     "n": 18,
+     "razao": 0.897297,
+     "ic_razao": [
+      0.878946,
+      0.940419
+     ]
+    },
+    "rd80 x parsivel2": {
+     "n": 11,
+     "razao": 1.02598,
+     "ic_razao": [
+      0.999898,
+      1.06818
+     ]
+    },
+    "parsivel2 x met_campina": {
+     "n": 12,
+     "razao": 0.893349,
+     "ic_razao": [
+      0.866897,
+      0.933766
+     ]
+    }
+   },
+   "diametro": {
+    "escala": 0.9725,
+    "erro_antes": 0.127687,
+    "erro_depois": 0.0892795,
+    "minutos": 819
+   }
+  }
+ ],
+ "parecer": {
+  "meses": [
+   {
+    "aparelho": "rd80",
+    "mes": "2022-12",
+    "cobertura": 1.0,
+    "mm": 324.277,
+    "eventos": 29,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.947994,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-01",
+    "cobertura": 1.0,
+    "mm": 255.351,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.923991,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-02",
+    "cobertura": 1.0,
+    "mm": 306.849,
+    "eventos": 34,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.9321,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-03",
+    "cobertura": 0.980668,
+    "mm": 318.945,
+    "eventos": 31,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.922953,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-04",
+    "cobertura": 1.0,
+    "mm": 228.535,
+    "eventos": 25,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.940865,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-05",
+    "cobertura": 1.0,
+    "mm": 228.182,
+    "eventos": 30,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.938509,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-06",
+    "cobertura": 1.0,
+    "mm": 76.6565,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.938967,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-07",
+    "cobertura": 1.0,
+    "mm": 90.5518,
+    "eventos": 17,
+    "suspeitos": 2,
+    "sem_maioria": 0,
+    "razao": 0.991546,
+    "causa": "surto",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-08",
+    "cobertura": 1.0,
+    "mm": 10.3943,
+    "eventos": 4,
+    "suspeitos": 1,
+    "sem_maioria": 0,
+    "razao": 1.32021,
+    "causa": "surto",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-09",
+    "cobertura": 0.999954,
+    "mm": 441.19,
+    "eventos": 14,
+    "suspeitos": 7,
+    "sem_maioria": 0,
+    "razao": 2.83285,
+    "causa": "surto",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-10",
+    "cobertura": 0.996438,
+    "mm": 93.5802,
+    "eventos": 14,
+    "suspeitos": 5,
+    "sem_maioria": 0,
+    "razao": 1.27134,
+    "causa": "surto",
+    "parecer": "com ressalva"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-11",
+    "cobertura": 0.999537,
+    "mm": 47.8919,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.837405,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2023-12",
+    "cobertura": 0.895811,
+    "mm": 328.031,
+    "eventos": 22,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.03222,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-01",
+    "cobertura": 1.0,
+    "mm": 148.864,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.02438,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-02",
+    "cobertura": 0.997414,
+    "mm": 147.367,
+    "eventos": 18,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.07704,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-03",
+    "cobertura": 0.907392,
+    "mm": 280.365,
+    "eventos": 27,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.05443,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-04",
+    "cobertura": 0.943171,
+    "mm": 174.403,
+    "eventos": 29,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.0555,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-05",
+    "cobertura": 0.949306,
+    "mm": 232.992,
+    "eventos": 36,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.05936,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-06",
+    "cobertura": 0.980417,
+    "mm": 101.246,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.06274,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-07",
+    "cobertura": 0.693593,
+    "mm": 25.1554,
+    "eventos": 8,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.13506,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-08",
+    "cobertura": 0.770587,
+    "mm": 30.7217,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-09",
+    "cobertura": 0.942986,
+    "mm": 12.4835,
+    "eventos": 2,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-10",
+    "cobertura": 0.681048,
+    "mm": 28.9478,
+    "eventos": 6,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-11",
+    "cobertura": 0.807986,
+    "mm": 29.4205,
+    "eventos": 6,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.899675,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2024-12",
+    "cobertura": 0.953293,
+    "mm": 242.467,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 2,
+    "razao": 0.936252,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-01",
+    "cobertura": 0.99991,
+    "mm": 174.239,
+    "eventos": 20,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-02",
+    "cobertura": 0.567163,
+    "mm": 191.795,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 1,
+    "razao": 1.17525,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-03",
+    "cobertura": 1.0,
+    "mm": 352.539,
+    "eventos": 30,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.15724,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-04",
+    "cobertura": 0.999028,
+    "mm": 254.67,
+    "eventos": 34,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-05",
+    "cobertura": 0.946953,
+    "mm": 162.775,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-06",
+    "cobertura": 0.999861,
+    "mm": 134.256,
+    "eventos": 28,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.05236,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-07",
+    "cobertura": 0.998253,
+    "mm": 78.8067,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.04572,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-08",
+    "cobertura": 0.744624,
+    "mm": 66.9173,
+    "eventos": 7,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.87458,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-09",
+    "cobertura": 0.946458,
+    "mm": 69.1398,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.931991,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-10",
+    "cobertura": 0.785641,
+    "mm": 138.426,
+    "eventos": 13,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.904495,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-11",
+    "cobertura": 0.999745,
+    "mm": 140.494,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.888945,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2025-12",
+    "cobertura": 0.990211,
+    "mm": 214.274,
+    "eventos": 21,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.880613,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-01",
+    "cobertura": 0.985125,
+    "mm": 217.235,
+    "eventos": 25,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.90997,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-02",
+    "cobertura": 0.999752,
+    "mm": 252.396,
+    "eventos": 25,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.877483,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-03",
+    "cobertura": 0.999866,
+    "mm": 170.825,
+    "eventos": 18,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.892513,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-04",
+    "cobertura": 0.999931,
+    "mm": 282.405,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.905709,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-05",
+    "cobertura": 0.995632,
+    "mm": 329.117,
+    "eventos": 40,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.955294,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-06",
+    "cobertura": 0.999792,
+    "mm": 189.406,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.964966,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-07",
+    "cobertura": 0.999642,
+    "mm": 88.8667,
+    "eventos": 11,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.956802,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-08",
+    "cobertura": 0.989427,
+    "mm": 9.04076,
+    "eventos": 1,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.05466,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-09",
+    "cobertura": 1.0,
+    "mm": 16.9379,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.0762,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-10",
+    "cobertura": 0.998813,
+    "mm": 62.6926,
+    "eventos": 7,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.909851,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-11",
+    "cobertura": 0.879282,
+    "mm": 72.8867,
+    "eventos": 6,
+    "suspeitos": 1,
+    "sem_maioria": 0,
+    "razao": 0.878024,
+    "causa": "tempo_morto",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "rd80",
+    "mes": "2026-12",
+    "cobertura": 0.978914,
+    "mm": 96.4707,
+    "eventos": 6,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.898602,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2022-12",
+    "cobertura": 0.999978,
+    "mm": 306.876,
+    "eventos": 29,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.873354,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-01",
+    "cobertura": 1.0,
+    "mm": 251.112,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.905931,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-02",
+    "cobertura": 1.0,
+    "mm": 297.495,
+    "eventos": 34,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.888994,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-03",
+    "cobertura": 0.973589,
+    "mm": 308.668,
+    "eventos": 31,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.88827,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-04",
+    "cobertura": 0.998889,
+    "mm": 216.208,
+    "eventos": 25,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.87305,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-05",
+    "cobertura": 1.0,
+    "mm": 218.125,
+    "eventos": 30,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.881288,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-06",
+    "cobertura": 0.998866,
+    "mm": 74.0912,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.882198,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-07",
+    "cobertura": 0.989785,
+    "mm": 82.5841,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.895921,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-08",
+    "cobertura": 1.0,
+    "mm": 7.29015,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.906589,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-09",
+    "cobertura": 0.731875,
+    "mm": 46.5718,
+    "eventos": 13,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.914605,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-10",
+    "cobertura": 0.746752,
+    "mm": 4.94707,
+    "eventos": 7,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.888816,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-11",
+    "cobertura": 0.564792,
+    "mm": 14.631,
+    "eventos": 3,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.916913,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2023-12",
+    "cobertura": 0.892406,
+    "mm": 310.117,
+    "eventos": 22,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.936319,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-01",
+    "cobertura": 1.0,
+    "mm": 144.965,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.97825,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-02",
+    "cobertura": 0.997246,
+    "mm": 138.38,
+    "eventos": 18,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.935769,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-03",
+    "cobertura": 0.859207,
+    "mm": 265.103,
+    "eventos": 27,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.948377,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-04",
+    "cobertura": 0.942847,
+    "mm": 164.891,
+    "eventos": 29,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.947419,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-05",
+    "cobertura": 0.772805,
+    "mm": 120.025,
+    "eventos": 27,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.946967,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-06",
+    "cobertura": 0.73537,
+    "mm": 74.7836,
+    "eventos": 11,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.954426,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-07",
+    "cobertura": 0.316935,
+    "mm": 14.3321,
+    "eventos": 5,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.93794,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-08",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-09",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-10",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-11",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2024-12",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-01",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-02",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-03",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-04",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-05",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-06",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-07",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-08",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-09",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-10",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-11",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2025-12",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-01",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-02",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-03",
+    "cobertura": 0.0,
+    "mm": 0.0,
+    "eventos": 0,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": null,
+    "causa": "",
+    "parecer": "sem dado"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-04",
+    "cobertura": 0.536944,
+    "mm": 148.535,
+    "eventos": 13,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.949795,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-05",
+    "cobertura": 0.788194,
+    "mm": 321.197,
+    "eventos": 40,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.934329,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-06",
+    "cobertura": 0.999745,
+    "mm": 180.775,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.906125,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-07",
+    "cobertura": 0.788889,
+    "mm": 78.5368,
+    "eventos": 9,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.963798,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-08",
+    "cobertura": 0.988015,
+    "mm": 7.50123,
+    "eventos": 1,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.956375,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-09",
+    "cobertura": 0.997824,
+    "mm": 14.3933,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.920108,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-10",
+    "cobertura": 0.652599,
+    "mm": 9.97463,
+    "eventos": 2,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.995952,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-11",
+    "cobertura": 0.879398,
+    "mm": 77.0973,
+    "eventos": 6,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.91507,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "parsivel2",
+    "mes": "2026-12",
+    "cobertura": 0.64678,
+    "mm": 31.2915,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.927833,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2022-12",
+    "cobertura": 0.903248,
+    "mm": 353.314,
+    "eventos": 27,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.21257,
+    "causa": "",
+    "parecer": "com ressalva"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-01",
+    "cobertura": 0.968212,
+    "mm": 296.418,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.18595,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-02",
+    "cobertura": 1.0,
+    "mm": 359.918,
+    "eventos": 34,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.19687,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-03",
+    "cobertura": 0.993235,
+    "mm": 381.762,
+    "eventos": 31,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.20871,
+    "causa": "",
+    "parecer": "com ressalva"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-04",
+    "cobertura": 0.999514,
+    "mm": 266.192,
+    "eventos": 25,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.20614,
+    "causa": "",
+    "parecer": "com ressalva"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-05",
+    "cobertura": 1.0,
+    "mm": 264.922,
+    "eventos": 30,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.19873,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-06",
+    "cobertura": 0.997986,
+    "mm": 87.884,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.19706,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-07",
+    "cobertura": 0.989651,
+    "mm": 99.06,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.17659,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-08",
+    "cobertura": 0.879122,
+    "mm": 6.858,
+    "eventos": 3,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.99677,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-09",
+    "cobertura": 0.833264,
+    "mm": 67.056,
+    "eventos": 7,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.24916,
+    "causa": "",
+    "parecer": "com ressalva"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-10",
+    "cobertura": 0.996281,
+    "mm": 73.66,
+    "eventos": 9,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.17815,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-11",
+    "cobertura": 1.0,
+    "mm": 57.15,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.21789,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2023-12",
+    "cobertura": 0.840479,
+    "mm": 268.986,
+    "eventos": 18,
+    "suspeitos": 6,
+    "sem_maioria": 0,
+    "razao": 0.858118,
+    "causa": "entupido",
+    "parecer": "com ressalva"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-01",
+    "cobertura": 0.98069,
+    "mm": 20.32,
+    "eventos": 23,
+    "suspeitos": 19,
+    "sem_maioria": 0,
+    "razao": 0.180819,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-02",
+    "cobertura": 0.998946,
+    "mm": 0.0,
+    "eventos": 18,
+    "suspeitos": 17,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-03",
+    "cobertura": 0.937702,
+    "mm": 0.762,
+    "eventos": 27,
+    "suspeitos": 27,
+    "sem_maioria": 0,
+    "razao": 0.00291896,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-04",
+    "cobertura": 0.790509,
+    "mm": 0.0,
+    "eventos": 26,
+    "suspeitos": 26,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-05",
+    "cobertura": 0.961178,
+    "mm": 1.524,
+    "eventos": 36,
+    "suspeitos": 35,
+    "sem_maioria": 0,
+    "razao": 0.00695534,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-06",
+    "cobertura": 0.822176,
+    "mm": 0.0,
+    "eventos": 14,
+    "suspeitos": 13,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-07",
+    "cobertura": 0.967137,
+    "mm": 0.0,
+    "eventos": 8,
+    "suspeitos": 7,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-08",
+    "cobertura": 0.909073,
+    "mm": 0.508,
+    "eventos": 4,
+    "suspeitos": 4,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-09",
+    "cobertura": 1.0,
+    "mm": 0.0,
+    "eventos": 2,
+    "suspeitos": 2,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-10",
+    "cobertura": 1.0,
+    "mm": 0.0,
+    "eventos": 6,
+    "suspeitos": 6,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-11",
+    "cobertura": 0.999815,
+    "mm": 29.212,
+    "eventos": 6,
+    "suspeitos": 4,
+    "sem_maioria": 0,
+    "razao": 0.619019,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2024-12",
+    "cobertura": 0.99711,
+    "mm": 52.07,
+    "eventos": 24,
+    "suspeitos": 21,
+    "sem_maioria": 2,
+    "razao": 0.125713,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-01",
+    "cobertura": 0.845453,
+    "mm": 0.0,
+    "eventos": 20,
+    "suspeitos": 20,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-02",
+    "cobertura": 0.803695,
+    "mm": 29.718,
+    "eventos": 17,
+    "suspeitos": 16,
+    "sem_maioria": 1,
+    "razao": 0.092381,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-03",
+    "cobertura": 0.964001,
+    "mm": 75.946,
+    "eventos": 30,
+    "suspeitos": 29,
+    "sem_maioria": 0,
+    "razao": 0.223106,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-04",
+    "cobertura": 0.999028,
+    "mm": 0.0,
+    "eventos": 34,
+    "suspeitos": 34,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-05",
+    "cobertura": 0.949507,
+    "mm": 0.0,
+    "eventos": 24,
+    "suspeitos": 24,
+    "sem_maioria": 0,
+    "razao": 0.0,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-06",
+    "cobertura": 0.954583,
+    "mm": 50.75,
+    "eventos": 28,
+    "suspeitos": 19,
+    "sem_maioria": 0,
+    "razao": 0.441412,
+    "causa": "entupido",
+    "parecer": "não usar"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-07",
+    "cobertura": 0.985663,
+    "mm": 72.877,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.956277,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-08",
+    "cobertura": 0.822917,
+    "mm": 80.591,
+    "eventos": 7,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.14341,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-09",
+    "cobertura": 1.0,
+    "mm": 73.283,
+    "eventos": 14,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.07297,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-10",
+    "cobertura": 0.990703,
+    "mm": 138.852,
+    "eventos": 13,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.10559,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-11",
+    "cobertura": 1.0,
+    "mm": 157.731,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.12493,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2025-12",
+    "cobertura": 0.918593,
+    "mm": 241.164,
+    "eventos": 21,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.13557,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-01",
+    "cobertura": 0.907168,
+    "mm": 233.856,
+    "eventos": 25,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.09894,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-02",
+    "cobertura": 0.966319,
+    "mm": 284.2,
+    "eventos": 25,
+    "suspeitos": 1,
+    "sem_maioria": 0,
+    "razao": 1.14385,
+    "causa": "basculadas_sem_chuva",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-03",
+    "cobertura": 0.999978,
+    "mm": 187.775,
+    "eventos": 18,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.12043,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-04",
+    "cobertura": 0.999236,
+    "mm": 318.913,
+    "eventos": 24,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.1312,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-05",
+    "cobertura": 0.781564,
+    "mm": 363.776,
+    "eventos": 40,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.11691,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-06",
+    "cobertura": 0.999838,
+    "mm": 208.481,
+    "eventos": 17,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.13846,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-07",
+    "cobertura": 0.969243,
+    "mm": 94.192,
+    "eventos": 11,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.07862,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-08",
+    "cobertura": 1.0,
+    "mm": 5.887,
+    "eventos": 1,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 0.990621,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-09",
+    "cobertura": 0.997824,
+    "mm": 14.413,
+    "eventos": 4,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.00779,
+    "causa": "",
+    "parecer": "sem evidência"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-10",
+    "cobertura": 0.981564,
+    "mm": 66.99,
+    "eventos": 7,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.09967,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-11",
+    "cobertura": 1.0,
+    "mm": 85.463,
+    "eventos": 6,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.10932,
+    "causa": "",
+    "parecer": "apto"
+   },
+   {
+    "aparelho": "met_campina",
+    "mes": "2026-12",
+    "cobertura": 0.979356,
+    "mm": 107.387,
+    "eventos": 6,
+    "suspeitos": 0,
+    "sem_maioria": 0,
+    "razao": 1.13748,
+    "causa": "",
+    "parecer": "apto"
+   }
+  ],
+  "contagem": {
+   "rd80": {
+    "apto": 41,
+    "sem evidência": 6,
+    "não usar": 1,
+    "com ressalva": 1
+   },
+   "parsivel2": {
+    "apto": 23,
+    "sem dado": 20,
+    "sem evidência": 6
+   },
+   "met_campina": {
+    "apto": 22,
+    "não usar": 16,
+    "sem evidência": 6,
+    "com ressalva": 5
+   }
+  }
+ },
+ "recomendacoes": [
+  {
+   "id": "R2C81CD",
+   "aparelho": "rd80",
+   "de": "2023-03-17 08:15",
+   "ate": "2023-12-23 08:39",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 14,
+   "mm": 7.44,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2023-03-17",
+    "2023-03-30",
+    "2023-04-03",
+    "2023-04-06",
+    "2023-06-12",
+    "2023-07-04",
+    "2023-08-07",
+    "2023-08-14",
+    "2023-08-28",
+    "2023-09-28",
+    "2023-12-23"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "14 minutos espalhados por 2023 com o padrão eletrônico, que somam 7,4 mm",
+   "decisao": null
+  },
+  {
+   "id": "RC980F3",
+   "aparelho": "rd80",
+   "de": "2023-07-24 18:29",
+   "ate": "2023-07-25 05:03",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 5,
+   "mm": 3.67,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2023-07-24",
+    "2023-07-25"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "5 minutos com o padrão eletrônico, que somam 3,7 mm",
+   "decisao": null
+  },
+  {
+   "id": "R91BCC3",
+   "aparelho": "rd80",
+   "de": "2023-09-09 09:35",
+   "ate": "2023-09-18 19:36",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 644,
+   "mm": 366.11,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2023-09-09",
+    "2023-09-10",
+    "2023-09-11",
+    "2023-09-12",
+    "2023-09-14",
+    "2023-09-15",
+    "2023-09-16",
+    "2023-09-17",
+    "2023-09-18"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "644 minutos com o padrão eletrônico, que somam 366,1 mm",
+   "decisao": null
+  },
+  {
+   "id": "R009B6B",
+   "aparelho": "rd80",
+   "de": "2023-10-03 14:34",
+   "ate": "2023-10-04 12:53",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 56,
+   "mm": 30.89,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2023-10-03",
+    "2023-10-04"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "56 minutos com o padrão eletrônico, que somam 30,9 mm",
+   "decisao": null
+  },
+  {
+   "id": "RD7C38A",
+   "aparelho": "met_campina",
+   "de": "2023-12-22 10:01",
+   "ate": "2024-09-13 19:57",
+   "causa": "entupido",
+   "eventos": 153,
+   "mm": 24.4,
+   "mm_dos_outros": 1040.5,
+   "o_que_fazer": "não usar a chuva do pluviômetro da estação neste período, e registrar no caderno quando ele foi limpo",
+   "motivo": "foi o suspeito em 153 eventos seguidos, com 24,4 mm contra 1040,5 mm dos outros (pluviômetro entupido)",
+   "decisao": null
+  },
+  {
+   "id": "RC436BD",
+   "aparelho": "met_campina",
+   "de": "2024-10-16 09:41",
+   "ate": "2025-06-17 15:30",
+   "causa": "entupido",
+   "eventos": 173,
+   "mm": 57.3,
+   "mm_dos_outros": 1314.2,
+   "o_que_fazer": "não usar a chuva do pluviômetro da estação neste período, e registrar no caderno quando ele foi limpo",
+   "motivo": "foi o suspeito em 173 eventos seguidos, com 57,3 mm contra 1314,2 mm dos outros (pluviômetro entupido)",
+   "decisao": null
+  },
+  {
+   "id": "R6FB4B2",
+   "aparelho": "met_campina",
+   "de": "2024-11-12 15:00",
+   "ate": "2024-11-12 15:01",
+   "causa": "basculadas_sem_chuva",
+   "eventos": 1,
+   "mm": 9.4,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
+   "motivo": "registrou 9,4 mm com os disdrômetros secos (limpeza ou teste?)",
+   "decisao": null
+  },
+  {
+   "id": "R9654F7",
+   "aparelho": "rd80",
+   "de": "2024-12-28 17:33",
+   "ate": "2024-12-28 17:34",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 1,
+   "mm": 0.5,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2024-12-28"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "1 minuto espalhado por 2024 com o padrão eletrônico, que soma 0,5 mm",
+   "decisao": null
+  },
+  {
+   "id": "RB61C0D",
+   "aparelho": "met_campina",
+   "de": "2025-02-11 13:57",
+   "ate": "2025-02-11 14:02",
+   "causa": "basculadas_sem_chuva",
+   "eventos": 1,
+   "mm": 12.19,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
+   "motivo": "registrou 12,2 mm com os disdrômetros secos (limpeza ou teste?)",
+   "decisao": null
+  },
+  {
+   "id": "R7BA5FD",
+   "aparelho": "met_campina",
+   "de": "2025-03-11 14:05",
+   "ate": "2025-03-11 14:17",
+   "causa": "basculadas_sem_chuva",
+   "eventos": 1,
+   "mm": 6.6,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
+   "motivo": "registrou 6,6 mm com os disdrômetros secos (limpeza ou teste?)",
+   "decisao": null
+  },
+  {
+   "id": "RA3F943",
+   "aparelho": "met_campina",
+   "de": "2025-03-11 14:49",
+   "ate": "2025-03-11 15:09",
+   "causa": "basculadas_sem_chuva",
+   "eventos": 1,
+   "mm": 5.59,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
+   "motivo": "registrou 5,6 mm com os disdrômetros secos (limpeza ou teste?)",
+   "decisao": null
+  },
+  {
+   "id": "R45647E",
+   "aparelho": "rd80",
+   "de": "2025-03-22 09:31",
+   "ate": "2025-12-09 12:43",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 12,
+   "mm": 5.95,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2025-03-22",
+    "2025-04-01",
+    "2025-04-07",
+    "2025-05-03",
+    "2025-05-06",
+    "2025-06-08",
+    "2025-06-16",
+    "2025-07-12",
+    "2025-10-01",
+    "2025-12-09"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "12 minutos espalhados por 2025 com o padrão eletrônico, que somam 6,0 mm",
+   "decisao": null
+  },
+  {
+   "id": "R550D04",
+   "aparelho": "met_campina",
+   "de": "2025-06-17 15:23",
+   "ate": "2025-06-17 15:30",
+   "causa": "basculadas_sem_chuva",
+   "eventos": 1,
+   "mm": 3.45,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
+   "motivo": "registrou 3,5 mm com os disdrômetros secos (limpeza ou teste?)",
+   "decisao": null
+  },
+  {
+   "id": "R0719F1",
+   "aparelho": "rd80",
+   "de": "2025-10-08 21:41",
+   "ate": "2025-10-08 22:32",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 51,
+   "mm": 38.49,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2025-10-08"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "51 minutos com o padrão eletrônico, que somam 38,5 mm",
+   "decisao": null
+  },
+  {
+   "id": "REACA37",
+   "aparelho": "rd80",
+   "de": "2026-01-17 12:45",
+   "ate": "2026-12-03 19:22",
+   "causa": "surto",
+   "eventos": 0,
+   "minutos": 11,
+   "mm": 5.49,
+   "mm_dos_outros": 0.0,
+   "dias": [
+    "2026-01-17",
+    "2026-02-14",
+    "2026-04-11",
+    "2026-07-30",
+    "2026-08-31",
+    "2026-09-05",
+    "2026-10-03",
+    "2026-10-07",
+    "2026-10-16",
+    "2026-12-03"
+   ],
+   "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
+   "motivo": "11 minutos espalhados por 2026 com o padrão eletrônico, que somam 5,5 mm",
+   "decisao": null
+  },
+  {
+   "id": "R050D9C",
+   "aparelho": "met_campina",
+   "de": "2026-02-21 21:27",
+   "ate": "2026-02-21 21:28",
+   "causa": "basculadas_sem_chuva",
+   "eventos": 1,
+   "mm": 1.01,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
+   "motivo": "registrou 1,0 mm com os disdrômetros secos (limpeza ou teste?)",
+   "decisao": null
+  }
+ ],
+ "limitacoes": [
+  "Concordância entre dois instrumentos mostra consistência, e não exatidão: os três estão no mesmo sítio e podem errar juntos.",
+  "Com só dois instrumentos no evento, a divergência aparece, mas não dá para dizer de quem ela é.",
+  "41 eventos foram medidos por inteiro por um instrumento só e ficaram fora de qualquer comparação.",
+  "A distância entre os instrumentos, a altura de cada um e o que há em volta não estão registrados, e podem explicar parte das diferenças.",
+  "A causa apontada é a que os dados sustentam. Limpeza, troca de peça e teste só o caderno de campo confirma.",
+  "O vento é o da estação, em média de 1 minuto, e não o do lugar exato de cada sensor."
+ ],
+ "passos": [
+  {
+   "pergunta": "Que produtos existem?",
+   "resposta": "RD-80 em 1431 dias; Parsivel² em 780 dias; pluviômetro da estação em 1434 dias",
+   "segundos": 0.51
+  },
+  {
+   "pergunta": "Quando cada instrumento funcionou?",
+   "resposta": "729 dias com todos funcionando ao mesmo tempo; a báscula mudou de 0,254 para 0,203 mm",
+   "segundos": 0.04
+  },
+  {
+   "pergunta": "O NetCDF diz o mesmo que o bruto?",
+   "resposta": "RD-80 27258 de 27258 minutos iguais ao bruto; Parsivel² 26958 de 26958 minutos iguais ao bruto; pluviômetro da estação 26895 de 26895 minutos iguais ao bruto; a chuva do RD-80, refeita das contagens, sai idêntica",
+   "segundos": 12.44
+  },
+  {
+   "pergunta": "Que eventos de chuva houve?",
+   "resposta": "927 eventos de 1 mm ou mais, 467 com os três instrumentos inteiros",
+   "segundos": 0.34
+  },
+  {
+   "pergunta": "Os relógios batem?",
+   "resposta": "RD-80 e Parsivel²: mediana de 0 min em 471 eventos; RD-80 e pluviômetro da estação: mediana de 0 min em 496 eventos; Parsivel² e pluviômetro da estação: mediana de 0 min em 314 eventos; 0 eventos com um relógio errado",
+   "segundos": 0.87
+  },
+  {
+   "pergunta": "Os instrumentos concordam?",
+   "resposta": "RD-80 / Parsivel²: 1,08 em 490 eventos; RD-80 / pluviômetro: 0,87 em 313 eventos em que o Parsivel² confirma o pluviômetro",
+   "segundos": 1.12
+  },
+  {
+   "pergunta": "O que o Parsivel² mediu enquanto não mandava dado?",
+   "resposta": "12 registros de mais de 10 minutos, 3 com chuva: 30,4 mm em 21 h, contra 30,0 do RD-80; 33,9 mm em 21 h, contra 33,4 do RD-80; 59,0 mm em 15 h, contra 61,6 do RD-80",
+   "segundos": 0.0
+  },
+  {
+   "pergunta": "O RD-80 passa no teste do fabricante?",
+   "resposta": "17 eventos servem para o teste do fabricante, e 11 ficam dentro de 15%",
+   "segundos": 0.08
+  },
+  {
+   "pergunta": "Os espectros de gotas concordam?",
+   "resposta": "o RD-80 conta, em relação ao Parsivel²: 0,5 a 2,5 mm/h, 93% das gotas até 1 mm e 118% das de 1,5 a 4 mm; 50 ou mais mm/h, 8% das gotas até 1 mm e 105% das de 1,5 a 4 mm; a falta das pequenas cresce com a chuva (tempo morto)",
+   "segundos": 0.16
+  },
+  {
+   "pergunta": "Quem errou, e por quê?",
+   "resposta": "512 eventos em que todos concordam, 349 com divergência; RD-80 suspeito em 16; pluviômetro da estação suspeito em 330",
+   "segundos": 0.82
+  },
+  {
+   "pergunta": "O RD-80 marcou chuva sozinho?",
+   "resposta": "794 minutos com o padrão eletrônico, em 57 episódios, somam 458,5 mm de chuva que não houve; 30 dos episódios têm outro aparelho perdendo ou voltando a ter dado a até 5 min (ao acaso seriam 0,3%); 578 minutos de outros tipos",
+   "segundos": 0.07
+  },
+  {
+   "pergunta": "Choveu mesmo quando só o RD-80 viu?",
+   "resposta": "o ar esfriou 1 °C ou mais em 84% desses eventos, em 88% dos de chuva confirmada e em 36% das horas secas: 92% deles foram chuva (95%: 76% a 108%)",
+   "segundos": 0.25
+  },
+  {
+   "pergunta": "O vento explica a diferença?",
+   "resposta": "RD-80 / Parsivel² por classe de vento: até 1 m/s 1,04, 1 a 2 m/s 1,06, 2 a 4 m/s 1,03",
+   "segundos": 0.23
+  },
+  {
+   "pergunta": "O que muda sem os minutos marcados?",
+   "resposta": "tirar os minutos marcados muda no máximo 460,2 mm do RD-80",
+   "segundos": 0.63
+  },
+  {
+   "pergunta": "Alguém está perdendo a calibração?",
+   "resposta": "a escala de diâmetro entre os disdrômetros vai de 0,940 a 0,972",
+   "segundos": 0.23
+  },
+  {
+   "pergunta": "Em que meses cada um serve?",
+   "resposta": "RD-80: 41 meses apto, 6 meses sem evidência, 1 mês não usar, 1 mês com ressalva; Parsivel²: 23 meses apto, 20 meses sem dado, 6 meses sem evidência; pluviômetro da estação: 22 meses apto, 16 meses não usar, 6 meses sem evidência, 5 meses com ressalva",
+   "segundos": 0.76
+  }
+ ],
+ "resumo": {
+  "texto": "Foram 927 eventos de chuva de 1 mm ou mais, 467 deles medidos por inteiro pelos três instrumentos. Nos 313 em que o Parsivel² e o pluviômetro concordam, o RD-80 somou 2% a mais que o Parsivel² (95%: razão de 1,01 a 1,03) e 13% a menos que o pluviômetro (de 0,86 a 0,89). O RD-80 marcou 458,5 mm que não caíram, em 794 minutos com um padrão eletrônico que acompanha falhas de energia; 366,6 mm foram em 09/2023. O pluviômetro da estação foi o suspeito em 330 eventos, em 324 deles por estar entupido, entre 22/12/2023 e 17/06/2025. O RD-80 perde gotas pequenas na chuva forte: das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h e 50% acima de 10 mm/h. No teste de campo do fabricante, 6 de 9 eventos ficaram dentro de 15%. Meses em que o dado não deve ser usado como está: 1 do RD-80 e 16 do pluviômetro da estação. A chuva por basculada do pluviômetro passou de 0,254 para 0,203 mm em 06/2025. Há 16 recomendações esperando a decisão de uma pessoa.",
+  "autor": "regras"
+ }
+}

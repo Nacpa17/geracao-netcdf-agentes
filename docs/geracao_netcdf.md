@@ -349,13 +349,6 @@ como a T4, o modelo carrega em fp16.
 
 ## 6. Próximos passos
 
-1. Refazer as rodadas com a versão 1.2.0, completar o 14B e incluir um modelo
-   por API ([`comparacao_modelos.md`](comparacao_modelos.md)); acrescentar um
-   ponto de controle automático pela coluna `RI` do aparelho.
-2. Parsivel² do ATTO: esquema, constantes e física prontos
-   (`aparelhos_novos/parsivel2/`); falta **um arquivo bruto** do Parsivel²
-   do ATTO (e o formato do logger) para o agente escrever o `ler`.
-3. Decisões do grupo, com propostas em [`decisoes_do_grupo.md`](decisoes_do_grupo.md):
-   os avisos do padrão ARM, a trilha de auditoria temporal (`observation_*`)
-   do RD80-Processing e os testes de qualidade (botão TEST na classe 7, ruído
-   de vento e tempo morto).
+A lista está no [`README.md`](../README.md#próximos-passos). O que depende do grupo está em
+[`decisoes_do_grupo.md`](decisoes_do_grupo.md): os avisos do padrão ARM, a trilha de auditoria
+temporal (`observation_*`) do RD80-Processing e os testes de qualidade.

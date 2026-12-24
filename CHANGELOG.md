@@ -2,6 +2,30 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.13.0] - 2026-12-23
+
+O segundo agente: o validador. Compara o RD-80, o Parsivel² e o pluviômetro da estação evento por evento, segundo o protocolo do manual do grupo, descobre qual errou e por quê, e recomenda; quem decide é uma pessoa. Detalhes em `docs/validacao.md`.
+
+### Adicionado
+
+- `atto-campina-validar` e o pacote `geracao_netcdf/validacao/`: protocolo com os critérios e o porquê (`protocolo.json`), conferência com o bruto por leitores próprios, relógios, eventos de chuva, pares, teste do fabricante, espectros, vento, marcações, investigação de cada divergência, parecer por mês e relatório em PDF. Um teste impede que ele importe o código que gera o dado.
+- Decisões registradas com nome, data e motivo, pela linha de comando ou pela aba "Validação" do painel. O chat e o relatório da semana mostram a ressalva ao lado do número.
+- `python -m geracao_netcdf.validacao.defeitos`: põe defeitos conhecidos em dado real e mede quantos o validador acha.
+- Auditoria diária: o padrão que o RD-80 grava quando a energia do sítio oscila, e o registro do Parsivel² que cobre horas sem comunicação, com a chuva do intervalo. Os dois foram achados pela validação.
+- O instalador agenda a validação todo dia 2.
+- Resultados de dezembro de 2022 a dezembro de 2026 em `benchmarks/results/validacao_2026-12-23/`, e o item Q4 em `docs/decisoes_do_grupo.md`.
+
+### Mudado
+
+- Períodos com mais de 45 dias leem o Parsivel² primeiro dos blocos compactados, e só depois da curadoria.
+
+### Corrigido
+
+- Parsivel²: os dias com chuva acima de 99,999 mm/h eram reprovados e ficavam sem NetCDF (22 dias entre 2022 e 2026). O limite agora é o do aparelho, 1200 mm/h. **Para refazer esses dias:** `atto-campina --de ... --ate ... --refazer`.
+- Um valor fora da faixa que o próprio `qc` já marca não reprova mais o NetCDF: valores impossíveis do anemômetro tiravam o dia inteiro da estação (69 dias), e os de neve, 2 dias do Parsivel².
+- Um intervalo curto do Parsivel², gravado quando ele acerta o relógio, tomava o lugar do minuto seguinte (14 dias). Um telegrama de 0 s, do aparelho que acabou de ligar, virava um minuto seco.
+- Parsivel²: o centro da última classe de tamanho é 24,5 mm, e não 24,0.
+
 ## [1.12.0] - 2026-12-23
 
 O Qwen2.5-Coder-7B sem treino vira o segundo leitor da descrição: 18/18 nos formatos conhecidos, com e sem pontos de controle, sem placa de vídeo. Tudo o que só ele lê sai com um pedido de conferência. Detalhes em `docs/ficha.md`, "O 7B sem treino como segundo leitor".
