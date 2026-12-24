@@ -1,0 +1,393 @@
+{
+  "_sobre": "Radar de chuva METEK MRR-2 do ATTO-Campina: o esquema do arquivo.",
+  "netcdf_format": "NETCDF4_CLASSIC",
+  "global attributes": {
+    "command_line": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "process_version": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "dod_version": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "Conventions": {
+      "value": "ARM-1.2",
+      "Optional": false
+    },
+    "data_level": {
+      "value": "b1",
+      "Optional": false
+    },
+    "platform_id": {
+      "value": "mrr",
+      "Optional": false
+    },
+    "input_source": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "site_id": {
+      "value": "att",
+      "Optional": false
+    },
+    "location_description": {
+      "value": "ATTO-Campina site, Amazonas, Brazil",
+      "Optional": false
+    },
+    "facility_id": {
+      "value": "CA",
+      "Optional": false
+    },
+    "sampling_interval": {
+      "value": "10 seconds",
+      "Optional": false
+    },
+    "doi": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "datastream": {
+      "value": "attmrrCA.b1",
+      "Optional": false
+    },
+    "title": {
+      "value": "METEK MRR-2 micro rain radar at ATTO-Campina: vertical profile of rain and drop size",
+      "Optional": false
+    },
+    "description": {
+      "value": "One-minute averages of the vertically pointing 24 GHz micro rain radar at the ATTO-Campina site, converted from the .ave files of the instrument software, with the noise of the receiver marked.",
+      "Optional": false
+    },
+    "averaging_interval": {
+      "value": "1 minute",
+      "Optional": false
+    },
+    "doi_url": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "serial_number": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "calibration_constant": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "instrument_condition": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "history": {
+      "value": "__AUTO__",
+      "Optional": false
+    }
+  },
+  "variables": {
+    "base_time": {
+      "Datatype": "int32",
+      "dimensions": [],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Base time in Epoch",
+      "units": "seconds since 1970-1-1 0:00:00 0:00",
+      "ancillary_variables": "time_offset"
+    },
+    "time_offset": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from base_time",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "ancillary_variables": "base_time"
+    },
+    "time": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from midnight",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "standard_name": "time",
+      "bounds": "time_bounds"
+    },
+    "time_bounds": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time",
+        "bound"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Start and end of each sampling interval",
+      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). Start and end of each sampling interval, whichever of the two the raw time stamp marks. Time steps without observation carry the nominal step [time, time + step]."
+    },
+    "range": {
+      "Datatype": "float32",
+      "dimensions": [
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Height above the instrument of each range gate",
+      "units": "m",
+      "standard_name": "height",
+      "positive": "up",
+      "comment": "The step between the 31 heights was changed over the years (35, 200 and 300 m)."
+    },
+    "spectral_line": {
+      "Datatype": "int32",
+      "dimensions": [
+        "spectral_line"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Line of the Doppler spectrum",
+      "units": "1"
+    },
+    "doppler_velocity": {
+      "Datatype": "float32",
+      "dimensions": [
+        "spectral_line"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Fall velocity of each line of the spectrum",
+      "units": "m/s",
+      "comment": "0.1887 m/s per line."
+    },
+    "drop_diameter": {
+      "Datatype": "float32",
+      "dimensions": [
+        "range",
+        "spectral_line"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Drop diameter of each line of the spectrum at each height",
+      "units": "mm",
+      "missing_value": -9999.0,
+      "comment": "From the fall velocity of Atlas et al. (1973) corrected for the air density at each height, as the instrument computes it."
+    },
+    "transfer_function": {
+      "Datatype": "float32",
+      "dimensions": [
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Transfer function of the receiver",
+      "units": "1"
+    },
+    "rain_rate": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Rain rate",
+      "units": "mm/h",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 400.0,
+      "ancillary_variables": "qc_rain_rate",
+      "comment": "Zero where there is no echo. Use with qc_rain_rate: the noise of the receiver also gives rain rates."
+    },
+    "qc_rain_rate": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Rain rate",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "There is no record in this time step, or it has no value (the files of March 2020 have no rain rate).",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "The transfer function of the receiver is below 0.1 at this height (the two lowest ones).",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "radar_reflectivity is not above the noise of the day at this height: this is not rain.",
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "The receiver shows no noise at most heights in this day, which it always does when it works: no echo here does not mean no rain.",
+      "bit_6_assessment": "Bad"
+    },
+    "radar_reflectivity": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Radar reflectivity factor, corrected for attenuation by the rain below",
+      "units": "dBZ",
+      "missing_value": -9999.0,
+      "valid_min": -100.0,
+      "valid_max": 70.0,
+      "ancillary_variables": "qc_radar_reflectivity",
+      "comment": "Missing where there is no echo."
+    },
+    "qc_radar_reflectivity": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Radar reflectivity factor, corrected for attenuation by the rain below",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "There is no record in this time step, or it has no value (the files of March 2020 have no rain rate).",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "The transfer function of the receiver is below 0.1 at this height (the two lowest ones).",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "radar_reflectivity is not above the noise of the day at this height: this is not rain.",
+      "bit_5_assessment": "Bad",
+      "bit_6_description": "The receiver shows no noise at most heights in this day, which it always does when it works: no echo here does not mean no rain.",
+      "bit_6_assessment": "Bad"
+    },
+    "radar_reflectivity_attenuated": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Radar reflectivity factor, not corrected for attenuation",
+      "units": "dBZ",
+      "missing_value": -9999.0
+    },
+    "path_integrated_attenuation": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Two-way attenuation by the rain below",
+      "units": "dB",
+      "missing_value": -9999.0
+    },
+    "liquid_water_content": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Liquid water content",
+      "units": "g/m^3",
+      "missing_value": -9999.0
+    },
+    "fall_velocity": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Mean fall velocity weighted by the reflectivity",
+      "units": "m/s",
+      "missing_value": -9999.0
+    },
+    "number_density_drops": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range",
+        "spectral_line"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Drop number density in each line of the spectrum",
+      "units": "1/(m^3 mm)",
+      "missing_value": -9999.0,
+      "comment": "The instrument writes 1/m^4; here it is divided by 1000."
+    },
+    "spectral_reflectivity": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range",
+        "spectral_line"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Spectral reflectivity in each line of the spectrum",
+      "units": "dB",
+      "missing_value": -9999.0
+    },
+    "valid_spectra_fraction": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Fraction of valid spectra in the averaging interval",
+      "units": "%",
+      "missing_value": -9999.0
+    },
+    "lat": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -2.1815896,
+      "long_name": "North latitude",
+      "units": "degree_N",
+      "valid_min": -90.0,
+      "valid_max": 90.0,
+      "standard_name": "latitude"
+    },
+    "lon": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -59.0218639,
+      "long_name": "East longitude",
+      "units": "degree_E",
+      "valid_min": -180.0,
+      "valid_max": 180.0,
+      "standard_name": "longitude"
+    },
+    "alt": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": 59.0,
+      "long_name": "Altitude above mean sea level",
+      "units": "m",
+      "standard_name": "altitude"
+    }
+  }
+}

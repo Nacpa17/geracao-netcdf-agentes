@@ -164,6 +164,8 @@ def _conferir_dia(ap, plugin, do_dia, const, serial_antes, d) -> list[AC.Achado]
         calc = {n: FF.valores(ficha, n, do_dia, dur) for n in ficha["variaveis"]}
         return AC.faixas(ap, calc, ficha, d) + AC.contas(ap, do_dia.attrs.get("conferencias") or [], d) + [
             AC.Achado(ap, AC.AVISO, "RELOGIO_DO_APARELHO", a, d) for a in do_dia.attrs.get("avisos") or [] if "relógio do aparelho" in a]
+    if hasattr(plugin, "estado"):                # o ceilômetro e o radar de chuva: o que tem de fechar, e o que pede manutenção
+        return AC.contas(ap, do_dia.attrs.get("conferencias") or [], d) + [AC.Achado(ap, AC.AVISO, "MANUTENCAO", x, d) for x in plugin.estado(do_dia, const)]
     return []
 
 
@@ -434,6 +436,8 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
             olhados.add(dia)
             # com o FTP fora do ar, um dia sem dado não é culpa do aparelho
             falta = ultimo < dia + UM_DIA if ultimo is not None else baixar and not com_rede
+            if ap not in C.INDICES and ap != "parsivel2" and agora - dia > pd.Timedelta(30, unit="D"):
+                falta = False                       # destes só se sabe dos dias pedidos: um dia antigo pela metade é o que há
             sem_leitura = any(a["codigo"] in ("LEITURA", "ERRO_NA_GERACAO") for a in registro["achados"])
             if not sem_leitura:
                 achados.append(AC.cobertura(ap, registro["passos_com_dado"], registro["passos"], d, falta))

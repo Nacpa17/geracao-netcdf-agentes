@@ -55,7 +55,7 @@ def cobertura(aparelho: str, presentes: int, total: int, dia: str, falta_chegar:
         return Achado(aparelho, ALERTA, "SEM_DADO", "nenhum dado no dia", dia, det)
     if frac < 0.90:
         return Achado(aparelho, AVISO, "LACUNA",
-                      f"dado em {frac:.0%} do dia ({presentes} de {total} minutos)", dia, det)
+                      f"dado em {frac:.0%} do dia ({presentes} de {total} {'minutos' if total == 1440 else 'registros'})", dia, det)
     return Achado(aparelho, OK, "COBERTURA", f"dado em {frac:.0%} do dia", dia, det)
 
 
@@ -481,7 +481,7 @@ def atraso(aparelho: str, ultimo: pd.Timestamp | None, agora: pd.Timestamp,
 DE = {"parsivel2": "do Parsivel²", "rd80": "do RD-80", "met_campina": "da estação meteorológica"}
 EM = {"parsivel2": "no Parsivel²", "rd80": "no RD-80", "met_campina": "na estação meteorológica"}
 NOME = {"parsivel2": "Parsivel²", "rd80": "RD-80", "met_campina": "estação meteorológica",
-        "picarro": "Picarro", "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS",
+        "picarro": "Picarro", "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS", "ceilometro": "ceilômetro", "mrr": "radar de chuva",
         "parsivel2+rd80": "Parsivel² × RD-80", "met_campina+rd80": "estação meteorológica × RD-80",
         "met_campina+parsivel2": "estação meteorológica × Parsivel²", "ftp": "FTP do LFA/USP"}
 

@@ -1,4 +1,5 @@
-"""Os outros quatro aparelhos do servidor, para o auditor: Picarro, MAAP, campo elétrico e GNSS.
+"""Os aparelhos que ficam fora da rotina, para o auditor: Picarro, MAAP, campo elétrico e GNSS. O ceilômetro e o radar de
+chuva, que medem perfis, estão em `perfis.py`, e entram aqui nas mesmas tabelas.
 
 O gerador os lê por fichas, com um leitor que serve para qualquer tabela. Aqui cada um tem um leitor só dele, escrito
 olhando o arquivo, e as conversões, as faixas e as regras das marcas foram digitadas de novo. O que se compara é o
@@ -25,11 +26,13 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from geracao_netcdf.validacao.registros import DIA_S, Registros, hora, na_grade, num, pt, qc_da_faixa, texto
+from geracao_netcdf.validacao import perfis as PF
+from geracao_netcdf.validacao.registros import DIA_S, Registros, fecha, na_grade, num, qc_da_faixa, texto
 
-APARELHOS = ("picarro", "maap", "efm", "gnss")
-NOME = {"picarro": "Picarro", "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS"}
-PASSO = {"picarro": 60, "maap": 300, "efm": 60, "gnss": 600}
+_DAQUI = ("picarro", "maap", "efm", "gnss")
+APARELHOS = (*_DAQUI, *PF.APARELHOS)
+NOME = {"picarro": "Picarro", "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS", **PF.NOME}
+PASSO = {"picarro": 60, "maap": 300, "efm": 60, "gnss": 600, **PF.PASSO}
 
 # o que cada grandeza pode valer. Fora disso o valor fica, e o qc avisa
 LIMITES = {
@@ -39,7 +42,7 @@ LIMITES = {
     "efm": {"electric_field": (-20000, 20000), "leakage_current": (-4.2, 4.2), "logger_volt": (11, 16), "lithium_volt": (0, 4),
             "internal_rh": (0, 100), "internal_temperature": (-10, 70)},
     "gnss": {"precipitable_water_vapor": (0, 90), "zenith_total_delay": (2.2, 2.9), "zenith_hydrostatic_delay": (2.1, 2.4), "zenith_wet_delay": (0, 0.6),
-             "mean_tropospheric_temperature": (270, 310), "atmos_pressure": (98, 102.5), "temp_mean": (10, 45), "rh_mean": (0, 104)}}
+             "mean_tropospheric_temperature": (270, 310), "atmos_pressure": (98, 102.5), "temp_mean": (10, 45), "rh_mean": (0, 104)}, **PF.LIMITES}
 UNIDADES = {
     "picarro": {"co2_dry": "ppm", "co2_12c_dry": "ppm", "co2_13c_dry": "ppm", "delta_13c": "permil", "ch4": "ppm", "h2o": "%", "cavity_pressure": "kPa",
                 "cavity_temperature": "degC", "inlet_position": "1", "number_samples": "1", "co2_dry_std": "ppm", "co2_12c_dry_std": "ppm",
@@ -48,14 +51,17 @@ UNIDADES = {
     "maap": {"bc_mass_concentration": "ug/m^3", "bc_mass_on_filter": "ug", "sample_flow": "L/min", "instrument_status": "1"},
     "efm": {"electric_field": "V/m", "leakage_current": "nA", "logger_volt": "V", "lithium_volt": "V", "internal_rh": "%", "internal_temperature": "degC"},
     "gnss": {"precipitable_water_vapor": "mm", "zenith_total_delay": "m", "zenith_hydrostatic_delay": "m", "zenith_wet_delay": "m",
-             "mean_tropospheric_temperature": "K", "atmos_pressure": "kPa", "temp_mean": "degC", "rh_mean": "%", "met_source": "1"}}
+             "mean_tropospheric_temperature": "K", "atmos_pressure": "kPa", "temp_mean": "degC", "rh_mean": "%", "met_source": "1"}, **PF.UNIDADES}
 # de quanto em quanto tempo o aparelho mede, e de quanto é a média, como a ARM escreve
-INTERVALOS = {"picarro": ("1 second", "1 minute"), "maap": ("5 minutes", "None"), "efm": ("1 minute", "None"), "gnss": ("10 minutes", "None")}
+INTERVALOS = {"picarro": ("1 second", "1 minute"), "maap": ("5 minutes", "None"), "efm": ("1 minute", "None"), "gnss": ("10 minutes", "None"),
+              **PF.INTERVALOS}
 # o molde dos quatro veio do Parsivel²: nada do texto dele pode sobrar
-DE_OUTRO = {ap: ("Parsivel", "DISDRODATA", "Joss", "telegram") for ap in APARELHOS}
+DE_OUTRO = {ap: ("Parsivel", "DISDRODATA", "Joss", "telegram") for ap in _DAQUI} | PF.DE_OUTRO
 # (o campo que diz se há registro, e o que desempata dois registros do mesmo horário: no arquivo e no bruto)
 PRINCIPAL = {"picarro": ("co2_dry", "co2_dry", "co2_dry"), "maap": ("bc_mass_concentration", "bc_mass_concentration", "bc_mass_concentration"),
-             "efm": ("electric_field", "electric_field", "electric_field"), "gnss": ("zenith_total_delay", "zenith_total_delay", "zenith_total_delay")}
+             "efm": ("electric_field", "electric_field", "electric_field"), "gnss": ("zenith_total_delay", "zenith_total_delay", "zenith_total_delay"), **PF.PRINCIPAL}
+# que variáveis do arquivo as contas usam
+PARA_AS_CONTAS = {ap: tuple(LIMITES[ap]) for ap in _DAQUI} | PF.PARA_AS_CONTAS
 
 TORR_EM_KPA = 101.325 / 760
 AMOSTRAS_MIN, ASSENTA_S = 30, 120                           # do Picarro: menos amostras que isso no minuto, ou entrada recém-trocada
@@ -238,7 +244,7 @@ def ler_gnss(textos: dict[str, bytes], dia: pd.Timestamp, citados: set[str] | No
     return Registros(np.array(s, dtype=float), np.full(len(s), float(PASSO["gnss"])), v | {"atmos_pressure": v["pressao_hpa"] / 10})
 
 
-LEITORES = {"picarro": ler_picarro, "maap": ler_maap, "efm": ler_campo, "gnss": ler_gnss}
+LEITORES = {"picarro": ler_picarro, "maap": ler_maap, "efm": ler_campo, "gnss": ler_gnss, **PF.LEITORES}
 
 
 # --------------------------------------------------------------------------
@@ -277,53 +283,41 @@ def _refazer_simples(ap: str, *estados: str):
 
 
 REFAZER = {"picarro": refazer_picarro, "maap": _refazer_simples("maap", "instrument_status"), "efm": _refazer_simples("efm"),
-           "gnss": _refazer_simples("gnss", "met_source")}
+           "gnss": _refazer_simples("gnss", "met_source"), **PF.REFAZER}
 
 
 # --------------------------------------------------------------------------
 # as contas que têm de fechar com os valores do NetCDF
 # --------------------------------------------------------------------------
 
-def _fecha(nome: str, a: np.ndarray, b: np.ndarray, tolerancia, passo: int, parte: float = 1.0, minimo: int = 5) -> tuple[bool, str, str]:
-    """(a conta foi feita, o problema, o aviso). Uma coluna trocada ou uma unidade errada estraga quase todos os passos. Se a
-    conta só falha em alguns, a leitura está certa, e quem não estava bem era o aparelho."""
-    vale = np.isfinite(a) & np.isfinite(b)
-    if vale.sum() < minimo:
-        return False, "", ""
-    longe = vale & (np.abs(a - b) > tolerancia)
-    if longe.sum() <= (1 - parte) * vale.sum():
-        return True, "", ""
-    k = int(np.flatnonzero(longe)[0])
-    texto = f"a conta de que {nome} não fecha em {int(longe.sum())} de {int(vale.sum())} passos (às {hora(k, passo)}: {pt(float(a[k]))} e {pt(float(b[k]))})"
-    return (True, texto, "") if longe.sum() > vale.sum() / 2 else (True, "", texto)
-
-
 def contas(ap: str, dia: pd.Timestamp, v: dict[str, np.ndarray], limites: np.ndarray, r: Registros, sel: np.ndarray) -> tuple[int, list[str], list[str]]:
     """(quantas contas deu para fazer, problemas, avisos). `v` são os valores que estão no NetCDF, e `limites`, o time_bounds."""
+    if ap in PF.APARELHOS:
+        return PF.contas(ap, dia, v, limites, r, sel)
     p, g = PASSO[ap], {k: na_grade(x, sel) for k, x in r.v.items()}
     if ap == "picarro":
         com = sel >= 0
-        feitas = [_fecha("o CO2 seco é o úmido sem o vapor", v["co2_12c_dry"], g["umido_sem_vapor"], 1e-3 * g["umido_sem_vapor"], p),
-                  _fecha("a razão isotópica é a que o aparelho grava à parte", v["co2_13c_dry"] / v["co2_12c_dry"], g["razao"], 5e-3 * g["razao"], p),
-                  _fecha("o CO2 é a soma dos dois isótopos", v["co2_dry"], v["co2_12c_dry"] + v["co2_13c_dry"], 1e-5 * v["co2_dry"], p),
-                  _fecha("o relógio em segundos é o da data", np.where(com, g["epoca"], np.nan), np.zeros(len(sel)), 1.0, p)]
+        feitas = [fecha("o CO2 seco é o úmido sem o vapor", v["co2_12c_dry"], g["umido_sem_vapor"], 1e-3 * g["umido_sem_vapor"], p),
+                  fecha("a razão isotópica é a que o aparelho grava à parte", v["co2_13c_dry"] / v["co2_12c_dry"], g["razao"], 5e-3 * g["razao"], p),
+                  fecha("o CO2 é a soma dos dois isótopos", v["co2_dry"], v["co2_12c_dry"] + v["co2_13c_dry"], 1e-5 * v["co2_dry"], p),
+                  fecha("o relógio em segundos é o da data", np.where(com, g["epoca"], np.nan), np.zeros(len(sel)), 1.0, p)]
     elif ap == "maap":
         com = np.flatnonzero(np.isfinite(v["bc_mass_on_filter"]))
         cresceu = np.full(len(sel), np.nan)
         seguidos = np.diff(limites[com, 0]) < 400
         cresceu[com[1:]] = np.where(seguidos, np.diff(v["bc_mass_on_filter"][com]), np.nan)
         cresceu[cresceu < -0.05] = np.nan                    # a fita andou, e o filtro novo começa do zero
-        feitas = [_fecha("a massa no filtro cresce com a concentração vezes a vazão", cresceu,
+        feitas = [fecha("a massa no filtro cresce com a concentração vezes a vazão", cresceu,
                          v["bc_mass_concentration"] * v["sample_flow"] * 60 / 1000 * p / 3600, 0.03, p, parte=0.9)]
     elif ap == "efm":
         com = np.flatnonzero(np.isfinite(g["contador"]))
         andou, passou = np.full(len(sel), np.nan), np.full(len(sel), np.nan)
         andou[com[1:]], passou[com[1:]] = np.diff(g["contador"][com]), np.diff(limites[com, 1]) / 60
-        feitas = [_fecha("o contador do logger anda um por minuto", andou, passou, 0.01, p, parte=0.98)]
+        feitas = [fecha("o contador do logger anda um por minuto", andou, passou, 0.01, p, parte=0.98)]
     else:
         umido, seco, tm = v["zenith_wet_delay"], v["zenith_hydrostatic_delay"], v["mean_tropospheric_temperature"]
-        feitas = [_fecha("o atraso total é o hidrostático mais o úmido", v["zenith_total_delay"], seco + umido, 1.6e-4, p),
-                  _fecha("o atraso hidrostático é o da pressão", seco, 0.0022829 * 10 * v["atmos_pressure"], 5e-4, p),
-                  _fecha("a água precipitável sai do atraso úmido e da temperatura média", v["precipitable_water_vapor"], umido * 216685 / (373900 / tm + 22.1), 0.03, p),
-                  _fecha("os segundos contam desde 01/01/2000, 12 h", g["segundos"], (dia - pd.Timestamp("2000-01-01 12:00")).total_seconds() + limites[:, 0], 1.0, p)]
+        feitas = [fecha("o atraso total é o hidrostático mais o úmido", v["zenith_total_delay"], seco + umido, 1.6e-4, p),
+                  fecha("o atraso hidrostático é o da pressão", seco, 0.0022829 * 10 * v["atmos_pressure"], 5e-4, p),
+                  fecha("a água precipitável sai do atraso úmido e da temperatura média", v["precipitable_water_vapor"], umido * 216685 / (373900 / tm + 22.1), 0.03, p),
+                  fecha("os segundos contam desde 01/01/2000, 12 h", g["segundos"], (dia - pd.Timestamp("2000-01-01 12:00")).total_seconds() + limites[:, 0], 1.0, p)]
     return sum(f for f, _, _ in feitas), [p for _, p, _ in feitas if p], [a for _, _, a in feitas if a]

@@ -18,6 +18,7 @@ class Registros:
     desde_o_anterior: np.ndarray | None = None            # s: entre os começos (RD-80) ou entre os fins (Parsivel²)
     serial: set[str] = field(default_factory=set)
     relogio_min: float | None = None                      # relógio do aparelho menos o do computador que gravou (MAAP)
+    fixas: dict = field(default_factory=dict)             # o que não muda no dia: as alturas do ceilômetro e do radar de chuva
 
     def __len__(self) -> int:
         return len(self.inicio)
@@ -58,3 +59,17 @@ def pt(x: float) -> str:
 def hora(k: int, passo_s: int = 60) -> str:
     """A hora do passo k da grade."""
     return f"{k * passo_s // 3600:02d}:{k * passo_s // 60 % 60:02d}"
+
+
+def fecha(nome: str, a: np.ndarray, b: np.ndarray, tolerancia, passo: int, parte: float = 1.0, minimo: int = 5) -> tuple[bool, str, str]:
+    """(a conta foi feita, o problema, o aviso). Uma coluna trocada ou uma unidade errada estraga quase todos os passos. Se a
+    conta só falha em alguns, a leitura está certa, e quem não estava bem era o aparelho."""
+    vale = np.isfinite(a) & np.isfinite(b)
+    if vale.sum() < minimo:
+        return False, "", ""
+    longe = vale & (np.abs(a - b) > tolerancia)
+    if longe.sum() <= (1 - parte) * vale.sum():
+        return True, "", ""
+    k = int(np.flatnonzero(longe)[0])
+    texto = f"a conta de que {nome} não fecha em {int(longe.sum())} de {int(vale.sum())} passos (às {hora(k, passo)}: {pt(float(a[k]))} e {pt(float(b[k]))})"
+    return (True, texto, "") if longe.sum() > vale.sum() / 2 else (True, "", texto)

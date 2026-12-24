@@ -32,6 +32,14 @@ def load_yaml(path: str | Path) -> dict[str, Any]:
         return yaml.safe_load(f)
 
 
+class Perfis(dict):
+    """O que não cabe numa coluna da tabela que o `ler` devolve (um perfil por registro). Vai em `attrs`, e o pandas
+    copia o `attrs` a cada passo: este não se copia, porque são dezenas de MB."""
+
+    def __deepcopy__(self, memo) -> Perfis:
+        return self
+
+
 def abrir_nc(caminho: str | Path, modo: str = "r", **opcoes):
     """Abre ou cria um NetCDF. No Windows, a biblioteca espera o caminho na codificação do sistema, e não em
     UTF-8: sem isso, ela não acha um arquivo em C:\\Users\\João."""

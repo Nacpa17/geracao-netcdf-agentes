@@ -494,7 +494,8 @@ def fonte(aparelho: str) -> dict | None:
 
     `pasta` pode ter a data; o grupo de `nome` é a data do arquivo, lida com `formato`; `cobre_h` é quantas
     horas ele cobre a partir dela, e "ate_o_proximo" vale para o que vai até o arquivo seguinte. Sem grupo,
-    é um arquivo só, com o período todo."""
+    é um arquivo só, com o período todo. Se `nome` começa com uma barra, ele vale para o fim do caminho, e os
+    grupos se juntam: no MRR, o ano está na pasta, e o mês e o dia, no nome."""
     from geracao_netcdf.aparelhos import caminho_do_aparelho
     p = caminho_do_aparelho(aparelho) / "variables_info.json"
     return json.loads(p.read_text(encoding="utf-8")).get("ftp") if p.exists() else None
@@ -503,10 +504,13 @@ def fonte(aparelho: str) -> dict | None:
 def _escolher(cfg: dict, entradas: list[Entrada], dia: pd.Timestamp) -> list[Entrada]:
     """Os arquivos com algum minuto do dia, pela data do nome."""
     padrao = re.compile(cfg["nome"])
-    com = [(m, e) for e in entradas if (m := padrao.fullmatch(e.nome))]
+    if cfg["nome"].startswith("/"):
+        com = [(m, e) for e in entradas if (m := padrao.search(e.url.replace("\\", "/")))]
+    else:
+        com = [(m, e) for e in entradas if (m := padrao.fullmatch(e.nome))]
     if not padrao.groups:
         return [e for _, e in com]
-    datados = sorted(((pd.to_datetime(m.group(1), format=cfg["formato"]), e) for m, e in com), key=lambda x: (x[0], x[1].nome))
+    datados = sorted(((pd.to_datetime("".join(m.groups()), format=cfg["formato"]), e) for m, e in com), key=lambda x: (x[0], x[1].nome))
     escolhidos = []
     for i, (inicio, e) in enumerate(datados):
         if cfg.get("cobre_h") == "ate_o_proximo":

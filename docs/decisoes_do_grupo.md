@@ -156,7 +156,7 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 
 - **O que acontece:** o RD-80 às vezes grava um minuto com sempre as mesmas contagens: 28 a 31 gotas na classe 20, 13 na classe 6, 2 na 5, 1 na 4 e uma ou nenhuma nas outras. Cada um vale cerca de 0,47 mm de chuva que não caiu. Em 136 dos minutos, o padrão aparece duas vezes ou mais.
 - **Por que não é chuva:** nenhuma chuva repete as 20 contagens, nem enche a última classe e deixa vazias as duas anteriores. Nos 313 minutos com o padrão em que o Parsivel² tinha dado, ele marcou zero.
-- **Por que parece energia:** em 30 dos 57 episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até 5 minutos. Por acaso seriam 0,3% dos minutos.
+- **Por que parece energia:** em 30 dos 57 episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até 5 minutos. Por acaso seriam 0,3% dos minutos. O ceilômetro, que é outra testemunha, mostra dois casos: os episódios de um minuto acompanham as quedas do gerador, e os longos, que somam 94% da falsa chuva, acontecem com o resto do sítio ligado. Nesses, tudo aponta para uma falha só na alimentação dos disdrômetros e da estação ([detalhes](validacao.md#duas-testemunhas-de-fora)).
 - **Quanto pesa:** 794 minutos e 458,5 mm de dezembro de 2022 a dezembro de 2026, 5,8% da chuva do RD-80. Em setembro de 2023, 366,6 dos 441 mm do mês. De março de 2020 a novembro de 2022, outros 100 minutos e 57 mm, 54 deles em 01/05/2021.
 - **Hoje:** a conferência diária avisa, o NetCDF guarda as contagens como vieram, e o chat, o painel e o relatório da semana dizem quanto do total do RD-80 é falso.
 - **Proposta, já no esquema:** um teste novo em `qc_number_detected_particles` (bit 7, avaliação "Bad"): 25 ou mais gotas na classe 20, pelo menos 5 vezes a soma das classes 18 e 19, e 11 ou mais na classe 6 por repetição.
@@ -177,7 +177,7 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 3. Q1: aprovar o bit do botão TEST; as datas em que ele foi apertado, se foi.
 4. Q2: aprovar o bit do ruído; o que houve com o sensor em maio de 2026.
 5. Q3: as duas variáveis com a correção do tempo morto, ou só o que foi gravado.
-6. Q4: aprovar o bit do padrão eletrônico; as quedas de energia de setembro de 2023.
+6. Q4: aprovar o bit do padrão eletrônico; o que houve com a alimentação dos disdrômetros em setembro de 2023 e outubro de 2025.
 7. Q5: aprovar os bits do que uma pessoa aceitou.
 8. As recomendações da validação, uma a uma, na [folha de decisões](folha_de_decisoes.md).
 

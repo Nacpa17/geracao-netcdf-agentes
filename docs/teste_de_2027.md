@@ -75,7 +75,7 @@ O método foi ensaiado no passado: cada trecho de cinco meses previsto só com o
 
 As previsões acima dizem se os aparelhos continuam como estavam. Falta a pergunta mais difícil: quando algo acontece no sítio, o agente percebe? Até agora ele só foi testado com defeitos inventados. O único jeito de testar com os de verdade é alguém anotar, sem contar a ele.
 
-**O que se pede ao grupo, de 01/01 a 31/05/2027:** anotar toda visita, limpeza, teste, defeito e queda de energia, e **só mostrar o caderno em junho**. Quem opera o agente não deve saber antes, para não ajustar nada por causa disso.
+**O que se pede ao grupo, de 01/01 a 31/05/2027:** anotar toda visita, limpeza, teste, defeito e queda de energia, e **só mostrar o caderno em junho**. Quem opera o agente não deve saber antes, para não ajustar nada por causa disso. Pelo mesmo motivo, as notas semanais que o grupo põe no servidor (`Relatorio/2027/`) também só serão lidas em junho.
 
 O modelo é [`caderno_de_campo_2027.csv`](caderno_de_campo_2027.csv), que abre no Excel:
 

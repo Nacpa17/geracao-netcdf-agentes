@@ -2,6 +2,26 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.18.0] - 2026-12-24
+
+**O ceilômetro e o radar de chuva, pelos dois agentes.** São os primeiros aparelhos que medem perfis, um valor por altura.
+
+### Adicionado
+
+- `atto-campina --aparelhos ceilometro`: o NetCDF do Lufft CHM 15k no padrão do projeto, a cada 15 s, com a base das nuvens, as camadas de aerossol, o perfil do sinal e o estado do aparelho. Junta as duas cópias do dia, separa "sem nuvem" de "sem avaliação" e traz a altura do perfil corrigida da inclinação de 25 graus.
+- `atto-campina --aparelhos mrr`: o radar de chuva METEK MRR-2, minuto a minuto em 31 alturas, com o espectro de gotas. O `qc` marca o ruído do receptor, a interferência e os dias em que o radar não estava medindo.
+- O segundo agente audita os dois com leitores próprios (`validacao/perfis.py`). O NetCDF do ceilômetro é lido byte a byte, sem a biblioteca do gerador, e comparado com o telegrama em texto do mesmo aparelho. No radar, a chuva, a água e a refletividade são refeitas do número de gotas.
+- Os dois na figura do dia, com altura por hora.
+- `clock_offset` no ceilômetro: o relógio dele esteve 36 h atrasado de 11/09 a 31/10/2021.
+- Aviso de manutenção: detector sem resfriamento, janela suja, laser com desgaste, radar parado, interferência.
+- Seção `ftp` das constantes: `nome` pode valer para o caminho inteiro, quando o ano está só na pasta.
+- `scripts/energia_do_sitio.py`: a falsa chuva do RD-80 contra duas testemunhas que não entraram no ajuste do validador, as notas semanais do grupo e o ceilômetro. A de um minuto acompanha as quedas do gerador. A longa, 94% do total, acontece com o sítio ligado, o que aponta para a alimentação dos disdrômetros e da estação ([`docs/validacao.md`](docs/validacao.md#duas-testemunhas-de-fora)).
+
+### Corrigido
+
+- O validador reprovava um arquivo em que mais de 5% dos registros começam depois da metade do próprio passo, mesmo dentro dele. Acontece quando o relógio do aparelho salta.
+- Um dia antigo pela metade, de um aparelho fora da rotina, aparecia como "o resto ainda não chegou ao FTP".
+
 ## [1.17.1] - 2026-12-24
 
 ### Corrigido

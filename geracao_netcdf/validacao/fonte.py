@@ -16,7 +16,10 @@ Que arquivos têm um dia, em cada aparelho:
 - Picarro (`Picarro/AAAA/MM/DD/CFGDS2402-AAAAMMDD-hhmmssZ-DataLog_User.dat`), MAAP
   (`MAAP/MAAP_Campina/campina_maap_AAAAMMDD`) e campo elétrico (`FieldMill/manual/EFM_ATTO_slow_AAAA_MM_DD_hhmm.dat`):
   o nome traz quando o arquivo começa, como no RD-80;
-- GNSS (`GNSS/timeSeries.ATTO.txt`): a série inteira num arquivo só.
+- GNSS (`GNSS/timeSeries.ATTO.txt`): a série inteira num arquivo só;
+- ceilômetro (`Ceilometer/AAAA/MM/AAAAMMDD_ATTO_CHM160146.nc`, às vezes também `_000.nc`, e o telegrama em
+  `CHM160146_AAAA-MM-DD.dat`) e radar de chuva (`MRR/AveData/AAAAMM/MMDD.ave`): um dia por arquivo, numa pasta por mês.
+  O nome deles aqui leva a pasta do mês, porque no radar de chuva o ano só está nela.
 """
 from __future__ import annotations
 
@@ -33,7 +36,8 @@ import pandas as pd
 
 BASE = "https://ftp.lfa.if.usp.br/ftp/public/ATTO/Campina/"
 PASTAS = {"rd80": "JOSS/trf/", "met_campina": "EstacaoMet/", "parsivel2": "Parsivel/", "picarro": "Picarro/", "maap": "MAAP/MAAP_Campina/",
-          "efm": "FieldMill/manual/", "gnss": "GNSS/"}
+          "efm": "FieldMill/manual/", "gnss": "GNSS/", "ceilometro": "Ceilometer/", "mrr": "MRR/AveData/"}
+POR_MES = {"ceilometro": "%Y/%m/", "mrr": "%Y%m/"}
 UM_DIA = pd.Timedelta(1, unit="D")
 
 _DO_INDICE = re.compile(r'<a href="([^"?/][^"?]*)">')
@@ -45,6 +49,8 @@ _PICARRO = re.compile(r"CFGDS\d+-(\d{4})(\d\d)(\d\d)-(\d{6})Z-DataLog_User\.dat$
 _MAAP = re.compile(r"campina_maap_(\d{8})(?:\.txt)?$", re.I)
 _CAMPO = re.compile(r"EFM_ATTO_slow_(\d{4})_(\d\d)_(\d\d)_(\d{4})\.dat$", re.I)
 _GNSS = "timeSeries.ATTO.txt"
+_CEILOMETRO = re.compile(r"\d{4}/\d\d/(?:(\d{8})_ATTO_CHM160146(?:_\d{3})?\.nc|CHM160146_(\d{4})-(\d\d)-(\d\d)\.dat)$")
+_MRR = re.compile(r"(\d{4})(\d\d)/\2(\d\d)(?:_\d)?\.ave$")
 
 
 class SemServidor(OSError):
@@ -88,6 +94,9 @@ class Servidor:
 
     def listar(self, aparelho: str, dia: pd.Timestamp | None = None) -> list[str]:
         """Os arquivos do aparelho. O Picarro tem uma pasta por dia: são as da véspera e a do `dia`."""
+        if aparelho in POR_MES:
+            mes = f"{dia:{POR_MES[aparelho]}}"
+            return [mes + n for n in self._listar(PASTAS[aparelho] + mes)]
         if aparelho != "picarro":
             return self._listar(PASTAS[aparelho])
         nomes = []
@@ -119,6 +128,10 @@ class Copia:
         self.pasta = Path(pasta)
 
     def listar(self, aparelho: str, dia: pd.Timestamp | None = None) -> list[str]:
+        if aparelho in POR_MES:
+            mes = f"{dia:{POR_MES[aparelho]}}"
+            p = self.pasta / PASTAS[aparelho] / mes
+            return sorted(mes + x.name for x in p.iterdir() if x.is_file()) if p.is_dir() else []
         onde = [PASTAS[aparelho]] if aparelho != "picarro" else [f"{PASTAS[aparelho]}{d:%Y/%m/%d}" for d in (dia - UM_DIA, dia)]
         return sorted(x.name for p in onde if (self.pasta / p).is_dir() for x in (self.pasta / p).iterdir() if x.is_file())
 
@@ -173,6 +186,12 @@ class Indice:
                            for k, (de, (_, ate, nome)) in enumerate(zip(comecos, m))]
         elif aparelho == "gnss":
             self.nomes = [n for n in nomes if n == _GNSS]
+        elif aparelho in POR_MES:
+            padrao = _CEILOMETRO if aparelho == "ceilometro" else _MRR
+            self.por_data: dict[str, list[str]] = {}
+            for n in sorted(nomes):
+                if m := padrao.match(n):
+                    self.por_data.setdefault("".join(x for x in m.groups() if x), []).append(n)
         else:
             datas: dict[datetime, str] = {}
             for n in sorted(nomes):
@@ -186,6 +205,8 @@ class Indice:
             return [n for de, ate, n in self.blocos if de <= dia + UM_DIA and (ate is None or ate >= dia)]
         if self.aparelho == "gnss":
             return self.nomes
+        if self.aparelho in POR_MES:
+            return self.por_data.get(f"{dia:%Y%m%d}", [])
         i, j = (bisect.bisect_left(self.quando, d.to_pydatetime()) for d in (dia, dia + UM_DIA))
         if self.aparelho == "met_campina":
             return self.nomes[i:j + 1]

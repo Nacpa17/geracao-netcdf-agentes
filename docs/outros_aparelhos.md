@@ -1,13 +1,15 @@
-# Picarro, MAAP, medidor de campo elétrico e GNSS
+# Picarro, MAAP, campo elétrico, GNSS, ceilômetro e radar de chuva
 
-Quatro aparelhos do FTP do ATTO-Campina que não tinham NetCDF. Cada um é descrito só por fichas, sem código próprio: uma diz como o arquivo está escrito, a outra, de que coluna sai cada variável, e um terceiro bloco, onde ele fica no servidor.
+Seis aparelhos do FTP do ATTO-Campina que não tinham NetCDF no padrão do projeto. Os quatro primeiros são descritos só por fichas, sem código próprio: uma diz como o arquivo está escrito, a outra, de que coluna sai cada variável, e um terceiro bloco, onde ele fica no servidor. Os dois últimos medem perfis, um valor por altura, e têm código próprio ([`ceilometro`](../geracao_netcdf/aparelhos/ceilometro/__init__.py) e [`mrr`](../geracao_netcdf/aparelhos/mrr/__init__.py), desde a versão 1.18.0).
 
 ```bash
 atto-campina --de 2026-12-19 --ate 2026-12-20 --aparelhos picarro
 atto-campina --de 2025-12-01 --ate 2025-12-31 --aparelhos gnss efm maap
+atto-campina --de 2026-12-19 --ate 2026-12-20 --aparelhos ceilometro
+atto-campina --de 2020-10-04 --ate 2020-10-07 --aparelhos mrr
 ```
 
-Eles **não entram na rotina diária por padrão**: ela continua com o RD-80, o Parsivel² e a estação. O validador aprova todos no padrão ARM 1.3, sem erros: o Picarro e o campo elétrico com nota 100, o MAAP com 94 e o GNSS com 94 a 97. Os avisos são o número de série, que os arquivos do MAAP e do GNSS não trazem, a umidade saturada do GNSS e os 5 minutos do MAAP, que começam um minuto depois do passo da grade.
+Eles **não entram na rotina diária por padrão**: ela continua com o RD-80, o Parsivel² e a estação. O validador aprova todos no padrão ARM 1.3, sem erros: o Picarro e o campo elétrico com nota 100, o ceilômetro com 97 a 100, o MAAP com 94, o GNSS com 94 a 97 e o radar de chuva com 91 a 100. Os avisos são o número de série, que os arquivos do MAAP e do GNSS não trazem, a umidade saturada do GNSS e a hora de aparelhos que não começam no passo da grade: o ceilômetro começa uns 4 segundos depois, e o MAAP, um minuto.
 
 | Aparelho | No servidor | Passo | Dias convertidos aqui |
 |---|---|---|---|
@@ -15,6 +17,8 @@ Eles **não entram na rotina diária por padrão**: ela continua com o RD-80, o 
 | MAAP, carbono negro | `MAAP/MAAP_Campina/`, um arquivo por período | 5 min | 37, de 08/10 a 17/12/2026 |
 | Campbell CS110, campo elétrico | `FieldMill/manual/`, copiado à mão | 1 min | 21, entre 10/09/2023 e 11/05/2026 |
 | GNSS, vapor d'água da coluna | `GNSS/timeSeries.ATTO.txt`, a série inteira | 10 min | 1.061, de 24/10/2022 a 04/01/2026 |
+| Ceilômetro Lufft CHM 15k, base das nuvens | `Ceilometer/AAAA/MM/`, um NetCDF do próprio aparelho por dia e um telegrama em texto | 15 s | 17, entre 09/09/2021 e 20/12/2026 |
+| Radar de chuva METEK MRR-2, perfil da chuva | `MRR/AveData/AAAAMM/`, um texto por dia, até junho de 2021 | 1 min | 19, entre 14/09/2018 e 24/05/2021 |
 
 ## Como saber que a leitura está certa
 
@@ -26,6 +30,10 @@ Nenhum desses arquivos tem gabarito, e dois deles nem trazem os nomes das coluna
 | MAAP | aumento da massa no filtro = concentração × vazão × tempo | 98,5% de 9.011 linhas |
 | Campo elétrico | o contador do logger anda um por minuto | todos os dias |
 | GNSS | atraso total = hidrostático + úmido; hidrostático = 0,0022829 × pressão; água precipitável = úmido × constante da temperatura média; segundos desde 01/01/2000 às 12 h | 100% de 152.724 registros |
+| Ceilômetro | o telegrama em texto, que sai do aparelho por outro caminho, diz o mesmo que o NetCDF dele em 54 campos; o sinal sobe na altura da base da nuvem | todos os registros; todos os dias com nuvens |
+| Radar de chuva | chuva, água e refletividade saem do número de gotas; a diferença entre as duas refletividades é a atenuação; o diâmetro de cada linha do espectro é o da velocidade de queda | 84 a 100% dos minutos com chuva |
+
+No radar de chuva a conta não fecha em todos os minutos porque cada bloco é a média de blocos de 10 s: o aparelho não deixa a chuva de 10 s ser negativa, e o número de gotas, sim. Uma coluna trocada ou uma unidade errada estragaria todos.
 
 A conta do MAAP decide três coisas de uma vez: qual coluna é qual, em que unidade está cada uma, e que o horário é o do **fim** dos 5 minutos.
 
@@ -33,7 +41,7 @@ O agente de aparelho novo (`aparelho-novo`) agora procura essas contas sozinho: 
 
 ## A auditoria do segundo agente
 
-Desde a versão 1.17.0, o segundo agente audita também estes quatro, do jeito que audita os três da rotina: baixa o bruto por conta própria, lê com um leitor escrito à parte, refaz todas as variáveis e só depois abre as anotações do gerador.
+O segundo agente audita também estes seis (o ceilômetro e o radar de chuva, desde a versão 1.18.0), do jeito que audita os três da rotina: baixa o bruto por conta própria, lê com um leitor escrito à parte, refaz todas as variáveis e só depois abre as anotações do gerador.
 
 ```bash
 atto-campina-validar --auditar --aparelhos picarro --de 2026-12-19 --ate 2026-12-20
@@ -45,8 +53,10 @@ atto-campina-validar --auditar --aparelhos picarro --de 2026-12-19 --ate 2026-12
 | MAAP | 37 | 9.053 | 14 |
 | Campo elétrico | 21 | 29.905 | 19 |
 | GNSS | 1.061 | 148.905 | 24 |
+| Ceilômetro | 17 | 84.343 | 43 |
+| Radar de chuva | 19 | 25.362 | 23 |
 
-**Os 1.124 arquivos conferem com o bruto.** Isso depois das correções, porque a primeira rodada e a leitura dos resultados acharam seis erros do gerador e dois deste documento:
+**Os 1.160 arquivos conferem com o bruto.** Nos quatro primeiros aparelhos, isso só depois das correções, porque a primeira rodada e a leitura dos resultados acharam seis erros do gerador e dois deste documento:
 
 - **O MAAP dizia que o ar estava limpo com a bomba parada.** Sem vazão, ele continua gravando, com zero de carbono negro. São 310 registros, 26 horas, quase todas em 30/11 e 01/12/2026, e o arquivo os trazia como bons. Agora eles ganham uma marca: sem vazão não há medida. Pela mesma regra, os gases do Picarro dependem da pressão e da temperatura da cavidade, e o campo elétrico, da corrente de fuga; nos dias daqui, os dois estavam sempre em ordem.
 - **Dois dias do MAAP se perdiam.** Em 01/12/2026, a serial ligada no meio de uma linha deixou no servidor um arquivo com uma linha estragada e mais nada. Lido junto com os vizinhos, ele reprovava o dia inteiro: 253 registros, 21 horas. Agora um arquivo só com lixo fica de fora, com aviso.
@@ -58,7 +68,9 @@ atto-campina-validar --auditar --aparelhos picarro --de 2026-12-19 --ate 2026-12
 
 As contas entre as colunas são refeitas com os valores que estão no NetCDF. É a proteção contra um engano que os dois agentes tivessem em comum: se os dois trocassem a mesma coluna do GNSS, refazer daria igual, e a conta não fecharia. Se ela falha em poucos passos, a leitura está certa e quem não estava bem era o aparelho: vira aviso. Foi o caso do MAAP em 11/10 e 16/12/2026.
 
-Os testes põem 25 tipos de erro nos arquivos destes quatro aparelhos e 4 no programa que gera, e o auditor acha os 29. Os mesmos erros foram postos em arquivos de verdade, em dois dias de cada aparelho, e ele achou todos.
+O ceilômetro dá uma proteção a mais. O auditor lê o NetCDF do aparelho byte a byte, sem a biblioteca que o gerador usa, e compara tudo com o telegrama, cuja soma de conferência ele também refaz. Num teste, duas temperaturas são trocadas no arquivo que os dois agentes leem: os dois erram igual, e é o telegrama que acusa.
+
+Os testes põem 47 tipos de erro nos arquivos destes seis aparelhos e 8 no programa que gera, e o auditor acha os 55. Os mesmos erros foram postos em arquivos de verdade, em dois dias de cada aparelho, e ele achou todos os que mudavam alguma coisa: 46 nos quatro primeiros aparelhos e 43 nos dois últimos.
 
 ## O que cada um mostrou
 
@@ -91,12 +103,34 @@ Os testes põem 25 tipos de erro nos arquivos destes quatro aparelhos e 4 no pro
 - **Contra a estação, em 2024:** temperatura com diferença de 0,03 °C (r = 0,991) e pressão com 2,0 hPa (r = 0,983). Os relógios batem.
 - A série do servidor parou em 04/01/2026.
 
+### Ceilômetro
+
+- **A base da nuvem é uma altura, e o perfil não.** O aparelho está inclinado 25 graus, e corrige a base, mas não o perfil: o `range` do arquivo dele é a distância ao longo do feixe. Quem desenha um sobre o outro erra 10%, 600 m numa nuvem a 6 km. O NetCDF daqui traz também `height`, a altura de cada nível.
+- **O detector está sem resfriamento desde 11/09/2021**, três dias depois da instalação. Ele devia ficar em 25 °C, e acompanha o ar uns 10 °C acima, de 34 a 47 °C. O próprio aparelho avisa: em 62 dias olhados, um por mês de novembro de 2021 a dezembro de 2026, o aviso está em todos os registros. O manual diz que ele trabalha bem a até 3 °C do ajuste. Quente, tem mais ruído, e é de esperar que perca nuvens altas e finas, mais à tarde do que de noite. Isso ainda não foi medido aqui.
+- **De dezembro de 2021 a junho de 2023, a janela estava suja**: só deixava passar de 20 a 46% da luz. Nesse tempo, em 19 dias olhados, um por mês, o aparelho disse que havia chuva, neblina ou partículas na janela em todos os registros que avaliou. Nos sete desses dias em que há RD-80, choveu em 1 a 12% dos minutos. Com a janela limpa, em 16/10/2023, o mesmo índice viu 99% dos minutos de chuva do RD-80, sem atraso (r = 0,81). O qc marca a base da nuvem e a condição do céu quando passam menos de 50% da luz. Esse limite é uma escolha daqui: o manual não dá um.
+- **O relógio esteve 36 horas atrasado de 11/09 a 31/10/2021.** O horímetro do laser andou 60 h entre dois arquivos separados por 24 h, e em 01/11/2021 a hora saltou 36 h. A temperatura do aparelho acompanha a da estação Lufft do sítio com r = 0,99 se forem somadas 36,0 h, e r = −0,65 sem somar. O NetCDF fica com a hora do aparelho, como no MAAP, e diz a diferença em `clock_offset`.
+- **Em outubro de 2021 quase não há medida.** O detector estava sem alta tensão no começo dos dias 5 e 7 e de todos de 10 a 31. No dia 16, nenhum dos 5.142 registros foi avaliado.
+- **O laser dá sinais de desgaste desde junho de 2026.** Ele tem 46.400 horas, e às vezes a frequência cai de 6 para 5 kHz, o que o manual aponta como sinal de laser gasto. Isso não aparece em 21 dias de abril e maio; em novembro foram 2,4% dos registros, com até 9% num dia.
+- **Há duas cópias de alguns dias, e elas se completam.** Uma é a que o computador do sítio grava, e a outra vem da memória do aparelho. Em 01/12/2026, uma tem 31 registros que faltam na outra, que tem 281 que faltam na primeira. O NetCDF junta as duas.
+- "Sem nuvem" e "sem avaliação" são coisas diferentes, e o arquivo separa: `number_cloud_layers` é zero num caso e fica sem valor no outro.
+- O perfil não tem calibração absoluta: serve para ver camadas, e não para medir retroespalhamento.
+
+### Radar de chuva
+
+- **Só serve até 07/10/2020.** De 09/10/2020 a 03/06/2021, nos 74 arquivos que há, o receptor não mostra nem o próprio ruído, que existe em qualquer radar ligado, e a chuva sai zero. Em 08/11/2020 o RD-80 mediu 20,5 mm, e o radar, nada. O qc marca esses dias inteiros. No dia 08/10, antes de parar, ele gravou 4,6 mm em três minutos secos.
+- **Enquanto funcionou, viu toda a chuva, mas mediu pouca.** Em cinco dias em comum com o RD-80, de 12/08 a 07/10/2020, viu os 229 minutos com 0,5 mm/h ou mais, na mesma hora (r de 0,91 a 0,97), sem inventar chuva a 105 m de altura. Mas mediu só de 22 a 29% da quantidade. A calibração precisa ser revista antes de usar os valores. Para 2018 e 2019 não há no servidor outro aparelho com que comparar.
+- **O arquivo do fabricante tem chuva que não existe.** O ruído do receptor vira chuva fraca nas alturas de cima, e em 2018 havia um sinal parado, de interferência, em muitas delas (24 das 31 em 18/11), com valores de até 995 mm/h. O qc marca o que não passa do ruído do dia em cada altura. Sem olhar o qc, há chuva o dia inteiro.
+- O passo entre as alturas mudou ao longo dos anos: 35, 200 e 300 m. Em março de 2020 os arquivos não trazem a chuva nem a água, só a refletividade e as gotas. Entre 27/08 e 20/09/2020, 18 arquivos estão em branco.
+- As pastas marcadas pelo grupo como defeituosas (fevereiro e agosto de 2021) não foram convertidas: nelas também não há sinal.
+
 ## O que falta do grupo
 
 1. O que houve com o MAAP em 30/11, 01/12 e desde 16/12/2026.
 2. A altura das seis entradas do Picarro, e a data em que ele passou a alternar.
 3. A troca da bateria do logger do campo elétrico, e a coleta automática dele.
 4. Por que a série do GNSS parou, o que querem dizer os rótulos `RADIO` e `GNSSM` da coluna de meteorologia, e se vale mesmo o primeiro dos dois valores de 18/09 a 17/10/2023.
-5. Quais desses aparelhos devem entrar na rotina diária. Basta trocar a lista de `--aparelhos` no agendamento.
-
-O ceilômetro e o MRR continuam de fora: os dois medem perfis, e a física deles precisa ser escrita e conferida antes.
+5. Quais desses aparelhos devem entrar na rotina diária. Basta trocar a lista de `--aparelhos` no agendamento. O ceilômetro baixa 24 MB por dia, e o NetCDF dele tem 20.
+6. O conserto do resfriamento do detector do ceilômetro e a troca do laser, antes que ele pare.
+7. Se as 36 horas devem ser somadas à hora do ceilômetro de 11/09 a 31/10/2021. O arquivo diz a diferença, e não muda a hora.
+8. As coordenadas do sítio. O ceilômetro está configurado com 2,1483° S, 59,0033° O e 120 m, a 4 km das que o grupo usa nos arquivos (2,1816° S, 59,0219° O e 59 m). O NetCDF usa as do grupo. A posição parece engano no ceilômetro, mas a altitude precisa ser confirmada.
+9. A calibração do radar de chuva, se alguém for usar os dados de 2018 a 2020.

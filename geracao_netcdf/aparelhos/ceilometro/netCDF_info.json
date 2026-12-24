@@ -1,0 +1,665 @@
+{
+  "_sobre": "Ceilômetro Lufft CHM 15k do ATTO-Campina: o esquema do arquivo. Os nomes seguem o ceil.b1 da ARM onde a medida é a mesma.",
+  "netcdf_format": "NETCDF4_CLASSIC",
+  "global attributes": {
+    "command_line": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "process_version": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "dod_version": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "Conventions": {
+      "value": "ARM-1.2",
+      "Optional": false
+    },
+    "data_level": {
+      "value": "b1",
+      "Optional": false
+    },
+    "platform_id": {
+      "value": "ceil",
+      "Optional": false
+    },
+    "input_source": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "site_id": {
+      "value": "att",
+      "Optional": false
+    },
+    "location_description": {
+      "value": "ATTO-Campina site, Amazonas, Brazil",
+      "Optional": false
+    },
+    "facility_id": {
+      "value": "CA",
+      "Optional": false
+    },
+    "sampling_interval": {
+      "value": "15 seconds",
+      "Optional": false
+    },
+    "doi": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "datastream": {
+      "value": "attceilCA.b1",
+      "Optional": false
+    },
+    "title": {
+      "value": "Lufft CHM 15k ceilometer at ATTO-Campina: cloud base height, aerosol layers and backscatter profile",
+      "Optional": false
+    },
+    "description": {
+      "value": "Records of 15 seconds of the ceilometer at the ATTO-Campina site, converted from the NetCDF files written by the instrument. The backscatter profile is not calibrated.",
+      "Optional": false
+    },
+    "averaging_interval": {
+      "value": "15 seconds",
+      "Optional": false
+    },
+    "doi_url": {
+      "value": "unknown",
+      "Optional": false
+    },
+    "serial_number": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "firmware_version": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "overlap_file": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "clock_offset": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "instrument_condition": {
+      "value": "__AUTO__",
+      "Optional": false
+    },
+    "history": {
+      "value": "__AUTO__",
+      "Optional": false
+    }
+  },
+  "variables": {
+    "base_time": {
+      "Datatype": "int32",
+      "dimensions": [],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Base time in Epoch",
+      "units": "seconds since 1970-1-1 0:00:00 0:00",
+      "ancillary_variables": "time_offset"
+    },
+    "time_offset": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from base_time",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "ancillary_variables": "base_time"
+    },
+    "time": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Time offset from midnight",
+      "units": "seconds since YYYY-MM-DD 00:00:00 0:00",
+      "standard_name": "time",
+      "bounds": "time_bounds"
+    },
+    "time_bounds": {
+      "Datatype": "float64",
+      "dimensions": [
+        "time",
+        "bound"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Start and end of each sampling interval",
+      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). Start and end of each sampling interval, whichever of the two the raw time stamp marks. Time steps without observation carry the nominal step [time, time + step]."
+    },
+    "range": {
+      "Datatype": "float32",
+      "dimensions": [
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Distance from the instrument along the laser beam, start of the range gate",
+      "units": "m",
+      "positive": "up",
+      "comment": "The beam is tilted (zenith_angle): use height, and not range, together with the cloud base heights."
+    },
+    "height": {
+      "Datatype": "float32",
+      "dimensions": [
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Height above the instrument of the start of the range gate",
+      "units": "m",
+      "standard_name": "height",
+      "comment": "range times the cosine of zenith_angle."
+    },
+    "layer": {
+      "Datatype": "int32",
+      "dimensions": [
+        "layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Cloud layer number, from the lowest",
+      "units": "1"
+    },
+    "aerosol_layer": {
+      "Datatype": "int32",
+      "dimensions": [
+        "aerosol_layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Aerosol layer number, from the lowest",
+      "units": "1"
+    },
+    "zenith_angle": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Tilt of the laser beam from the vertical",
+      "units": "degree",
+      "comment": "As configured in the instrument, which uses it to turn distances into cloud base heights."
+    },
+    "azimuth_angle": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Direction to which the laser beam is tilted, clockwise from north",
+      "units": "degree"
+    },
+    "range_corrected_signal": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "range"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Normalized range-corrected backscatter signal at 1064 nm, not calibrated",
+      "units": "1",
+      "missing_value": -9999.0,
+      "comment": "beta_raw of the instrument file: baseline, overlap and test pulse corrected, multiplied by the squared range, in arbitrary units. It is not an attenuated backscatter coefficient."
+    },
+    "cloud_base_height": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Cloud base height above the instrument",
+      "units": "m",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 15400.0,
+      "ancillary_variables": "qc_cloud_base_height",
+      "comment": "Height, and not distance: the instrument corrects the tilt of the beam. Missing with number_cloud_layers equal to 0 means that no cloud was found."
+    },
+    "qc_cloud_base_height": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time",
+        "layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Cloud base height above the instrument",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "The instrument could not evaluate the sky in this record.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "sky_condition reports rain, fog, snow or particles on the window.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "window_transmission is below 50 percent.",
+      "bit_5_assessment": "Indeterminate"
+    },
+    "cloud_base_height_uncertainty": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Uncertainty of the cloud base height, as reported by the instrument",
+      "units": "m",
+      "missing_value": -9999.0
+    },
+    "cloud_penetration_depth": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Distance that the laser goes into the cloud, as a height difference",
+      "units": "m",
+      "missing_value": -9999.0,
+      "comment": "It is not the thickness of the cloud, whose top is often out of reach."
+    },
+    "cloud_penetration_depth_uncertainty": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Uncertainty of the cloud penetration depth, as reported by the instrument",
+      "units": "m",
+      "missing_value": -9999.0
+    },
+    "number_cloud_layers": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Number of cloud layers found",
+      "units": "1",
+      "missing_value": -9999,
+      "comment": "0 means that the instrument looked and found no cloud; missing means that it could not evaluate the record."
+    },
+    "sky_condition": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Sky condition index of the instrument",
+      "units": "1",
+      "missing_value": -9999,
+      "ancillary_variables": "qc_sky_condition",
+      "flag_values": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "flag_meanings": "nothing rain fog snow precipitation_or_particles_on_window",
+      "comment": "With a dirty window the index stays in rain or fog without rain: see qc_sky_condition."
+    },
+    "qc_sky_condition": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Sky condition index of the instrument",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "The instrument could not evaluate the sky in this record.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "window_transmission is below 50 percent.",
+      "bit_2_assessment": "Indeterminate"
+    },
+    "total_cloud_cover": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Total cloud cover from the recent cloud bases",
+      "units": "1",
+      "missing_value": -9999,
+      "comment": "Eighths of the sky, 0 to 8; 9 means sky hidden by fog. It is a statistic in time over the instrument."
+    },
+    "base_cloud_cover": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Cloud cover of the lowest layer from the recent cloud bases",
+      "units": "1",
+      "missing_value": -9999,
+      "comment": "Eighths of the sky, 0 to 8; 9 means sky hidden by fog. It is a statistic in time over the instrument."
+    },
+    "vertical_optical_range": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Vertical optical range, where the integrated extinction reaches 3",
+      "units": "m",
+      "missing_value": -9999.0
+    },
+    "vertical_optical_range_uncertainty": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Uncertainty of the vertical optical range, as reported by the instrument",
+      "units": "m",
+      "missing_value": -9999.0
+    },
+    "maximum_detection_height": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Largest height with significant signal",
+      "units": "m",
+      "missing_value": -9999.0,
+      "comment": "A sky without clouds is only known up to this height."
+    },
+    "aerosol_layer_height": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time",
+        "aerosol_layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Height of the aerosol layers in the boundary layer",
+      "units": "m",
+      "missing_value": -9999.0,
+      "valid_min": 0.0,
+      "valid_max": 15400.0,
+      "ancillary_variables": "qc_aerosol_layer_height"
+    },
+    "qc_aerosol_layer_height": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time",
+        "aerosol_layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality check results on variable: Height of the aerosol layers in the boundary layer",
+      "units": "1",
+      "description": "This variable contains bit packed integer values, where each bit represents a QC test on the data. Non-zero bits indicate the QC condition given in the description for those bits; a value of 0 (no bits set) indicates the data has not failed any QC tests.",
+      "standard_name": "quality_flag",
+      "flag_method": "bit",
+      "bit_1_description": "The instrument could not evaluate the sky in this record.",
+      "bit_1_assessment": "Bad",
+      "bit_2_description": "Value is less than the valid_min.",
+      "bit_2_assessment": "Bad",
+      "bit_3_description": "Value is greater than the valid_max.",
+      "bit_3_assessment": "Bad",
+      "bit_4_description": "sky_condition reports rain, fog, snow or particles on the window.",
+      "bit_4_assessment": "Indeterminate",
+      "bit_5_description": "window_transmission is below 50 percent.",
+      "bit_5_assessment": "Indeterminate"
+    },
+    "aerosol_layer_quality": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time",
+        "aerosol_layer"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality index of the aerosol layer",
+      "units": "1",
+      "missing_value": -9999,
+      "comment": "0: no layer; 1: found within 50 m; up to 9: found with low accuracy."
+    },
+    "window_transmission": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Transmission of the optics (window)",
+      "units": "%",
+      "missing_value": -9999.0,
+      "comment": "100 is a clean window. The quality checks use 50 percent, a choice of this project: below it the sky condition index lost its meaning at this site."
+    },
+    "laser_quality": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Laser quality index",
+      "units": "%",
+      "missing_value": -9999.0
+    },
+    "detector_quality": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Quality of the detector signal",
+      "units": "%",
+      "missing_value": -9999.0
+    },
+    "internal_temperature": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Temperature inside the instrument",
+      "units": "degC",
+      "missing_value": -9999.0
+    },
+    "external_temperature": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Temperature outside the instrument, at its housing",
+      "units": "degC",
+      "missing_value": -9999.0
+    },
+    "detector_temperature": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Detector temperature",
+      "units": "degC",
+      "missing_value": -9999.0,
+      "comment": "The detector should be kept at the set point of the instrument, 25 degC."
+    },
+    "laser_module_temperature": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Laser optic module temperature",
+      "units": "degC",
+      "missing_value": -9999.0
+    },
+    "laser_life_time": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Working hours of the laser",
+      "units": "h",
+      "missing_value": -9999
+    },
+    "laser_pulse_count": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Number of laser pulses in the record",
+      "units": "count",
+      "missing_value": -9999
+    },
+    "calibration_pulse": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Test pulse, in photons per shot",
+      "units": "count",
+      "missing_value": -9999.0
+    },
+    "signal_baseline": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Baseline of the raw signal, in photons per shot",
+      "units": "count",
+      "missing_value": -9999.0
+    },
+    "signal_standard_deviation": {
+      "Datatype": "float32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Standard deviation of the raw signal, in photons per shot",
+      "units": "count",
+      "missing_value": -9999.0
+    },
+    "service_code": {
+      "Datatype": "int32",
+      "dimensions": [
+        "time"
+      ],
+      "Optional": false,
+      "value": "__AUTO__",
+      "long_name": "Service code of the instrument",
+      "units": "1",
+      "missing_value": -9999,
+      "flag_masks": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128,
+        256,
+        512,
+        1024,
+        2048,
+        4096,
+        8192,
+        16384,
+        32768,
+        65536,
+        131072,
+        262144,
+        524288,
+        1048576,
+        2097152,
+        4194304,
+        8388608,
+        16777216,
+        33554432,
+        67108864,
+        134217728,
+        268435456,
+        536870912,
+        1073741824
+      ],
+      "flag_meanings": "signal_quality_error signal_recording_error signal_null_or_void signal_recording_channel_2_error netcdf_file_creation_error netcdf_file_writing_error rs485_telegram_error sd_card_error detector_high_voltage_error inner_housing_temperature_out_of_range laser_optical_unit_temperature_error laser_trigger_not_detected laser_driver_board_temperature_warning laser_interlock laser_head_temperature_error laser_ageing low_signal_to_noise windows_contaminated signal_processing_warning maximum_detection_range_not_determined file_system_repaired rs485_settings_reset afd_warning configuration_problem laser_optical_unit_temperature_warning external_temperature_warning detector_temperature_out_of_range general_laser_warning more_than_three_layers_with_standard_telegram power_save_or_restart standby_mode",
+      "comment": "Bits as in the CHM 15k manual. None of them stops the measurement by itself."
+    },
+    "lat": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -2.1815896,
+      "long_name": "North latitude",
+      "units": "degree_N",
+      "valid_min": -90.0,
+      "valid_max": 90.0,
+      "standard_name": "latitude"
+    },
+    "lon": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": -59.0218639,
+      "long_name": "East longitude",
+      "units": "degree_E",
+      "valid_min": -180.0,
+      "valid_max": 180.0,
+      "standard_name": "longitude"
+    },
+    "alt": {
+      "Datatype": "float32",
+      "dimensions": [],
+      "Optional": false,
+      "value": 59.0,
+      "long_name": "Altitude above mean sea level",
+      "units": "m",
+      "standard_name": "altitude"
+    }
+  }
+}

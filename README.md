@@ -65,6 +65,8 @@ Situação em 24/12/2026, com os dados do ATTO-Campina, os formatos sintéticos 
 | **O teste de 2027** (versão 1.16.0) | 17 previsões para a chuva de janeiro a maio de 2027, escritas e congeladas em dezembro de 2026. No ensaio com o passado, 46 de 50 caíram dentro das faixas de 90% ([previsões](docs/teste_de_2027.md)) |
 | **Picarro, MAAP, campo elétrico e GNSS** (versão 1.14.0) | quatro aparelhos do servidor com NetCDF aprovado no padrão ARM, descritos só por fichas. Sem gabarito, a leitura é confirmada pelas contas entre as colunas: no MAAP, a massa no filtro fecha com a concentração, a vazão e o tempo em 98,5% das linhas ([detalhes](docs/outros_aparelhos.md)) |
 | **O segundo agente nos outros quatro aparelhos** (versão 1.17.0) | 1.124 arquivos do Picarro, do MAAP, do campo elétrico e do GNSS iguais ao bruto em todas as variáveis. No caminho apareceram seis erros do gerador, já corrigidos: seis dias que se perdiam e 26 horas em que o MAAP, com a bomba parada, dizia que o ar estava limpo ([detalhes](docs/outros_aparelhos.md#a-auditoria-do-segundo-agente)) |
+| **Ceilômetro e radar de chuva** (versão 1.18.0) | os dois que medem perfis, com 36 dias iguais ao bruto para o segundo agente. No ceilômetro, o detector está sem resfriamento desde 2021, o relógio esteve 36 h atrasado por 50 dias e, com a janela suja, ele dizia que chovia sem parar. O radar de chuva só mediu até outubro de 2020, e o arquivo marca o que é ruído ([detalhes](docs/outros_aparelhos.md#o-que-cada-um-mostrou)) |
+| **De onde vem a falsa chuva do RD-80** (versão 1.18.0) | o ceilômetro e as notas semanais do grupo, que não entraram no ajuste, mostram dois casos: a de um minuto acompanha as quedas do gerador, e a longa, com 94% dos 458,5 mm, acontece com o sítio ligado, o que aponta para a alimentação dos disdrômetros e da estação ([detalhes](docs/validacao.md#duas-testemunhas-de-fora)) |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
@@ -250,16 +252,18 @@ geracao-netcdf-agentes/
 │       │                         da proposta para o padrão ARM)
 │       ├── parsivel2/            Parsivel²: leitor do telegrama do ATTO, física, esquema
 │       ├── met_campina/          estação meteorológica do ATTO: só fichas, sem código
-│       └── picarro/, maap/,      isótopos do CO₂, carbono negro, campo elétrico e vapor
-│           efm/, gnss/           d'água por GNSS: só fichas, fora da rotina por padrão
+│       ├── picarro/, maap/,      isótopos do CO₂, carbono negro, campo elétrico e vapor
+│       │   efm/, gnss/           d'água por GNSS: só fichas, fora da rotina por padrão
+│       └── ceilometro/, mrr/     base das nuvens e perfil da chuva: leitor e física próprios
 ├── aparelhos_novos/parsivel2/    tarefa do agente do plug-in (teste; o plug-in já existe)
 ├── benchmarks/geracao/           respostas gravadas: plug-ins e fichas certas dos 18 formatos
 ├── benchmarks/results/           rodadas com modelos de verdade e medidas da correção
 ├── docs/                         atto.md (rotina do ATTO-Campina), validacao.md (agente
 │                                 validador), teste_de_2027.md e caderno_de_campo_2027.csv,
 │                                 folha_de_decisoes.md, outros_aparelhos.md (Picarro, MAAP,
-│                                 campo elétrico, GNSS), geracao_netcdf.md (documentação
-│                                 técnica), ficha.md (ficha, conferência e correção),
+│                                 campo elétrico, GNSS, ceilômetro e radar de chuva),
+│                                 geracao_netcdf.md (documentação técnica), ficha.md
+│                                 (ficha, conferência e correção),
 │                                 decisoes_do_grupo.md (propostas para o grupo) e
 │                                 comparacao_modelos.md (rodadas com modelos de verdade)
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
@@ -302,7 +306,7 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [ ] A conta de e-mail e a máquina Linux que vai rodar o [`instalar.sh`](implantacao/instalar.sh).
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
 - [x] Picarro, MAAP, campo elétrico e GNSS descritos por fichas (versão 1.14.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md)). O grupo decide quais entram na rotina.
-- [ ] O ceilômetro e o MRR, que medem perfis: a física deles precisa ser escrita e conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
+- [x] O ceilômetro e o radar de chuva, que medem perfis, pelos dois agentes (versão 1.18.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md#ceilômetro)).
 - [x] Correção da ficha pela física e descrição lida por regras, sem modelo (versão 1.9.0, [`docs/ficha.md`](docs/ficha.md)).
 - [x] Teste com arquivos reais de RD-80 de outras estações (versão 1.10.0): 31 de 31, sem modelo.
 - [x] Aparelho novo pelo agente para física simples: ficha da física conferida (versão 1.7.0).

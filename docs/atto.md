@@ -1,6 +1,6 @@
 # ATTO-Campina: dois agentes, um que gera e outro que audita
 
-Versão 1.17.1, 24/12/2026.
+Versão 1.18.0, 24/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -15,7 +15,7 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 
 | Pedido | Onde está | Situação |
 |---|---|---|
-| Buscar o bruto, gerar o NetCDF | `atto-campina` ([`atto.py`](../geracao_netcdf/atto.py), [`coleta.py`](../geracao_netcdf/coleta.py)) | pronto: RD-80, Parsivel² e estação meteorológica; com `--aparelhos`, também o Picarro, o MAAP, o campo elétrico e o GNSS ([`outros_aparelhos.md`](outros_aparelhos.md)) |
+| Buscar o bruto, gerar o NetCDF | `atto-campina` ([`atto.py`](../geracao_netcdf/atto.py), [`coleta.py`](../geracao_netcdf/coleta.py)) | pronto: RD-80, Parsivel² e estação meteorológica; com `--aparelhos`, também o Picarro, o MAAP, o campo elétrico, o GNSS, o ceilômetro e o radar de chuva ([`outros_aparelhos.md`](outros_aparelhos.md)) |
 | Rastrear | `atto-campina --rastrear arquivo.nc` ([`rastrear.py`](../geracao_netcdf/rastrear.py)) | pronto: do NetCDF ao bruto e à URL, refazendo a conta |
 | Auditar | `atto-campina-validar --ontem` ([`validacao/auditor.py`](../geracao_netcdf/validacao/auditor.py)): um segundo agente, que não usa o código, o bruto nem as anotações do primeiro | pronto ([`validacao.md`](validacao.md)) |
 | Validar os instrumentos | `atto-campina-validar` ([`validacao/`](../geracao_netcdf/validacao)): o mesmo agente, uma vez por mês | pronto ([`validacao.md`](validacao.md)) |
@@ -174,9 +174,9 @@ Arquivos TOA5 diários do logger Campbell CR800 (`EstacaoMet/` no FTP): temperat
 
 O esquema do NetCDF é gerado da ficha da física (`fisica_ficha.esquema`), com tempo, posição e `qc_*` no padrão ARM 1.3: nota 100. O relógio foi conferido pela chuva: o pluviômetro registra 1 minuto depois do RD-80, o tempo de encher a báscula, e não 4 horas, como seria em hora local.
 
-### Picarro, MAAP, campo elétrico e GNSS
+### Picarro, MAAP, campo elétrico, GNSS, ceilômetro e radar de chuva
 
-Também só por fichas, e fora da rotina por padrão: `atto-campina --aparelhos picarro`. O que cada um mostrou, e o que falta para entrarem na rotina, está em [`outros_aparelhos.md`](outros_aparelhos.md).
+Fora da rotina por padrão: `atto-campina --aparelhos picarro`. Os quatro primeiros são descritos só por fichas; os dois últimos medem perfis e têm código próprio. O que cada um mostrou, e o que falta para entrarem na rotina, está em [`outros_aparelhos.md`](outros_aparelhos.md).
 
 ## Aparelho novo pelo agente
 
@@ -240,7 +240,7 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 - **Pluviômetro da estação:** as datas de limpeza e de troca. Pelo dado, ele ficou entupido de 22/12/2023 a 17/06/2025 e está bom desde então ([`validacao.md`](validacao.md)).
 - **Energia do sítio:** as quedas de setembro de 2023, em que o RD-80 marcou 367 mm que não caíram.
 - **Modelo na máquina (opcional):** `ollama pull qwen2.5-coder:7b` (4,7 GB, sem treino e sem placa de vídeo) para o segundo leitor da descrição de um formato novo. Sem ele, o agente segue só com as regras; a rotina diária não usa modelo.
-- **Outros aparelhos do FTP:** o Picarro, o MAAP, o campo elétrico e o GNSS já têm NetCDF, e o grupo decide quais entram na rotina ([`outros_aparelhos.md`](outros_aparelhos.md)). O ceilômetro e o MRR precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
+- **Outros aparelhos do FTP:** o Picarro, o MAAP, o campo elétrico, o GNSS, o ceilômetro e o radar de chuva já têm NetCDF, e o grupo decide quais entram na rotina ([`outros_aparelhos.md`](outros_aparelhos.md)). O radar de chuva parou em 2020. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
 - **As decisões:** as 18 recomendações da validação e os pontos do arquivo NetCDF, na [folha de decisões](folha_de_decisoes.md).
 - **O Parsivel² novo:** conferir por que ele quase não registra gotas menores que 0,5 mm.
 - **O caderno de campo de 2027:** anotar limpezas, testes, defeitos e quedas de energia de janeiro a maio, e só mostrar em junho ([`teste_de_2027.md`](teste_de_2027.md)).

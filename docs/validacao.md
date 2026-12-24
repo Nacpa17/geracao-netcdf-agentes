@@ -24,7 +24,7 @@ Não usa placa de vídeo nem modelo de linguagem, e leva cerca de 1 minuto para 
 O gerador roda às 8h, e o auditor, às 8h15, noutro processo. Se o gerador falhar ou atrasar, o auditor roda do mesmo jeito. Para cada arquivo novo ou refeito, ele:
 
 1. baixa o bruto do servidor por conta própria, em vez de usar a cópia do gerador;
-2. lê o bruto com um leitor escrito à parte e refaz **todas** as variáveis do arquivo: 26 do RD-80 (28 com o esquema da proposta), 46 do Parsivel² e 21 da estação, dos horários aos bits de qualidade, e também as do Picarro (33), do MAAP (14), do campo elétrico (19) e do GNSS (24);
+2. lê o bruto com um leitor escrito à parte e refaz **todas** as variáveis do arquivo: 26 do RD-80 (28 com o esquema da proposta), 46 do Parsivel² e 21 da estação, dos horários aos bits de qualidade, e também as do Picarro (33), do MAAP (14), do campo elétrico (19), do GNSS (24), do ceilômetro (43) e do radar de chuva (23);
 3. compara minuto a minuto, e aponta qualquer variável que não saiba conferir;
 4. compara com o que o próprio aparelho calculou, que não passou por nenhum dos dois agentes: a intensidade e a chuva do RD-80, o número de partículas e o número de série do Parsivel²;
 5. confere as unidades, as tabelas de classes, as faixas válidas, a posição do sítio e se o texto não fala de outro aparelho;
@@ -36,7 +36,7 @@ O parecer de cada arquivo é **confere**, **não confere**, **sem NetCDF** (o se
 
 Se o servidor não responde, ele usa a cópia do gerador, diz isso no parecer e confere de novo no dia seguinte.
 
-O Picarro, o MAAP, o campo elétrico e o GNSS ficam fora da rotina por padrão. Se houver arquivos deles na pasta, ele audita os novos e os refeitos, de qualquer data, porque o bruto desses chega com semanas de atraso. Um dia sem NetCDF só é cobrado se estiver no meio de dois que têm, ou se o aparelho for pedido pelo nome, com `--aparelhos`.
+O Picarro, o MAAP, o campo elétrico, o GNSS, o ceilômetro e o radar de chuva ficam fora da rotina por padrão. Se houver arquivos deles na pasta, ele audita os novos e os refeitos, de qualquer data, porque o bruto desses chega com semanas de atraso. Um dia sem NetCDF só é cobrado se estiver no meio de dois que têm, ou se o aparelho for pedido pelo nome, com `--aparelhos`.
 
 ### Como se sabe que um não influencia o outro
 
@@ -48,7 +48,7 @@ O Picarro, o MAAP, o campo elétrico e o GNSS ficam fora da rotina por padrão. 
 | Olhar a resposta antes de responder | as anotações só podem ser abertas com o parecer já gravado | `test_fecha_o_parecer_antes_de_abrir_as_anotacoes` |
 | O auditor mexer no que audita | ele só escreve na pasta `validacao/` | `test_so_escreve_na_pasta_dele` |
 
-**Ele acha o erro?** Nos três aparelhos da rotina, os testes põem 21 tipos de erro no arquivo e 4 no próprio programa que gera: chuva 5% maior, tudo um minuto depois, hora local em vez de UTC, minutos apagados e inventados, classes trocadas, unidade errada, área do sensor errada, metade dos registros perdida. Ele acha os 25, diz em que variável e em que horário, e não culpa os outros dois arquivos. Um deles o gerador não tinha como ver: com a velocidade de queda 2% errada, a chuva continua certa, e só a água líquida, a refletividade e o espectro mudam. Nos outros quatro aparelhos são mais 25 no arquivo e 4 no programa, todos achados.
+**Ele acha o erro?** Nos três aparelhos da rotina, os testes põem 21 tipos de erro no arquivo e 4 no próprio programa que gera: chuva 5% maior, tudo um minuto depois, hora local em vez de UTC, minutos apagados e inventados, classes trocadas, unidade errada, área do sensor errada, metade dos registros perdida. Ele acha os 25, diz em que variável e em que horário, e não culpa os outros dois arquivos. Um deles o gerador não tinha como ver: com a velocidade de queda 2% errada, a chuva continua certa, e só a água líquida, a refletividade e o espectro mudam. Nos outros seis aparelhos são mais 47 no arquivo e 8 no programa, todos achados.
 
 ### O que ela achou em quatro anos
 
@@ -60,11 +60,11 @@ De dezembro de 2022 a dezembro de 2026 são 3.646 arquivos e 5.127.580 minutos. 
 
 Também achou um erro de texto: os arquivos da estação explicavam o horário pelo "telegrama do Parsivel²". Corrigido, inclusive nos quatro aparelhos novos.
 
-Nos outros quatro aparelhos, a primeira rodada levou a seis erros do gerador, já corrigidos: 26 horas em que o MAAP, com a bomba parada, dizia que o ar estava limpo; dois dias dele que se perdiam por causa de um arquivo com uma linha estragada; quatro do campo elétrico que a rotina nunca geraria; um número de série que não valia para 2023 e 2024; o intervalo entre as medidas do MAAP e do GNSS; e a diferença entre os relógios do MAAP, que não estava no arquivo. Depois disso, os 1.124 arquivos conferem. O que cada um mostrou está em [`outros_aparelhos.md`](outros_aparelhos.md#a-auditoria-do-segundo-agente).
+No Picarro, no MAAP, no campo elétrico e no GNSS, a primeira rodada levou a seis erros do gerador, já corrigidos: 26 horas em que o MAAP, com a bomba parada, dizia que o ar estava limpo; dois dias dele que se perdiam por causa de um arquivo com uma linha estragada; quatro do campo elétrico que a rotina nunca geraria; um número de série que não valia para 2023 e 2024; o intervalo entre as medidas do MAAP e do GNSS; e a diferença entre os relógios do MAAP, que não estava no arquivo. Depois disso, os 1.124 arquivos conferem, e também os 36 do ceilômetro e do radar de chuva, que entraram na versão 1.18.0. O que cada um mostrou está em [`outros_aparelhos.md`](outros_aparelhos.md#a-auditoria-do-segundo-agente).
 
 Um pluviômetro entupido também não espera mais o fim do mês. Refeito dia a dia, o aviso de dezembro de 2023 sairia em 31/12, nove dias depois do primeiro evento perdido. O entupimento durou até junho de 2025.
 
-**O que ele não garante.** Os dois agentes nasceram no mesmo projeto. Se uma regra do manual foi mal entendida, os dois podem ter entendido errado do mesmo jeito. É por isso que ele também compara com o que o aparelho calculou, e que a validação do mês compara os instrumentos entre si. No Picarro, no MAAP, no campo elétrico e no GNSS, que não têm manual do formato, essa defesa são as contas que têm de fechar entre as colunas.
+**O que ele não garante.** Os dois agentes nasceram no mesmo projeto. Se uma regra do manual foi mal entendida, os dois podem ter entendido errado do mesmo jeito. É por isso que ele também compara com o que o aparelho calculou, e que a validação do mês compara os instrumentos entre si. No Picarro, no MAAP, no campo elétrico e no GNSS, que não têm manual do formato, essa defesa são as contas que têm de fechar entre as colunas. No ceilômetro é melhor: o aparelho manda a mesma medida por dois caminhos, e o auditor compara os dois.
 
 ## Princípios
 
@@ -162,6 +162,21 @@ O que ele achou:
 - **O Parsivel² mede mesmo quando não manda dado.** Depois de horas sem comunicação, o primeiro telegrama traz a média do intervalo todo, e o NetCDF o guarda com esse intervalo em `time_bounds`. Nas três vezes em que choveu, o total bate com o do RD-80: 30,4 contra 30,0 mm (15/10/2023, 21 h), 33,9 contra 33,4 mm (06/11/2023, 21 h) e 59,0 contra 61,6 mm (07/12/2026, 15 h). Quem lê o arquivo como se fosse um registro por minuto perde essa chuva.
 - **Diferença de 5% no diâmetro.** O espectro do RD-80 cai sobre o do Parsivel² se os diâmetros dele forem multiplicados por 0,948, dentro da precisão que o fabricante dá para o aparelho. Os dados não dizem qual dos dois está certo.
 
+### Duas testemunhas de fora
+
+O validador disse que a falsa chuva do RD-80 parecia falta de energia, e que só o caderno de campo confirmaria. Em dezembro de 2026 apareceram duas testemunhas que não entraram no ajuste dele: as notas que o grupo escreve toda semana no servidor (`Relatorio/AAAA/Wnn/`), em que o radar de nuvens traz a hora das quedas de energia até março de 2025, e o ceilômetro, que para de mandar o telegrama de 15 s quando a energia cai. A comparação está em [`scripts/energia_do_sitio.py`](../scripts/energia_do_sitio.py).
+
+| Falsa chuva do RD-80 (padrão eletrônico) | Episódios | Minutos | Chuva que não houve | O ceilômetro também parou |
+|---|---|---|---|---|
+| Curta, até 5 minutos | 41 | 51 | 28,1 mm | em 23 (56%; ao acaso seriam 2,5%) |
+| Longa | 15 | 742 | 429,9 mm | em nenhum |
+
+- **A curta é a queda de energia do sítio.** Mais da metade acontece com o ceilômetro parando na mesma hora. Das 22 quedas que o grupo anotou desde dezembro de 2022, seis têm o padrão. Falta um episódio na tabela, o de 28/12/2024, de que não há arquivo do ceilômetro: ele cai meia hora antes de uma queda anotada.
+- **A longa não é.** São nove dias de setembro de 2023, 04/10/2023 e 08/10/2025, com 94% da falsa chuva. O ceilômetro gravou sem parar, e as notas dizem que o radar de nuvens estava bem. Já a estação ou o Parsivel² perderam dado nos 15 episódios. Isso aponta para a alimentação dos disdrômetros e da estação, e não para o gerador. É lá que se deve procurar, porque a falha voltou em outubro de 2025.
+- **Os zeros de janeiro de 2026 começam numa queda de energia.** O ceilômetro parou às 12:32 de 17/01, por 138 minutos. O padrão eletrônico aparece às 12:45, e das 12:46 até 20/01 o RD-80 só gravou zeros: a energia voltou, e ele não. Nos zeros de 12 a 19/05/2026 o ceilômetro não parou, e o problema parece ter sido outra vez só do lado dos disdrômetros.
+- **O ceilômetro não diz se choveu nesses dias.** Com a janela dele em 50%, de cada quatro horas que ele aponta como chuva, só uma tem chuva no pluviômetro.
+- **As notas semanais não substituem o caderno de campo.** As do RD-80 dizem "OK" em quase todas as semanas, inclusive nas de setembro de 2023 e nas dos zeros de 2026, e as do Parsivel² dizem "broken" até hoje, com o aparelho novo mandando dado.
+
 ## O que ele ensinou ao primeiro agente
 
 Rodar quatro anos de dados mostrou quatro erros do gerador, todos corrigidos na versão 1.13.0:
@@ -249,14 +264,14 @@ Nenhum critério de concordância mudou. As razões dos eventos confirmados são
 
 - Concordância entre instrumentos mostra consistência, e não exatidão. Os três estão no mesmo sítio e podem errar juntos.
 - A distância entre eles, a altura e o que há em volta não estão registrados.
-- A causa apontada é a que os dados sustentam. Que o padrão eletrônico vem de falha de energia, e que as basculadas sem chuva são limpezas, só o caderno de campo confirma.
+- A causa apontada é a que os dados sustentam. Que as basculadas sem chuva são limpezas, só o caderno de campo confirma. O padrão eletrônico tem [testemunhas](#duas-testemunhas-de-fora).
 - O Parsivel² não tem dado no FTP de 16/07/2024, às 10h21, a 14/04/2026. Nesse trecho só há dois instrumentos.
 - Abaixo de 0,5 mm não há com o que comparar o RD-80: os dois Parsivel² não concordam entre si.
 
 ## O que depende do grupo
 
 - Decidir sobre as 18 recomendações da rodada, na [folha de decisões](folha_de_decisoes.md).
-- As datas de limpeza e de troca do pluviômetro, as quedas de energia de setembro de 2023 e o que houve com o sítio em janeiro e maio de 2026.
+- As datas de limpeza e de troca do pluviômetro, e o que houve com a alimentação dos disdrômetros e da estação em setembro de 2023, outubro de 2025 e janeiro e maio de 2026.
 - Se o NetCDF do RD-80 deve ganhar as marcas do botão de teste, do ruído, do padrão eletrônico e do que se aceitar na folha, e a correção do tempo morto: itens Q1 a Q5 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md). Estão prontas, e desligadas.
 - Conferir a configuração do Parsivel² de série 452948, que quase não registra gotas menores que 0,5 mm.
 - Anotar o que acontece no sítio de janeiro a maio de 2027, e só mostrar em junho: [`teste_de_2027.md`](teste_de_2027.md).

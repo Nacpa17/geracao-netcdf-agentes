@@ -1,0 +1,42 @@
+{
+ "ceilometro": [
+  { "dia": "2021-09-09", "parecer": "confere", "minutos": 1629, "variaveis": 43, "contas": 2},
+  { "dia": "2021-09-11", "parecer": "confere", "minutos": 3353, "variaveis": 43, "contas": 0},
+  { "dia": "2021-09-20", "parecer": "confere", "minutos": 5665, "variaveis": 43, "contas": 0},
+  { "dia": "2021-10-16", "parecer": "confere", "minutos": 5142, "variaveis": 43, "contas": 0},
+  { "dia": "2021-11-21", "parecer": "confere", "minutos": 5759, "variaveis": 43, "contas": 2},
+  { "dia": "2022-02-15", "parecer": "confere", "minutos": 5760, "variaveis": 43, "contas": 2},
+  { "dia": "2022-06-24", "parecer": "confere", "minutos": 5758, "variaveis": 43, "contas": 2},
+  { "dia": "2022-10-19", "parecer": "confere", "minutos": 5758, "variaveis": 43, "contas": 2},
+  { "dia": "2023-06-16", "parecer": "confere", "minutos": 5760, "variaveis": 43, "contas": 1},
+  { "dia": "2023-10-16", "parecer": "confere", "minutos": 5760, "variaveis": 43, "contas": 2},
+  { "dia": "2024-04-22", "parecer": "confere", "minutos": 972, "variaveis": 43, "contas": 2},
+  { "dia": "2024-09-17", "parecer": "confere", "minutos": 5759, "variaveis": 43, "contas": 2},
+  { "dia": "2025-05-17", "parecer": "confere", "minutos": 5759, "variaveis": 43, "contas": 2},
+  { "dia": "2026-08-15", "parecer": "confere", "minutos": 5755, "variaveis": 43, "contas": 2},
+  { "dia": "2026-11-16", "parecer": "confere", "minutos": 5760, "variaveis": 43, "contas": 2},
+  { "dia": "2026-12-01", "parecer": "confere", "minutos": 4238, "variaveis": 43, "contas": 2},
+  { "dia": "2026-12-20", "parecer": "confere", "minutos": 5756, "variaveis": 43, "contas": 2}
+ ],
+ "mrr": [
+  { "dia": "2018-09-14", "parecer": "confere", "minutos": 866, "variaveis": 23, "contas": 0},
+  { "dia": "2018-09-17", "parecer": "confere", "minutos": 383, "variaveis": 23, "contas": 0},
+  { "dia": "2018-11-15", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2018-11-18", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2019-04-15", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2019-05-17", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2019-11-23", "parecer": "confere", "minutos": 1199, "variaveis": 23, "contas": 3},
+  { "dia": "2020-01-11", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2020-03-08", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 0},
+  { "dia": "2020-03-14", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 0},
+  { "dia": "2020-08-12", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2020-08-25", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2020-10-04", "parecer": "confere", "minutos": 1329, "variaveis": 23, "contas": 3},
+  { "dia": "2020-10-06", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2020-10-07", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2020-10-08", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 3},
+  { "dia": "2020-10-09", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 0},
+  { "dia": "2020-11-08", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 0},
+  { "dia": "2021-05-24", "parecer": "confere", "minutos": 1439, "variaveis": 23, "contas": 0}
+ ]
+}

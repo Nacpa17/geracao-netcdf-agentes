@@ -172,6 +172,7 @@ def montar_grade(obs: pd.DataFrame, dia, passo_s: int) -> Grade:
     for c in colunas:          # mantém o tipo das colunas do `ler`
         if pd.api.types.is_numeric_dtype(obs[c]):
             dados[c] = pd.to_numeric(dados[c], errors="coerce")
+    dados.attrs.update(obs.attrs)     # o que o `ler` guardou fora da tabela (ex.: os perfis do ceilômetro)
     return Grade(dia=dia, passo_s=passo_s, tempos=tempos, dados=dados,
                  presente=presente, qc_time=qc, n_obs=len(do_dia),
                  inicio_obs=pd.DatetimeIndex(inicio_obs.to_numpy()))

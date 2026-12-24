@@ -1,0 +1,27 @@
+{
+  "integration_time": 15,
+  "time_zone": "UTC",
+  "timestamp_reference": "end",
+  "detector_setpoint_degc": 25,
+  "minimum_window_transmission": 50,
+  "laser_hours_to_worry": 20000,
+  "cloud_base_range_m": [
+    0,
+    15400
+  ],
+  "clock_errors": [
+    {
+      "from": "2021-09-12",
+      "to": "2021-11-01",
+      "hours": -36,
+      "evidence": "instrument clock minus UTC. The laser hour counter gained 60 h between the files of 2021-09-11 and 2021-09-12, whose times are 24 h apart, and the time jumped 36 h on 2021-11-01; the housing temperature follows the weather station of the site (r = 0.99) only when 36 h are added. The times of this file were not changed."
+    }
+  ],
+  "ftp": {
+    "pasta": "Ceilometer/%Y/%m/",
+    "nome": "(\\d{8})_ATTO_CHM160146(?:_\\d{3})?\\.nc",
+    "formato": "%Y%m%d",
+    "cobre_h": 24,
+    "atraso_h": 40
+  }
+}

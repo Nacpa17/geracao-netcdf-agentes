@@ -20,9 +20,9 @@ um teste troca as anotações dele por mentiras e exige o mesmo parecer, letra p
 <saida>/validacao/: auditoria.json (um registro por aparelho e dia) e AUDITORIA.md. Ele não corrige nem
 apaga arquivo nenhum.
 
-São sete aparelhos: os três da rotina, com os leitores daqui, e o Picarro, o MAAP, o campo elétrico e o GNSS, em
-`outros.py`. Esses quatro ficam fora da rotina por padrão. Por isso, neles, um dia sem NetCDF só é cobrado se
-houver arquivo antes e depois dele, ou se alguém pedir o aparelho com --aparelhos.
+São nove aparelhos: os três da rotina, com os leitores daqui, o Picarro, o MAAP, o campo elétrico e o GNSS, em
+`outros.py`, e o ceilômetro e o radar de chuva, em `perfis.py`. Esses seis ficam fora da rotina por padrão. Por isso,
+neles, um dia sem NetCDF só é cobrado se houver arquivo antes e depois dele, ou se alguém pedir o aparelho com --aparelhos.
 """
 from __future__ import annotations
 
@@ -331,8 +331,10 @@ UNIDADES = {
     "met_campina": {"temp_mean": "degC", "rh_mean": "%", "atmos_pressure": "kPa", "wspd_mean": "m/s", "wdir_mean": "degree",
                     "tbrg_precip_total": "mm", "tbrg_precip_rate": "mm/hr"}, **OU.UNIDADES}
 DE_OUTRO = {"rd80": ("Parsivel",), "parsivel2": ("DISDRODATA", "Joss"), "met_campina": ("Parsivel", "DISDRODATA", "telegram"), **OU.DE_OUTRO}
+# quando o relógio destes salta, dois registros disputam um passo da grade, e o primeiro fica no passo em que começou
+PELO_COMECO = ("parsivel2", "ceilometro")
 # quanto a tabela do arquivo pode se afastar da do auditor: o arredondamento de três casas
-FOLGA_DA_TABELA = {"particle_size": 2e-3, "raw_fall_velocity": 1e-3, "fall_velocity_calculated": 2e-3}
+FOLGA_DA_TABELA = {"particle_size": 2e-3, "raw_fall_velocity": 1e-3, "fall_velocity_calculated": 2e-3, "range": 2e-3, "height": 2e-3}
 
 
 # --------------------------------------------------------------------------
@@ -468,17 +470,17 @@ def _escolher(ap: str, r: Registros, ds) -> tuple[np.ndarray, np.ndarray, np.nda
     if ap == "rd80":                                         # um intervalo ilegível ainda é um registro
         tem |= np.isfinite(_var(ds, "num_drop")).any(axis=1)
     if ap == "met_campina" or ap in OU.APARELHOS:
-        medidas = OU.LIMITES[ap] if ap in OU.APARELHOS else ("temp_mean", "rh_mean", "atmos_pressure", "wspd_mean", "tbrg_precip_total")
+        medidas = (campo,) if ap in FO.POR_MES else OU.LIMITES[ap] if ap in OU.APARELHOS else ("temp_mean", "rh_mean", "atmos_pressure", "wspd_mean", "tbrg_precip_total")
         tem = np.any([np.isfinite(_var(ds, k)) for k in medidas if k in ds.variables], axis=0)
     limites = _var(ds, "time_bounds")
     dele = _var(ds, tabela)
     sel = np.full(DIA_S // passo, -1)
     minuto = np.floor((r.inicio + passo / 2) / passo).astype(int)
-    if ap == "parsivel2":                                    # a grade dele é pelo começo do intervalo
-        minuto = np.floor(r.inicio / 60 + 1e-9).astype(int)
+    if ap in PELO_COMECO:
+        minuto = np.floor(r.inicio / passo + 1e-9).astype(int)
     candidatos: dict[int, list[int]] = {}
     for i, k in enumerate(minuto):
-        for q in (k, k + 1) if ap == "parsivel2" else (k,):
+        for q in (k, k + 1) if ap in PELO_COMECO else (k,):
             candidatos.setdefault(int(q), []).append(i)
     usados = np.zeros(len(r), dtype=bool)
     for k in np.nonzero(tem)[0]:
@@ -596,9 +598,10 @@ def conferir(ap: str, dia: pd.Timestamp, arquivo: Path, r: Registros, prot, resp
                 problemas.append(f"{nome} tem o formato {a.shape}, e devia ter {b.shape}")
                 continue
             conferidas += 1
-            if len(a) != n_passos:                           # tabela de classes
-                if np.abs(a - b).max() > FOLGA_DA_TABELA.get(nome, 1e-5):
-                    problemas.append(f"a tabela {nome} não é a do manual (diferença de até {_pt(float(np.abs(a - b).max()))})")
+            if a.ndim == 0 or len(a) != n_passos:            # tabela de classes, alturas ou um valor só
+                longe = np.where(np.isnan(a) != np.isnan(b), np.inf, np.nan_to_num(np.abs(a - b)))
+                if longe.max() > FOLGA_DA_TABELA.get(nome, 1e-5):
+                    problemas.append(f"a tabela {nome} não é a do {'manual' if ap in APARELHOS else 'bruto'} (diferença de até {_pt(float(longe.max()))})")
                 continue
             d = _diferem(a, b) & ~inventado
             if d.any():
@@ -666,15 +669,16 @@ def conferir(ap: str, dia: pd.Timestamp, arquivo: Path, r: Registros, prot, resp
 def _passos(ap: str) -> str:
     """Como chamar as linhas da grade: minutos, ou passos de tantos minutos."""
     passo = OU.PASSO.get(ap, 60)
-    return "minutos" if passo == 60 else f"passos de {passo // 60} min"
+    return "minutos" if passo == 60 else f"passos de {passo // 60} min" if passo > 60 else f"registros de {passo} s"
 
 
 def _o_resto_dos_outros(ap: str, dia: pd.Timestamp, ds, r: Registros, sel: np.ndarray, mais: dict, avisos: list[str]) -> list[str]:
     """O que só existe no Picarro, no MAAP, no campo elétrico e no GNSS: as contas que têm de fechar entre as grandezas do
     arquivo, e duas coisas que ele diz de si (de quanto em quanto tempo mede e o acerto do relógio)."""
-    if not all(k in ds.variables for k in OU.LIMITES[ap]):    # já foi dito que faltam
+    usa = OU.PARA_AS_CONTAS[ap]
+    if not all(k in ds.variables for k in usa):              # já foi dito que faltam
         return []
-    mais["contas"], problemas, estranhas = OU.contas(ap, dia, {k: _var(ds, k) for k in OU.LIMITES[ap]}, _var(ds, "time_bounds"), r, sel)
+    mais["contas"], problemas, estranhas = OU.contas(ap, dia, {k: _var(ds, k) for k in usa}, _var(ds, "time_bounds"), r, sel)
     avisos += estranhas
     for nome, certo in zip(("sampling_interval", "averaging_interval"), OU.INTERVALOS[ap]):
         if (tem := str(getattr(ds, nome, "(nada)"))) != certo:
@@ -735,7 +739,8 @@ class Auditoria:
         self._guardado: dict[str, tuple[bytes, str]] = {}    # os últimos arquivos lidos: um serve a dois dias
 
     def _indice(self, fonte, ap: str, dia: pd.Timestamp) -> FO.Indice:
-        k = (fonte.nome, ap if ap != "picarro" else f"{ap} {dia:%Y-%m-%d}")       # o Picarro tem uma pasta por dia
+        quando = f" {dia:%Y-%m-%d}" if ap == "picarro" else f" {dia:%Y-%m}" if ap in FO.POR_MES else ""      # uma pasta por dia, ou por mês
+        k = (fonte.nome, ap + quando)
         if k not in self._indices:
             self._indices[k] = FO.Indice(ap, fonte.listar(ap, dia))
         return self._indices[k]
@@ -798,8 +803,9 @@ class Auditoria:
     @staticmethod
     def _origem(textos: dict[str, bytes], de: str, citados: dict[str, str]) -> dict:
         meus = {n: hashlib.sha256(b).hexdigest() for n, b in textos.items()}
-        return {"fonte": de, "arquivos": len(textos), "mesma_assinatura": sum(citados.get(n) == h for n, h in meus.items()),
-                "mudaram": sorted(n for n, h in meus.items() if n in citados and citados[n] != h)}
+        dele = {n: citados.get(n.rsplit("/", 1)[-1]) for n in meus}                         # o NetCDF cita só o nome, sem a pasta do mês
+        return {"fonte": de, "arquivos": len(textos), "mesma_assinatura": sum(dele[n] == h for n, h in meus.items()),
+                "mudaram": sorted(n for n, h in meus.items() if dele[n] not in (None, h))}
 
     def dia_a_dia(self, ap: str, dias: list[pd.Timestamp]) -> list[dict]:
         arquivos = dict(arquivos_do_periodo(self.saida, ap, min(dias), max(dias))) if dias else {}

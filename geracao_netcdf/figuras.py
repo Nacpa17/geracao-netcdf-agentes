@@ -2,8 +2,9 @@
 
 - Por dia (`figuras/dia_AAAAMMDD.png`): intensidade de chuva dos aparelhos que
   medem chuva; distribuição de gotas do Parsivel² e do RD-80 no tempo;
-  temperatura, umidade, pressão e vento da estação meteorológica; e as medidas
-  principais do Picarro, do MAAP, do campo elétrico e do GNSS, se houver arquivo.
+  temperatura, umidade, pressão e vento da estação meteorológica; as medidas
+  principais do Picarro, do MAAP, do campo elétrico e do GNSS; e os perfis do
+  ceilômetro e do radar de chuva, se houver arquivo.
 - Do período (`figuras/periodo_AAAAMMDD_AAAAMMDD.png`): chuva por dia em cada
   aparelho, chuva acumulada e o diagrama de velocidade x tamanho das gotas do
   Parsivel² com a curva de queda teórica (Atlas et al., 1973).
@@ -34,6 +35,8 @@ OUTROS = {"picarro": [("co2_dry", "CO₂ seco\n(ppm)"), ("delta_13c", "δ¹³C\n
           "maap": [("bc_mass_concentration", "carbono negro\n(µg/m³)"), ("sample_flow", "vazão do MAAP\n(L/min)")],
           "efm": [("electric_field", "campo elétrico\n(V/m)")],
           "gnss": [("precipitable_water_vapor", "água precip.\n(mm)")]}
+# os que medem perfis: um painel de altura por hora para cada um
+PERFIS = {"ceilometro": "ceilômetro\naltura (km)", "mrr": "radar de chuva\naltura (km)"}
 
 
 def _com_marcas(ax, nc: Path, nome: str) -> None:
@@ -53,11 +56,37 @@ def _com_marcas(ax, nc: Path, nome: str) -> None:
         ax.legend(loc="upper left", fontsize=7, markerscale=2)
 
 
+def _perfil(fig, ax, aparelho: str, nc: Path) -> None:
+    """Ceilômetro: o sinal em média de 1 minuto e a base da nuvem mais baixa. Radar de chuva: a refletividade que o qc não marca."""
+    if aparelho == "ceilometro":
+        d = _ler(nc, ["range_corrected_signal", "height", "cloud_base_height", "qc_cloud_base_height"])
+        z, x = d["height"] / 1000, d["range_corrected_signal"]
+        n = len(x) // 1440
+        x = x[:1440 * n].reshape(1440, n, -1)
+        quantos = np.isfinite(x).sum(axis=1)
+        with np.errstate(divide="ignore", invalid="ignore"):      # sem registro fica em branco; ruído negativo, na cor mais escura
+            x = np.where(quantos > 0, np.log10(np.maximum(np.nansum(x, axis=1) / quantos, 1.0)), np.nan)
+        im = ax.pcolormesh(d["tempo"][:1440 * n:n], z[::2], x[:, ::2].T, shading="nearest", cmap="viridis", vmin=4.5, vmax=7, rasterized=True)
+        base, certa = d["cloud_base_height"][:, 0] / 1000, np.nan_to_num(d["qc_cloud_base_height"][:, 0]) == 0
+        ax.plot(d["tempo"][certa], base[certa], ".", ms=1.5, color="#ffffff", label="base da nuvem")
+        ax.plot(d["tempo"][~certa], base[~certa], ".", ms=1.5, color="#f47230", label="base marcada no qc")
+        ax.legend(loc="upper left", fontsize=7, markerscale=5, facecolor="#5b6470", labelcolor="#ffffff", framealpha=0.8)
+        ax.set_ylim(0, 12)
+        fig.colorbar(im, ax=ax, label="log10 do sinal", pad=0.01)
+        return
+    d = _ler(nc, ["radar_reflectivity", "range", "qc_radar_reflectivity"])
+    x = np.where(np.nan_to_num(d["qc_radar_reflectivity"]).astype(int) & 48 == 0, d["radar_reflectivity"], np.nan)
+    im = ax.pcolormesh(d["tempo"], d["range"] / 1000, x.T, shading="nearest", cmap="viridis", vmin=0, vmax=45, rasterized=True)
+    fig.colorbar(im, ax=ax, label="refletividade (dBZ)", pad=0.01)
+    if not np.isfinite(x).any():
+        ax.text(0.5, 0.5, "sem eco acima do ruído, ou radar sem medir (ver o qc)", transform=ax.transAxes, ha="center", va="center", fontsize=9, color="#5b6470")
+
+
 def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
     """A figura é do dia, e não da rodada: entram também os aparelhos que já tinham arquivo e não foram pedidos agora."""
     saida = Path(saida)
     dia_ = pd.Timestamp(dia_).normalize()
-    arqs = {a: arquivo_do_dia(saida, a, dia_) for a in dict.fromkeys([*aparelhos, *CHUVA, *OUTROS]) if a in CHUVA or a in OUTROS}
+    arqs = {a: arquivo_do_dia(saida, a, dia_) for a in dict.fromkeys([*aparelhos, *CHUVA, *OUTROS, *PERFIS]) if a in CHUVA or a in OUTROS or a in PERFIS}
     arqs = {a: p for a, p in arqs.items() if p is not None}
     if not arqs:
         return None
@@ -69,7 +98,7 @@ def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
     if "met_campina" in arqs:
         paineis += [v for v, _, _ in ESTACAO]
     dos_outros = [(a, v, rotulo) for a in OUTROS if a in arqs for v, rotulo in OUTROS[a]]
-    paineis += dos_outros
+    paineis += dos_outros + [a for a in PERFIS if a in arqs]
     alturas = [1.3 if x in [v for v, _, _ in ESTACAO] or isinstance(x, tuple) else 2.3 for x in paineis]
     fig, eixos = plt.subplots(len(paineis), 1, figsize=(11, 0.6 + sum(alturas)), sharex=True,
                               height_ratios=alturas, constrained_layout=True)
@@ -79,6 +108,9 @@ def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
         if isinstance(painel, tuple):
             _com_marcas(ax, arqs[painel[0]], painel[1])
             ax.set_ylabel(painel[2])
+        elif painel in PERFIS:
+            _perfil(fig, ax, painel, arqs[painel])
+            ax.set_ylabel(PERFIS[painel])
         elif painel == "chuva":
             for a in (a for a in CHUVA if a in arqs):
                 d = _ler(arqs[a], [CHUVA[a]])

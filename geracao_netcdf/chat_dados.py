@@ -30,7 +30,7 @@ from geracao_netcdf.produto import resumo_diario
 from geracao_netcdf.validacao.parecer import ressalvas
 
 ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "estação meteorológica", "picarro": "Picarro",
-          "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS"}
+          "maap": "MAAP", "efm": "medidor de campo elétrico", "gnss": "GNSS", "ceilometro": "ceilômetro", "mrr": "radar de chuva"}
 ORDEM = ["rd80", "parsivel2", "met_campina"]
 MESES = {m: i + 1 for i, m in enumerate(["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho",
                                          "agosto", "setembro", "outubro", "novembro", "dezembro"])}
