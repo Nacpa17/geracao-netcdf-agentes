@@ -402,6 +402,8 @@ def main(argv=None) -> int:
     ap.add_argument("--resposta", choices=["aceita", "recusada"])
     ap.add_argument("--por", default="", help="quem decidiu")
     ap.add_argument("--nota", default="", help="por quê, ou o que diz o caderno de campo")
+    ap.add_argument("--folha", metavar="XLSX", help="grava uma planilha com as recomendações que esperam decisão, para o grupo preencher")
+    ap.add_argument("--importar-folha", metavar="ARQUIVO", help="registra as decisões preenchidas na planilha (.xlsx ou .csv)")
     a = ap.parse_args(argv)
     pasta = Path(a.saida) / "validacao"
     if a.evento:
@@ -414,6 +416,8 @@ def main(argv=None) -> int:
             return 2
         print(f"Registrado: {d['id']} {d['resposta']} por {d['por']}, em {d['quando_utc']} UTC.")
         return 0
+    if a.folha or a.importar_folha:
+        return _folha(pasta, a.folha, a.importar_folha)
     dias = [d for ap_ in DA.APARELHOS for d, _ in DA.arquivos_do_periodo(a.saida, ap_, pd.Timestamp("1990-01-01"), pd.Timestamp("2100-01-01"))]
     if not dias:
         print(f"não há NetCDFs em {a.saida}; rode antes o atto-campina", file=sys.stderr)
@@ -449,6 +453,26 @@ def main(argv=None) -> int:
     if a.avisar:
         return _avisar(a, pasta, r)
     return 0
+
+
+def _folha(pasta: Path, gravar: str | None, importar: str | None) -> int:
+    from geracao_netcdf.validacao import folha as FO
+    try:
+        if importar:
+            r = FO.importar(pasta, importar)
+            print(f"{len(r['registradas'])} decisão(ões) registrada(s)" + (f": {', '.join(r['registradas'])}" if r["registradas"] else "")
+                  + f"; {len(r['ja_estavam'])} já estavam; {len(r['esperando'])} continuam esperando.")
+            for p in r["problemas"]:
+                print(f"Não registrada: {p}.", file=sys.stderr)
+            return 1 if r["problemas"] else 0
+        n = FO.gravar(pasta, gravar)
+        print(f"{gravar}: {n} recomendação(ões) esperando decisão." if n else f"{gravar}: nada espera decisão.")
+        return 0
+    except FileNotFoundError as e:
+        print(f"Não encontrei {e.filename}: rode antes o atto-campina-validar.", file=sys.stderr)
+    except (ValueError, OSError) as e:
+        print(f"Folha: {e}", file=sys.stderr)
+    return 2
 
 
 def _avisar(a, pasta: Path, r: dict) -> int:

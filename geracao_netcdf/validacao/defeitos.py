@@ -331,20 +331,35 @@ DEFEITOS = [
 # a medida
 # --------------------------------------------------------------------------
 
-def _rodar(series, prot):
+def _rodar(series, prot, costume=None):
     e = EV.catalogar(series, prot)
-    inv = IN.Investigador(series, e, prot)
+    inv = IN.Investigador(series, e, prot, costume)
     return e, inv, (inv.todos() if len(e) else [])
 
 
-def medir(series: dict[str, Serie], d: Defeito, prot, sorteio) -> dict | None:
+def costume_sem_o_mes(e: pd.DataFrame, i0: int, i1: int, prot) -> dict[str, float]:
+    """A razão de costume de cada par, medida fora do mês do teste (e dos 15 dias de cada lado): senão o próprio
+    mês ajudaria a dizer o que é normal nele. Só nos eventos em que os três concordam."""
+    dias = prot["hipoteses"]["escala"]["vizinhos_dias"] * DA.MIN_DIA
+    fora = ((e["b"] < i0 - dias) | (e["a"] > i1 + dias)).to_numpy()
+    aps = [a for a in DA.APARELHOS if f"mm_{a}" in e]
+    juntos = np.array([all(x[f"ok_{a}"] for a in aps) and min(x[f"mm_{a}"] for a in aps) >= 1
+                       and all(IN.concordam(x[f"mm_{a}"], x[f"mm_{b}"], prot) for a in aps for b in aps if a < b) for _, x in e.iterrows()], dtype=bool)
+    q = fora & juntos
+    fixo = prot["hipoteses"]["escala"]["costume"]
+    if q.sum() < 30:
+        return fixo
+    return {k: float((e[f"mm_{k.split('/')[0]}"] / e[f"mm_{k.split('/')[1]}"])[q].median()) for k in fixo}
+
+
+def medir(series: dict[str, Serie], d: Defeito, prot, sorteio, costume=None) -> dict | None:
     """Põe um defeito numa cópia e conta acertos. None: este mês não serve para ele."""
-    antes, _, _ = _rodar(series, prot)
+    antes, _, _ = _rodar(series, prot, costume)
     s = copiar(series)
     alvo = d.por(s, antes, prot, sorteio)
     if d.minuto and alvo is None:
         return None
-    e, inv, casos = _rodar(s, prot)
+    e, inv, casos = _rodar(s, prot, costume)
     if d.minuto and d.aparelho == "rd80":
         achou = {t: alvo in m for t, m in inv.falsas.items()}
         certo = achou["botao"] if d.causas == ("botao_de_teste",) else achou["pancada"] or achou["outra"]
@@ -394,9 +409,11 @@ def avaliar(series: dict[str, Serie], prot, semente: int = 7, repete_minuto: int
     sorteio = np.random.default_rng(semente)
     soma = {d.nome: {"alvos": 0, "instrumento": 0, "causa": 0, "outro": 0, "meses": 0, "mes": 0, "mes_outro": 0, "causas": {}} for d in DEFEITOS}
     alarme = {"eventos": 0, "acusados": 0, "por": {}}
+    todos = EV.catalogar(series, prot)
     for i0, i1, mes in bons:
         do_mes = recortar(series, i0, i1)
-        _, _, casos = _rodar(do_mes, prot)
+        costume = costume_sem_o_mes(todos, i0, i1, prot)
+        _, _, casos = _rodar(do_mes, prot, costume)
         vale = [c for c in casos if c.situacao in ("concordam", "limite", "divergem")]
         alarme["eventos"] += len(vale)
         for c in vale:
@@ -405,7 +422,7 @@ def avaliar(series: dict[str, Serie], prot, semente: int = 7, repete_minuto: int
                 alarme["por"][c.suspeito] = alarme["por"].get(c.suspeito, 0) + 1
         for d in DEFEITOS:
             for _ in range(repete_minuto if d.minuto else 1):
-                r = medir(do_mes, d, prot, sorteio)
+                r = medir(do_mes, d, prot, sorteio, costume)
                 if r is None:
                     continue
                 t = soma[d.nome]

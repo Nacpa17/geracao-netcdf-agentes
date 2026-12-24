@@ -31,6 +31,12 @@ def por_mes(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot) 
     avaliado = np.array([c.situacao in ("concordam", "limite") or c.suspeito is not None for c in casos], dtype=bool)
     causa = np.array([c.causa or "" for c in casos])
     linhas = []
+    mes_do_evento = e["inicio"].dt.strftime("%Y-%m").to_numpy() if len(e) else np.zeros(0, dtype=object)
+
+    def condenado(b: str, m) -> bool:
+        """Suspeito em metade ou mais dos eventos do mês: não serve de referência para os outros."""
+        q = (mes_do_evento == str(m)) & avaliado & e[f"ok_{b}"].to_numpy(bool)
+        return q.sum() >= p["eventos_min"] and (suspeito[q] == b).mean() >= p["suspeitos_nao_usar"]
     for a, s in series.items():
         outros = [b for b in series if b != a]
         for m in meses:
@@ -43,7 +49,10 @@ def por_mes(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot) 
                 com_par = do_mes & e[[f"ok_{b}" for b in outros]].any(axis=1).to_numpy()
                 # a referência é a mediana dos outros, sem o que foi o
                 # suspeito no evento, nem os eventos em que não se sabe quem errou
-                vale = np.column_stack([e[f"ok_{b}"].to_numpy(bool) & (suspeito != b) for b in outros]) & (com_par & avaliado)[:, None]
+                servem = [not condenado(b, m) for b in outros]
+                if not any(servem):
+                    servem = [True] * len(outros)
+                vale = np.column_stack([e[f"ok_{b}"].to_numpy(bool) & (suspeito != b) & s_ for b, s_ in zip(outros, servem)]) & (com_par & avaliado)[:, None]
                 ref = e[[f"mm_{b}" for b in outros]].where(vale).median(axis=1)
                 tem = ref.notna().to_numpy()
                 x, y = e.loc[tem, f"mm_{a}"].sum(), ref[tem].sum()

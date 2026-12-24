@@ -72,6 +72,28 @@ def test_proposta_em_dia_com_o_script(tmp_path):
         json.loads(PROPOSTA.read_text(encoding="utf-8"))
 
 
+def _com_itens(tmp_path, *itens) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", str(RAIZ / "scripts/esquema_rd80_proposta_arm.py"), str(PASTA / "netCDF_info.json"),
+                           str(tmp_path / "parte.json"), "--itens", *itens], capture_output=True, text=True, check=False)
+
+
+def test_so_os_itens_aprovados(rd80_brutos, tmp_path):
+    """O grupo aprova uma parte: o esquema sai só com ela, e o gerador o usa sem mais nada."""
+    assert _com_itens(tmp_path, "A1", "A4", "A5", "A7", "Q4").returncode == 0
+    esq = carregar_esquema(tmp_path / "parte.json")
+    r = gerar(carregar("rd80"), rd80_brutos, esq, carregar_constantes(PASTA / "variables_info.json"), tmp_path / "nc", linha_de_comando="pytest")
+    with netCDF4.Dataset(r[0]["arquivo"]) as ds:
+        q = ds["qc_number_detected_particles"]
+        assert ds.data_level == "b1" and ds.doi.startswith("https://") and "qc_calibration" in ds.variables and not NOVAS & set(ds.variables)
+        assert q.bit_5_description == q.bit_6_description == "Not used." and "power fluctuates" in q.bit_7_description and q.valid_max == 127
+    assert not validar(r[0]["arquivo"], tmp_path / "parte.json", padrao="arm").erros
+    nada = _com_itens(tmp_path, "A2")
+    assert nada.returncode == 0 and not carregar_esquema(tmp_path / "parte.json").constantes
+    for itens, motivo in ((["A7"], "depende do A4"), (["Q4"], "precisam do A5"), (["A9"], "invalid choice")):
+        r = _com_itens(tmp_path, *itens)
+        assert r.returncode == 2 and motivo in r.stderr
+
+
 def test_formato_classico_recusa_int64(rd80_brutos, tmp_path):
     r = subprocess.run([sys.executable, "-m", "geracao_netcdf.gerar", "--aparelho", "rd80",
                         "--entrada", str(rd80_brutos[0].parent), "--saida", str(tmp_path),

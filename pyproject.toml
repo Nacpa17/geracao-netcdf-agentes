@@ -22,6 +22,8 @@ dependencies = [
     "pyyaml>=6.0.1",
     "requests>=2.31",
     "matplotlib>=3.7",
+    # a folha de decisões da validação (.xlsx)
+    "openpyxl>=3.1",
 ]
 
 [project.optional-dependencies]

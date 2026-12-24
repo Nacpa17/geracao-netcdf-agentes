@@ -128,15 +128,25 @@ def falsa_chuva(series: dict[str, Serie], prot) -> dict[str, np.ndarray]:
     return {"surto": eletronico, "botao": m[falsa & botao], "pancada": m[falsa & pancada], "outra": m[falsa & ~botao & ~pancada]}
 
 
+def _perto_antes(marca: np.ndarray, minutos: int) -> np.ndarray:
+    """Se houve algum minuto marcado neste ou nos `minutos` anteriores."""
+    soma = np.concatenate([[0], np.cumsum(marca)])
+    i = np.arange(len(marca))
+    return soma[i + 1] - soma[np.maximum(i - minutos, 0)] > 0
+
+
 class Investigador:
-    def __init__(self, series: dict[str, Serie], eventos: pd.DataFrame, prot):
+    def __init__(self, series: dict[str, Serie], eventos: pd.DataFrame, prot, costume: dict[str, float] | None = None):
+        """`costume`: a razão de sempre de cada par, como {"rd80/met_campina": 0.88}. Sem ela, a do protocolo."""
         self.s, self.e, self.prot, self.h = series, eventos, prot, prot["hipoteses"]
+        self.costume = costume if costume is not None else self.h["escala"]["costume"]
         self.ac = {a: Acumulado(x.v["mm"]) for a, x in series.items()}
         self.inicio = next(iter(series.values())).inicio
         self.n = len(next(iter(series.values())))
         self.falsas = falsa_chuva(series, prot)
         self.relogios = Relogios(series, eventos, prot)
         self._mediana_dos_outros()
+        self._pares_no_costume()
 
     # ------------------------------------------------------------------ contexto de cada evento
     def _maioria(self, x) -> tuple[list[str], list[tuple], str | None]:
@@ -158,6 +168,54 @@ class Investigador:
                 ref = [x[f"mm_{b}"] for b in com if b != a and b != sozinho]
                 if ref and np.median(ref) >= 1.0:
                     self.razao[a][i] = x[f"mm_{a}"] / np.median(ref)
+
+    def _pares_no_costume(self) -> None:
+        """Razão de cada par em cada evento, dividida pela de costume: 1 é o de sempre, e não a igualdade."""
+        self.par: dict[tuple[str, str], np.ndarray] = {}
+        for chave, sempre in self.costume.items():
+            a, b = chave.split("/")
+            if a not in self.s or b not in self.s or not len(self.e):
+                continue
+            e = self.e
+            vale = (e[f"ok_{a}"] & e[f"ok_{b}"] & (e[[f"mm_{a}", f"mm_{b}"]].max(axis=1) >= 1.0) & (e[[f"mm_{a}", f"mm_{b}"]].min(axis=1) > 0)).to_numpy(bool)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                r = np.where(vale, e[f"mm_{a}"].to_numpy(float) / e[f"mm_{b}"].to_numpy(float) / sempre, np.nan)
+            self.par[a, b], self.par[b, a] = r, 1 / r
+
+    def _do_par(self, i: int, a: str, b: str, dias: int) -> tuple[float, float, int]:
+        """(razão deste evento, mediana dos vizinhos, quantos), as duas divididas pela de costume."""
+        r = self.par.get((a, b))
+        if r is None:
+            return np.nan, np.nan, 0
+        t = self.e["inicio"].to_numpy()
+        perto = np.abs(t - t[i]) <= np.timedelta64(dias, "D")
+        perto[i] = False
+        v = r[perto & np.isfinite(r)]
+        return float(r[i]), float(np.median(v)) if len(v) else np.nan, len(v)
+
+    def mudou_de_escala(self, i: int, com: list[str]) -> tuple[str, dict, str] | None:
+        """Com os três medindo, quem saiu da razão de costume com os outros dois, enquanto os outros dois
+        continuam na deles. Decide o que a maioria não decide: os instrumentos têm diferenças que são de
+        sempre, e um que passe a medir 40% a mais pode ficar perto de um deles e longe do outro."""
+        h = self.h["escala"]
+        if len(com) != 3:
+            return None
+        for a in com:
+            b, c = (x for x in com if x != a)
+            (rb, mb, nb), (rc, mc, nc) = self._do_par(i, a, b, h["vizinhos_dias"]), self._do_par(i, a, c, h["vizinhos_dias"])
+            _, entre, n = self._do_par(i, b, c, h["vizinhos_dias"])
+            if min(nb, nc, n) < h["vizinhos_min"] or abs(np.log(entre)) >= np.log1p(h["desvio_min"]):
+                continue
+            desvios = np.log([mb, mc])
+            if min(abs(desvios)) < np.log1p(h["desvio_min"]) or desvios[0] * desvios[1] < 0:
+                continue
+            # este evento tem de mostrar o mesmo que os vizinhos
+            if max(abs(np.log(rb / mb)), abs(np.log(rc / mc))) > np.log1p(h["evento_varia_ate"]):
+                continue
+            fator = float(np.exp(desvios.mean()))
+            return a, {"fator_sobre_o_costume": round(fator, 2), "vizinhos": min(nb, nc), "os_outros_entre_si": round(entre, 2)}, \
+                f"mede {fator:.2f} vez o que costuma, contra os dois outros, na mediana de {min(nb, nc)} eventos vizinhos; os outros continuam no de sempre ({entre:.2f})".replace(".", ",")
+        return None
 
     def vizinhos(self, i: int, a: str, dias: int) -> np.ndarray:
         """As razões do instrumento nos outros eventos a até `dias` dias deste."""
@@ -243,14 +301,22 @@ class Investigador:
             f"sinal do laser em {agora:.0f}, contra {tipico:.0f} do melhor período do mês"
 
     def _escorrido(self, x, outros) -> float:
-        """Chuva que a báscula registrou depois que os disdrômetros secaram: água presa no funil."""
+        """Chuva que a báscula registrou com os disdrômetros secos havia `espera_min` minutos: água presa no
+        funil, que desce depois. Vale entre uma pancada e outra do mesmo evento, e nas horas seguintes até
+        a próxima chuva."""
         h, a = self.h["entupido"], "met_campina"
-        molhados = [np.nonzero(np.nan_to_num(self.s[b].v["r"][x.a:x.b]) >= self.prot["evento"]["intensidade_min_mm_h"])[0] for b in outros]
-        fim = min(self.n, x.a + int(max(m.max(initial=0) for m in molhados)) + h["espera_min"])
-        q = min(self.n, max(x.b, fim + h["escorre_h"] * 60))
-        if max(self.ac[b].total(fim, q) for b in outros) >= 0.2:
+        q = min(self.n, x.b + h["escorre_h"] * 60)
+        p = max(0, x.a - h["espera_min"])
+        molhado = np.any([np.nan_to_num(self.s[b].v["r"][p:q]) >= self.prot["evento"]["intensidade_min_mm_h"] for b in outros], axis=0)
+        i = np.nonzero(molhado)[0]
+        if not len(i):
             return 0.0
-        return float(self.ac[a].total(fim, q))
+        seco = ~_perto_antes(molhado, h["espera_min"])
+        seco[:i[0]] = False                                  # antes da chuva não há o que escorrer
+        depois = np.nonzero(molhado[x.b - p:])[0]            # a próxima chuva já é outro evento
+        if len(depois):
+            seco[x.b - p + depois[0]:] = False
+        return float(np.nansum(np.where(seco, self.s[a].v["mm"][p:q], 0.0)))
 
     def _mudo(self, x, outros) -> tuple[float, int]:
         """A maior chuva que os outros mediram enquanto a báscula, que já vinha registrando, ficou parada:
@@ -399,8 +465,15 @@ class Investigador:
             return caso
         caso.situacao = "divergem"
         if len(com) == 3 and len(bons) == 2:
+            caso.passos.append("os extremos discordam, e o do meio concorda com os dois: a maioria não decide")
+            meio = next(a for a in com if sum(a in p for p in bons) == 2)
+            for a in (y for y in com if y != meio):             # algum dos extremos traz a prova no próprio dado?
+                if self._procurar_causa(i, x, a, [y for y in com if y != a], caso, so_proprias=True):
+                    caso.suspeito, caso.confianca = a, "media"
+                    return caso
+            if self._pela_escala(i, com, caso):
+                return caso
             caso.situacao = "limite"
-            caso.passos.append("os extremos discordam, e o do meio concorda com os dois: não há um suspeito")
             return caso
         if sozinho:
             suspeito = sozinho
@@ -411,6 +484,7 @@ class Investigador:
             caso.confianca = "alta" if achou else "media"
             if not achou:
                 caso.causa = "sem_explicacao"
+                self._pela_escala(i, com, caso)
             return caso
         caso.passos.append("sem maioria: " + ("os três discordam entre si" if len(com) == 3 else "só há dois instrumentos"))
         for a in com:                         # algum traz a prova no próprio dado?
@@ -418,6 +492,8 @@ class Investigador:
             if self._procurar_causa(i, x, a, outros, caso, so_proprias=True):
                 caso.suspeito, caso.confianca = a, "alta" if caso.causa in ("surto", "botao_de_teste") else "media"
                 return caso
+        if self._pela_escala(i, com, caso):
+            return caso
         if set(com) == {"rd80", "met_campina"} and x["mm_met_campina"] < 0.5 * x["mm_rd80"]:
             f = self._espectro_de_chuva(x)                      # choveu mesmo? o espectro do RD-80 responde
             c = self.h["espectro_de_chuva"]
@@ -431,6 +507,18 @@ class Investigador:
                 return caso
         caso.causa, caso.confianca = "sem_explicacao", "baixa"
         return caso
+
+    def _pela_escala(self, i: int, com: list[str], caso: Caso) -> bool:
+        """Aplica `mudou_de_escala`, e com ela também muda de suspeito: quem ficou sozinho num evento pode ser o
+        único que continua como sempre."""
+        r = self.mudou_de_escala(i, com)
+        if r is None:
+            return False
+        a, ev, texto = r
+        caso.situacao, caso.suspeito, caso.causa, caso.confianca = "divergem", a, "escala", "media"
+        caso.evidencias = ev
+        caso.passos.append(f"{self.prot.nome(a)}, {CAUSAS['escala']}: sim, {texto}")
+        return True
 
     def _espectro_de_chuva(self, x) -> float:
         """Parcela da chuva do RD-80 no evento que vem de minutos com cara de chuva: gotas em várias

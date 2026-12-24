@@ -1,5 +1,5 @@
 {
-    "_sobre": "Proposta para o grupo, não é o padrão do pacote: esquema do RD-80 com as mudanças A1 a A8 e os testes Q1 a Q4 de docs/decisoes_do_grupo.md, gerado por scripts/esquema_rd80_proposta_arm.py a partir de netCDF_info.json. Uso: python -m geracao_netcdf.gerar --aparelho rd80 --esquema <este arquivo> ...",
+    "_sobre": "Proposta para o grupo, não é o padrão do pacote: esquema do RD-80 com as mudanças A1 a A8 e os itens Q1 a Q4 de docs/decisoes_do_grupo.md, gerado por scripts/esquema_rd80_proposta_arm.py a partir de netCDF_info.json. Uso: python -m geracao_netcdf.gerar --aparelho rd80 --esquema <este arquivo> ...",
     "global attributes": {
         "title": {
             "Name": "title",

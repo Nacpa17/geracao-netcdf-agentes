@@ -4,6 +4,10 @@ relatórios da semana, validação, dados e chat.
     pip install "geracao-netcdf[painel]"
     atto-campina-painel --saida netcdf_atto
     atto-campina-painel --saida netcdf_atto --llm openai:qwen2.5:3b@http://localhost:11434/v1
+    atto-campina-painel --saida netcdf_atto --rede        # aberto para a rede do laboratório
+
+Abre só para esta máquina. O painel não tem senha, e quem o abre pode registrar decisões: `--rede` é para
+uma rede em que se confia.
 
 Lê só o que o `atto-campina` já gravou na pasta de saída (o livro dos dias, as figuras, a
 auditoria e os relatórios): pode ficar aberto enquanto o agendador roda o processamento.
@@ -12,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -26,7 +31,23 @@ def _args(argv):
     ap.add_argument("--llm", default="nenhum",
                     help="modelo do chat: openai:<modelo>[@url] (Ollama em CPU), anthropic:<modelo>, "
                          "hf:<modelo> ou nenhum (perguntas mais comuns, sem modelo)")
+    ap.add_argument("--rede", action="store_true",
+                    help="aceita conexões de outras máquinas; sem isto, só desta (o painel não tem senha)")
+    ap.add_argument("--porta", type=int, help="porta do painel (padrão: 8501)")
     return ap.parse_args(argv)
+
+
+def opcoes_do_servidor(a, ambiente) -> list[str]:
+    """As opções do streamlit. Ele escuta em todas as interfaces por padrão; aqui, só com --rede ou com o
+    endereço escolhido em STREAMLIT_SERVER_ADDRESS."""
+    fora = []
+    if a.rede:
+        fora += ["--server.address", "0.0.0.0"]
+    elif not ambiente.get("STREAMLIT_SERVER_ADDRESS"):
+        fora += ["--server.address", "127.0.0.1"]
+    if a.porta:
+        fora += ["--server.port", str(a.porta)]
+    return fora
 
 
 def _situacao(st, CD, ctx) -> None:
@@ -164,6 +185,29 @@ def _dados(st, CD, ctx, saida: Path) -> None:
                                    "application/x-netcdf", key=str(nc))
 
 
+def _folha(st, pasta: Path) -> None:
+    """A planilha para o grupo preencher, e a volta dela."""
+    import tempfile
+
+    from geracao_netcdf.validacao import folha as FO
+    c1, c2 = st.columns(2)
+    with tempfile.TemporaryDirectory() as tmp:
+        n = FO.gravar(pasta, Path(tmp) / "folha.xlsx")
+        c1.download_button(f"Folha de decisões ({n} esperando)", (Path(tmp) / "folha.xlsx").read_bytes(), "folha_de_decisoes.xlsx", disabled=not n)
+        cheia = c2.file_uploader("Folha preenchida", type=["xlsx", "csv"])
+        if cheia is not None and c2.button("Registrar a folha"):
+            alvo = Path(tmp) / f"preenchida{Path(cheia.name).suffix.lower()}"
+            alvo.write_bytes(cheia.getvalue())
+            try:
+                r = FO.importar(pasta, alvo)
+            except ValueError as e:
+                st.error(str(e))
+                return
+            st.success(f"{len(r['registradas'])} decisão(ões) registrada(s); {len(r['esperando'])} continuam esperando.")
+            for p in r["problemas"]:
+                st.warning(f"Não registrada: {p}.")
+
+
 def _validacao(st, saida: Path) -> None:
     """O parecer do agente validador e as recomendações, que uma pessoa aceita ou recusa aqui."""
     import pandas as pd
@@ -188,6 +232,7 @@ def _validacao(st, saida: Path) -> None:
     st.markdown("**Parecer por mês**")
     st.dataframe(t, height=min(36 * len(t) + 40, 480))
     st.markdown("**Recomendações**")
+    _folha(st, pasta)
     decisoes = PC.ler_decisoes(pasta)
     recs = json.loads((pasta / "recomendacoes.json").read_text(encoding="utf-8"))
     if not recs:
@@ -278,7 +323,10 @@ def _app(args) -> None:
 def main() -> None:
     """Abre o painel no navegador (atalho para `streamlit run`)."""
     from streamlit.web import cli as stcli
-    sys.argv = ["streamlit", "run", str(Path(__file__).resolve()), "--", *sys.argv[1:]]
+    a = _args(sys.argv[1:])
+    if a.rede:
+        print("Painel aberto para a rede: quem alcançar esta máquina vê os dados e pode registrar decisões.")
+    sys.argv = ["streamlit", "run", *opcoes_do_servidor(a, os.environ), str(Path(__file__).resolve()), "--", *sys.argv[1:]]
     raise SystemExit(stcli.main())
 
 

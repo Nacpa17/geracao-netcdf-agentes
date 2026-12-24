@@ -221,6 +221,67 @@ def test_a_temperatura_confirma_a_chuva_que_o_pluviometro_nao_viu(prot):
     assert r["parcela_de_chuva"] == pytest.approx(1, abs=0.1) and r["ic"][0] > 0.8
 
 
+IGUAIS = {"rd80/met_campina": 1.0, "rd80/parsivel2": 1.0, "parsivel2/met_campina": 1.0}        # o costume dos simulados
+
+
+def test_sai_da_razao_de_costume(prot, perfeitos):
+    """12% no diâmetro dão 40% na chuva: o RD-80 fica longe de um e, com a tolerância, ainda perto do outro. Quem
+    diz de quem é a mudança é o par que continua como sempre foi."""
+    s = DF.copiar(perfeitos)
+    DF._constante(0.88)(s, None, prot, None)                     # o pluviômetro daqui mede menos, desde sempre
+    costume = {"rd80/met_campina": 1 / 0.88, "rd80/parsivel2": 1.0, "parsivel2/met_campina": 1 / 0.88}
+    _, _, antes = DF._rodar(s, prot, costume)
+    assert not any(c.suspeito for c in antes)
+    DF._calibracao(0.89)(s, None, prot, None)
+    _, _, casos = DF._rodar(s, prot, costume)
+    com = [c for c in casos if c.situacao == "divergem"]
+    assert len(com) >= 0.4 * len(casos) and {(c.suspeito, c.causa) for c in com} == {("rd80", "escala")}
+    assert any("a maioria não decide" in p for c in com for p in c.passos) and any("vez o que costuma" in p for c in com for p in c.passos)
+
+
+def test_prova_no_proprio_dado_vale_quando_a_maioria_nao_decide(prot, perfeitos):
+    s = DF.copiar(perfeitos)
+    DF._constante(0.9)(s, None, prot, None)
+    for g in ("r", "mm"):
+        s["parsivel2"].v[g] = s["parsivel2"].v[g] * 1.27         # concorda com o RD-80, e não com o pluviômetro
+    _, _, casos = DF._rodar(s, prot, IGUAIS)
+    quais = [c for c in casos if c.mm.get("parsivel2", 0) > 4 and any("a maioria não decide" in p for p in c.passos)]
+    assert len(quais) >= 5 and all((c.suspeito, c.causa) == ("parsivel2", "incoerencia_interna") for c in quais)
+
+
+def test_agua_que_escorre_entre_uma_pancada_e_outra(prot, perfeitos):
+    """O funil meio entupido devolve a água devagar, e a pancada seguinte cai antes de ela acabar."""
+    inv = IN.Investigador(DF.copiar(perfeitos), EV.catalogar(perfeitos, prot), prot, IGUAIS)
+    n = 400
+    chuva, bascula = np.zeros(n), np.zeros(n)
+    chuva[50:70] = chuva[130:150] = 0.5
+    bascula[85:128:6] = 0.254                                    # 8 basculadas no intervalo seco
+    bascula[55:70:5] = 0.254
+    for a, v in (("rd80", chuva), ("parsivel2", chuva), ("met_campina", bascula)):
+        inv.s[a].v["r"], inv.s[a].v["mm"] = v * 60, v
+    inv.n = n
+    x = pd.Series({"a": 45, "b": 155})
+    assert inv._escorrido(x, ["rd80", "parsivel2"]) == pytest.approx(8 * 0.254)
+    inv.s["met_campina"].v["mm"] = np.where(np.arange(n) < 80, bascula, 0)
+    assert inv._escorrido(x, ["rd80", "parsivel2"]) == 0
+
+
+def test_quem_foi_condenado_no_mes_nao_serve_de_referencia(prot, perfeitos):
+    s = DF.copiar(perfeitos)
+    DF._calibracao(1.2)(s, None, prot, None)
+    e, _, casos = DF._rodar(s, prot, IGUAIS)
+    m = PC.por_mes(e, casos, s, prot).set_index(["aparelho", "mes"])["parecer"]
+    assert m["rd80", "2025-01"] == PC.NAO_USAR and m["parsivel2", "2025-01"] == PC.APTO and m["met_campina", "2025-01"] == PC.APTO
+
+
+def test_costume_medido_fora_do_mes_do_teste(prot, perfeitos):
+    e = EV.catalogar(perfeitos, prot)
+    assert DF.costume_sem_o_mes(e, 0, len(perfeitos["rd80"]), prot) == prot["hipoteses"]["escala"]["costume"]       # sobra pouco: vale o fixo
+    junto = pd.concat([e.assign(a=e["a"] + k * 10**6, b=e["b"] + k * 10**6) for k in range(3)], ignore_index=True)
+    r = DF.costume_sem_o_mes(junto, 0, 60 * 1440, prot)
+    assert set(r) == set(IGUAIS) and all(v == pytest.approx(1, abs=0.06) for v in r.values())
+
+
 def test_com_dois_instrumentos_nao_aponta_culpado_sem_prova(prot, perfeitos):
     s = DF.copiar(perfeitos)
     DF._perde_gotas(s, None, prot, np.random.default_rng(0))
