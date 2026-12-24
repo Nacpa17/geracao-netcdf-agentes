@@ -1,0 +1,240 @@
+"""O parecer: em que meses cada instrumento serve, o que mudou com o tempo e o que fazer.
+
+O agente recomenda, e uma pessoa decide. Cada recomendação tem um número fixo; a decisão fica em
+`decisoes.jsonl`, com nome, data e motivo, e volta em todo relatório seguinte.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from geracao_netcdf.validacao import espectros as ES
+from geracao_netcdf.validacao.dados import MIN_DIA, Serie
+from geracao_netcdf.validacao.investigacao import CAUSAS, Caso
+from geracao_netcdf.validacao.pares import metricas
+
+APTO, RESSALVA, NAO_USAR, SEM_EVIDENCIA, SEM_DADO = "apto", "com ressalva", "não usar", "sem evidência", "sem dado"
+
+
+def por_mes(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot) -> pd.DataFrame:
+    """Uma linha por instrumento e mês, com o que sustenta o parecer."""
+    p = prot["parecer"]
+    inicio = next(iter(series.values())).inicio
+    n = len(next(iter(series.values())))
+    meses = pd.period_range(inicio, inicio + pd.Timedelta(n - 1, unit="min"), freq="M")
+    suspeito = np.array([c.suspeito or "" for c in casos])
+    avaliado = np.array([c.situacao in ("concordam", "limite") or c.suspeito is not None for c in casos], dtype=bool)
+    causa = np.array([c.causa or "" for c in casos])
+    linhas = []
+    for a, s in series.items():
+        outros = [b for b in series if b != a]
+        for m in meses:
+            i0 = max(0, int((m.start_time - inicio).total_seconds() // 60))
+            i1 = min(n, int((m.end_time - inicio).total_seconds() // 60) + 1)
+            cobertura = float(s.tem()[i0:i1].mean())
+            linha = {"aparelho": a, "mes": str(m), "cobertura": cobertura, "mm": float(np.nansum(s.v["mm"][i0:i1]))}
+            if len(e):
+                do_mes = ((e["inicio"] >= m.start_time) & (e["inicio"] <= m.end_time) & e[f"ok_{a}"]).to_numpy()
+                com_par = do_mes & e[[f"ok_{b}" for b in outros]].any(axis=1).to_numpy()
+                # a referência é a mediana dos outros, sem o que foi o suspeito naquele evento
+                vale = np.column_stack([e[f"ok_{b}"].to_numpy(bool) & (suspeito != b) for b in outros]) & com_par[:, None]
+                ref = e[[f"mm_{b}" for b in outros]].where(vale).median(axis=1)
+                tem = ref.notna().to_numpy()
+                x, y = e.loc[tem, f"mm_{a}"].sum(), ref[tem].sum()
+                q = com_par & avaliado
+                ruins = q & (suspeito == a)
+                linha |= {"eventos": int(q.sum()), "suspeitos": int(ruins.sum()), "sem_maioria": int((com_par & ~avaliado).sum()),
+                          "razao": float(x / y) if y > 0 else np.nan,
+                          "causa": pd.Series(causa[ruins]).mode().iloc[0] if ruins.any() else ""}
+            else:
+                linha |= {"eventos": 0, "suspeitos": 0, "sem_maioria": 0, "razao": np.nan, "causa": ""}
+            f = linha["suspeitos"] / linha["eventos"] if linha["eventos"] else 0.0
+            if cobertura == 0:
+                v = SEM_DADO
+            elif linha["eventos"] < p["eventos_min"]:
+                v = SEM_EVIDENCIA
+            elif f >= p["suspeitos_nao_usar"]:
+                v = NAO_USAR
+            elif f > p["suspeitos_ressalva"] or abs(linha["razao"] - 1) > p["razao_max"]:
+                v = RESSALVA
+            else:
+                v = APTO
+            linha["parecer"] = v
+            linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
+def resolucao_da_bascula(s: Serie) -> list[dict]:
+    """A chuva de cada basculada, mês a mês, lida do próprio dado: o menor valor que se repete. Se
+    muda, trocaram o pluviômetro ou a constante no registrador."""
+    x = s.v["mm"]
+    meses = pd.period_range(s.inicio, s.inicio + pd.Timedelta(len(s) - 1, unit="min"), freq="M")
+    trechos: list[dict] = []
+    for m in meses:
+        i0 = max(0, int((m.start_time - s.inicio).total_seconds() // 60))
+        i1 = min(len(s), int((m.end_time - s.inicio).total_seconds() // 60) + 1)
+        v = x[i0:i1]
+        v = np.round(v[np.isfinite(v) & (v > 0)], 3)
+        valores, vezes = np.unique(v, return_counts=True)
+        valores = valores[vezes >= 3]
+        if not len(valores):
+            continue
+        passo = float(valores[0])
+        if trechos and abs(trechos[-1]["mm"] - passo) < 0.01:
+            trechos[-1]["ate"] = str(m)
+        else:
+            trechos.append({"mm": round(passo, 3), "de": str(m), "ate": str(m)})
+    return trechos
+
+
+def tendencia(e: pd.DataFrame, series: dict[str, Serie], prot, pares, eventos_min: int = 8) -> list[dict]:
+    """A razão entre os totais de cada par por trimestre, e a escala de diâmetro entre os disdrômetros.
+    Um instrumento que perde a calibração aparece aqui antes de aparecer num evento."""
+    if not len(e):
+        return []
+    inicio = next(iter(series.values())).inicio
+    n = len(next(iter(series.values())))
+    saida = []
+    tri = e["inicio"].dt.to_period("Q")
+    for q in sorted(tri.unique()):
+        linha: dict = {"trimestre": str(q), "pares": {}}
+        for a, b in pares:
+            if f"ok_{a}" not in e or f"ok_{b}" not in e:
+                continue
+            s = e[(tri == q) & e[f"ok_{a}"] & e[f"ok_{b}"]]
+            m = metricas(s[f"mm_{a}"], s[f"mm_{b}"], prot) if len(s) >= eventos_min else None
+            if m:
+                linha["pares"][f"{a} x {b}"] = {k: m[k] for k in ("n", "razao", "ic_razao")}
+        if {"rd80", "parsivel2"} <= set(series):
+            i0 = max(0, int((q.start_time - inicio).total_seconds() // 60))
+            i1 = min(n, int((q.end_time - inicio).total_seconds() // 60) + 1)
+            linha["diametro"] = ES.escala_do_diametro(series, prot, i0, i1) if i1 > i0 else None
+        saida.append(linha)
+    return saida
+
+
+# --------------------------------------------------------------------------
+# recomendações
+# --------------------------------------------------------------------------
+
+O_QUE_FAZER = {
+    ("met_campina", "relogio"): "acertar o relógio do registrador da estação e corrigir o horário do período",
+    ("rd80", "relogio"): "acertar o relógio do computador do RD-80 e corrigir o horário do período",
+    ("parsivel2", "relogio"): "acertar o relógio do Parsivel² e corrigir o horário do período",
+    ("met_campina", "entupido"): "não usar a chuva do pluviômetro da estação neste período, e registrar no caderno quando ele foi limpo",
+    ("met_campina", "basculadas_sem_chuva"): "marcar as basculadas como não sendo chuva",
+    ("met_campina", "escala"): "conferir a constante da báscula no registrador e a calibração do pluviômetro",
+    ("rd80", "falsa_chuva"): "marcar os minutos como não sendo chuva",
+    ("rd80", "botao_de_teste"): "marcar os minutos como teste do processador",
+    ("rd80", "escala"): "conferir a calibração do RD-80 com o teste de gotas",
+    ("parsivel2", "laser_fraco"): "limpar as janelas do laser",
+    ("parsivel2", "escala"): "conferir a instalação e a versão do programa do Parsivel²",
+    ("parsivel2", "incoerencia_interna"): "usar a chuva calculada do espectro, e não a que o aparelho informa, nestes eventos",
+}
+
+
+def _numero(aparelho: str, causa: str, de: str) -> str:
+    """O número não muda de uma execução para a outra: sai do que a recomendação diz."""
+    return "R" + hashlib.sha256(f"{aparelho}|{causa}|{de}".encode()).hexdigest()[:6].upper()
+
+
+def periodos_ruins(casos: list[Caso], aparelho: str, prot) -> list[list[Caso]]:
+    """Trechos em que o instrumento foi o suspeito na maior parte dos eventos que dava para avaliar."""
+    c_ = prot["recomendacao"]
+    minimo, fracao, lacuna_dias = c_["eventos_min"], c_["fracao_min"], c_["intervalo_max_dias"]
+    vale = [c for c in casos if aparelho in c.mm and (c.situacao in ("concordam", "limite") or c.suspeito)]
+    trechos, atual, vistos = [], [], 0
+    for c in vale:
+        ruim = c.suspeito == aparelho
+        if atual:
+            longe = (pd.Timestamp(c.inicio) - pd.Timestamp(atual[-1].inicio)).days > lacuna_dias
+            vistos += 1
+            if longe or (len(atual) + ruim) / vistos < fracao:
+                if len(atual) >= minimo:
+                    trechos.append(atual)
+                atual, vistos = [], 0
+        if ruim:
+            if not atual:
+                vistos = 1
+            atual.append(c)
+    if len(atual) >= minimo:
+        trechos.append(atual)
+    return trechos
+
+
+def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: dict[str, Serie]) -> list[dict]:
+    recs = []
+    for a in series:
+        for t in periodos_ruins(casos, a, prot):
+            causas = pd.Series([c.causa for c in t]).value_counts()
+            causa = causas.index[0]
+            outros = float(np.sum([np.median([v for k, v in c.mm.items() if k != a]) for c in t]))
+            dele = float(sum(c.mm[a] for c in t))
+            recs.append({"id": _numero(a, causa, t[0].inicio[:10]), "aparelho": a, "de": t[0].inicio, "ate": t[-1].fim, "causa": causa,
+                         "eventos": len(t), "mm": round(dele, 1), "mm_dos_outros": round(outros, 1),
+                         "o_que_fazer": O_QUE_FAZER.get((a, causa), "examinar o instrumento e o registro de campo do período"),
+                         "motivo": f"foi o suspeito em {len(t)} eventos seguidos, com {dele:.1f} mm contra {outros:.1f} mm dos outros "
+                                   f"({CAUSAS[causa]})".replace(".", ",")})
+    if "rd80" in series:
+        s = series["rd80"]
+        for tipo, m in falsas.items():
+            mm = s.v["mm"][m]
+            for k, v in zip(m, mm):
+                if v >= prot["recomendacao"]["falsa_chuva_min_mm"]:      # só o que pesa no acumulado
+                    t = s.inicio + pd.Timedelta(int(k), unit="min")
+                    causa = "botao_de_teste" if tipo == "botao" else "falsa_chuva"
+                    recs.append({"id": _numero("rd80", causa, f"{t:%Y-%m-%d %H:%M}"), "aparelho": "rd80", "de": f"{t:%Y-%m-%d %H:%M}",
+                                 "ate": f"{t + pd.Timedelta(1, unit='min'):%Y-%m-%d %H:%M}", "causa": causa, "eventos": 0,
+                                 "mm": round(float(v), 2), "mm_dos_outros": 0.0, "o_que_fazer": O_QUE_FAZER["rd80", causa],
+                                 "motivo": f"o RD-80 marcou {v:.2f} mm neste minuto, e os outros instrumentos estavam secos".replace(".", ",")})
+    return sorted(recs, key=lambda r: (r["de"], r["aparelho"]))
+
+
+# --------------------------------------------------------------------------
+# decisões
+# --------------------------------------------------------------------------
+
+def ler_decisoes(pasta: str | Path) -> dict[str, dict]:
+    """A última decisão de cada recomendação."""
+    p = Path(pasta) / "decisoes.jsonl"
+    if not p.exists():
+        return {}
+    return {d["id"]: d for d in map(json.loads, filter(str.strip, p.read_text(encoding="utf-8").splitlines()))}
+
+
+def decidir(pasta: str | Path, id_: str, resposta: str, por: str, nota: str = "") -> dict:
+    """Registra a decisão de uma pessoa sobre uma recomendação do último relatório."""
+    pasta = Path(pasta)
+    recs = {r["id"]: r for r in json.loads((pasta / "recomendacoes.json").read_text(encoding="utf-8"))}
+    if id_ not in recs:
+        raise KeyError(f"não há recomendação {id_}; as que há: {', '.join(sorted(recs)) or 'nenhuma'}")
+    if resposta not in ("aceita", "recusada"):
+        raise ValueError("a resposta é aceita ou recusada")
+    if not por.strip():
+        raise ValueError("falta o nome de quem decidiu")
+    r = recs[id_]
+    d = {"id": id_, "resposta": resposta, "por": por.strip(), "nota": nota.strip(),
+         "quando_utc": f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M}",
+         "recomendacao": {k: r[k] for k in ("aparelho", "de", "ate", "causa", "o_que_fazer")}}
+    with open(pasta / "decisoes.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(d, ensure_ascii=False) + "\n")
+    return d
+
+
+def a_evitar(pasta: str | Path, aparelho: str, dia: str) -> list[dict]:
+    """Recomendações aceitas que valem neste dia (AAAA-MM-DD): para o painel e o relatório da semana."""
+    fora = []
+    for d in ler_decisoes(pasta).values():
+        r = d["recomendacao"]
+        if d["resposta"] == "aceita" and r["aparelho"] == aparelho and r["de"][:10] <= dia <= r["ate"][:10]:
+            fora.append(r | {"id": d["id"], "por": d["por"]})
+    return fora
+
+
+def dias_do_periodo(series: dict[str, Serie]) -> int:
+    return len(next(iter(series.values()))) // MIN_DIA

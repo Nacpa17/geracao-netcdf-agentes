@@ -1,0 +1,300 @@
+"""O agente validador (geracao_netcdf.validacao): instrumentos simulados, em que a verdade é conhecida,
+defeitos postos de propósito e o trecho real de 20/01/2024 de ponta a ponta."""
+import ast
+import json
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from geracao_netcdf import atto
+from geracao_netcdf.llm import ClienteRoteirizado
+from geracao_netcdf.validacao import (agente as AG, contexto as CO, dados as DA, defeitos as DF, espectros as ES, eventos as EV,
+                                      investigacao as IN, pares as PA, parecer as PC, protocolo as PR, redacao as RE)
+
+PACOTE = Path(AG.__file__).parent
+DADOS = Path(__file__).resolve().parent / "dados" / "atto"
+
+
+@pytest.fixture(scope="module")
+def prot():
+    return PR.carregar()
+
+
+@pytest.fixture(scope="module")
+def perfeitos(prot):
+    """Três instrumentos sem defeito, 40 dias. Não altere: copie antes."""
+    return DF.simular(prot)
+
+
+# ---------------------------------------------------------------- independência e protocolo
+
+def test_o_validador_nao_usa_o_codigo_que_gera_o_dado():
+    """Se o gerador errar, o validador não pode errar junto: nada de leitura, física ou constantes de lá."""
+    livres = {"geracao_netcdf": {"VERSAO", "aviso"}, "geracao_netcdf.estado": None, "geracao_netcdf.llm": None}
+    for arq in PACOTE.glob("*.py"):
+        for no in ast.walk(ast.parse(arq.read_text(encoding="utf-8"))):
+            nomes = [(a.name, None) for a in no.names] if isinstance(no, ast.Import) else \
+                [(no.module or "", a.name) for a in no.names] if isinstance(no, ast.ImportFrom) else []
+            for modulo, nome in nomes:
+                if not modulo.startswith("geracao_netcdf") or modulo.startswith("geracao_netcdf.validacao"):
+                    continue
+                if modulo == "geracao_netcdf" and nome == "validacao":
+                    continue
+                assert modulo in livres and (livres[modulo] is None or nome in livres[modulo]), f"{arq.name} importa {modulo}.{nome}"
+
+
+def test_protocolo_tem_assinatura_e_mostra_o_que_mudou(prot, tmp_path):
+    assert len(prot.sha256) == 64 and prot.diferencas == []
+    d = json.loads(PR.PADRAO.read_text(encoding="utf-8"))
+    d["concordancia"]["tolerancia_rel"] = 0.4
+    (tmp_path / "p.json").write_text(json.dumps(d), encoding="utf-8")
+    outro = PR.carregar(tmp_path / "p.json")
+    assert outro.sha256 != prot.sha256 and outro.diferencas == ["concordancia.tolerancia_rel: 0.25 -> 0.4"]
+    del d["evento"]["seco_min"]
+    (tmp_path / "p.json").write_text(json.dumps(d), encoding="utf-8")
+    with pytest.raises(ValueError, match="evento.seco_min"):
+        PR.carregar(tmp_path / "p.json")
+
+
+def test_a_tabela_de_classes_e_a_mesma_do_gerador(prot):
+    """Digitada à parte, tem de dar os mesmos números: se um dos dois mudar, alguém precisa olhar."""
+    from geracao_netcdf.aparelhos import caminho_do_aparelho
+    from geracao_netcdf.esquema import carregar_constantes
+    c = carregar_constantes(caminho_do_aparelho("rd80") / "variables_info.json")
+    meus = np.array(prot["instrumentos"]["rd80"]["classes"])
+    assert np.allclose(meus, np.c_[c["drop_mean_diam"], c["fall_vell"], c["delta_diam"]], atol=6e-4)
+    p = carregar_constantes(caminho_do_aparelho("parsivel2") / "variables_info.json")
+    assert np.allclose(DA.MEIO_D, p["particle_size"], atol=2e-3)
+
+
+# ---------------------------------------------------------------- com instrumentos perfeitos
+
+def test_separa_eventos_por_quinze_minutos_secos():
+    x = np.zeros(200, dtype=bool)
+    x[10:20] = x[34:40] = x[56:60] = True            # 14 secos juntam; 16 separam
+    assert EV.separar(x, 15).tolist() == [[10, 39], [56, 59]]
+    assert EV.separar(np.zeros(5, dtype=bool), 15).shape == (0, 2)
+
+
+def test_instrumentos_perfeitos_nao_tem_suspeito(prot, perfeitos):
+    e, inv, casos = DF._rodar(perfeitos, prot)
+    assert len(e) >= 15
+    assert all(c.suspeito is None for c in casos)
+    assert not any(len(m) for m in inv.falsas.values())
+    assert all(f is None for f in inv.relogios.fora)
+    m = PA.por_evento(e, "rd80", "parsivel2", prot)
+    assert m["razao"] == pytest.approx(1, abs=0.06) and m["r"] > 0.99
+    meses = PC.por_mes(e, casos, perfeitos, prot)
+    assert set(meses["parecer"]) <= {PC.APTO, PC.SEM_EVIDENCIA} and (meses["parecer"] == PC.APTO).any()
+    assert PC.recomendar(casos, prot, inv.falsas, perfeitos) == []
+
+
+def test_repartir_as_classes_conserva_o_numero_de_gotas(prot):
+    m = ES.repartir(prot)
+    assert m.shape == (20, 32) and np.allclose(m.sum(axis=1), 1)
+
+
+def test_espectros_iguais_dao_razao_um_e_sem_tempo_morto(prot, perfeitos):
+    r = ES.comparar(perfeitos, prot)
+    d = np.array(r["diametro_mm"])
+    for f in r["faixas"]:
+        q = np.array(f["razao"])[(d > 0.5) & (d < 2.5)]
+        assert np.all(np.abs(q - 1) < 0.25), (f["de"], q)
+    assert ES.tempo_morto(r, prot)["aparece"] is False
+
+
+def test_tempo_morto_aparece_no_espectro(prot, perfeitos):
+    s = DF.copiar(perfeitos)
+    DF._tempo_morto(s, None, prot, np.random.default_rng(0))
+    assert ES.tempo_morto(ES.comparar(s, prot), prot)["aparece"] is True
+
+
+def test_escala_do_diametro_acha_a_calibracao(prot, perfeitos):
+    n = len(perfeitos["rd80"])
+    antes = ES.escala_do_diametro(perfeitos, prot, 0, n)["escala"]
+    s = DF.copiar(perfeitos)
+    DF._calibracao(1.08)(s, None, prot, None)
+    depois = ES.escala_do_diametro(s, prot, 0, n)["escala"]
+    assert depois / antes == pytest.approx(1 / 1.08, abs=0.02)
+
+
+def test_intervalo_de_confianca_e_fixo_e_contem_a_razao(prot):
+    x = np.array([1.0, 2, 3, 4, 5, 6, 7])
+    a, b = PA.metricas(x * 1.1, x, prot), PA.metricas(x * 1.1, x, prot)
+    assert a == b and a["razao"] == pytest.approx(1.1) and a["ic_razao"][0] <= 1.1 + 1e-9 <= a["ic_razao"][1] + 2e-9
+    assert PA.metricas([], [], prot) is None
+
+
+# ---------------------------------------------------------------- com defeitos
+
+@pytest.mark.parametrize("nome", ["RD-80: colunas trocadas para cima", "RD-80: relógio 20 min atrasado", "RD-80: hora local em vez de UTC",
+                                  "Parsivel²: janela suja", "Parsivel²: chuva informada errada", "Pluviômetro entupido",
+                                  "Pluviômetro: constante da báscula errada", "Pluviômetro: relógio 1 h atrasado"])
+def test_acha_o_defeito_e_nao_culpa_outro(prot, perfeitos, nome):
+    d = next(x for x in DF.DEFEITOS if x.nome == nome)
+    r = DF.medir(perfeitos, d, prot, np.random.default_rng(5))
+    assert r["alvos"] >= 4 and r["outro"] == 0 and r["mes"] == 1
+    assert r["instrumento"] >= 0.7 * r["alvos"] and r["causa"] >= 0.8 * r["instrumento"], r
+
+
+@pytest.mark.parametrize("nome", ["RD-80: botão de teste", "RD-80: pancada no cone", "Pluviômetro: limpeza ou calibração"])
+def test_acha_a_chuva_que_nao_houve(prot, perfeitos, nome):
+    d = next(x for x in DF.DEFEITOS if x.nome == nome)
+    for semente in range(4):
+        r = DF.medir(perfeitos, d, prot, np.random.default_rng(semente))
+        assert r["causa"] == r["alvos"] == 1, (semente, r)
+
+
+def test_chuva_de_uma_classe_so_nao_e_falsa_se_o_parsivel_viu(prot, perfeitos):
+    """03/01/2024, 16:53: a frente da pancada trouxe 15 gotas de 1,9 mm, e o Parsivel² viu as mesmas."""
+    s = DF.copiar(perfeitos)
+    t = DF._um_seco(s, np.random.default_rng(2))
+    n = np.zeros((1, 20), dtype=np.int64)
+    n[0, 11] = 30
+    DF.trocar_contagens(s["rd80"], prot, np.array([t]), n)
+    assert t in IN.falsa_chuva(s, prot)["pancada"]
+    p = np.zeros((1, 32), dtype=np.int64)
+    p[0, 13] = 25
+    DF.trocar_contagens(s["parsivel2"], prot, np.array([t]), p)
+    assert not any(t in m for m in IN.falsa_chuva(s, prot).values())
+
+
+def test_com_dois_instrumentos_nao_aponta_culpado_sem_prova(prot, perfeitos):
+    s = DF.copiar(perfeitos)
+    DF._perde_gotas(s, None, prot, np.random.default_rng(0))
+    del s["met_campina"]
+    _, _, casos = DF._rodar(s, prot)
+    divergem = [c for c in casos if c.situacao == "divergem"]
+    assert divergem and all(c.suspeito is None and c.confianca == "baixa" for c in divergem)
+
+
+def test_falha_de_dado_tira_o_evento_do_par_com_o_motivo(prot, perfeitos):
+    s = DF.copiar(perfeitos)
+    e = EV.catalogar(s, prot)
+    x = e.iloc[3]
+    s["parsivel2"].v["mm"][x.a: x.a + (x.b - x.a) // 2] = np.nan
+    e2 = EV.catalogar(s, prot)
+    fora = EV.excluidos(e2, PA.PARES, prot)
+    assert set(fora["par"]) == {"rd80 x parsivel2", "parsivel2 x met_campina"}
+    assert fora["motivo"].str.contains("Parsivel² com dado em 5").all()
+
+
+def test_marcacoes_tiram_minutos_dos_dois_lados(prot, perfeitos):
+    s = DF.copiar(perfeitos)
+    secos = np.nonzero(s["rd80"].v["r"] == 0)[0][:300:3]
+    DF.trocar_contagens(s["rd80"], prot, secos, np.eye(1, 20, 0, dtype=np.int64).repeat(len(secos), 0) * 3)     # três gotinhas por minuto
+    r = CO.recortes(s, IN.falsa_chuva(s, prot), prot)
+    assert [x["recorte"] for x in r] == prot["marcacoes"]["subconjuntos"]
+    assert r[0]["minutos_fora"] == 0 and r[1]["minutos_fora"] >= len(secos) and r[1]["mm_fora"] < 1
+    assert r[1]["parsivel2"]["razao"] == pytest.approx(r[0]["parsivel2"]["razao"], abs=0.03)
+
+
+def test_troca_da_bascula_aparece_no_dado(prot, perfeitos):
+    s = DF.copiar(perfeitos)["met_campina"]
+    fev = 31 * 1440
+    s.v["mm"][fev:] = np.round(s.v["mm"][fev:] / 0.254) * 0.203
+    b = PC.resolucao_da_bascula(s)
+    assert [x["mm"] for x in b] == [0.254, 0.203] and b[1]["de"] == "2025-02"
+
+
+# ---------------------------------------------------------------- decisões e redação
+
+def test_decisao_fica_registrada_e_vale_para_os_dias_do_periodo(prot, perfeitos, tmp_path):
+    s = DF.copiar(perfeitos)
+    DF._entupir(0.1, False)(s, None, prot, None)
+    _, inv, casos = DF._rodar(s, prot)
+    recs = PC.recomendar(casos, prot, inv.falsas, s)
+    assert [r["causa"] for r in recs] == ["entupido"] and "não usar a chuva" in recs[0]["o_que_fazer"]
+    assert recs == PC.recomendar(casos, prot, inv.falsas, s)                       # o código não muda
+    (tmp_path / "recomendacoes.json").write_text(json.dumps(recs), encoding="utf-8")
+    dia = recs[0]["de"][:10]
+    assert PC.a_evitar(tmp_path, "met_campina", dia) == []
+    with pytest.raises(KeyError):
+        PC.decidir(tmp_path, "R000000", "aceita", "Fulano")
+    with pytest.raises(ValueError):
+        PC.decidir(tmp_path, recs[0]["id"], "aceita", " ")
+    PC.decidir(tmp_path, recs[0]["id"], "aceita", "Fulano", "limpo em fevereiro")
+    assert PC.a_evitar(tmp_path, "met_campina", dia)[0]["por"] == "Fulano"
+    assert PC.a_evitar(tmp_path, "rd80", dia) == [] and PC.a_evitar(tmp_path, "met_campina", "2024-12-31") == []
+    PC.decidir(tmp_path, recs[0]["id"], "recusada", "Fulano", "era outro aparelho")      # a última é a que vale
+    assert PC.a_evitar(tmp_path, "met_campina", dia) == []
+
+
+def test_resumo_do_modelo_so_entra_com_os_numeros_do_resultado():
+    base = ["Foram 24 eventos de chuva de 1 mm ou mais.", "O RD-80 somou 3% a mais que o Parsivel² (razão de 0,98 a 1,07)."]
+    assert RE.conferir("O período teve 24 eventos, e o RD-80 ficou 3% acima do Parsivel², com razão entre 0,98 e 1,07.", base) is None
+    assert "12" in RE.conferir("O período teve 24 eventos, e o RD-80 ficou 12% acima do Parsivel², o que é pouco.", base)
+    assert RE.conferir("Curto.", base)
+
+
+# ---------------------------------------------------------------- de ponta a ponta, com dado real
+
+@pytest.fixture(scope="module")
+def rodada(tmp_path_factory):
+    raiz = tmp_path_factory.mktemp("validar")
+    dados, saida = raiz / "dados_atto", raiz / "netcdf_atto"
+    import gzip
+    alvo = dados / "Curadoria_Parsivel" / "2024" / "01" / "20" / "parsivel_20240120.txt"
+    alvo.parent.mkdir(parents=True)
+    alvo.write_bytes(gzip.decompress((DADOS / "parsivel_20240120_trecho.txt.gz").read_bytes()))
+    (dados / "JOSS" / "trf").mkdir(parents=True)
+    shutil.copy(DADOS / "RD-20240120-193000.trf", dados / "JOSS" / "trf")
+    (dados / "EstacaoMet").mkdir()
+    shutil.copy(DADOS / "DADOS_ATTO_2024_01_20_0001.dat", dados / "EstacaoMet")
+    assert atto.main(["--de", "2024-01-20", "--dados", str(dados), "--saida", str(saida), "--sem-baixar", "--sem-figuras"]) == 0
+    return dados, saida
+
+
+def test_de_ponta_a_ponta_com_o_trecho_de_20_01_2024(rodada, capsys):
+    dados, saida = rodada
+    antes = {p: p.read_bytes() for p in saida.rglob("*.nc")}
+    assert AG.main(["--saida", str(saida), "--dados", str(dados)]) == 0, capsys.readouterr()
+    v = saida / "validacao"
+    r = json.loads((v / "validacao.json").read_text(encoding="utf-8"))
+    assert r["periodo"] == ["2024-01-20", "2024-01-20"] and r["catalogo"]["eventos"] == 1
+    assert all(c["iguais"] == c["minutos"] > 0 and c["sha_ruim"] == 0 for c in r["produto"]["bruto"])
+    assert r["produto"]["recalculo"]["rd80"]["pior"] < 1e-4
+    assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 13
+    for nome in ("VALIDACAO.md", "validacao.pdf", "eventos.csv", "excluidos.csv", "casos.jsonl", "recomendacoes.json"):
+        assert (v / nome).stat().st_size > 0, nome
+    assert {p: p.read_bytes() for p in saida.rglob("*.nc")} == antes                   # não mexe no dado
+    capsys.readouterr()
+    assert AG.main(["--saida", str(saida), "--evento", "E0001"]) == 0
+    assert "com o evento inteiro" in capsys.readouterr().out
+    assert AG.main(["--saida", str(saida), "--evento", "E0099"]) == 2
+    assert AG.main(["--saida", str(saida), "--decidir", "R000000", "--resposta", "aceita", "--por", "Fulano"]) == 2
+
+
+def test_acusa_o_netcdf_que_nao_bate_com_o_bruto(rodada, tmp_path):
+    import netCDF4
+    from geracao_netcdf.validacao import bruto as BR
+    dados, saida = rodada
+    copia = tmp_path / "netcdf"
+    shutil.copytree(saida, copia)
+    arq = next((copia / "rd80").glob("*.nc"))
+    with netCDF4.Dataset(arq, "a") as ds:
+        ds["num_drop"][19 * 60 + 51, 3] += 1
+    r = BR.conferir(copia, dados, "rd80", "2024-01-20", "2024-01-20", 1, 1)
+    assert r["diferentes"] == 1 and r["exemplos"] == ["2024-01-20 19:51"]
+
+
+def test_resumo_escrito_por_modelo_que_inventa_e_recusado(rodada):
+    dados, saida = rodada
+    llm = ClienteRoteirizado(["O RD-80 somou 47% a mais que o Parsivel² em 312 eventos, um resultado que surpreende."])
+    r = AG.validar(saida, "2024-01-20", "2024-01-20", llm=llm, log=lambda *_: None, pdf=False)
+    assert r["resumo"]["autor"] == "regras" and "47" in r["resumo"]["modelo_recusado"]
+
+
+def test_sem_netcdf_ou_com_data_errada_explica(tmp_path, capsys):
+    assert AG.main(["--saida", str(tmp_path)]) == 2
+    assert "atto-campina" in capsys.readouterr().err
+
+
+def test_datas_do_periodo(rodada, capsys):
+    _, saida = rodada
+    assert AG.main(["--saida", str(saida), "--de", "2024-01-20", "--ate", "2024-01-10"]) == 2
+    assert AG.main(["--saida", str(saida), "--de", "ontem"]) == 2
+    assert pd.Timestamp("2024-01-20") == pd.Timestamp("20240120") and "Data inválida" in capsys.readouterr().err
