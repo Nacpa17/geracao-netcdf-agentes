@@ -331,3 +331,11 @@ def test_que_arquivos_tem_cada_dia(raiz):
     assert len(FO.Copia(raiz / "servidor").listar("picarro", dia)) == 3
     assert FO.caminho("picarro", "CFGDS2402-20261219-000003Z-DataLog_User.dat") == "Picarro/2026/12/19/CFGDS2402-20261219-000003Z-DataLog_User.dat"
     assert np.isnan(OU.FONTE_DO_TEMPO.get("OUTRA", np.nan))
+
+
+@pytest.mark.parametrize("ap", DIAS)
+def test_a_figura_do_dia(raiz, tmp_path, ap):
+    """Dava KeyError, e a rodada terminava com um aviso de figura. Agora cada aparelho tem o seu quadro."""
+    achados = atto.processar([ap], [pd.Timestamp(DIAS[ap])], raiz / "servidor", tmp_path / "nc", baixar=False, log=lambda *_: None)
+    assert not [a for a in achados if a.codigo == "FIGURAS"]
+    assert (tmp_path / "nc" / "figuras" / f"dia_{DIAS[ap].replace('-', '')}.png").stat().st_size > 5_000

@@ -2,7 +2,8 @@
 
 - Por dia (`figuras/dia_AAAAMMDD.png`): intensidade de chuva dos aparelhos que
   medem chuva; distribuição de gotas do Parsivel² e do RD-80 no tempo;
-  temperatura, umidade, pressão e vento da estação meteorológica.
+  temperatura, umidade, pressão e vento da estação meteorológica; e as medidas
+  principais do Picarro, do MAAP, do campo elétrico e do GNSS, se houver arquivo.
 - Do período (`figuras/periodo_AAAAMMDD_AAAAMMDD.png`): chuva por dia em cada
   aparelho, chuva acumulada e o diagrama de velocidade x tamanho das gotas do
   Parsivel² com a curva de queda teórica (Atlas et al., 1973).
@@ -28,31 +29,59 @@ from geracao_netcdf.utils import abrir_nc  # noqa: E402
 # relação que não está no dado)
 ESTACAO = [("temp_mean", "temperatura\n(°C)", 1.0), ("rh_mean", "umidade\n(%)", 1.0),
            ("atmos_pressure", "pressão\n(hPa)", 10.0), ("wspd_mean", "vento\n(m/s)", 1.0)]
+# os que ficam fora da rotina: o que desenhar de cada um
+OUTROS = {"picarro": [("co2_dry", "CO₂ seco\n(ppm)"), ("delta_13c", "δ¹³C\n(‰)")],
+          "maap": [("bc_mass_concentration", "carbono negro\n(µg/m³)"), ("sample_flow", "vazão do MAAP\n(L/min)")],
+          "efm": [("electric_field", "campo elétrico\n(V/m)")],
+          "gnss": [("precipitable_water_vapor", "água precip.\n(mm)")]}
+
+
+def _com_marcas(ax, nc: Path, nome: str) -> None:
+    """Em cor, o que o qc não marca. Em cinza, o que ele marca, sem mandar na escala."""
+    d = _ler(nc, [nome, f"qc_{nome}"])
+    x, q = d.get(nome), d.get(f"qc_{nome}")
+    if x is None:
+        return
+    bom = np.isfinite(x) & (np.nan_to_num(q) == 0 if q is not None else True)
+    marcado = np.isfinite(x) & ~bom
+    ax.plot(d["tempo"][bom], x[bom], ".", ms=3, color="#257de0")
+    if bom.any():
+        folga = 0.05 * float(np.ptp(x[bom])) or 0.05 * abs(float(x[bom][0])) or 1.0
+        ax.set_ylim(float(x[bom].min()) - folga, float(x[bom].max()) + folga)
+    if marcado.any():
+        ax.plot(d["tempo"][marcado], x[marcado], ".", ms=3, color="#b5bac2", zorder=1, label="marcado no qc: não usar")
+        ax.legend(loc="upper left", fontsize=7, markerscale=2)
 
 
 def dia(saida: str | Path, dia_: pd.Timestamp, aparelhos) -> Path | None:
+    """A figura é do dia, e não da rodada: entram também os aparelhos que já tinham arquivo e não foram pedidos agora."""
     saida = Path(saida)
     dia_ = pd.Timestamp(dia_).normalize()
-    arqs = {a: arquivo_do_dia(saida, a, dia_) for a in aparelhos}
+    arqs = {a: arquivo_do_dia(saida, a, dia_) for a in dict.fromkeys([*aparelhos, *CHUVA, *OUTROS]) if a in CHUVA or a in OUTROS}
     arqs = {a: p for a, p in arqs.items() if p is not None}
     if not arqs:
         return None
-    paineis = ["chuva"]
+    paineis = ["chuva"] if set(arqs) & set(CHUVA) else []
     if "parsivel2" in arqs:
         paineis.append("parsivel2")
     if "rd80" in arqs:
         paineis.append("rd80")
     if "met_campina" in arqs:
         paineis += [v for v, _, _ in ESTACAO]
-    alturas = [1.3 if x in [v for v, _, _ in ESTACAO] else 2.3 for x in paineis]
+    dos_outros = [(a, v, rotulo) for a in OUTROS if a in arqs for v, rotulo in OUTROS[a]]
+    paineis += dos_outros
+    alturas = [1.3 if x in [v for v, _, _ in ESTACAO] or isinstance(x, tuple) else 2.3 for x in paineis]
     fig, eixos = plt.subplots(len(paineis), 1, figsize=(11, 0.6 + sum(alturas)), sharex=True,
                               height_ratios=alturas, constrained_layout=True)
     eixos = np.atleast_1d(eixos)
     fig.suptitle(f"ATTO-Campina, {dia_:%d/%m/%Y} (UTC)")
     for ax, painel in zip(eixos, paineis):
-        if painel == "chuva":
-            for a, nc in arqs.items():
-                d = _ler(nc, [CHUVA[a]])
+        if isinstance(painel, tuple):
+            _com_marcas(ax, arqs[painel[0]], painel[1])
+            ax.set_ylabel(painel[2])
+        elif painel == "chuva":
+            for a in (a for a in CHUVA if a in arqs):
+                d = _ler(arqs[a], [CHUVA[a]])
                 if CHUVA[a] in d:
                     total = np.nansum(d[CHUVA[a]]) / 60.0
                     ax.plot(d["tempo"], d[CHUVA[a]], color=CORES[a], lw=1,

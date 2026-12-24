@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.17.1] - 2026-12-24
+
+### Corrigido
+
+- A figura do dia falhava quando se pedia só o Picarro, o MAAP, o campo elétrico ou o GNSS, e a rodada terminava com um aviso de `KeyError`. Agora eles têm quadro na figura, com os valores marcados no `qc` em cinza. A figura junta todos os aparelhos que têm arquivo no dia, mesmo os que não foram pedidos na rodada.
+
 ## [1.17.0] - 2026-12-24
 
 **O segundo agente audita os sete aparelhos.** O Picarro, o MAAP, o medidor de campo elétrico e o GNSS tinham NetCDF desde a 1.14, mas só o próprio gerador os conferia.

@@ -1,6 +1,6 @@
 # ATTO-Campina: dois agentes, um que gera e outro que audita
 
-Versão 1.17.0, 24/12/2026.
+Versão 1.17.1, 24/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
