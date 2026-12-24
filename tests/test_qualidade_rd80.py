@@ -3,6 +3,7 @@ rotina, o rastreio, o validador e o que as pessoas leem."""
 import gzip
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import netCDF4
@@ -176,7 +177,7 @@ def test_aviso_de_ruido_persistente():
 def test_instalador_liga_a_proposta_so_na_rotina():
     texto = (Path(__file__).resolve().parents[1] / "implantacao" / "instalar.sh").read_text(encoding="utf-8")
     assert '"--ontem$PROPOSTA"' in texto and '"--semana$PROPOSTA"' in texto
-    if shutil.which("bash"):
+    if shutil.which("bash") and sys.platform != "win32":          # no Windows, "bash" pode ser o WSL sem nada instalado
         subprocess.run(["bash", "-n", str(Path(__file__).resolve().parents[1] / "implantacao" / "instalar.sh")], check=True)
 
 

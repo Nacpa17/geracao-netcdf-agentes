@@ -648,7 +648,8 @@ def ler(ficha: dict, arquivos: list[Path], rec: Receita, const: dict | None = No
         ([f"{sem_hora} registro(s) na virada do horário de verão ficaram de fora: a hora se repete ou não existe"]
          if sem_hora else []) + \
         [f"{a}: o relógio do aparelho está {abs(r['fim']):.1f} min {'adiantado' if r['fim'] > 0 else 'atrasado'} em relação ao do "
-         f"computador que gravou, em {r['ate']:%d/%m/%Y}" + (f" (era {r['comeco']:+.1f} min em {r['de']:%d/%m/%Y})"
+         f"computador que gravou, em {r['ate']:%d/%m/%Y}" + (f" (em {r['de']:%d/%m/%Y}, {abs(r['comeco']):.1f} min "
+                                                            f"{'adiantado' if r['comeco'] > 0 else 'atrasado'})"
                                                             if abs(r["fim"] - r["comeco"]) >= 0.2 else "")
          for a, r in relogios.items() if abs(r["fim"]) >= 1]
     tabela.attrs["relogios"] = relogios

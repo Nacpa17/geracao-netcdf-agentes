@@ -73,8 +73,9 @@ def test_proposta_em_dia_com_o_script(tmp_path):
 
 
 def _com_itens(tmp_path, *itens) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-I", str(RAIZ / "scripts/esquema_rd80_proposta_arm.py"), str(PASTA / "netCDF_info.json"),
-                           str(tmp_path / "parte.json"), "--itens", *itens], capture_output=True, text=True, check=False)
+    # -X utf8: com -I, o Python do Windows ignora PYTHONUTF8 e escreve os acentos na página de código dele
+    return subprocess.run([sys.executable, "-I", "-X", "utf8", str(RAIZ / "scripts/esquema_rd80_proposta_arm.py"), str(PASTA / "netCDF_info.json"),
+                           str(tmp_path / "parte.json"), "--itens", *itens], capture_output=True, text=True, encoding="utf-8", check=False)
 
 
 def test_so_os_itens_aprovados(rd80_brutos, tmp_path):
