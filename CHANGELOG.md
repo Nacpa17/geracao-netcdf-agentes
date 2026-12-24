@@ -2,6 +2,28 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.15.0] - 2026-12-24
+
+**Um agente faz, e o outro audita.** Até a 1.14.0, a conferência de todo dia era do próprio agente que gera os arquivos, e o segundo só entrava uma vez por mês, numa amostra. Agora a auditoria diária é do segundo, sem influência do primeiro.
+
+### Adicionado
+
+- `atto-campina-validar --ontem` e `--auditar`: o segundo agente baixa o bruto do servidor, refaz todas as variáveis de cada arquivo com código próprio (26 do RD-80, 46 do Parsivel², 21 da estação) e grava o parecer antes de abrir as anotações do gerador. Mostra onde os dois discordam e compara a chuva dos três nos últimos 30 dias. E-mail só quando algo não fecha.
+- O instalador agenda a auditoria às 11:15 UTC, noutro processo, que espera o primeiro acabar e roda mesmo que ele falhe.
+- A auditoria aparece no painel (aba Auditoria e aviso no topo), no relatório da semana, no chat e no `atto-campina --verificar`.
+- Protocolo 1.7: zeros do RD-80 por 30 horas ou mais, com o resto do sítio sem dado, são falta de dado, e não seca.
+- Testes que tentam influenciar o auditor (anotações do gerador trocadas por mentiras, cópia do bruto estragada) e 25 tipos de erro postos no arquivo e no gerador, todos achados.
+
+### Mudado
+
+- O que o gerador confere no próprio trabalho passou a se chamar conferência: `CONFERENCIA.md` e `conferencia.json` no lugar de `AUDITORIA.md` e `auditoria.json`, que agora são do segundo agente e ficam em `validacao/`. O módulo `auditoria.py` virou `autoconferencia.py`.
+
+### Corrigido
+
+- A validação de quatro anos deixava de fora 621 minutos do Parsivel², de 16/07/2024. Com eles, são 469 eventos medidos pelos três instrumentos, e não 467. As razões e os pareceres não mudam.
+- O texto de `time_bounds` da estação, do Picarro, do MAAP, do campo elétrico e do GNSS falava do telegrama do Parsivel².
+- A documentação dizia que ligar a `--proposta` refaz todos os dias. A rotina refaz os últimos 10; os mais antigos precisam de uma rodada com `--de` e `--ate`.
+
 ## [1.14.0] - 2026-12-24
 
 As melhorias que a validação pediu: marcas de qualidade e correção do tempo morto no RD-80, um validador que acerta mais, quatro aparelhos novos e uma planilha para o grupo decidir. O que muda o arquivo do grupo fica pronto e **desligado**: sem `--proposta`, os NetCDFs são os mesmos da 1.13.0.

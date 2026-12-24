@@ -35,7 +35,7 @@ Opcionais da ficha inteira:
 
 - em cada variável, `alerta_abaixo` ou `alerta_acima`, com `alerta_porque`: o valor é real, mas pede
   manutenção (a bateria do logger acabando). `fora_da_faixa_porque`: já se sabe por que tanto valor sai
-  da faixa (o sensor saturou), e a auditoria avisa em vez de suspeitar da unidade.
+  da faixa (o sensor saturou), e a conferência avisa em vez de suspeitar da unidade.
 - `depende_de`, numa variável: as outras de que ela foi calculada. Se uma delas está fora da faixa, esta
   ganha um bit no qc, mesmo com um valor plausível.
 - `conferencias`: contas que têm de fechar entre as colunas do arquivo. São refeitas a cada leitura:
@@ -355,6 +355,10 @@ def _variavel_de_estado(v: dict) -> dict:
     return attrs
 
 
+LIMITES_DO_TEMPO = ("Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). Start and end of each sampling interval, whichever of "
+                    "the two the raw time stamp marks. Time steps without observation carry the nominal step [time, time + step].")
+
+
 def esquema(ficha: dict, sitio: dict | None = None) -> dict:
     """netCDF_info.json montado da ficha: tempo e posição no padrão ARM 1.3,
     uma variável e um qc_ por entrada da ficha, e os atributos globais."""
@@ -362,6 +366,7 @@ def esquema(ficha: dict, sitio: dict | None = None) -> dict:
     base = _modelo_tempo()
     V = base["variables"]
     variaveis = {k: V[k] for k in ("base_time", "time_offset", "time", "time_bounds")}
+    variaveis["time_bounds"] = V["time_bounds"] | {"comment": LIMITES_DO_TEMPO}        # o texto do molde fala do telegrama do Parsivel²
     regra = ficha.get("agregar")
     for nome, v in ficha["variaveis"].items():
         if v["operacao"] in ESTADOS:

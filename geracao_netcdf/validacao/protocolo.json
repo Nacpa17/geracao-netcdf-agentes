@@ -1,5 +1,5 @@
 {
-  "versao": "1.6",
+  "versao": "1.7",
   "fixado_em": "2026-12-24",
   "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\"",
   "ja_vistos": {
@@ -74,6 +74,10 @@
     "sem_parsivel": {"classe_min": 11, "gotas_min": 10, "vizinhas_max": 0.1, "isolado_min": 10},
     "porque": "Minuto em que o RD-80 marca chuva, e o Parsivel², com dado, não viu partícula nenhuma em 5 minutos para cada lado, nem o pluviômetro basculou em 15. O botão de teste enche a classe 7 e às vezes a 6 (manual do grupo); uma pancada no cone enche uma classe só. Sem o Parsivel², só conta um pico isolado numa classe grande, com as vizinhas vazias. O surto é um padrão que se repete igual desde 2020: 28 a 31 gotas na classe 20, nada nas classes 18 e 19, 13 na classe 6, 2 na 5 e 1 na 4, uma ou mais vezes no minuto. Basta o padrão, com ou sem os outros instrumentos."
   },
+  "mudo": {
+    "horas_min": 30, "zeros_min_h": 6, "emenda_min": 60, "gotas_na_emenda": 5, "fracao_do_mes": 0.10,
+    "porque": "O computador do RD-80 continua gravando zeros se o sensor ou o processador fica sem energia, e um zero assim não é seca. Em dezembro de 2022 a dezembro de 2026, o trecho mais longo sem uma gota que outro aparelho confirma como seco tem 25 h: até na seca o cone conta algum ruído de dia. Trinta horas de zeros, com o resto do sítio também sem dado, ficam acima de todos eles. Trechos de zeros de 6 h ou mais se emendam se entre eles houver até 5 gotas em uma hora. O mês com mais de 10% do tempo assim fica com ressalva."
+  },
   "hipoteses": {
     "lacuna": {"parte_da_diferenca": 0.5},
     "falsa_chuva": {"parte_da_diferenca": 0.5},
@@ -116,6 +120,8 @@
     {"versao": "1.5", "data": "2026-12-23", "depois_da_primeira_execucao": true, "o_que": "falsa_chuva.surto, hipoteses.espectro_de_chuva, testemunha, registros_longos e a razão do parecer só com os eventos avaliados",
      "porque": "A primeira execução, com a versão 1.4, mostrou quatro coisas: a falsa chuva do RD-80 é quase toda um padrão que se repete igual, e a regra perdia os minutos sem Parsivel²; de julho de 2024 a junho de 2025, com dois instrumentos, 193 divergências ficavam sem dono, embora o espectro do RD-80 mostre que choveu; a razão do parecer usava como referência o pluviômetro nos eventos em que ele era justamente o que estava em dúvida; e alguns registros do Parsivel² cobrem horas, e não um minuto. Nenhum critério de concordância mudou."},
     {"versao": "1.6", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "hipoteses.escala.costume e evento_varia_ate; a prova no próprio dado também quando a maioria não decide; a água que escorre entre pancadas; no parecer, quem foi condenado no mês não serve de referência",
-     "porque": "O teste com defeitos postos de propósito mostrou onde o validador errava: um RD-80 com os diâmetros 12% maiores fica 20% acima do pluviômetro e 40% acima do Parsivel², e como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. O mesmo com a chuva errada do Parsivel². Os pares têm diferenças que são de sempre, e o que acusa é sair delas. Nenhum critério de concordância mudou."}
+     "porque": "O teste com defeitos postos de propósito mostrou onde o validador errava: um RD-80 com os diâmetros 12% maiores fica 20% acima do pluviômetro e 40% acima do Parsivel², e como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. O mesmo com a chuva errada do Parsivel². Os pares têm diferenças que são de sempre, e o que acusa é sair delas. Nenhum critério de concordância mudou."},
+    {"versao": "1.7", "data": "2026-12-24", "depois_da_primeira_execucao": true, "o_que": "mudo: zeros que não são seca",
+     "porque": "A auditoria achou, fora de qualquer arquivo, um registro do Parsivel² com a média das 157 h em que ele ficou sem comunicação, de 12 a 19/05/2026: 84,8 mm. No mesmo período, o RD-80 gravou zero em todos os minutos, com o resto do sítio sem dado, e nada avisava. Acrescenta um achado e uma recomendação. Nenhum critério de concordância mudou, nem o resultado de evento algum."}
   ]
 }

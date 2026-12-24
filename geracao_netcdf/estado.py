@@ -118,6 +118,13 @@ class Trava:
     def __init__(self, saida: str | Path):
         self.caminho = Path(saida) / ".em_uso"
 
+    def ocupada(self) -> bool:
+        """Há uma execução viva nesta pasta? Só olha: não pega a trava."""
+        try:
+            return time.time() - self.caminho.stat().st_mtime < self.VENCE_S and not self._morreu(self.caminho.read_text(encoding="utf-8").strip())
+        except OSError:
+            return False
+
     def __enter__(self) -> "Trava":
         self.caminho.parent.mkdir(parents=True, exist_ok=True)
         for _ in range(2):

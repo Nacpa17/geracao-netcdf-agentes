@@ -42,7 +42,7 @@ import netCDF4
 import numpy as np
 import pandas as pd
 
-from geracao_netcdf import auditoria as AU, ficha as F, fisica_ficha as FF
+from geracao_netcdf import autoconferencia as AC, ficha as F, fisica_ficha as FF
 from geracao_netcdf.agente_ficha import extrair_json
 
 SITIO_ATTO = {"lat": -2.1815896, "lon": -59.0218639, "alt": 59.0}
@@ -323,20 +323,20 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
                              f"{const['integration_time']} s (use 'passo_s' na ficha da física)")
     dur = tabela["Interval"] if "Interval" in tabela else float(const["integration_time"])
     calc = {n: FF.valores(fisica_n, n, tabela, dur) for n in fisica_n["variaveis"]}
-    for a in AU.faixas(fisica_n["aparelho"], calc, fisica_n):
-        if a.nivel == AU.ALERTA:
+    for a in AC.faixas(fisica_n["aparelho"], calc, fisica_n):
+        if a.nivel == AC.ALERTA:
             res["problemas"].append(a.mensagem)
-        elif a.nivel == AU.AVISO:
+        elif a.nivel == AC.AVISO:
             res["avisos"].append(a.mensagem)
     if referencia is not None and fisica_n.get("chuva"):
         s = pd.Series(calc[fisica_n["chuva"]], index=tabela.index).dropna()
-        rel = AU.relogios(s, referencia, a=fisica_n["aparelho"], b="rd80", tolerancia_min=2)
-        (res["problemas"] if rel.nivel == AU.ALERTA else res["avisos"]).append(rel.mensagem)
+        rel = AC.relogios(s, referencia, a=fisica_n["aparelho"], b="rd80", tolerancia_min=2)
+        (res["problemas"] if rel.nivel == AC.ALERTA else res["avisos"]).append(rel.mensagem)
     if registrados is not None:
         res["avisos"] += mesmo_sensor(calc, tabela.index, fisica_n, registrados)
     res["avisos"] += tabela.attrs.get("avisos", [])
-    for a in AU.contas(fisica_n["aparelho"], tabela.attrs.get("conferencias") or []):
-        (res["problemas"] if a.nivel == AU.ALERTA else res["avisos"]).append(a.mensagem)
+    for a in AC.contas(fisica_n["aparelho"], tabela.attrs.get("conferencias") or []):
+        (res["problemas"] if a.nivel == AC.ALERTA else res["avisos"]).append(a.mensagem)
     if res["problemas"]:
         res["etapa"] = "conferencia"
         return res

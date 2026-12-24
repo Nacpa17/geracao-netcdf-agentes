@@ -21,7 +21,7 @@ from geracao_netcdf.validacao.pares import metricas
 APTO, RESSALVA, NAO_USAR, SEM_EVIDENCIA, SEM_DADO = "apto", "com ressalva", "não usar", "sem evidência", "sem dado"
 
 
-def por_mes(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot) -> pd.DataFrame:
+def por_mes(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot, mudo: dict | None = None) -> pd.DataFrame:
     """Uma linha por instrumento e mês, com o que sustenta o parecer."""
     p = prot["parecer"]
     inicio = next(iter(series.values())).inicio
@@ -74,6 +74,9 @@ def por_mes(e: pd.DataFrame, casos: list[Caso], series: dict[str, Serie], prot) 
                 v = RESSALVA
             else:
                 v = APTO
+            parado = sum(max(0, min(i1, x["i1"]) - max(i0, x["i0"])) for x in (mudo or {}).get("trechos", [])) / (i1 - i0) if a == "rd80" else 0.0
+            if parado > prot["mudo"]["fracao_do_mes"] and v in (APTO, SEM_EVIDENCIA):       # os eventos não veem: neles, ninguém mais tinha dado
+                v, linha["causa"] = RESSALVA, "mudo"
             linha["parecer"] = v
             linhas.append(linha)
     return pd.DataFrame(linhas)
@@ -143,6 +146,7 @@ O_QUE_FAZER = {
     ("met_campina", "escala"): "conferir a constante da báscula no registrador e a calibração do pluviômetro",
     ("rd80", "surto"): "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
     ("rd80", "falsa_chuva"): "marcar os minutos como não sendo chuva",
+    ("rd80", "mudo"): "tratar o período como sem dado, e não como seco, e conferir no caderno se faltou energia no sensor",
     ("rd80", "botao_de_teste"): "marcar os minutos como teste do processador",
     ("rd80", "escala"): "conferir a calibração do RD-80 com o teste de gotas",
     ("parsivel2", "laser_fraco"): "limpar as janelas do laser",
@@ -152,7 +156,7 @@ O_QUE_FAZER = {
 
 
 CURTO = {"entupido": "não usar a chuva", "basculadas_sem_chuva": "marcar as basculadas", "escala": "conferir a calibração", "relogio": "acertar o relógio",
-         "surto": "marcar os minutos", "falsa_chuva": "marcar os minutos", "botao_de_teste": "marcar os minutos", "laser_fraco": "limpar as janelas",
+         "surto": "marcar os minutos", "falsa_chuva": "marcar os minutos", "botao_de_teste": "marcar os minutos", "mudo": "tratar como sem dado", "laser_fraco": "limpar as janelas",
          "incoerencia_interna": "usar a chuva do espectro"}
 
 
@@ -185,8 +189,13 @@ def periodos_ruins(casos: list[Caso], aparelho: str, prot) -> list[list[Caso]]:
     return trechos
 
 
-def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: dict[str, Serie]) -> list[dict]:
+def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: dict[str, Serie], mudo: dict | None = None) -> list[dict]:
     recs = []
+    for x in (mudo or {}).get("trechos", []):
+        recs.append({"id": _numero("rd80", "mudo", x["de"][:10]), "aparelho": "rd80", "de": x["de"], "ate": x["ate"], "causa": "mudo", "eventos": 0,
+                     "minutos": x["i1"] - x["i0"], "mm": 0.0, "mm_dos_outros": 0.0, "o_que_fazer": O_QUE_FAZER["rd80", "mudo"],
+                     "motivo": f"{x['horas']:.0f} h de zeros, com {x['gotas']} gota{'' if x['gotas'] == 1 else 's'} ao todo e o resto do sítio sem dado por {x['horas_sem_ninguem']:.0f} h"
+                               + (f"; o maior trecho sem gota que outro aparelho confirma seco tem {mudo['seca_mais_longa_h']:.0f} h" if mudo["seca_mais_longa_h"] else "")})
     for a in series:
         for t in periodos_ruins(casos, a, prot):
             causas = pd.Series([c.causa for c in t]).value_counts()

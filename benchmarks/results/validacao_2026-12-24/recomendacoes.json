@@ -265,6 +265,20 @@
   "decisao": null
  },
  {
+  "id": "R00C12C",
+  "aparelho": "rd80",
+  "de": "2026-01-17 12:46",
+  "ate": "2026-01-20 12:32",
+  "causa": "mudo",
+  "eventos": 0,
+  "minutos": 4306,
+  "mm": 0.0,
+  "mm_dos_outros": 0.0,
+  "o_que_fazer": "tratar o período como sem dado, e não como seco, e conferir no caderno se faltou energia no sensor",
+  "motivo": "72 h de zeros, com 0 gotas ao todo e o resto do sítio sem dado por 56 h; o maior trecho sem gota que outro aparelho confirma seco tem 25 h",
+  "decisao": null
+ },
+ {
   "id": "R050D9C",
   "aparelho": "met_campina",
   "de": "2026-02-21 21:27",
@@ -275,6 +289,20 @@
   "mm_dos_outros": 0.0,
   "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
   "motivo": "registrou 1,0 mm com os disdrômetros secos (limpeza ou teste?)",
+  "decisao": null
+ },
+ {
+  "id": "R5D6791",
+  "aparelho": "rd80",
+  "de": "2026-05-12 22:25",
+  "ate": "2026-05-19 12:31",
+  "causa": "mudo",
+  "eventos": 0,
+  "minutos": 9486,
+  "mm": 0.0,
+  "mm_dos_outros": 0.0,
+  "o_que_fazer": "tratar o período como sem dado, e não como seco, e conferir no caderno se faltou energia no sensor",
+  "motivo": "158 h de zeros, com 5 gotas ao todo e o resto do sítio sem dado por 158 h; o maior trecho sem gota que outro aparelho confirma seco tem 25 h",
   "decisao": null
  }
 ]

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from geracao_netcdf import aparelho_novo as AN, atto, auditoria as AU, coleta as C, ficha as F, fisica_ficha as FF, identidades as ID
+from geracao_netcdf import aparelho_novo as AN, atto, autoconferencia as AC, coleta as C, ficha as F, fisica_ficha as FF, identidades as ID
 from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar
 from geracao_netcdf.esquema import carregar_constantes
 from tests.test_rotina_diaria import CALADO, FTPFalso, T, ftp  # noqa: F401 - fixture
@@ -112,7 +112,7 @@ def test_picarro_medias_e_a_troca_de_entrada(tmp_path):
 
 def test_conta_que_nao_fecha_e_alerta(tmp_path):
     t = ler("picarro", picarro(horas=0.3, trocada=True), tmp_path)
-    achados = AU.contas("picarro", t.attrs["conferencias"], "2026-12-19")
+    achados = AC.contas("picarro", t.attrs["conferencias"], "2026-12-19")
     assert [a.nivel for a in achados] == ["alerta", "ok", "ok"] and "coluna trocada" in achados[0].mensagem
 
 
@@ -132,7 +132,7 @@ def test_gnss_dois_jeitos_no_mesmo_arquivo(tmp_path):
     assert len(t) == 300 and all(c["ok"] and c["fracao"] == 1 for c in t.attrs["conferencias"])
     ficha = carregar("gnss").ficha_fisica
     assert set(FF.valores(ficha, "met_source", t, 600.0)) == {1.0, 2.0}
-    a = AU.faixas("gnss", {n: FF.valores(ficha, n, t, 600.0) for n in ficha["variaveis"]}, ficha)
+    a = AC.faixas("gnss", {n: FF.valores(ficha, n, t, 600.0) for n in ficha["variaveis"]}, ficha)
     ur = next(x for x in a if "rh_mean" in x.mensagem)
     assert (ur.nivel, ur.codigo) == ("aviso", "SENSOR_RUIM") and "satura" in ur.mensagem
     # as duas parcelas trocadas somam o mesmo, e a faixa de cada uma é que não: quem acusa é a conta da pressão
@@ -144,7 +144,7 @@ def test_gnss_dois_jeitos_no_mesmo_arquivo(tmp_path):
 def test_bateria_de_litio_pede_manutencao(tmp_path):
     t = ler("efm", efm(), tmp_path)
     ficha = carregar("efm").ficha_fisica
-    a, = AU.faixas("efm", {n: FF.valores(ficha, n, t, 60.0) for n in ficha["variaveis"]}, ficha)
+    a, = AC.faixas("efm", {n: FF.valores(ficha, n, t, 60.0) for n in ficha["variaveis"]}, ficha)
     assert (a.nivel, a.codigo) == ("aviso", "MANUTENCAO") and "2.17 V" in a.mensagem and "lítio" in a.mensagem
 
 

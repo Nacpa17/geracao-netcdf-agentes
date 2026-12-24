@@ -13,6 +13,8 @@
 # configuração do e-mail em ~/.config/atto-campina e agenda:
 #   - todo dia às 11:00 UTC (08:00 em Brasília): a rotina diária. O FTP recebe o RD-80 por
 #     volta das 09:30 UTC e a estação por volta das 10:20 UTC;
+#   - todo dia às 11:15 UTC: a auditoria. O segundo agente, noutro processo, baixa o bruto por
+#     conta própria e confere cada arquivo, sem usar o código nem as anotações do primeiro;
 #   - segunda-feira às 11:30 UTC: o relatório da semana;
 #   - dia 2 de cada mês às 12:30 UTC: a validação, que compara os instrumentos e recomenda;
 #   - o painel em http://localhost:8501, só para esta máquina.
@@ -54,10 +56,10 @@ tirar_do_cron() {
 
 if [ "$AGENDA" = "remover" ]; then
   if command -v systemctl >/dev/null; then
-    systemctl --user disable --now atto-campina.timer atto-campina-semana.timer atto-campina-validacao.timer \
+    systemctl --user disable --now atto-campina.timer atto-campina-auditor.timer atto-campina-semana.timer atto-campina-validacao.timer \
       atto-campina-painel.service 2>/dev/null || true
   fi
-  rm -f "$UNIDADES"/atto-campina{,-semana,-validacao,-painel}.{service,timer}
+  rm -f "$UNIDADES"/atto-campina{,-auditor,-semana,-validacao,-painel}.{service,timer}
   if command -v crontab >/dev/null; then tirar_do_cron | crontab -; fi
   echo "Agendamento removido. Os dados e a configuração continuam onde estavam."
   exit 0
@@ -110,15 +112,17 @@ agendar_systemd() {
   mkdir -p "$UNIDADES"
   # espera a rede (até 5 min): depois de religar a máquina, o timer pode disparar antes dela
   local espera="/bin/sh -c 'for i in \$(seq 30); do getent hosts ftp.lfa.if.usp.br >/dev/null && exit 0; sleep 10; done; exit 0'"
-  servico() {   # nome, descrição, opções, comando (padrão: atto-campina)
+  servico() {   # nome, descrição, opções, comando (padrão: atto-campina), depois de qual serviço
     cat > "$UNIDADES/$1.service" <<UNIDADE
 [Unit]
 Description=$2
+${5:+After=$5}
 
 [Service]
 Type=oneshot
 EnvironmentFile=-$CONFIG/senha.env
 ExecStartPre=${espera//\$/\$\$}
+${5:+ExecStartPre=/bin/sleep 90}
 ExecStart="$BIN/${4:-atto-campina}" $3 --avisar $OPCOES
 # 1: rodou e há alertas, já avisados; não é falha do serviço
 SuccessExitStatus=1
@@ -141,11 +145,15 @@ UNIDADE
   }
   servico atto-campina "ATTO-Campina: busca o dado, gera os NetCDFs, audita e avisa" "--ontem$PROPOSTA"
   relogio atto-campina "ATTO-Campina todo dia, depois que o FTP recebe o dado" "*-*-* 11:00:00 UTC"
+  # o segundo agente, noutro processo: audita o que o primeiro acabou de gerar. Roda mesmo se o primeiro falhar.
+  # Os 90 s são para quando a máquina liga e os dois disparam juntos: o primeiro pega a trava, e o segundo espera
+  servico atto-campina-auditor "ATTO-Campina: o segundo agente audita os arquivos contra o bruto" "--ontem" atto-campina-validar atto-campina.service
+  relogio atto-campina-auditor "ATTO-Campina: auditoria do segundo agente, todo dia" "*-*-* 11:15:00 UTC"
   servico atto-campina-semana "ATTO-Campina: relatório da semana" "--semana$PROPOSTA"
   relogio atto-campina-semana "ATTO-Campina: relatório da semana, às segundas" "Mon *-*-* 11:30:00 UTC"
   servico atto-campina-validacao "ATTO-Campina: validação dos instrumentos" "" atto-campina-validar
   relogio atto-campina-validacao "ATTO-Campina: validação, todo dia 2" "*-*-02 12:30:00 UTC"
-  local ligar="atto-campina.timer atto-campina-semana.timer atto-campina-validacao.timer"
+  local ligar="atto-campina.timer atto-campina-auditor.timer atto-campina-semana.timer atto-campina-validacao.timer"
   if [ "$PAINEL" = "sim" ]; then
     cat > "$UNIDADES/atto-campina-painel.service" <<UNIDADE
 [Unit]
@@ -180,8 +188,9 @@ UNIDADE
 
 agendar_cron() {
   command -v crontab >/dev/null || erro "não achei o cron"
-  local dia semana mes
+  local dia auditor semana mes
   dia="$(date -d '11:00 UTC' '+%-M %-H')"            # o cron usa a hora local da máquina
+  auditor="$(date -d '11:15 UTC' '+%-M %-H')"        # outro processo; se o primeiro não acabou, ele espera
   semana="$(date -d '11:30 UTC' '+%-M %-H')"
   mes="$(date -d '12:30 UTC' '+%-M %-H')"
   local senha="set -a; . \"$CONFIG/senha.env\"; set +a;"
@@ -189,6 +198,7 @@ agendar_cron() {
   { tirar_do_cron
     echo "# >>> atto-campina (instalar.sh)"
     echo "$dia * * * $antes --ontem$PROPOSTA --avisar $OPCOES >/dev/null 2>&1"
+    echo "$auditor * * * $senha \"$BIN/atto-campina-validar\" --ontem --avisar $OPCOES >/dev/null 2>&1"
     echo "$semana * * 1 $antes --semana$PROPOSTA --avisar $OPCOES >/dev/null 2>&1"
     echo "$mes 2 * * $senha \"$BIN/atto-campina-validar\" --avisar $OPCOES >/dev/null 2>&1"
     echo "# <<< atto-campina"
@@ -219,4 +229,5 @@ Falta configurar o e-mail:
 
 Rodar agora, sem esperar o horário:
   "$BIN/atto-campina" --ontem$PROPOSTA $OPCOES
+  "$BIN/atto-campina-validar" --ontem $OPCOES
 FIM

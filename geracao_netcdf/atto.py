@@ -1,4 +1,4 @@
-"""Busca, processa, audita e avisa: os dados do ATTO-Campina (RD-80, Parsivel² e
+"""Busca, gera, confere e avisa: os dados do ATTO-Campina (RD-80, Parsivel² e
 estação meteorológica).
 
     atto-campina --ontem --avisar           # todo dia: ontem e os dias ainda incompletos
@@ -14,7 +14,7 @@ Para cada aparelho e dia:
 2. NetCDF diário no padrão ARM, com o SHA-256 dos brutos (atributo input_sha256):
    do NetCDF se chega ao bruto e à URL de origem. Um dia só é refeito se os brutos
    mudaram; um NetCDF reprovado no validador vai para <aparelho>/reprovados/;
-3. auditoria: cobertura do dia, coerência com o que o próprio aparelho calcula,
+3. conferência do próprio trabalho: cobertura do dia, coerência com o que o próprio aparelho calcula,
    status do sensor, número de série, faixas válidas, sensor travado, validador;
 4. figuras do dia e do período.
 A chuva de cada aparelho contra a do RD-80, dia a dia, confere os relógios e mostra o
@@ -26,8 +26,8 @@ estação por volta das 10:20 UTC, com o arquivo da véspera; o Parsivel² em bl
 poucas semanas. Por isso o --ontem não se assusta com o dia pela metade e volta aos dias
 anteriores até eles se completarem (e recupera sozinho o que perdeu com a máquina desligada).
 
-Saída: <saida>/<aparelho>/*.nc, <saida>/figuras/*.png, <saida>/auditoria.json,
-<saida>/AUDITORIA.md, <saida>/estado.json (o livro dos dias) e <saida>/logs/. Códigos de
+Saída: <saida>/<aparelho>/*.nc, <saida>/figuras/*.png, <saida>/conferencia.json,
+<saida>/CONFERENCIA.md, <saida>/estado.json (o livro dos dias) e <saida>/logs/. Códigos de
 saída: 0 sem alertas, 1 com alertas, 2 erro na chamada. Nada aqui usa GPU nem modelo de
 linguagem.
 """
@@ -44,7 +44,7 @@ from types import SimpleNamespace
 
 import pandas as pd
 
-from geracao_netcdf import VERSAO, auditoria as AU, coleta as C, fisica_ficha as FF, produto as P
+from geracao_netcdf import VERSAO, autoconferencia as AC, coleta as C, fisica_ficha as FF, produto as P
 from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar, listar as listar_aparelhos
 from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
 from geracao_netcdf.estado import EmUso, Estado, Trava, assinatura, gravar_json
@@ -147,17 +147,17 @@ def dias_a_olhar(aparelho: str, ontem: pd.Timestamp, estado: Estado,
 # um dia de um aparelho
 # --------------------------------------------------------------------------
 
-def _auditar_dia(ap, plugin, do_dia, const, serial_antes, d) -> list[AU.Achado]:
+def _conferir_dia(ap, plugin, do_dia, const, serial_antes, d) -> list[AC.Achado]:
     if ap == "parsivel2":
-        return AU.coerencia_parsivel2(do_dia, const, d) + AU.registros_longos(do_dia, d) + AU.estado_parsivel2(do_dia, serial_antes, d)
+        return AC.coerencia_parsivel2(do_dia, const, d) + AC.registros_longos(do_dia, d) + AC.estado_parsivel2(do_dia, serial_antes, d)
     if ap == "rd80":
-        return AU.coerencia_rd80(do_dia, const, d)
+        return AC.coerencia_rd80(do_dia, const, d)
     ficha = getattr(plugin, "ficha_fisica", None)
     if ficha:
         dur = do_dia["Interval"] if "Interval" in do_dia else 60.0
         calc = {n: FF.valores(ficha, n, do_dia, dur) for n in ficha["variaveis"]}
-        return AU.faixas(ap, calc, ficha, d) + AU.contas(ap, do_dia.attrs.get("conferencias") or [], d) + [
-            AU.Achado(ap, AU.AVISO, "RELOGIO_DO_APARELHO", a, d) for a in do_dia.attrs.get("avisos") or [] if "relógio do aparelho" in a]
+        return AC.faixas(ap, calc, ficha, d) + AC.contas(ap, do_dia.attrs.get("conferencias") or [], d) + [
+            AC.Achado(ap, AC.AVISO, "RELOGIO_DO_APARELHO", a, d) for a in do_dia.attrs.get("avisos") or [] if "relógio do aparelho" in a]
     return []
 
 
@@ -170,8 +170,8 @@ def arquivo_do_esquema(ap: str, proposta: bool = False) -> Path:
 
 
 def processar_dia(ap: str, dia: pd.Timestamp, arquivos: C.Brutos, saida: Path, serial_antes: str | None,
-                  linha: str, proposta: bool = False) -> tuple[dict, list[AU.Achado]]:
-    """Lê, gera o NetCDF, valida e audita. Devolve o registro do dia e os achados. O NetCDF só
+                  linha: str, proposta: bool = False) -> tuple[dict, list[AC.Achado]]:
+    """Lê, gera o NetCDF, valida e confere. Devolve o registro do dia e os achados. O NetCDF só
     vai para a pasta do aparelho se passar no validador; reprovado, fica em reprovados/."""
     pasta = caminho_do_aparelho(ap)
     plugin = carregar(ap)
@@ -185,7 +185,7 @@ def processar_dia(ap: str, dia: pd.Timestamp, arquivos: C.Brutos, saida: Path, s
     try:
         tabela = plugin.ler(arquivos.leitura, const)
     except Exception as e:                   # a leitura quebrou: formato mudou?
-        return registro, [AU.Achado(ap, AU.ALERTA, "LEITURA", f"{type(e).__name__}: {e}", d)]
+        return registro, [AC.Achado(ap, AC.ALERTA, "LEITURA", f"{type(e).__name__}: {e}", d)]
     do_dia = tabela[(tabela.index >= dia) & (tabela.index < dia + UM_DIA)]
     do_dia.attrs = dict(tabela.attrs)
     # o NetCDF sai da mesma tabela (lida uma vez); os SHA-256 são dos brutos
@@ -196,14 +196,14 @@ def processar_dia(ap: str, dia: pd.Timestamp, arquivos: C.Brutos, saida: Path, s
     try:
         rel = gerar(lido, arquivos.origem, esq, const, trabalho, dias=[dia], linha_de_comando=linha)
     except Exception as e:                   # um dia ruim não para os outros
-        return registro, [AU.Achado(ap, AU.ALERTA, "ERRO_NA_GERACAO", f"{type(e).__name__}: {e}", d)]
+        return registro, [AC.Achado(ap, AC.ALERTA, "ERRO_NA_GERACAO", f"{type(e).__name__}: {e}", d)]
     if not rel:
         return registro, []
-    achados = _auditar_dia(ap, plugin, do_dia, const, serial_antes, d)
-    nota = AU.netcdf(ap, rel[0]["arquivo"], esq, d)
+    achados = _conferir_dia(ap, plugin, do_dia, const, serial_antes, d)
+    nota = AC.netcdf(ap, rel[0]["arquivo"], esq, d)
     achados.append(nota)
     gerado = Path(rel[0]["arquivo"])
-    reprovado = nota.nivel == AU.ALERTA
+    reprovado = nota.nivel == AC.ALERTA
     destino = saida / ap / ("reprovados" if reprovado else "") / gerado.name
     destino.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(gerado, destino)
@@ -239,14 +239,14 @@ def _chuva_por_dia(estado: Estado, aparelhos, dias) -> dict[str, dict[str, float
 
 
 def conferir_entre_aparelhos(saida: Path, estado: Estado, aparelhos, dias: list[pd.Timestamp],
-                             periodo: str, ao_vivo: bool) -> list[AU.Achado]:
+                             periodo: str, ao_vivo: bool) -> list[AC.Achado]:
     """Relógios e chuva de um aparelho contra o outro. Sem o RD-80, o Parsivel² é a referência."""
-    achados: list[AU.Achado] = []
+    achados: list[AC.Achado] = []
     for d, chuva in _chuva_por_dia(estado, aparelhos, dias).items():
-        achados += AU.totais(d, chuva)
+        achados += AC.totais(d, chuva)
     # um dia isolado pode ser pancada localizada: na rotina diária, olha o último mês
     olhar = dias if not ao_vivo else C.dias_entre(max(dias) - pd.Timedelta(29, unit="D"), max(dias))
-    perdida = AU.chuva_perdida(_chuva_por_dia(estado, aparelhos, olhar))
+    perdida = AC.chuva_perdida(_chuva_por_dia(estado, aparelhos, olhar))
     # o alerta já conta os dias: não repete um aviso para cada um
     achados = [a for a in achados if not any(p.aparelho == a.aparelho and a.dia in p.detalhes["dias"]
                                              for p in perdida)] + perdida
@@ -254,7 +254,7 @@ def conferir_entre_aparelhos(saida: Path, estado: Estado, aparelhos, dias: list[
     ref = next((a for a in ("rd80", "parsivel2") if series.get(a)), None)
     for ap in aparelhos:
         if ref and ap != ref and series.get(ap):
-            achados.append(AU.relogios(pd.concat(series[ap]), pd.concat(series[ref]), periodo, a=ap, b=ref,
+            achados.append(AC.relogios(pd.concat(series[ap]), pd.concat(series[ref]), periodo, a=ap, b=ref,
                                        tolerancia_min=TOLERANCIA_RELOGIO.get(ap, 0)))
     return achados
 
@@ -266,10 +266,10 @@ def conferir_entre_aparelhos(saida: Path, estado: Estado, aparelhos, dias: list[
 def processar(aparelhos, dias, dados: str | Path, saida: str | Path, baixar: bool = True,
               ao_vivo: bool = False, figuras: bool = True, aviso_cfg: dict | None = None,
               smtp=None, log=print, refazer: bool = False, recuperar: int = RECUPERAR,
-              agora: pd.Timestamp | None = None, semana: bool = False, proposta: bool = False) -> list[AU.Achado]:
+              agora: pd.Timestamp | None = None, semana: bool = False, proposta: bool = False) -> list[AC.Achado]:
     """`ao_vivo` (--ontem): `dias` é só o de ontem, e cada aparelho volta também aos dias
     incompletos; os problemas viram ocorrências. Sem ele, processa os dias pedidos. `semana`:
-    a rodada é do relatório semanal e não troca a auditoria do dia, que o painel mostra. `proposta`:
+    a rodada é do relatório semanal e não troca a conferência do dia, que o painel mostra. `proposta`:
     usa o esquema que espera a aprovação do grupo, onde houver um."""
     saida = Path(saida)
     saida.mkdir(parents=True, exist_ok=True)
@@ -279,7 +279,7 @@ def processar(aparelhos, dias, dados: str | Path, saida: str | Path, baixar: boo
 
 
 def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cfg, smtp, log, refazer,
-               recuperar, agora, trava, semana, proposta) -> list[AU.Achado]:
+               recuperar, agora, trava, semana, proposta) -> list[AC.Achado]:
     espelho = C.Espelho(dados)
     estado = Estado(saida)
     agora = agora if agora is not None else pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
@@ -287,7 +287,7 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
     ontem = max(dias)
     log(f"[atto] {'rotina diária' if ao_vivo else 'período'}: "
         f"{', '.join(aparelhos)}; {min(dias):%d/%m/%Y}" + (f" a {ontem:%d/%m/%Y}" if len(dias) > 1 else ""))
-    achados: list[AU.Achado] = []
+    achados: list[AC.Achado] = []
     erros_ftp: list[str] = []
     olhados: set[pd.Timestamp] = set(dias)
     refeitos: dict[str, list[str]] = {}
@@ -333,8 +333,8 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
             falta = ultimo < dia + UM_DIA if ultimo is not None else baixar and not com_rede
             sem_leitura = any(a["codigo"] in ("LEITURA", "ERRO_NA_GERACAO") for a in registro["achados"])
             if not sem_leitura:
-                achados.append(AU.cobertura(ap, registro["passos_com_dado"], registro["passos"], d, falta))
-            achados += [AU.Achado(**a) for a in registro["achados"]]
+                achados.append(AC.cobertura(ap, registro["passos_com_dado"], registro["passos"], d, falta))
+            achados += [AC.Achado(**a) for a in registro["achados"]]
         estado.salvar()                             # o que já foi feito não se perde se algo cair
         if ap == "parsivel2" and ultimo is not None:       # até o último telegrama de verdade
             ultimo = min(ultimo, estado.ultimo_registro(ap) or ultimo)
@@ -342,16 +342,16 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
             chegada[ap] = f"{ultimo:%Y-%m-%d %H:%M}"
         if ao_vivo and com_rede:
             limite = LIMITE_SEM_DADO_H.get(ap) or (C.fonte(ap) or {}).get("atraso_h", 30.0)
-            achados.append(AU.atraso(ap, ultimo, agora, limite))
+            achados.append(AC.atraso(ap, ultimo, agora, limite))
 
     if baixar:
         falhas = erros_ftp or [m for _, m in espelho.falhas[:1]]
         if falhas:
-            achados.append(AU.Achado("ftp", AU.ALERTA, "FTP_FORA",
+            achados.append(AC.Achado("ftp", AC.ALERTA, "FTP_FORA",
                                      f"o servidor não respondeu ({falhas[0]}); usei o que já estava na "
                                      "máquina", "", {"falhas": len(erros_ftp) + len(espelho.falhas)}))
         else:
-            achados.append(AU.Achado("ftp", AU.OK, "FTP_NO_AR", "respondeu normalmente"))
+            achados.append(AC.Achado("ftp", AC.OK, "FTP_NO_AR", "respondeu normalmente"))
 
     olhados_l = sorted(olhados)
     periodo = f"{min(dias):%d/%m/%Y}" + (f" a {ontem:%d/%m/%Y}" if len(dias) > 1 else "")
@@ -364,26 +364,26 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
         from geracao_netcdf import aviso
         quando = agora.tz_localize(timezone.utc).to_pydatetime()
         fechadas = aviso.atualizar_ocorrencias(estado.ocorrencias, achados, aparelhos, quando)
-    titulo = f"Auditoria ATTO-Campina, {periodo}"
+    titulo = f"Conferência do gerador, ATTO-Campina, {periodo}"
     ocorrencias = estado.ocorrencias if ao_vivo else None
-    md = AU.relatorio_md(achados, titulo, ocorrencias)
+    md = AC.relatorio_md(achados, titulo, ocorrencias)
     if any(refeitos.values()) and ao_vivo:
         md += "\n## Processado agora\n" + "".join(
-            f"- {AU.NOME.get(a, a)}: {AU._faixa_de_dias(ds)}\n" for a, ds in refeitos.items())
+            f"- {AC.NOME.get(a, a)}: {AC._faixa_de_dias(ds)}\n" for a, ds in refeitos.items())
     if semana:
         estado.salvar()
         shutil.rmtree(saida / ".trabalho", ignore_errors=True)
         return achados
-    gravar_json(saida / "auditoria.json", {
+    gravar_json(saida / "conferencia.json", {
         "titulo": titulo, "quando_utc": f"{agora:%Y-%m-%d %H:%M:%S}", "versao": VERSAO,
         "aparelhos": list(aparelhos), "dias": [f"{x:%Y-%m-%d}" for x in dias], "refeitos": refeitos,
-        "ultimo_dado_utc": chegada, "alertas": sum(a.nivel == AU.ALERTA for a in achados),
+        "ultimo_dado_utc": chegada, "alertas": sum(a.nivel == AC.ALERTA for a in achados),
         "figuras": imagens, "ocorrencias": list((ocorrencias or {}).values()),
         "achados": [a.to_dict() for a in achados]})
-    (saida / "AUDITORIA.md").write_text(md, encoding="utf-8")
+    (saida / "CONFERENCIA.md").write_text(md, encoding="utf-8")
     if aviso_cfg is not None:
         from geracao_netcdf import aviso
-        anexos = [saida / "auditoria.json", *[saida / x for x in imagens[-1:]]]
+        anexos = [saida / "conferencia.json", *[saida / x for x in imagens[-1:]]]
         try:
             if ao_vivo:
                 aviso.avisar_ocorrencias(estado.ocorrencias, fechadas, titulo, md, aviso_cfg, anexos,
@@ -392,12 +392,12 @@ def _processar(aparelhos, dias, dados, saida, baixar, ao_vivo, figuras, aviso_cf
                 aviso.avisar(achados, titulo, md, estado.dados, aviso_cfg, anexos, smtp=smtp, log=log)
         except Exception as e:               # e-mail fora do ar: fica no relatório e no código de saída
             log(f"[aviso] não deu para mandar o e-mail: {e}")
-            achados.append(AU.Achado("aviso", AU.ALERTA, "EMAIL", f"não deu para mandar o e-mail: {e}"))
-            (saida / "AUDITORIA.md").write_text(AU.relatorio_md(achados, titulo, ocorrencias), encoding="utf-8")
+            achados.append(AC.Achado("aviso", AC.ALERTA, "EMAIL", f"não deu para mandar o e-mail: {e}"))
+            (saida / "CONFERENCIA.md").write_text(AC.relatorio_md(achados, titulo, ocorrencias), encoding="utf-8")
     estado.salvar()
     shutil.rmtree(saida / ".trabalho", ignore_errors=True)
     log(f"[atto] fim: {sum(len(x) for x in refeitos.values())} dia(s) processado(s), "
-        f"{sum(a.nivel == AU.ALERTA for a in achados)} alerta(s)")
+        f"{sum(a.nivel == AC.ALERTA for a in achados)} alerta(s)")
     return achados
 
 
@@ -420,8 +420,8 @@ def _figuras(saida, dias, aparelhos, refeitos, ao_vivo, semana, ontem, achados) 
             p = FG.periodo(saida, dias, aparelhos)
         if p:
             imagens.append(p.relative_to(saida).as_posix())
-    except Exception as e:                   # figura não pode derrubar a auditoria
-        achados.append(AU.Achado("figuras", AU.AVISO, "FIGURAS", f"{type(e).__name__}: {e}"))
+    except Exception as e:                   # figura não pode derrubar a rodada
+        achados.append(AC.Achado("figuras", AC.AVISO, "FIGURAS", f"{type(e).__name__}: {e}"))
     return imagens
 
 
@@ -471,7 +471,7 @@ def main(argv=None) -> int:
     ap.add_argument("--aparelhos", nargs="+", choices=conhecidos(), default=list(APARELHOS),
                     help=f"padrão: {' '.join(APARELHOS)}")
     ap.add_argument("--dados", default="dados_atto", help="espelho dos brutos (padrão: dados_atto)")
-    ap.add_argument("--saida", default="netcdf_atto", help="NetCDFs, figuras e auditoria (padrão: netcdf_atto)")
+    ap.add_argument("--saida", default="netcdf_atto", help="NetCDFs, figuras e conferência (padrão: netcdf_atto)")
     ap.add_argument("--recuperar", type=int, default=RECUPERAR, metavar="DIAS",
                     help=f"com --ontem, quantos dias olhar para trás (padrão: {RECUPERAR}; 1 = só ontem)")
     ap.add_argument("--refazer", action="store_true", help="processa de novo mesmo o que não mudou")
@@ -532,10 +532,10 @@ def main(argv=None) -> int:
         print(f"Não rodei: {e}.", file=sys.stderr)
         return 2
     print()
-    print((Path(a.saida) / "AUDITORIA.md").read_text(encoding="utf-8"))
+    print((Path(a.saida) / "CONFERENCIA.md").read_text(encoding="utf-8"))
     if sem_email:
         print(f"E-mail não mandado: {sem_email}", file=sys.stderr)
-    return 1 if sem_email or any(x.nivel == AU.ALERTA for x in achados) else 0
+    return 1 if sem_email or any(x.nivel == AC.ALERTA for x in achados) else 0
 
 
 if __name__ == "__main__":

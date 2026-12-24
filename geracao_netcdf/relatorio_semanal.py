@@ -13,6 +13,7 @@ Saída: <saida>/relatorios/semana_AAAA-Wnn.pdf e .png (a primeira página, para 
 """
 from __future__ import annotations
 
+import json
 import re
 import textwrap
 from dataclasses import dataclass, field
@@ -29,7 +30,7 @@ from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from matplotlib.ticker import FuncFormatter, MaxNLocator  # noqa: E402
 
-from geracao_netcdf import VERSAO, auditoria as AU, produto as P  # noqa: E402
+from geracao_netcdf import VERSAO, autoconferencia as AC, produto as P  # noqa: E402
 from geracao_netcdf.estado import Estado  # noqa: E402
 from geracao_netcdf.produto import CORES  # noqa: E402
 from geracao_netcdf.validacao.investigacao import CAUSAS  # noqa: E402
@@ -101,9 +102,10 @@ class Semana:
     texto: str = ""
     validacao: list[str] = field(default_factory=list)        # o que o validador aponta nestes dias
     chuva_falsa: float = 0.0                                   # mm do padrão eletrônico no RD-80
+    auditoria: str = ""                                        # o que o segundo agente achou nos arquivos da semana
 
 
-def _aparelho(ap: str, dias, estado: Estado, saida: Path, achados: list[AU.Achado]) -> Aparelho:
+def _aparelho(ap: str, dias, estado: Estado, saida: Path, achados: list[AC.Achado]) -> Aparelho:
     cobertura, chuva_dia = [], []
     maxima, quando = None, None
     for d in dias:
@@ -114,8 +116,8 @@ def _aparelho(ap: str, dias, estado: Estado, saida: Path, achados: list[AU.Achad
         if s is not None and s.max() > 0 and (maxima is None or s.max() > maxima):
             maxima, quando = float(s.max()), s.idxmax()
     chove = [c for c in chuva_dia if c is not None]
-    alertas = [a.mensagem for a in achados if a.nivel == AU.ALERTA and a.aparelho == ap]
-    a_caminho = {a.dia for a in achados if a.nivel == AU.ESPERA and a.aparelho == ap}
+    alertas = [a.mensagem for a in achados if a.nivel == AC.ALERTA and a.aparelho == ap]
+    a_caminho = {a.dia for a in achados if a.nivel == AC.ESPERA and a.aparelho == ap}
     if sum(cobertura) == 0:
         situacao = "espera" if a_caminho else "sem_dado"
     elif alertas or any(c < 0.9 and f"{d:%Y-%m-%d}" not in a_caminho for c, d in zip(cobertura, dias)):
@@ -126,19 +128,35 @@ def _aparelho(ap: str, dias, estado: Estado, saida: Path, achados: list[AU.Achad
                     alertas, a_caminho)
 
 
-def resumir(saida: Path, rotulo: str, dias, aparelhos, achados: list[AU.Achado]) -> Semana:
+def resumir(saida: Path, rotulo: str, dias, aparelhos, achados: list[AC.Achado]) -> Semana:
     estado = Estado(saida)
     aps = {a: _aparelho(a, dias, estado, saida, achados) for a in aparelhos}
     s = Semana(rotulo, dias, aps,
                relogios=[a.mensagem for a in achados if a.codigo == "RELOGIO"],
-               alertas=AU.linhas_por_dia([a for a in achados if a.nivel == AU.ALERTA]),
-               avisos=AU.linhas_por_dia([a for a in achados if a.nivel == AU.AVISO]))
+               alertas=AC.linhas_por_dia([a for a in achados if a.nivel == AC.ALERTA]),
+               avisos=AC.linhas_por_dia([a for a in achados if a.nivel == AC.AVISO]))
     s.validacao = [f"{NOME.get(r['aparelho'], r['aparelho'])}, de {r['de'][8:10]}/{r['de'][5:7]} a {r['ate'][8:10]}/{r['ate'][5:7]}: {CAUSAS[r['causa']]}"
                    for r in ressalvas(saida, f"{dias[0]:%Y-%m-%d}", f"{dias[-1]:%Y-%m-%d}") if r["aparelho"] in aps]
+    s.auditoria = _auditoria(saida, dias, aps)
     rd = [r for d in dias if (r := (estado.dia("rd80", d) or {}).get("resumo"))] if "rd80" in aps else []
     s.chuva_falsa = sum(r.get("chuva_falsa_mm") or 0.0 for r in rd)
     s.texto = _em_palavras(s)
     return s
+
+
+def _auditoria(saida: Path, dias, aparelhos) -> str:
+    """Uma frase com o que o segundo agente achou nestes dias."""
+    p = saida / "validacao" / "auditoria.json"
+    if not p.exists():
+        return ""
+    livro = json.loads(p.read_text(encoding="utf-8")).get("dias", {})
+    x = [livro[k] for a in aparelhos for d in dias if (k := f"{a}|{d:%Y-%m-%d}") in livro]
+    vistos = [p for p in x if p["parecer"] in ("confere", "não confere", "sem NetCDF")]
+    ruins = [f"{NOME.get(p['aparelho'], p['aparelho'])} em {p['dia'][8:10]}/{p['dia'][5:7]}" for p in vistos if p["parecer"] != "confere"]
+    if not vistos:
+        return ""
+    return f"Auditoria do segundo agente: {len(vistos) - len(ruins)} de {len(vistos)} arquivos conferem com o bruto" + (
+        f"; não fecharam {', '.join(ruins[:4])}" + (f" e mais {len(ruins) - 4}" if len(ruins) > 4 else "") if ruins else "") + "."
 
 
 def _em_palavras(s: Semana) -> str:
@@ -175,6 +193,8 @@ def _em_palavras(s: Semana) -> str:
         frases.append("Todos os aparelhos funcionaram a semana inteira.")
     if s.relogios and not any("errado" in r for r in s.relogios):
         frases.append("Os relógios batem.")
+    if s.auditoria:
+        frases.append(s.auditoria)
     if s.validacao:
         frases.append(f"Na última validação: {'; '.join(s.validacao[:3])}.")
     return " ".join(frases)
@@ -424,7 +444,7 @@ def _paragrafos(fig, y: float, blocos: list[tuple[str, list[str]]], largura: int
         y -= 0.017
         for linha in linhas:
             for j, parte in enumerate(textwrap.wrap(linha, largura) or [""]):
-                if y < 0.045:                       # o resto está no AUDITORIA.md
+                if y < 0.045:                       # o resto está no CONFERENCIA.md
                     return
                 fig.text(0.07 if j == 0 else 0.082, y, ("• " if j == 0 else "") + parte, fontsize=8, va="top")
                 y -= 0.0142
@@ -489,7 +509,7 @@ def desenhar(s: Semana, saida: Path) -> Path:
             eixos = [fig.add_axes([x, y - alt * (i + 1) - vao * i, larg, alt]) for i in range(4)]
             _estacao(eixos, s, saida)
             y -= alt * 4 + vao * 3 + 0.044
-        avisos = s.avisos[:6] + ([f"e mais {len(s.avisos) - 6}, no AUDITORIA.md"] if len(s.avisos) > 6 else [])
+        avisos = s.avisos[:6] + ([f"e mais {len(s.avisos) - 6}, no CONFERENCIA.md"] if len(s.avisos) > 6 else [])
         blocos = [("Alertas", _virgulas(s.alertas) or ["Nenhum."])]
         blocos += [("Avisos", _virgulas(avisos))] if avisos else []
         blocos += [("Relógios", _virgulas(s.relogios))] if s.relogios else []
@@ -503,7 +523,7 @@ def desenhar(s: Semana, saida: Path) -> Path:
     return pdf
 
 
-def gerar(saida: str | Path, rotulo: str, dias, aparelhos, achados: list[AU.Achado]) -> tuple[Path, Semana]:
+def gerar(saida: str | Path, rotulo: str, dias, aparelhos, achados: list[AC.Achado]) -> tuple[Path, Semana]:
     """O PDF da semana, dos NetCDFs e achados que a rodada desses dias deixou."""
     s = resumir(Path(saida), rotulo, dias, aparelhos, achados)
     return desenhar(s, Path(saida)), s

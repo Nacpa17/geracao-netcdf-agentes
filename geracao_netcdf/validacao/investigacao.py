@@ -26,6 +26,7 @@ from geracao_netcdf.validacao.relogios import Relogios, melhor_defasagem
 CAUSAS = {
     "lacuna": "ficou sem dado na hora da chuva",
     "surto": "padrão eletrônico, de falha de energia",
+    "mudo": "gravou zeros com o sensor parado",
     "falsa_chuva": "chuva que só o RD-80 marcou (toque ou ruído no cone)",
     "botao_de_teste": "botão de teste do processador",
     "basculadas_sem_chuva": "basculadas sem chuva (limpeza ou calibração)",
@@ -86,6 +87,42 @@ def surto(rd: Serie, prot) -> np.ndarray:
     return rd.onde[tem_padrao_eletronico(rd.n, prot["falsa_chuva"]["surto"])]
 
 
+def _trechos(marca: np.ndarray) -> np.ndarray:
+    """Começo e fim (fora) de cada sequência de minutos marcados."""
+    d = np.diff(np.r_[0, marca.astype(np.int8), 0])
+    return np.column_stack([np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]])
+
+
+def mudo(series: dict[str, Serie], prot) -> dict:
+    """Zeros que não são seca. Sem energia no sensor, o computador do RD-80 continua gravando zero em todos os
+    minutos. O que separa isso de um dia seco é a duração, sem nem o ruído que o cone sempre conta, com o resto do
+    sítio sem dado no mesmo tempo. `seca_mais_longa_h`: o maior trecho sem gota que outro aparelho confirma seco."""
+    fora: dict = {"trechos": [], "seca_mais_longa_h": 0.0}
+    rd = series.get("rd80")
+    if rd is None or len(series) < 2:
+        return fora
+    c, gotas = prot["mudo"], np.nan_to_num(rd.v["gotas"])
+    outro = np.any([s.tem() for a, s in series.items() if a != "rd80"], axis=0)
+    zeros = _trechos(rd.tem() & (gotas == 0))
+    zeros = zeros[np.diff(zeros, axis=1)[:, 0] >= c["zeros_min_h"] * 60]
+    for i, j in zeros:
+        if outro[i:j].mean() >= 0.9:
+            fora["seca_mais_longa_h"] = max(fora["seca_mais_longa_h"], (j - i) / 60)
+    juntos: list[list[int]] = []
+    for i, j in zeros.tolist():
+        if juntos and i - juntos[-1][1] <= c["emenda_min"] and gotas[juntos[-1][1]:i].sum() <= c["gotas_na_emenda"]:
+            juntos[-1][1] = j
+        else:
+            juntos.append([i, j])
+    for i, j in juntos:
+        sem = int((~outro[i:j]).sum())
+        if j - i >= c["horas_min"] * 60 and sem >= c["horas_min"] * 60:
+            fora["trechos"].append({"i0": i, "i1": j, "de": f"{rd.inicio + pd.Timedelta(i, unit='min'):%Y-%m-%d %H:%M}",
+                                    "ate": f"{rd.inicio + pd.Timedelta(j, unit='min'):%Y-%m-%d %H:%M}", "horas": round((j - i) / 60, 1),
+                                    "gotas": int(gotas[i:j].sum()), "horas_sem_ninguem": round(sem / 60, 1)})
+    return fora
+
+
 def falsa_chuva(series: dict[str, Serie], prot) -> dict[str, np.ndarray]:
     """Minutos em que o RD-80 marcou chuva que não houve, pelo tipo: o padrão eletrônico (`surto`), que
     se reconhece sozinho, e os que ninguém mais viu: o botão de teste do processador, uma pancada no
@@ -144,6 +181,7 @@ class Investigador:
         self.inicio = next(iter(series.values())).inicio
         self.n = len(next(iter(series.values())))
         self.falsas = falsa_chuva(series, prot)
+        self.mudo = mudo(series, prot)
         self.relogios = Relogios(series, eventos, prot)
         self._mediana_dos_outros()
         self._pares_no_costume()

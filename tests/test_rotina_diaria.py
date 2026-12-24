@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from geracao_netcdf import atto, auditoria as AU, aviso, coleta as C
+from geracao_netcdf import atto, autoconferencia as AC, aviso, coleta as C
 from geracao_netcdf.estado import EmUso, Estado, Trava
 from geracao_netcdf.sintetico import escrever_variante, simular_minutos
 from tests.test_aviso import SMTPFalso, config
@@ -68,7 +68,7 @@ def rotina(tmp_path, agora: str, **kw):
     kw = {"figuras": False, "recuperar": 2, **CALADO, **kw}
     achados = atto.processar(["rd80"], [ontem], tmp_path / "dados", tmp_path / "saida", ao_vivo=True,
                              agora=T(agora), **kw)
-    return achados, json.loads((tmp_path / "saida" / "auditoria.json").read_text(encoding="utf-8"))
+    return achados, json.loads((tmp_path / "saida" / "conferencia.json").read_text(encoding="utf-8"))
 
 
 def codigos(achados, nivel=None):
@@ -79,15 +79,15 @@ def test_dia_pela_metade_nao_e_alerta_e_se_completa_sozinho(ftp, minutos, tmp_pa
     rd80(ftp, minutos, tmp_path, "2026-12-20 00:00", "2026-12-21 00:00")
     rd80(ftp, minutos, tmp_path, "2026-12-21 00:00", "2026-12-21 08:00")
     achados, aud = rotina(tmp_path, "2026-12-22 11:00")
-    assert not codigos(achados, AU.ALERTA) and codigos(achados, AU.ESPERA) == [("AGUARDANDO", "2026-12-21")]
+    assert not codigos(achados, AC.ALERTA) and codigos(achados, AC.ESPERA) == [("AGUARDANDO", "2026-12-21")]
     assert aud["refeitos"] == {"rd80": ["2026-12-20", "2026-12-21"]}
-    assert "33% do dia por enquanto" in (tmp_path / "saida" / "AUDITORIA.md").read_text(encoding="utf-8")
+    assert "33% do dia por enquanto" in (tmp_path / "saida" / "CONFERENCIA.md").read_text(encoding="utf-8")
 
     # no dia seguinte chega o resto: o dia 21 é refeito, e o 20, que não mudou, não
     rd80(ftp, minutos, tmp_path, "2026-12-21 08:00", "2026-12-22 08:00")
     achados, aud = rotina(tmp_path, "2026-12-23 11:00", recuperar=3)
     assert aud["refeitos"] == {"rd80": ["2026-12-21", "2026-12-22"]}
-    assert ("COBERTURA", "2026-12-21") in codigos(achados, AU.OK)
+    assert ("COBERTURA", "2026-12-21") in codigos(achados, AC.OK)
     dias = Estado(tmp_path / "saida").dias["rd80"]
     # (o dado sintético tem uns minutos de falha no dia 21, como o RD-80 de verdade)
     assert [dias[d]["passos_com_dado"] for d in ("2026-12-20", "2026-12-21", "2026-12-22")] == [1440, 1431, 480]
@@ -111,7 +111,7 @@ def test_ftp_fora_do_ar_e_um_alerta_so(ftp, minutos, tmp_path):
     rotina(tmp_path, "2026-12-21 11:00")
     ftp.fora = True
     achados, _ = rotina(tmp_path, "2026-12-22 11:00")
-    assert codigos(achados, AU.ALERTA) == [("FTP_FORA", "")]
+    assert codigos(achados, AC.ALERTA) == [("FTP_FORA", "")]
     assert ("AGUARDANDO", "2026-12-21") in codigos(achados)
 
 
@@ -135,7 +135,7 @@ def test_um_email_por_ocorrencia(ftp, minutos, tmp_path, monkeypatch):
     rotina(tmp_path, "2026-12-29 10:59", **correio)              # 7 dias (menos 1 min): lembrete
     assert assuntos()[1:] == ["[ATTO-Campina] continua: RD-80"]
     corpo = SMTPFalso.caixa[-1][-1].get_body().get_content()
-    assert "desde 22/12/2026" in corpo and "auditoria.json" in [
+    assert "desde 22/12/2026" in corpo and "conferencia.json" in [
         a.get_filename() for a in SMTPFalso.caixa[-1][-1].iter_attachments()]
 
     voltou = minutos.set_axis(minutos.index + pd.Timedelta(days=9))
@@ -157,16 +157,16 @@ def test_email_que_nao_saiu_e_mandado_na_proxima(ftp, minutos, tmp_path, monkeyp
         def send_message(self, msg):
             raise OSError("sem rede")
     achados, _ = rotina(tmp_path, "2026-12-22 11:00", aviso_cfg=cfg, smtp=Fora)
-    assert "EMAIL" in [c for c, _ in codigos(achados, AU.ALERTA)] and not SMTPFalso.caixa
+    assert "EMAIL" in [c for c, _ in codigos(achados, AC.ALERTA)] and not SMTPFalso.caixa
     rotina(tmp_path, "2026-12-23 11:00", aviso_cfg=cfg, smtp=SMTPFalso)
     assert len(SMTPFalso.caixa) == 1
 
 
 def test_dia_seco_nao_fecha_o_alerta_do_relogio():
     agora = pd.Timestamp("2026-12-22 11:00", tz="UTC").to_pydatetime()
-    ruim = AU.Achado("parsivel2+rd80", AU.ALERTA, "RELOGIO", "1 h mais tarde")
-    seco = AU.Achado("parsivel2+rd80", AU.OK, "RELOGIO_SEM_CONFERENCIA", "pouca chuva")
-    certo = AU.Achado("parsivel2+rd80", AU.OK, "RELOGIO", "batem")
+    ruim = AC.Achado("parsivel2+rd80", AC.ALERTA, "RELOGIO", "1 h mais tarde")
+    seco = AC.Achado("parsivel2+rd80", AC.OK, "RELOGIO_SEM_CONFERENCIA", "pouca chuva")
+    certo = AC.Achado("parsivel2+rd80", AC.OK, "RELOGIO", "batem")
     oc, aps = {}, ["rd80", "parsivel2"]
     aviso.atualizar_ocorrencias(oc, [ruim], aps, agora)
     oc["parsivel2+rd80|RELOGIO"]["avisado_em"] = agora.isoformat()
@@ -178,14 +178,14 @@ def test_dia_seco_nao_fecha_o_alerta_do_relogio():
 
 def test_netcdf_reprovado_fica_fora_da_entrega(ftp, minutos, tmp_path, monkeypatch):
     rd80(ftp, minutos, tmp_path, "2026-12-20 00:00", "2026-12-21 00:00")
-    aprovar = AU.netcdf
-    monkeypatch.setattr(AU, "netcdf", lambda ap, arq, esq, dia="": AU.Achado(
-        ap, AU.ALERTA, "NETCDF_REPROVADO", "NetCDF reprovado no validador: teste", dia))
+    aprovar = AC.netcdf
+    monkeypatch.setattr(AC, "netcdf", lambda ap, arq, esq, dia="": AC.Achado(
+        ap, AC.ALERTA, "NETCDF_REPROVADO", "NetCDF reprovado no validador: teste", dia))
     achados, _ = rotina(tmp_path, "2026-12-21 11:00")
     pasta = tmp_path / "saida" / "rd80"
     assert "reprovados" in next(a.mensagem for a in achados if a.codigo == "NETCDF_REPROVADO")
     assert not list(pasta.glob("*.nc")) and len(list((pasta / "reprovados").glob("*.nc"))) == 1
-    monkeypatch.setattr(AU, "netcdf", aprovar)
+    monkeypatch.setattr(AC, "netcdf", aprovar)
     rotina(tmp_path, "2026-12-21 12:00", refazer=True)
     assert len(list(pasta.glob("*.nc"))) == 1 and not list((pasta / "reprovados").glob("*.nc"))
 
@@ -220,22 +220,22 @@ def test_relogio_que_se_perde_em_alguns_dias():
     for d in range(3):
         chuva.iloc[d * 1440 + 600: d * 1440 + 640] = rng.gamma(1.0, 15.0, 40)
     outro = chuva * rng.normal(1.0, 0.05, len(chuva))
-    ok = AU.relogios(outro, chuva)
-    assert ok.nivel == AU.OK and len(ok.detalhes["dias"]) == 3
+    ok = AC.relogios(outro, chuva)
+    assert ok.nivel == AC.OK and len(ok.detalhes["dias"]) == 3
     t = pd.Series(tempos)
     torto = pd.Series(outro.to_numpy(), index=pd.DatetimeIndex(
         t.where(t < "2026-12-22", t + pd.Timedelta(minutes=2))))
-    a = AU.relogios(torto, chuva)
-    assert a.nivel == AU.ALERTA and a.detalhes["defasagem_min"] == 2 and "em 22/12 " in a.mensagem
-    assert AU.relogios(torto, chuva, tolerancia_min=2).nivel == AU.OK      # o pluviômetro pode atrasar
+    a = AC.relogios(torto, chuva)
+    assert a.nivel == AC.ALERTA and a.detalhes["defasagem_min"] == 2 and "em 22/12 " in a.mensagem
+    assert AC.relogios(torto, chuva, tolerancia_min=2).nivel == AC.OK      # o pluviômetro pode atrasar
 
 
 def test_pluviometro_que_nunca_ve_a_chuva():
     dias = {f"2024-01-{d:02d}": {"rd80": c, "parsivel2": c * 0.95, "met_campina": 0.0 if d != 9 else c / 2}
             for d, c in ((5, 17.9), (9, 23.6), (11, 30.0), (12, 3.9), (13, 0.0))}
-    a, = AU.chuva_perdida(dias)
+    a, = AC.chuva_perdida(dias)
     assert a.aparelho == "met_campina" and "3 dos 4 dias chuvosos" in a.mensagem
-    assert AU.chuva_perdida({k: v for k, v in dias.items() if k <= "2024-01-09"}) == []
+    assert AC.chuva_perdida({k: v for k, v in dias.items() if k <= "2024-01-09"}) == []
     # só dois aparelhos: precisa de uma diferença maior
-    assert AU.totais("2024-01-12", {"rd80": 3.9, "met_campina": 0.0})[0].aparelho == "met_campina"
-    assert AU.totais("2024-01-12", {"rd80": 3.9, "met_campina": 1.0}) == []
+    assert AC.totais("2024-01-12", {"rd80": 3.9, "met_campina": 0.0})[0].aparelho == "met_campina"
+    assert AC.totais("2024-01-12", {"rd80": 3.9, "met_campina": 1.0}) == []

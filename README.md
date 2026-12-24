@@ -10,7 +10,9 @@ Iniciação Científica · PIBIC INPE/CNPq · dados do ATTO (Amazon Tall Tower O
 
 > **Da consulta do dado à geração dele.** Nas fases anteriores da IC, um modelo de linguagem aprendeu a consultar os metadados ambientais da ARM ([repositório](https://github.com/Nacpa17/assistente-metadados-ambientais)). Aqui, esses metadados viram o molde para gerar o arquivo do zero: um núcleo comum grava o NetCDF diário a partir do esquema de metadados do grupo; para um formato de arquivo novo, um agente preenche a ficha de leitura (sem escrever código), e uma conferência em camadas decide se o NetCDF pode ser entregue.
 
-**English summary.** This repository turns raw instrument files into daily NetCDF files that follow the ARM Data File Standards 1.3 and the CF conventions. A shared core writes the file from a metadata schema, and each instrument type contributes validated physics. For a new file format, detectors and an LLM fill in a JSON reading card (the model writes no code); a generic reader applies it, and a layered check (physical coherence with the instrument's own rain rate, schema validator, known control values that also fix time zone and start/end-of-interval errors) decides whether the NetCDF is delivered. When a card fails, a repair step searches the file itself for the layout whose class counts reproduce the instrument's own rain rate. The RD-80 impact disdrometer matches the group's existing processing; the Parsivel² optical disdrometer and the weather station at ATTO-Campina are also covered. A daily routine downloads the raw data, writes and audits the NetCDF files, e-mails each problem once and builds a weekly PDF report, on a plain Linux machine without a GPU. A second, independent agent validates the product: it checks the NetCDF against the raw files, compares the three instruments rain event by rain event, finds which one failed and why, and leaves the decision to a person.
+> **Dois agentes, para um não influenciar o outro.** Um faz: busca o dado do ATTO-Campina e gera os arquivos. O outro audita todo dia: baixa o bruto do servidor por conta própria, refaz todas as variáveis com código dele e dá o parecer antes de ver o que o primeiro disse. Uma vez por mês, ele também compara os instrumentos entre si e diz em que meses cada um serve ([`docs/validacao.md`](docs/validacao.md)).
+
+**English summary.** This repository turns raw instrument files into daily NetCDF files that follow the ARM Data File Standards 1.3 and the CF conventions. A shared core writes the file from a metadata schema, and each instrument type contributes validated physics. For a new file format, detectors and an LLM fill in a JSON reading card (the model writes no code); a generic reader applies it, and a layered check (physical coherence with the instrument's own rain rate, schema validator, known control values that also fix time zone and start/end-of-interval errors) decides whether the NetCDF is delivered. When a card fails, a repair step searches the file itself for the layout whose class counts reproduce the instrument's own rain rate. The RD-80 impact disdrometer matches the group's existing processing; the Parsivel² optical disdrometer and the weather station at ATTO-Campina are also covered. A daily routine downloads the raw data, writes the NetCDF files, e-mails each problem once and builds a weekly PDF report, on a plain Linux machine without a GPU. A second, independent agent audits the first one: every day it downloads the raw files again, recomputes every variable with its own code, and closes its verdict before reading the first agent's notes. Once a month it also compares the three instruments rain event by rain event, finds which one failed and why, and leaves the decision to a person.
 
 ## Sumário
 
@@ -54,7 +56,8 @@ Situação em 24/12/2026, com os dados do ATTO-Campina, os formatos sintéticos 
 | **Formatos de campo sorteados, sem modelo** (versão 1.11.0) | 796 de 800 certos, com semente nova; nos outros 4 nada decide entre dia e mês ou entre colunas sem nome, e o relatório avisa. A versão 1.9.0 acertava 29% ([detalhes](docs/ficha.md#a-pergunta-curta-e-o-cabeçalho-23122026-versão-1110)) |
 | **Agente completo com um 7B sem treino** (versão 1.12.0) | **18/18** nos formatos conhecidos, com e sem pontos de controle, na 1ª tentativa, com o Qwen2.5-Coder-7B em 4 bits e sem placa de vídeo; ele só lê a descrição ([detalhes](docs/ficha.md#o-7b-sem-treino-como-segundo-leitor-23122026-versão-1120)) |
 | **Descrição: regras e um 7B sem treino** (versão 1.12.0) | em 399 frases escritas de muitos jeitos, as regras leem 416 de 522 informações, sem errar nenhuma. A medida limpa são as frases nunca vistas: nas duas últimas provas (70 frases), as regras leram 65 informações, deixaram 33 e não erraram nenhuma; com o Qwen2.5-Coder-7B sem treino, em 4 bits e sem placa de vídeo, foram 79 certas, 13 não lidas e 6 erradas, as 6 lidas só por ele. Por isso o que só o modelo lê sai com um pedido de conferência ([detalhes](docs/ficha.md#o-7b-sem-treino-como-segundo-leitor-23122026-versão-1120)) |
-| **Agente validador, quatro anos de dado do ATTO-Campina** (versão 1.13.0, dez/2022 a dez/2026) | o NetCDF é igual ao bruto em todos os minutos dos três aparelhos; em 313 eventos de chuva em que a referência está boa, o RD-80 soma 2% a mais que o Parsivel² e 13% a menos que o pluviômetro. O agente achou 458,5 mm de chuva falsa no RD-80, num padrão que acompanha falhas de energia (366,6 mm em setembro de 2023), e o pluviômetro entupido por 18 meses ([detalhes](docs/validacao.md)) |
+| **Auditoria do segundo agente** (versão 1.15.0, dez/2022 a dez/2026) | 3.646 arquivos e 5,1 milhões de minutos, em todas as variáveis, iguais ao bruto. No caminho, achou um dia que tinha ficado de fora, chuva do Parsivel² que não estava em arquivo nenhum e 158 horas em que o RD-80 gravou zeros enquanto chovia 85 mm. Acha os 25 tipos de erro postos no arquivo e no gerador ([detalhes](docs/validacao.md#a-auditoria-de-todo-dia)) |
+| **Validação dos três instrumentos, quatro anos** (versão 1.13.0, dez/2022 a dez/2026) | em 313 eventos de chuva em que a referência está boa, o RD-80 soma 2% a mais que o Parsivel² e 13% a menos que o pluviômetro. O agente achou 458,5 mm de chuva falsa no RD-80, num padrão que acompanha falhas de energia (366,6 mm em setembro de 2023), e o pluviômetro entupido por 18 meses ([detalhes](docs/validacao.md)) |
 | **O validador com defeitos postos de propósito** (versão 1.14.0, protocolo 1.6) | aponta o instrumento certo em 94% de 2.471 eventos (eram 84%) e a causa em 91% (eram 80%), e culpa outro em 1%. Com nove defeitos que não foram usados no ajuste, 93% e 91% de 1.116 eventos. Nos dados reais, nada mudou ([detalhes](docs/validacao.md#quanto-dá-para-confiar-nele)) |
 | **Tempo morto do RD-80, medido em quatro anos** (versão 1.14.0) | com a correção do fabricante, o RD-80 passa de 0,87 para 0,97 do pluviômetro, e a diferença deixa de crescer com a chuva; os eventos a menos de 15% vão de 59% para 82%. Fica pronta e desligada: a escolha é do grupo ([medida](benchmarks/results/tempo_morto_2026-12-23/README.md)) |
 | **Picarro, MAAP, campo elétrico e GNSS** (versão 1.14.0) | quatro aparelhos do servidor com NetCDF aprovado no padrão ARM, descritos só por fichas. Sem gabarito, a leitura é confirmada pelas contas entre as colunas: no MAAP, a massa no filtro fecha com a concentração, a vazão e o tempo em 98,5% das linhas ([detalhes](docs/outros_aparelhos.md)) |
@@ -86,19 +89,22 @@ flowchart LR
 
 Detalhes, resultados e limites da ficha em [`docs/ficha.md`](docs/ficha.md). A abordagem anterior, em que o agente escrevia o plug-in inteiro (`ler`, `dimensoes`, `calcular`) e corrigia até o validador aprovar, continua em `geracao_netcdf.agente`; as rodadas com modelos de verdade estão em [`docs/comparacao_modelos.md`](docs/comparacao_modelos.md).
 
-### O segundo agente: a validação
+### Um faz, e o outro audita
 
 ```mermaid
 flowchart LR
-    N["NetCDFs dos<br/>três aparelhos"] --> P["Confere com o bruto<br/>leitor e física próprios"]
-    P --> E["Eventos de chuva<br/>relógios · pares · espectros"]
-    E --> Q["Quem errou, e por quê?<br/>maioria, provas no dado e causas, uma a uma"]
-    Q --> M["Parecer por mês<br/>e recomendações"]
+    S["Servidor do LFA/USP<br/>arquivos brutos"] --> G["1. O que faz<br/>atto-campina"]
+    G --> N["NetCDFs"]
+    N --> A["2. O que audita<br/>atto-campina-validar"]
+    S --> A
+    A --> P["Todo dia: cada arquivo<br/>confere com o bruto?"]
+    A --> M["Todo mês: cada instrumento<br/>serve? O que falhou?"]
+    P --> U["Painel, chat, e-mail e<br/>relatório da semana"]
     M --> D["Uma pessoa decide"]
-    D --> U["Painel, chat e<br/>relatório da semana"]
+    D --> U
 ```
 
-O `atto-campina-validar` não usa nada do código que gera o dado, e segue critérios escritos antes dos resultados, no protocolo do manual do grupo. Detalhes em [`docs/validacao.md`](docs/validacao.md).
+O segundo agente não usa o código, a cópia do bruto nem as anotações do primeiro. Ele baixa o dado de novo, refaz todas as variáveis com fórmulas e tabelas próprias e grava o parecer antes de ver o que o primeiro disse. Um teste troca as anotações do primeiro por mentiras e exige o mesmo parecer. Na validação do mês, ele segue critérios escritos antes dos resultados, no protocolo do manual do grupo. Detalhes em [`docs/validacao.md`](docs/validacao.md).
 
 A documentação técnica completa está em [`docs/geracao_netcdf.md`](docs/geracao_netcdf.md).
 
@@ -126,14 +132,18 @@ Rode os comandos a partir da raiz do repositório.
 ## Uso
 
 ```bash
-# ATTO-Campina: busca o bruto no FTP, gera os NetCDFs (RD-80, Parsivel², estação), audita, faz as figuras (docs/atto.md)
+# o agente que faz: busca o bruto no FTP, gera os NetCDFs (RD-80, Parsivel², estação) e as figuras (docs/atto.md)
 atto-campina --de 2024-01-01 --ate 2024-01-31
 atto-campina --ontem --avisar                     # todo dia; um e-mail por problema novo
 atto-campina --semana                             # relatório da última semana, em PDF
 atto-campina --rastrear arquivo.nc                # do NetCDF ao bruto e à URL, refazendo a conta
 atto-campina --verificar                          # a máquina está pronta?
-atto-campina-validar --saida netcdf_atto          # segundo agente: compara os três aparelhos e recomenda (docs/validacao.md)
-atto-campina-validar --folha decisoes.xlsx         # planilha para o grupo decidir; --importar-folha registra
+
+# o agente que audita (docs/validacao.md)
+atto-campina-validar --ontem --avisar             # todo dia: cada arquivo novo contra o bruto do servidor
+atto-campina-validar --saida netcdf_atto          # todo mês: compara os três aparelhos e recomenda
+atto-campina-validar --folha decisoes.xlsx        # planilha para o grupo decidir; --importar-folha registra
+
 atto-campina --ontem --aparelhos picarro maap     # os outros aparelhos do servidor (docs/outros_aparelhos.md)
 atto-campina --ontem --proposta                   # com as marcas de qualidade, depois que o grupo aprovar
 atto-campina-painel --saida netcdf_atto           # painel com figuras, disponibilidade, validação, dados e chat; só nesta máquina
@@ -203,18 +213,20 @@ geracao-netcdf-agentes/
 │   ├── validador.py              esquema, pontos de controle e gabarito
 │   ├── padrao_arm.py             regras do ARM Data File Standards 1.3
 │   ├── molde.py                  esquema de um aparelho novo a partir da ARM
-│   ├── atto.py                   ATTO-Campina: coleta, NetCDF, auditoria, figuras e aviso
+│   ├── atto.py                   ATTO-Campina, o agente que gera: coleta, NetCDF, figuras e aviso
 │   ├── estado.py, produto.py     livro dos dias e ocorrências; leitura dos NetCDFs prontos
 │   ├── aviso.py, figuras.py      e-mail por ocorrência; figuras do dia e do período
 │   ├── relatorio_semanal.py      relatório da semana em PDF
 │   ├── rastrear.py, verificar.py do NetCDF ao bruto e à URL; conferência da máquina
 │   ├── painel_atto.py            painel com chat (atto-campina-painel); chat_dados.py
-│   ├── validacao/                agente validador (atto-campina-validar): protocolo.json, eventos,
-│   │                             pares, espectros, investigação, parecer e relatório
+│   ├── validacao/                o segundo agente (atto-campina-validar): auditor.py e fonte.py, a
+│   │                             auditoria de todo dia; protocolo.json, eventos, pares, espectros,
+│   │                             investigação, parecer e relatório, a validação do mês
 │   ├── aparelho_novo.py          aparelho novo por fichas (aparelho-novo); fisica_ficha.py
 │   ├── identidades.py            contas que têm de fechar entre as colunas de um arquivo
 │   ├── treino.py                 dados de treino sintéticos para o modelo da ficha
-│   ├── coleta.py, auditoria.py   espelho do FTP com manifesto; conferências e alertas
+│   ├── coleta.py,                espelho do FTP com manifesto; o que o gerador confere no próprio
+│   │   autoconferencia.py        trabalho, e os alertas
 │   ├── novo.py                   dar o aparelho e receber o NetCDF (ficha + conferência)
 │   ├── ficha.py, deteccao.py     ficha de leitura, leitor genérico e detectores
 │   ├── conferencia.py            prévia, coerência física, validador e pontos de controle
@@ -268,11 +280,12 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Ficha de leitura no lugar do plug-in escrito pelo modelo, com conferência em camadas e o comando `geracao_netcdf.novo` (versão 1.5.0, [`docs/ficha.md`](docs/ficha.md)).
 - [x] Grade da ficha no SDumont2nd: Qwen2.5-Coder 7B, 14B e 32B nos 13 formatos, com e sem pontos de controle (03/12).
 - [x] Ficha: mostrar ao modelo, no retorno, as linhas numeradas e como a linha foi dividida (versão 1.8.0).
-- [x] ATTO-Campina: coleta no FTP com manifesto, NetCDF do RD-80 e do Parsivel² e auditoria com alertas (versão 1.6.0, [`docs/atto.md`](docs/atto.md)).
+- [x] ATTO-Campina: coleta no FTP com manifesto, NetCDF do RD-80 e do Parsivel² e conferência com alertas (versão 1.6.0, [`docs/atto.md`](docs/atto.md)).
 - [x] Aviso por e-mail (versão 1.7.0), um por ocorrência (versão 1.9.0).
 - [x] Rotina diária com o dado em lote, dias que se completam sozinhos, relatório da semana, rastreio, instalador e conferência da máquina (versão 1.9.0, [`docs/atto.md`](docs/atto.md)).
 - [x] Agente validador: protocolo do manual do grupo, quatro anos de dado, painel e relatório mensal (versão 1.13.0, [`docs/validacao.md`](docs/validacao.md)).
 - [x] Validador melhor onde errava (protocolo 1.6), com uma prova em defeitos que não entraram no ajuste (versão 1.14.0).
+- [x] A auditoria de todo dia passou para o segundo agente, sem influência de quem gera os arquivos (versão 1.15.0, [`docs/validacao.md`](docs/validacao.md)).
 - [ ] Decidir sobre as recomendações da validação, com o caderno de campo, na [folha de decisões](docs/folha_de_decisoes.md).
 - [ ] A conta de e-mail e a máquina Linux que vai rodar o [`instalar.sh`](implantacao/instalar.sh).
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).

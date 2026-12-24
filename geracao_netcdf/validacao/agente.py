@@ -1,11 +1,16 @@
-"""O agente validador do ATTO-Campina.
+"""O segundo agente do ATTO-Campina: o que audita e valida o que o primeiro gera.
 
+    atto-campina-validar --ontem --avisar             # todo dia: audita cada arquivo novo contra o bruto do servidor
     atto-campina-validar --saida netcdf_atto --de 2024-01-01 --ate 2024-01-31
     atto-campina-validar --ultimos 90 --avisar        # a rodada do mês
     atto-campina-validar --evento E0004               # como ele chegou à conclusão de um evento, com a figura
     atto-campina-validar --decidir R1A2B3C --resposta aceita --por "Nome" --nota "limpo em 02/02"
 
-Lê os NetCDFs que a rotina gerou e segue o protocolo do manual do RD-80: inventário, conferência
+Todo dia, com --ontem, ele baixa o bruto por conta própria, refaz todas as variáveis com código dele e dá o
+parecer de cada arquivo antes de abrir as anotações do gerador (geracao_netcdf/validacao/auditor.py). Com
+--auditar, faz o mesmo num período qualquer.
+
+Sem elas, compara os instrumentos: lê os NetCDFs que a rotina gerou e segue o protocolo do manual do RD-80: inventário, conferência
 do produto com o bruto, relógios, catálogo de eventos, comparação dos pares, critério do
 fabricante, espectros, vento, marcações, investigação de cada divergência, parecer por mês e
 recomendações. Cada passo fica anotado com o que ele perguntou e o que achou.
@@ -21,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -224,8 +230,8 @@ class Agente:
             "".join(f"; {self.prot.nome(a)} suspeito em {sum(d.values())}" for a, d in por.items())
 
     def _parecer(self):
-        self.meses = PC.por_mes(self.e, self.casos, self.series, self.prot)
-        self.recs = PC.recomendar(self.casos, self.prot, self.inv.falsas, self.series)
+        self.meses = PC.por_mes(self.e, self.casos, self.series, self.prot, self.inv.mudo)
+        self.recs = PC.recomendar(self.casos, self.prot, self.inv.falsas, self.series, self.inv.mudo)
         decisoes = PC.ler_decisoes(self.pasta)
         for x in self.recs:
             x["decisao"] = PC.decisao_de(x, decisoes)
@@ -253,6 +259,7 @@ class Agente:
         r["espectros"] = self._passo("Os espectros de gotas concordam?", self._espectros)
         r["investigacao"] = self._passo("Quem errou, e por quê?", self._investigar)
         r["energia"] = self._passo("O RD-80 marcou chuva sozinho?", self._energia)
+        r["mudo"] = self._passo("O RD-80 gravou zeros com o sensor parado?", self._mudo)
         r["testemunha"] = self._passo("Choveu mesmo quando só o RD-80 viu?", self._testemunha)
         r["vento"] = self._passo("O vento explica a diferença?", self._vento)
         r["tempo_seco"], r["marcacoes"] = self._passo("O que muda sem os minutos marcados?", self._marcacoes)
@@ -283,6 +290,14 @@ class Agente:
         return r, f"{r['minutos']} minutos com o padrão eletrônico, em {r['episodios']} episódios, somam {r['mm']:.1f} mm de chuva que não houve; ".replace(".", ",") + \
             f"{r['com_falha_nos_outros']} dos episódios têm outro aparelho perdendo ou voltando a ter dado a até {r['perto_min']} min " \
             f"(ao acaso seriam {100 * r['ao_acaso']:.1f}%)".replace(".", ",") + f"; {resto} minutos de outros tipos"
+
+    def _mudo(self):
+        m = self.inv.mudo
+        r = {"trechos": [{k: v for k, v in x.items() if k not in ("i0", "i1")} for x in m["trechos"]], "seca_mais_longa_h": round(m["seca_mais_longa_h"], 1)}
+        if not r["trechos"]:
+            return r, "não: nenhum trecho longo de zeros sem outro aparelho para confirmar"
+        return r, "; ".join(f"de {x['de']} a {x['ate']}, {x['horas']:.0f} h com {x['gotas']} gotas" for x in r["trechos"]) + \
+            f"; o maior trecho sem gota confirmado seco tem {r['seca_mais_longa_h']:.0f} h"
 
     def _testemunha(self):
         r = CO.testemunha(self.series, self.e, self.casos, self.prot)
@@ -390,12 +405,16 @@ def main(argv=None) -> int:
     ap.add_argument("--dados", default="dados_atto", help="espelho dos brutos, para conferir uma amostra (padrão: dados_atto)")
     ap.add_argument("--de", help="primeiro dia (AAAA-MM-DD, UTC); padrão: o primeiro com NetCDF")
     ap.add_argument("--ate", help="último dia; padrão: o último com NetCDF")
+    ap.add_argument("--ontem", action="store_true", help="a auditoria de todo dia: os arquivos novos ou refeitos dos últimos 10 dias")
+    ap.add_argument("--auditar", action="store_true", help="audita os arquivos de --de a --ate (padrão: todos) contra o bruto")
+    ap.add_argument("--refazer", action="store_true", help="com --ontem ou --auditar, audita de novo também o que já estava certo")
+    ap.add_argument("--sem-servidor", action="store_true", help="com --ontem ou --auditar, usa a cópia do bruto que o gerador baixou (--dados)")
     ap.add_argument("--ultimos", type=int, metavar="DIAS", help="só os últimos DIAS com NetCDF")
     ap.add_argument("--protocolo", help="outro arquivo de critérios (o relatório mostra o que mudou)")
     ap.add_argument("--amostra", type=int, default=DIAS_NA_AMOSTRA, help=f"dias de cada instrumento conferidos com o bruto (padrão: {DIAS_NA_AMOSTRA})")
     ap.add_argument("--sem-pdf", action="store_true")
     ap.add_argument("--llm", help="modelo que escreve o resumo (ex.: openai:qwen2.5:7b@http://localhost:11434/v1)")
-    ap.add_argument("--avisar", action="store_true", help="manda o relatório por e-mail")
+    ap.add_argument("--avisar", action="store_true", help="manda o relatório por e-mail; com --ontem, só se algo não fechar")
     ap.add_argument("--config-email", help="JSON do e-mail (padrão: ~/.config/atto-campina/email.json)")
     ap.add_argument("--evento", metavar="ID", help="mostra como o agente chegou à conclusão de um evento")
     ap.add_argument("--decidir", metavar="ID", help="registra a decisão sobre uma recomendação")
@@ -418,6 +437,8 @@ def main(argv=None) -> int:
         return 0
     if a.folha or a.importar_folha:
         return _folha(pasta, a.folha, a.importar_folha)
+    if a.ontem or a.auditar:
+        return _auditar(a)
     dias = [d for ap_ in DA.APARELHOS for d, _ in DA.arquivos_do_periodo(a.saida, ap_, pd.Timestamp("1990-01-01"), pd.Timestamp("2100-01-01"))]
     if not dias:
         print(f"não há NetCDFs em {a.saida}; rode antes o atto-campina", file=sys.stderr)
@@ -453,6 +474,53 @@ def main(argv=None) -> int:
     if a.avisar:
         return _avisar(a, pasta, r)
     return 0
+
+
+def _esperar_o_gerador(saida: str, limite_s: float = 3600, passo_s: float = 10) -> bool:
+    """Os dois rodam na mesma manhã. Se o primeiro ainda não acabou, espera."""
+    fim = time.time() + limite_s
+    while Trava(saida).ocupada():
+        if time.time() > fim:
+            return False
+        time.sleep(passo_s)
+    return True
+
+
+def _auditar(a) -> int:
+    from geracao_netcdf.validacao import auditor as AD, fonte as FO
+    if not any((Path(a.saida) / x).is_dir() for x in DA.APARELHOS):
+        print(f"não há NetCDFs em {a.saida}; rode antes o atto-campina", file=sys.stderr)
+        return 2
+    prot = PR.carregar(a.protocolo)
+    ontem = pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None).normalize() - pd.Timedelta(1, unit="D")
+    try:
+        if a.ontem:
+            de, ate = ontem - pd.Timedelta(AD.JANELA_DIAS - 1, unit="D"), ontem
+        else:
+            dias = [d for x in DA.APARELHOS for d, _ in DA.arquivos_do_periodo(a.saida, x, pd.Timestamp("1990-01-01"), pd.Timestamp("2100-01-01"))]
+            de, ate = pd.Timestamp(a.de or min(dias)), pd.Timestamp(a.ate or a.de or max(dias))
+    except ValueError as e:
+        print(f"Data inválida: {e}", file=sys.stderr)
+        return 2
+    pasta = Path(a.saida) / "validacao"
+    pasta.mkdir(parents=True, exist_ok=True)
+    try:
+        if not _esperar_o_gerador(a.saida):
+            print("Não rodei: o gerador está há mais de uma hora trabalhando nesta pasta.", file=sys.stderr)
+            return 2
+        with Trava(pasta):
+            r = AD.rodar(a.saida, a.dados, de, ate, prot, None if a.sem_servidor else FO.Servidor(os.environ.get("ATTO_SERVIDOR") or FO.BASE), tudo=a.refazer)
+    except EmUso as e:
+        print(f"Não rodei: {e}.", file=sys.stderr)
+        return 2
+    print(f"\n{(pasta / 'AUDITORIA.md').read_text(encoding='utf-8')}")
+    if a.avisar:
+        from geracao_netcdf import aviso
+        try:
+            AD.avisar(a.saida, r, prot, aviso.carregar_config(a.config_email))
+        except Exception as e:                       # sem e-mail, a auditoria continua no relatório e no painel
+            print(f"E-mail: não deu para mandar ({e}). A auditoria está pronta.", file=sys.stderr)
+    return 1 if any(p["parecer"] in (AD.ERRADO, AD.SEM_NETCDF) for p in r["pareceres"]) else 0
 
 
 def _folha(pasta: Path, gravar: str | None, importar: str | None) -> int:

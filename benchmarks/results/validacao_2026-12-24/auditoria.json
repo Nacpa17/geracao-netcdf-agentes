@@ -1,0 +1,148 @@
+{
+ "periodo": [
+  "2022-12-01",
+  "2026-12-22"
+ ],
+ "aparelhos": {
+  "rd80": {
+   "dias_no_periodo": 1483,
+   "arquivos_que_conferem": 1431,
+   "nao_conferem": 0,
+   "sem_netcdf": 0,
+   "sem_dado_no_servidor": 52,
+   "minutos": 2018028,
+   "variaveis_por_arquivo": 26
+  },
+  "parsivel2": {
+   "dias_no_periodo": 1483,
+   "arquivos_que_conferem": 781,
+   "nao_conferem": 0,
+   "sem_netcdf": 0,
+   "sem_dado_no_servidor": 702,
+   "minutos": 1079854,
+   "variaveis_por_arquivo": 46
+  },
+  "met_campina": {
+   "dias_no_periodo": 1483,
+   "arquivos_que_conferem": 1434,
+   "nao_conferem": 0,
+   "sem_netcdf": 0,
+   "sem_dado_no_servidor": 49,
+   "minutos": 2029698,
+   "variaveis_por_arquivo": 21
+  }
+ },
+ "fora_dos_arquivos": [
+  {
+   "de": "2023-09-13 21:24",
+   "ate": "2023-09-21 22:27",
+   "horas": 193.1,
+   "mm": 19.5,
+   "rd80": {
+    "mm": 272.0,
+    "com_dado": 1.0
+   },
+   "met_campina": {
+    "mm": 9.1,
+    "com_dado": 0.41
+   }
+  },
+  {
+   "de": "2023-10-17 19:00",
+   "ate": "2023-10-23 17:43",
+   "horas": 142.7,
+   "mm": 0.0
+  },
+  {
+   "de": "2023-11-10 03:09",
+   "ate": "2023-11-21 16:50",
+   "horas": 277.7,
+   "mm": 0.0
+  },
+  {
+   "de": "2024-05-15 14:27",
+   "ate": "2024-05-20 18:28",
+   "horas": 124.0,
+   "mm": 101.7,
+   "rd80": {
+    "mm": 106.2,
+    "com_dado": 1.0
+   },
+   "met_campina": {
+    "mm": 0.0,
+    "com_dado": 1.0
+   }
+  },
+  {
+   "de": "2024-06-14 23:42",
+   "ate": "2024-06-17 18:29",
+   "horas": 66.8,
+   "mm": 0.0
+  },
+  {
+   "de": "2024-06-21 07:45",
+   "ate": "2024-06-25 20:07",
+   "horas": 108.4,
+   "mm": 0.0
+  },
+  {
+   "de": "2024-07-09 18:17",
+   "ate": "2024-07-14 22:29",
+   "horas": 124.2,
+   "mm": 0.0
+  },
+  {
+   "de": "2026-05-12 22:24",
+   "ate": "2026-05-19 11:59",
+   "horas": 157.6,
+   "mm": 84.8,
+   "rd80": {
+    "mm": 0.0,
+    "com_dado": 1.0
+   },
+   "met_campina": {
+    "mm": 0.0,
+    "com_dado": 0.0
+   }
+  },
+  {
+   "de": "2026-07-08 03:42",
+   "ate": "2026-07-13 17:51",
+   "horas": 134.2,
+   "mm": 0.0
+  },
+  {
+   "de": "2026-10-17 04:39",
+   "ate": "2026-10-26 19:53",
+   "horas": 231.2,
+   "mm": 52.0,
+   "rd80": {
+    "mm": 51.2,
+    "com_dado": 1.0
+   },
+   "met_campina": {
+    "mm": 57.4,
+    "com_dado": 1.0
+   }
+  },
+  {
+   "de": "2026-11-13 04:18",
+   "ate": "2026-11-16 19:08",
+   "horas": 86.8,
+   "mm": 0.0
+  }
+ ],
+ "bruto": {
+  "fonte": "a cópia baixada do servidor",
+  "sorteados_e_baixados_de_novo": {
+   "rd80": 200,
+   "met_campina": 60,
+   "parsivel2": 9
+  },
+  "iguais_byte_a_byte": 269
+ },
+ "primeira_rodada": {
+  "arquivo": "a mesma auditoria antes das correções",
+  "sem_netcdf": "16/07/2024, Parsivel², 621 minutos"
+ }
+}

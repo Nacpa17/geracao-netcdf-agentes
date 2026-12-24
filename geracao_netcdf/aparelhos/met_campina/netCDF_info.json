@@ -125,7 +125,7 @@
       "Optional": false,
       "value": "__AUTO__",
       "long_name": "Start and end of each sampling interval",
-      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). The Parsivel2 telegram stamps the END of each sampling interval; start = sensor time - sample interval, end = sensor time. Time steps without observation carry the nominal step [time, time + step]; see qc_time."
+      "comment": "Seconds relative to time:units (ARM Data File Standards 1.3, 6.1.4). Start and end of each sampling interval, whichever of the two the raw time stamp marks. Time steps without observation carry the nominal step [time, time + step]."
     },
     "temp_mean": {
       "Datatype": "float32",

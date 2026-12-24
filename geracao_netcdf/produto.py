@@ -1,5 +1,5 @@
 """Lê os NetCDFs que a rotina do ATTO-Campina já gerou: a chuva do dia de cada aparelho e o
-resumo diário. As figuras, a auditoria, o painel e o relatório semanal partem daqui; não
+resumo diário. As figuras, a conferência do gerador, o painel e o relatório semanal partem daqui; não
 depende do matplotlib.
 """
 from __future__ import annotations

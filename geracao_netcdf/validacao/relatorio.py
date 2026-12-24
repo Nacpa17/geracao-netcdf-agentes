@@ -586,6 +586,10 @@ def _pagina_contexto(p: Pdf, a) -> None:
                 + ", ".join(f"{k[5:]}/{k[:4]}, {n(v['mm'])} mm" for k, v in meses) + ".")
         p.texto(f"Em {g['com_falha_nos_outros']} dos {g['episodios']} episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até {g['perto_min']} minutos. Se fosse por acaso, isso "
                 f"aconteceria em {pct(g['ao_acaso'], 1)} dos minutos. É o sinal de uma falha de energia no sítio.")
+    mu = r.get("mudo") or {}
+    if mu.get("trechos"):
+        p.texto("Zeros que não são seca. " + "; ".join(f"De {_data(x['de'], True)} a {_data(x['ate'], True)}, o RD-80 gravou {x['horas']:.0f} h de zeros, com {x['gotas']} gotas ao todo"
+                                                       for x in mu["trechos"]) + f". O resto do sítio também estava sem dado. O maior trecho sem gota que outro aparelho confirma seco tem {mu['seca_mais_longa_h']:.0f} h.")
     w = r.get("testemunha")
     if w:
         p.titulo("Choveu mesmo quando só o RD-80 viu?")
@@ -729,7 +733,7 @@ def markdown(a) -> str:
     L += ["", "Em meses.", "", "## Recomendações", ""]
     for x in r["recomendacoes"]:
         d = x.get("decisao")
-        L.append(f"- **{x['id']}**, {NOME[x['aparelho']]}, {_data(x['de'], x['eventos'] == 0)}" + (f" a {_data(x['ate'])}" if x["eventos"] and x["ate"][:10] != x["de"][:10] else "")
+        L.append(f"- **{x['id']}**, {NOME[x['aparelho']]}, {_data(x['de'], x['eventos'] == 0)}" + (f" a {_data(x['ate'], x['eventos'] == 0)}" if (x["eventos"] or x["causa"] == "mudo") and x["ate"][:10] != x["de"][:10] else "")
                  + f": {x['o_que_fazer']}. {x['motivo'][0].upper() + x['motivo'][1:]}." + (f" Decisão: {d['resposta']} por {d['por']}." if d else ""))
     if not r["recomendacoes"]:
         L.append("Nenhuma.")

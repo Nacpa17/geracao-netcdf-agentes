@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from geracao_netcdf import atto, auditoria as AU, coleta as C
+from geracao_netcdf import atto, autoconferencia as AC, coleta as C
 from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar
 from geracao_netcdf.aparelhos.parsivel2.telegrama import COLUNAS_ESPECTRO, ler_telegramas, registros
 from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
@@ -78,9 +78,9 @@ def test_telegrama_de_duracao_zero_nao_e_um_minuto(tmp_path):
 def test_registro_de_horas_vira_aviso_com_a_chuva():
     """07/12/2026: 14,8 h sem comunicação, e o telegrama seguinte trouxe a média do tempo todo."""
     tab, _ = ler_telegramas([PARSIVEL])
-    assert AU.registros_longos(tab) == []
+    assert AC.registros_longos(tab) == []
     tab = tab.iloc[:1].assign(sample_interval=53160.0, precip_rate=3.993)
-    a, = AU.registros_longos(tab, "2026-12-07")
+    a, = AC.registros_longos(tab, "2026-12-07")
     assert a.nivel == "aviso" and a.detalhes["mm"] == pytest.approx(58.96, abs=0.01) and "14.8 h" in a.mensagem
 
 
@@ -123,12 +123,12 @@ def test_chuva_acima_de_100_mm_h_nao_reprova_o_dia(tmp_path):
 def test_coerencia_pega_espectro_lido_na_ordem_errada():
     tab, _ = ler_telegramas([PARSIVEL])
     k = const("parsivel2")
-    certo = AU.coerencia_parsivel2(tab, k, "2024-01-20")
+    certo = AC.coerencia_parsivel2(tab, k, "2024-01-20")
     assert [a.nivel for a in certo] == ["ok"] and certo[0].codigo == "COERENCIA"
     trocado = tab.copy()
     c = trocado[COLUNAS_ESPECTRO].to_numpy(float).reshape(-1, 32, 32).transpose(0, 2, 1)
     trocado[COLUNAS_ESPECTRO] = c.reshape(-1, 1024)
-    errado = AU.coerencia_parsivel2(trocado, k, "2024-01-20")
+    errado = AC.coerencia_parsivel2(trocado, k, "2024-01-20")
     assert errado[0].nivel == "alerta" and errado[0].codigo == "COERENCIA"
 
 
@@ -137,33 +137,33 @@ def test_auditoria_acha_o_padrao_eletronico_do_rd80():
     c = const("rd80")
     padrao = [1, 0, 0, 1, 2, 13, 1] + [0] * 12 + [30]
     t = pd.DataFrame(0, index=pd.date_range("2023-09-09 09:00", periods=60, freq="min"), columns=c["drop_col"])
-    assert AU.padrao_eletronico(t, c) == []
+    assert AC.padrao_eletronico(t, c) == []
     t.iloc[5] = padrao
-    a, = AU.padrao_eletronico(t, c, "2023-09-09")
+    a, = AC.padrao_eletronico(t, c, "2023-09-09")
     assert (a.nivel, a.codigo) == ("aviso", "PADRAO_ELETRONICO") and a.detalhes["minutos"] == ["09:05"]
     assert a.detalhes["mm"] == pytest.approx(0.49, abs=0.01)
     t.iloc[[7, 9]] = padrao
-    a, = AU.padrao_eletronico(t, c)
+    a, = AC.padrao_eletronico(t, c)
     assert a.nivel == "alerta" and "3 minutos" in a.mensagem and "09:05, 09:07, 09:09" in a.mensagem
     chuva = carregar("rd80").ler([RD80], c)
-    assert AU.padrao_eletronico(chuva, c) == []
+    assert AC.padrao_eletronico(chuva, c) == []
 
 
 def test_relogios_do_parsivel_e_do_rd80():
     tab, _ = ler_telegramas([PARSIVEL])
     rd = carregar("rd80").ler([RD80], const("rd80"))
-    ok = AU.relogios(tab["precip_rate"], rd["RI"], "20/01/2024")
+    ok = AC.relogios(tab["precip_rate"], rd["RI"], "20/01/2024")
     assert ok.nivel == "ok" and ok.detalhes["defasagem_min"] == 0
     # o mesmo dado lido como se o horário marcasse o início do minuto: 1 min mais tarde
     tab_ini, _ = ler_telegramas([PARSIVEL], marca="inicio")
-    errado = AU.relogios(tab_ini["precip_rate"], rd["RI"], "20/01/2024")
+    errado = AC.relogios(tab_ini["precip_rate"], rd["RI"], "20/01/2024")
     assert errado.nivel == "alerta" and errado.detalhes["defasagem_min"] == 1
 
 
 def test_estado_do_parsivel_avisa_troca_de_aparelho():
     tab, _ = ler_telegramas([PARSIVEL])
-    assert AU.estado_parsivel2(tab, "390637") == []
-    troca = AU.estado_parsivel2(tab, "452948", "2024-01-20")
+    assert AC.estado_parsivel2(tab, "390637") == []
+    troca = AC.estado_parsivel2(tab, "452948", "2024-01-20")
     assert troca[0].codigo == "APARELHO_TROCADO" and troca[0].nivel == "alerta"
 
 
@@ -219,7 +219,7 @@ def test_comando_atto_sem_rede(tmp_path, capsys):
     assert (saida / "rd80" / "attrd80CA.b1.20240120.000000.nc").exists()
     assert (saida / "met_campina" / "attmetCA.b1.20240120.000000.nc").exists()
     assert (saida / "figuras" / "dia_20240120.png").stat().st_size > 10_000
-    rel = json.loads((saida / "auditoria.json").read_text(encoding="utf-8"))
+    rel = json.loads((saida / "conferencia.json").read_text(encoding="utf-8"))
     por_codigo = {(a["aparelho"], a["codigo"]): a for a in rel["achados"]}
     assert por_codigo[("parsivel2+rd80", "RELOGIO")]["nivel"] == "ok"
     # o pluviômetro de báscula registra 1 min depois: dentro da tolerância de 2 min
@@ -232,4 +232,4 @@ def test_comando_atto_sem_rede(tmp_path, capsys):
     dias = json.loads((saida / "estado.json").read_text(encoding="utf-8"))["dias"]
     assert dias["parsivel2"]["2024-01-20"]["serial"] == "390637"
     assert dias["rd80"]["2024-01-20"]["resumo"]["chuva_mm"] > 0
-    assert "Nenhum alerta" in (saida / "AUDITORIA.md").read_text(encoding="utf-8")
+    assert "Nenhum alerta" in (saida / "CONFERENCIA.md").read_text(encoding="utf-8")

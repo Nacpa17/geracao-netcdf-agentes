@@ -1,7 +1,7 @@
 """Chat sobre os dados do ATTO-Campina, para o painel.
 
 Responde a partir do que a rotina já produziu: o livro dos dias (chuva de cada aparelho,
-intensidade máxima, temperatura, umidade, pressão, minutos com dado), a última auditoria e a última
+intensidade máxima, temperatura, umidade, pressão, minutos com dado), a última rodada, a auditoria e a última
 validação.
 Nada é inventado: a pergunta cuja resposta não está nesses dados recebe "não está nos dados".
 
@@ -68,16 +68,18 @@ def contexto(saida: str | Path, hoje: pd.Timestamp | None = None) -> dict:
     resumo = Estado(saida).tabela()
     if resumo.empty:
         resumo = resumo_diario(saida, dias_disponiveis(saida), aparelhos_disponiveis(saida))
-    aud = {}
-    if (saida / "auditoria.json").exists():
-        aud = json.loads((saida / "auditoria.json").read_text(encoding="utf-8"))
+    # até a versão 1.14, a conferência do gerador se chamava auditoria.json
+    feito = next((p for p in (saida / "conferencia.json", saida / "auditoria.json") if p.exists()), None)
+    conf = json.loads(feito.read_text(encoding="utf-8")) if feito else {}
+    aud = saida / "validacao" / "auditoria.json"
+    aud = json.loads(aud.read_text(encoding="utf-8")) if aud.exists() else {}
     com = resumo[resumo["cobertura"].fillna(0) > 0] if "cobertura" in resumo else resumo
     dias = [pd.Timestamp(d) for d in sorted(com["dia"].unique())] if len(com) else []
     hoje = hoje if hoje is not None else pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
     val = {}
     if (saida / "validacao" / "validacao.json").exists():
         val = json.loads((saida / "validacao" / "validacao.json").read_text(encoding="utf-8"))
-    return {"resumo": resumo, "auditoria": aud, "validacao": val, "saida": saida, "dias": dias, "hoje": hoje.normalize()}
+    return {"resumo": resumo, "conferencia": conf, "auditoria": aud, "validacao": val, "saida": saida, "dias": dias, "hoje": hoje.normalize()}
 
 
 # --------------------------------------------------------------------------
@@ -261,16 +263,41 @@ def _chuva(per: Periodo, ctx: dict) -> str:
 
 def _ressalvas(per: Periodo, ctx: dict, aparelhos: list[str]) -> str:
     """O que a validação aponta nestes dias, para o número não sair sem o aviso."""
+    ruins = _nao_fecharam(ctx, per, aparelhos)
+    aviso = " Atenção, a auditoria do segundo agente não fechou: " + "; ".join(ruins[:3]) + "." if ruins else ""
     if "saida" not in ctx:
-        return ""
+        return aviso
     partes = []
     for r in ressalvas(ctx["saida"], f"{per.inicio:%Y-%m-%d}", f"{per.fim:%Y-%m-%d}"):
-        if r["aparelho"] in aparelhos and (r["eventos"] or r["mm"] >= 1):
+        if r["aparelho"] in aparelhos and (r["eventos"] or r["mm"] >= 1 or r["causa"] == "mudo"):
             quem = f"aceito por {r['decisao']['por']}" if r["decisao"] else "esperando decisão"
             minutos = f" ({r['motivo']})" if r.get("minutos") else ""
             partes.append(f"{ROTULO.get(r['aparelho'], r['aparelho'])} de {pd.Timestamp(r['de']):%d/%m/%Y} a "
                           f"{pd.Timestamp(r['ate']):%d/%m/%Y}, {r['o_que_fazer']}{minutos} ({quem})")
-    return " Validação: " + "; ".join(partes[:3]) + "." if partes else ""
+    return aviso + (" Validação: " + "; ".join(partes[:3]) + "." if partes else "")
+
+
+def _nao_fecharam(ctx: dict, per: Periodo | None, aparelhos: list[str] | None = None) -> list[str]:
+    """Os arquivos do período que o auditor não aprovou."""
+    fora = []
+    for p in (ctx.get("auditoria") or {}).get("dias", {}).values():
+        d = pd.Timestamp(p["dia"])
+        if p["parecer"] in ("não confere", "sem NetCDF") and (per is None or per.inicio <= d <= per.fim) and (aparelhos is None or p["aparelho"] in aparelhos):
+            fora.append(f"{ROTULO.get(p['aparelho'], p['aparelho'])}, {d:%d/%m/%Y}, {p['problemas'][0]}")
+    return fora
+
+
+def _auditoria(per: Periodo | None, ctx: dict) -> str:
+    """O que o segundo agente achou ao conferir os arquivos com o bruto."""
+    dias = [p for p in (ctx.get("auditoria") or {}).get("dias", {}).values()
+            if per is None or per.inicio <= pd.Timestamp(p["dia"]) <= per.fim]
+    vistos = [p for p in dias if p["parecer"] in ("confere", "não confere", "sem NetCDF")]
+    if not vistos:
+        return "O segundo agente ainda não auditou arquivos " + (per.texto if per else "nesta pasta") + ": rode o atto-campina-validar --ontem."
+    certos = sum(p["parecer"] == "confere" for p in vistos)
+    texto = f"O segundo agente auditou {len(vistos)} arquivos{' ' + per.texto if per else ''}, e {'todos' if certos == len(vistos) else certos} conferem com o bruto."
+    ruins = _nao_fecharam(ctx, per)
+    return texto + (" Não fecharam: " + "; ".join(ruins[:5]) + "." if ruins else "")
 
 
 def _parecer(per: Periodo | None, ctx: dict) -> str:
@@ -357,24 +384,27 @@ def _sem_dado(per: Periodo, ctx: dict, comeco: str = "Não há dado processado")
 
 
 def _alertas(ctx: dict) -> str:
-    aud = ctx.get("auditoria") or {}
+    aud = ctx.get("conferencia") or {}
     if not aud:
-        return "Ainda não há auditoria nesta pasta."
+        return "Ainda não há nenhuma rodada nesta pasta."
     al = [a for a in aud.get("achados", []) if a["nivel"] == "alerta"]
-    titulo = aud.get("titulo", "Última auditoria")
+    titulo = aud.get("titulo", "Última rodada")
+    ruins = _nao_fecharam(ctx, None)
+    dele = " A auditoria do segundo agente não fechou: " + "; ".join(ruins[:3]) + "." if ruins else ""
     if not al:
-        return f"{titulo}: nenhum alerta."
+        return f"{titulo}: nenhum alerta." + dele
     desde = {f"{o['aparelho']}|{o['codigo']}": o["desde"] for o in aud.get("ocorrencias", [])}
     partes = []
     for a in al[:5]:
         d = desde.get(f"{a['aparelho']}|{a['codigo']}")
         partes.append(f"{ROTULO.get(a['aparelho'], a['aparelho'])}: {a['mensagem']}"
                       + (f" (desde {pd.Timestamp(d):%d/%m/%Y})" if d else ""))
-    return f"{titulo}: {len(al)} alerta(s). " + ". ".join(partes) + "."
+    return f"{titulo}: {len(al)} alerta(s). " + ". ".join(partes) + "." + dele
 
 
 # (palavras na pergunta, sem acento) -> a conta
 ASSUNTOS = [
+    (r"auditor|segundo agente|confere|conferem|bate com o bruto|batem com o bruto", "auditoria"),
     (r"validac|validad|parecer|confia|posso usar|da para usar|serve|entupi", "validacao"),
     (r"alerta|problema|status|situacao|aviso|funcionando", "alertas"),
     (r"ultimo dado|ate quando|mais recente|tem dado ate", "recente"),
@@ -406,6 +436,8 @@ def conta(pergunta: str, ctx: dict, anterior: str | None = None) -> str | None:
         return f"{str(e)[0].upper()}{str(e)[1:]}."
     if quem == "alertas":
         return _alertas(ctx)
+    if quem == "auditoria":
+        return _auditoria(per, ctx)
     if quem == "validacao":
         return _parecer(per, ctx)
     if quem == "recente":
@@ -458,7 +490,7 @@ def mensagens(pergunta: str, ctx: dict, historico: list[tuple[str, str]] | None 
         per = periodo(pergunta, ctx) or (periodo(anterior, ctx) if anterior else None)
     except ValueError:
         per = None
-    aud = ctx.get("auditoria") or {}
+    aud = ctx.get("conferencia") or {}
     achados = [a for a in aud.get("achados", []) if a["nivel"] in ("alerta", "aviso")]
     linhas = [f"- [{a['nivel']}] {ROTULO.get(a['aparelho'], a['aparelho'])} {a.get('dia', '')}: {a['mensagem']}"
               for a in achados[:15]] or ["- nenhum alerta nem aviso"]
@@ -467,7 +499,8 @@ def mensagens(pergunta: str, ctx: dict, historico: list[tuple[str, str]] | None 
         INSTRUCOES, "", f"Hoje é {ctx['hoje']:%d/%m/%Y}. Há dado de {dias[0]:%d/%m/%Y} a {dias[-1]:%d/%m/%Y}."
         if dias else "", *([f"\nConta pronta: {pronta}"] if pronta else []),
         "\nchuva_mm = chuva no dia; cobertura = fração dos minutos com dado.", _tabela_para_o_modelo(ctx, per),
-        f"Última auditoria ({aud.get('titulo', 'nenhuma')}):", *linhas,
+        f"Última rodada ({aud.get('titulo', 'nenhuma')}):", *linhas,
+        *([_auditoria(per, ctx)] if (ctx.get("auditoria") or {}).get("dias") else []),
         *([f"Última validação: {ctx['validacao']['resumo']['texto']}"] if (ctx.get("validacao") or {}).get("resumo") else [])])
     conversa = [{"role": q, "content": t} for q, t in (historico or [])[-4:]]
     return [{"role": "system", "content": sistema}, *conversa, {"role": "user", "content": pergunta}]

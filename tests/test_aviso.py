@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from geracao_netcdf import aviso
-from geracao_netcdf.auditoria import ALERTA, AVISO, Achado
+from geracao_netcdf.autoconferencia import ALERTA, AVISO, Achado
 
 
 class SMTPFalso:
@@ -53,7 +53,7 @@ def test_manda_so_alertas_novos(tmp_path, monkeypatch):
                Achado("parsivel2", AVISO, "LACUNA", "dado em 80% do dia", "2026-12-02")]
     estado = {}
     agora = datetime(2026, 12, 3, 21, 0, tzinfo=timezone.utc)
-    assert aviso.avisar(achados, "Auditoria", "# relatório", estado, cfg, agora=agora,
+    assert aviso.avisar(achados, "Conferência", "# relatório", estado, cfg, agora=agora,
                         smtp=SMTPFalso, log=lambda *a: None) == 1
     servidor, porta, log, msg = SMTPFalso.caixa[-1]
     assert (servidor, porta) == ("smtp.exemplo", 587) and log[0] == "starttls"
@@ -61,9 +61,9 @@ def test_manda_so_alertas_novos(tmp_path, monkeypatch):
     assert msg["To"] == "professor@exemplo" and "1 alerta(s): RD-80" in msg["Subject"]
     assert "último dado há 13 h" in msg.get_body().get_content()
     # o mesmo alerta não volta em menos de 24 h; depois volta
-    assert aviso.avisar(achados, "Auditoria", "", estado, cfg, agora=agora + timedelta(hours=5),
+    assert aviso.avisar(achados, "Conferência", "", estado, cfg, agora=agora + timedelta(hours=5),
                         smtp=SMTPFalso, log=lambda *a: None) == 0
-    assert aviso.avisar(achados, "Auditoria", "", estado, cfg, agora=agora + timedelta(hours=25),
+    assert aviso.avisar(achados, "Conferência", "", estado, cfg, agora=agora + timedelta(hours=25),
                         smtp=SMTPFalso, log=lambda *a: None) == 1
     assert len(SMTPFalso.caixa) == 2
 

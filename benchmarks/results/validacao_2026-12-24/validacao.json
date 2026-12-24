@@ -1,14 +1,14 @@
 {
- "versao": "geracao-1.14.0",
- "quando_utc": "2026-12-24 06:40",
+ "versao": "geracao-1.15.0",
+ "quando_utc": "2026-12-24 07:46",
  "periodo": [
   "2022-12-01",
   "2026-12-22"
  ],
  "protocolo": {
-  "versao": "1.6",
+  "versao": "1.7",
   "fixado_em": "2026-12-24",
-  "sha256": "694b3c8b947d95beb9bf715f4a56f789a97c78dbc200883b5d58da1cc59e4772",
+  "sha256": "9faf6505e2d69a6e42c0e1e051b671854489aebe6b9fc30e978357214d6b069c",
   "diferencas": [],
   "mudancas": [
    {
@@ -48,6 +48,13 @@
     "depois_da_primeira_execucao": true,
     "o_que": "hipoteses.escala.costume e evento_varia_ate; a prova no próprio dado também quando a maioria não decide; a água que escorre entre pancadas; no parecer, quem foi condenado no mês não serve de referência",
     "porque": "O teste com defeitos postos de propósito mostrou onde o validador errava: um RD-80 com os diâmetros 12% maiores fica 20% acima do pluviômetro e 40% acima do Parsivel², e como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. O mesmo com a chuva errada do Parsivel². Os pares têm diferenças que são de sempre, e o que acusa é sair delas. Nenhum critério de concordância mudou."
+   },
+   {
+    "versao": "1.7",
+    "data": "2026-12-24",
+    "depois_da_primeira_execucao": true,
+    "o_que": "mudo: zeros que não são seca",
+    "porque": "A auditoria achou, fora de qualquer arquivo, um registro do Parsivel² com a média das 157 h em que ele ficou sem comunicação, de 12 a 19/05/2026: 84,8 mm. No mesmo período, o RD-80 gravou zero em todos os minutos, com o resto do sítio sem dado, e nada avisava. Acrescenta um achado e uma recomendação. Nenhum critério de concordância mudou, nem o resultado de evento algum."
    }
   ],
   "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\""
@@ -77,17 +84,17 @@
    "parsivel2": {
     "nome": "Parsivel²",
     "papel": "disdrômetro independente; não é tratado como a verdade",
-    "dias_com_netcdf": 780,
-    "horas_com_dado": 17990.2,
-    "cobertura": 0.505455,
-    "mm": 3930.5,
+    "dias_com_netcdf": 781,
+    "horas_com_dado": 18000.5,
+    "cobertura": 0.505746,
+    "mm": 3934.59,
     "primeiro_dia": "2022-12-01",
     "ultimo_dia": "2026-12-16",
     "seriais": [
      {
       "serial": "390637",
       "de": "2022-12-01",
-      "ate": "2024-07-15"
+      "ate": "2024-07-16"
      },
      {
       "serial": "452948",
@@ -96,7 +103,8 @@
      }
     ],
     "versoes": [
-     "geracao-1.13.0"
+     "geracao-1.13.0",
+     "geracao-1.15.0"
     ]
    },
    "met_campina": {
@@ -133,7 +141,7 @@
    }
   },
   "dias_no_periodo": 1483,
-  "horas_em_comum": 17488.0
+  "horas_em_comum": 17498.3
  },
  "produto": {
   "recalculo": {
@@ -145,10 +153,10 @@
     "p99": 1.0
    },
    "parsivel2": {
-    "minutos": 51756,
-    "mediana": 0.999506,
+    "minutos": 51863,
+    "mediana": 0.999508,
     "pior": 13.1368,
-    "p01": 0.956676,
+    "p01": 0.956731,
     "p99": 1.00634
    }
   },
@@ -192,8 +200,8 @@
    {
     "aparelho": "parsivel2",
     "dias": 20,
-    "minutos": 26958,
-    "iguais": 26958,
+    "minutos": 27525,
+    "iguais": 27525,
     "diferentes": 0,
     "so_no_bruto": 0,
     "so_no_netcdf": 0,
@@ -208,20 +216,20 @@
      "2022-12-10",
      "2023-01-14",
      "2023-02-10",
-     "2023-03-31",
+     "2023-04-01",
      "2023-04-07",
      "2023-07-23",
      "2023-08-21",
-     "2023-12-02",
+     "2023-12-03",
      "2023-12-13",
-     "2024-02-10",
-     "2024-04-11",
-     "2024-06-01",
+     "2024-02-11",
+     "2024-04-12",
      "2024-06-02",
+     "2024-06-03",
      "2024-06-12",
-     "2024-06-21",
+     "2024-06-25",
      "2026-04-15",
-     "2026-09-20",
+     "2026-09-19",
      "2026-09-23"
     ]
    },
@@ -273,10 +281,10 @@
    "violenta": 80,
    "fraca": 45
   },
-  "tres_completos": 467,
+  "tres_completos": 469,
   "excluidos": {
-   "parsivel2 x met_campina": 460,
-   "rd80 x parsivel2": 437,
+   "parsivel2 x met_campina": 458,
+   "rd80 x parsivel2": 435,
    "rd80 x met_campina": 64
   }
  },
@@ -287,7 +295,7 @@
      "rd80",
      "parsivel2"
     ],
-    "eventos": 471,
+    "eventos": 473,
     "mediana_min": 0.0,
     "dentro": 1.0,
     "tolerancia_min": 1,
@@ -352,7 +360,7 @@
     ],
     "dentro_15": 0.374276,
     "dentro_25": 0.552723,
-    "horas": 1269.35
+    "horas": 1269.37
    },
    "referencia_confirmada": {
     "n": 313,
@@ -666,31 +674,31 @@
   },
   "rd80 x parsivel2": {
    "todos": {
-    "n": 490,
-    "soma_x": 4047.96,
-    "soma_y": 3760.77,
-    "razao": 1.07637,
-    "vies": 0.586112,
-    "mae": 0.751154,
-    "rmse": 3.22826,
-    "r": 0.947162,
-    "vies_rel": 0.0763661,
-    "mae_rel": 0.0978698,
+    "n": 492,
+    "soma_x": 4052.04,
+    "soma_y": 3764.82,
+    "razao": 1.07629,
+    "vies": 0.583778,
+    "mae": 0.748413,
+    "rmse": 3.2217,
+    "r": 0.947243,
+    "vies_rel": 0.0762901,
+    "mae_rel": 0.0978052,
     "ic_razao": [
-     1.04495,
-     1.12172
+     1.04583,
+     1.11852
     ],
     "ic_vies": [
-     0.349895,
-     0.912317
+     0.356153,
+     0.912467
     ],
     "ic_mae": [
-     0.521611,
-     1.08182
+     0.52245,
+     1.05075
     ],
-    "dentro_15": 0.853061,
-    "dentro_25": 0.942857,
-    "horas": 769.567
+    "dentro_15": 0.853659,
+    "dentro_25": 0.943089,
+    "horas": 771.467
    },
    "referencia_confirmada": {
     "n": 313,
@@ -885,84 +893,84 @@
    },
    "janelas": {
     "10": {
-     "n": 1818,
-     "soma_x": 3631.4,
-     "soma_y": 3340.62,
-     "razao": 1.08704,
-     "vies": 0.159944,
-     "mae": 0.218856,
-     "rmse": 0.472328,
-     "r": 0.979371,
-     "vies_rel": 0.0870433,
-     "mae_rel": 0.119104,
+     "n": 1821,
+     "soma_x": 3634.23,
+     "soma_y": 3343.38,
+     "razao": 1.08699,
+     "vies": 0.159721,
+     "mae": 0.218563,
+     "rmse": 0.471942,
+     "r": 0.979373,
+     "vies_rel": 0.0869934,
+     "mae_rel": 0.119042,
      "ic_razao": [
-      1.05393,
-      1.137
+      1.0522,
+      1.13098
      ],
      "ic_vies": [
-      0.10224,
-      0.238403
+      0.100721,
+      0.229474
      ],
      "ic_mae": [
-      0.159276,
-      0.30047
+      0.159221,
+      0.291313
      ],
-     "fora_por_falta_de_dado": 1536
+     "fora_por_falta_de_dado": 1533
     },
     "60": {
-     "n": 773,
-     "soma_x": 3899.05,
-     "soma_y": 3610.84,
-     "razao": 1.07982,
-     "vies": 0.372855,
-     "mae": 0.497301,
-     "rmse": 1.31457,
-     "r": 0.972314,
-     "vies_rel": 0.0798201,
-     "mae_rel": 0.106461,
+     "n": 775,
+     "soma_x": 3902.93,
+     "soma_y": 3614.67,
+     "razao": 1.07975,
+     "vies": 0.371953,
+     "mae": 0.496236,
+     "rmse": 1.31288,
+     "r": 0.972331,
+     "vies_rel": 0.0797482,
+     "mae_rel": 0.106395,
      "ic_razao": [
-      1.04491,
-      1.12608
+      1.04395,
+      1.12877
      ],
      "ic_vies": [
-      0.216845,
-      0.572929
+      0.211922,
+      0.570499
      ],
      "ic_mae": [
-      0.341701,
-      0.698758
+      0.338478,
+      0.702266
      ],
-     "fora_por_falta_de_dado": 633
+     "fora_por_falta_de_dado": 631
     }
    }
   },
   "parsivel2 x met_campina": {
    "todos": {
-    "n": 467,
-    "soma_x": 3637.42,
+    "n": 469,
+    "soma_x": 3641.47,
     "soma_y": 3296.86,
-    "razao": 1.1033,
-    "vies": 0.729244,
-    "mae": 2.96049,
-    "rmse": 5.62666,
-    "r": 0.858673,
-    "vies_rel": 0.103297,
-    "mae_rel": 0.419353,
+    "razao": 1.10453,
+    "vies": 0.734784,
+    "mae": 2.95651,
+    "rmse": 5.61651,
+    "r": 0.858895,
+    "vies_rel": 0.104528,
+    "mae_rel": 0.420583,
     "ic_razao": [
-     1.03244,
-     1.19293
+     1.03465,
+     1.19617
     ],
     "ic_vies": [
-     0.25121,
-     1.24236
+     0.267376,
+     1.26306
     ],
     "ic_mae": [
-     2.55576,
-     3.40537
+     2.56362,
+     3.4345
     ],
-    "dentro_15": 0.327623,
-    "dentro_25": 0.663812,
-    "horas": 723.233
+    "dentro_15": 0.326226,
+    "dentro_25": 0.660981,
+    "horas": 725.133
    },
    "referencia_confirmada": {
     "n": 323,
@@ -1157,52 +1165,52 @@
    },
    "janelas": {
     "10": {
-     "n": 1892,
-     "soma_x": 3319.92,
+     "n": 1895,
+     "soma_x": 3322.67,
      "soma_y": 3077.53,
-     "razao": 1.07876,
-     "vies": 0.128114,
-     "mae": 0.71218,
-     "rmse": 1.2999,
-     "r": 0.847411,
-     "vies_rel": 0.0787618,
-     "mae_rel": 0.437834,
+     "razao": 1.07966,
+     "vies": 0.129365,
+     "mae": 0.712506,
+     "rmse": 1.29939,
+     "r": 0.847424,
+     "vies_rel": 0.0796568,
+     "mae_rel": 0.438729,
      "ic_razao": [
-      1.00505,
-      1.16845
+      0.999707,
+      1.17353
      ],
      "ic_vies": [
-      0.00851195,
-      0.254121
+      -0.000512804,
+      0.255399
      ],
      "ic_mae": [
-      0.6246,
-      0.806228
+      0.623013,
+      0.804863
      ],
      "fora_por_falta_de_dado": 878
     },
     "60": {
-     "n": 741,
-     "soma_x": 3498.41,
+     "n": 743,
+     "soma_x": 3502.24,
      "soma_y": 3207.67,
-     "razao": 1.09064,
-     "vies": 0.392355,
-     "mae": 1.80696,
-     "rmse": 3.39996,
-     "r": 0.832232,
-     "vies_rel": 0.0906374,
-     "mae_rel": 0.417424,
+     "razao": 1.09183,
+     "vies": 0.396458,
+     "mae": 1.80726,
+     "rmse": 3.39706,
+     "r": 0.832341,
+     "vies_rel": 0.0918323,
+     "mae_rel": 0.418619,
      "ic_razao": [
-      1.0135,
-      1.19233
+      1.01266,
+      1.19077
      ],
      "ic_vies": [
-      0.0646495,
-      0.760008
+      0.0629769,
+      0.751743
      ],
      "ic_mae": [
-      1.57956,
-      2.07887
+      1.5752,
+      2.07643
      ],
      "fora_por_falta_de_dado": 369
     }
@@ -1275,27 +1283,27 @@
    ]
   },
   "disdrometros_5min": {
-   "n": 7124,
-   "soma_x": 47614.2,
-   "soma_y": 45937.9,
-   "razao": 1.03649,
-   "vies": 0.235303,
-   "mae": 0.542236,
-   "rmse": 1.34473,
-   "r": 0.993389,
-   "vies_rel": 0.0364905,
-   "mae_rel": 0.0840893,
+   "n": 7138,
+   "soma_x": 47661.0,
+   "soma_y": 45984.2,
+   "razao": 1.03646,
+   "vies": 0.234908,
+   "mae": 0.541568,
+   "rmse": 1.34345,
+   "r": 0.99339,
+   "vies_rel": 0.0364641,
+   "mae_rel": 0.084066,
    "ic_razao": [
-    1.0275,
-    1.0444
+    1.02717,
+    1.0448
    ],
    "ic_vies": [
-    0.179053,
-    0.285265
+    0.179633,
+    0.287743
    ],
    "ic_mae": [
-    0.489489,
-    0.59832
+    0.492042,
+    0.599392
    ],
    "unidade": "mm/h"
   }
@@ -1630,331 +1638,331 @@
    {
     "de": 0.5,
     "ate": 2.5,
-    "minutos": 18109,
-    "dias": 474,
-    "gotas_rd80": 4293667,
-    "gotas_parsivel2": 4917669,
+    "minutos": 18144,
+    "dias": 475,
+    "gotas_rd80": 4302958,
+    "gotas_parsivel2": 4927917,
     "n_rd80": [
-     617.983,
-     503.788,
-     333.314,
-     218.262,
-     176.75,
-     97.0562,
-     81.7525,
-     30.3769,
-     12.8533,
-     4.54369,
-     2.15479,
-     0.973204,
-     0.212665,
-     0.0296343,
-     0.00490904,
-     0.00156528,
-     0.000422502
+     617.567,
+     503.781,
+     333.532,
+     218.436,
+     176.873,
+     97.1079,
+     81.7983,
+     30.3999,
+     12.8489,
+     4.54387,
+     2.15474,
+     0.973044,
+     0.21249,
+     0.0295789,
+     0.00489957,
+     0.00156226,
+     0.000421687
     ],
     "n_parsivel2": [
-     487.181,
-     529.758,
-     419.718,
-     312.572,
-     245.353,
-     132.989,
-     60.4454,
-     27.4066,
-     10.6552,
-     4.2767,
-     1.70466,
-     0.666023,
-     0.181792,
-     0.0307351,
-     0.00619835,
-     0.0013686,
-     0.00044973
+     486.745,
+     529.417,
+     419.789,
+     312.845,
+     245.558,
+     133.097,
+     60.5094,
+     27.4233,
+     10.6559,
+     4.27747,
+     1.7046,
+     0.665627,
+     0.181534,
+     0.0306758,
+     0.00618639,
+     0.00136596,
+     0.000448863
     ],
     "razao": [
-     1.26849,
-     0.950978,
-     0.794138,
-     0.698279,
-     0.720391,
-     0.729807,
-     1.3525,
-     1.10838,
-     1.20629,
-     1.06243,
-     1.26405,
-     1.46122,
-     1.16983,
-     0.964183,
+     1.26877,
+     0.951578,
+     0.794523,
+     0.698222,
+     0.720288,
+     0.729604,
+     1.35183,
+     1.10854,
+     1.2058,
+     1.06228,
+     1.26407,
+     1.46184,
+     1.17053,
+     0.96424,
      0.791992,
      1.14371,
      0.939457
     ],
     "ic_razao": [
      [
-      1.18489,
-      0.921874,
-      0.77388,
-      0.684318,
-      0.71602,
-      0.722996,
-      1.32393,
-      1.09673,
-      1.19043,
-      1.04198,
-      1.23646,
-      1.41742,
-      1.12587,
-      0.877175,
-      0.631592,
-      0.736165,
-      0.464485
+      1.1793,
+      0.923523,
+      0.774223,
+      0.684931,
+      0.715988,
+      0.722975,
+      1.32423,
+      1.09692,
+      1.19075,
+      1.04232,
+      1.23614,
+      1.41599,
+      1.12675,
+      0.876776,
+      0.622298,
+      0.722336,
+      0.462762
      ],
      [
-      1.36705,
-      0.980501,
-      0.816238,
-      0.711933,
-      0.724924,
-      0.736404,
-      1.38407,
-      1.12132,
-      1.22315,
-      1.08323,
-      1.29411,
-      1.51417,
-      1.21157,
-      1.05815,
-      0.996819,
-      1.84515,
-      2.1881
+      1.37087,
+      0.981107,
+      0.815375,
+      0.711024,
+      0.724566,
+      0.735929,
+      1.38207,
+      1.12114,
+      1.22401,
+      1.08346,
+      1.2953,
+      1.51245,
+      1.2121,
+      1.05832,
+      1.00551,
+      1.91777,
+      2.2485
      ]
     ],
     "momentos": {
-     "gotas": 0.93565,
-     "agua": 0.9372,
-     "refletividade": 1.10168
+     "gotas": 0.935757,
+     "agua": 0.937137,
+     "refletividade": 1.10167
     }
    },
    {
     "de": 2.5,
     "ate": 10,
-    "minutos": 11081,
-    "dias": 405,
-    "gotas_rd80": 5788009,
-    "gotas_parsivel2": 6573473,
+    "minutos": 11113,
+    "dias": 406,
+    "gotas_rd80": 5801926,
+    "gotas_parsivel2": 6588003,
     "n_rd80": [
-     836.679,
-     674.247,
-     502.693,
-     410.953,
-     404.243,
-     358.324,
-     307.499,
-     146.614,
-     68.804,
-     27.5865,
-     14.0519,
-     7.1557,
-     2.00892,
-     0.39165,
-     0.085714,
-     0.0210692,
-     0.00519491
+     836.525,
+     673.444,
+     502.218,
+     410.629,
+     403.882,
+     358.046,
+     307.275,
+     146.59,
+     68.8197,
+     27.6012,
+     14.0567,
+     7.15729,
+     2.01084,
+     0.391537,
+     0.0855567,
+     0.0210086,
+     0.00517996
     ],
     "n_parsivel2": [
-     597.555,
-     694.048,
-     643.559,
-     575.002,
-     638.257,
-     486.21,
-     258.111,
-     128.741,
-     53.4823,
-     23.8101,
-     10.5255,
-     4.6976,
-     1.55874,
-     0.36923,
-     0.0813835,
-     0.0233828,
-     0.00741648
+     597.021,
+     693.153,
+     642.812,
+     574.485,
+     637.654,
+     485.888,
+     258.048,
+     128.75,
+     53.5204,
+     23.829,
+     10.5318,
+     4.70052,
+     1.55895,
+     0.369028,
+     0.0811492,
+     0.0233155,
+     0.00739512
     ],
     "razao": [
-     1.40017,
-     0.97147,
-     0.781114,
-     0.714698,
-     0.633355,
-     0.736973,
-     1.19135,
-     1.13883,
-     1.28648,
-     1.1586,
-     1.33503,
-     1.52327,
-     1.28881,
-     1.06072,
-     1.05321,
+     1.40117,
+     0.971566,
+     0.781283,
+     0.714776,
+     0.633387,
+     0.736891,
+     1.19077,
+     1.13856,
+     1.28586,
+     1.1583,
+     1.33469,
+     1.52266,
+     1.28987,
+     1.06099,
+     1.05431,
      0.901057,
      0.700456
     ],
     "ic_razao": [
      [
-      1.3208,
-      0.956296,
-      0.762704,
-      0.698716,
-      0.626382,
-      0.729209,
-      1.16064,
-      1.12467,
-      1.26745,
-      1.14473,
-      1.30489,
-      1.48709,
-      1.26344,
-      1.0165,
-      0.984505,
-      0.804211,
-      0.52175
+      1.32642,
+      0.955395,
+      0.761436,
+      0.699805,
+      0.626339,
+      0.72901,
+      1.16193,
+      1.12421,
+      1.26644,
+      1.14423,
+      1.3038,
+      1.48592,
+      1.26232,
+      1.01485,
+      0.98435,
+      0.803159,
+      0.527468
      ],
      [
-      1.4893,
-      0.988424,
-      0.80096,
-      0.729794,
-      0.63985,
-      0.743695,
-      1.22374,
-      1.15473,
-      1.30935,
-      1.17577,
-      1.37264,
-      1.5687,
-      1.31708,
-      1.11041,
-      1.13286,
-      1.01772,
-      0.922008
+      1.48771,
+      0.989076,
+      0.800631,
+      0.729147,
+      0.640252,
+      0.743867,
+      1.22344,
+      1.15469,
+      1.30831,
+      1.17466,
+      1.37034,
+      1.56493,
+      1.31817,
+      1.1112,
+      1.13101,
+      1.00927,
+      0.925837
      ]
     ],
     "momentos": {
-     "gotas": 0.928558,
-     "agua": 1.01585,
-     "refletividade": 1.17891
+     "gotas": 0.928717,
+     "agua": 1.01583,
+     "refletividade": 1.17905
     }
    },
    {
     "de": 10,
     "ate": 50,
-    "minutos": 4827,
-    "dias": 328,
-    "gotas_rd80": 4589279,
-    "gotas_parsivel2": 6327828,
+    "minutos": 4830,
+    "dias": 329,
+    "gotas_rd80": 4591942,
+    "gotas_parsivel2": 6331061,
     "n_rd80": [
-     562.663,
-     602.133,
-     503.698,
-     452.542,
-     458.271,
-     570.684,
-     517.229,
-     423.666,
-     306.46,
-     178.036,
-     103.313,
-     61.5053,
-     19.3764,
-     4.58325,
-     1.32231,
-     0.412266,
-     0.110733
+     562.928,
+     602.233,
+     503.708,
+     452.58,
+     458.322,
+     570.752,
+     517.292,
+     423.689,
+     306.38,
+     177.961,
+     103.271,
+     61.4809,
+     19.3666,
+     4.58041,
+     1.32149,
+     0.41201,
+     0.110665
     ],
     "n_parsivel2": [
-     1209.95,
-     1202.86,
-     975.556,
-     853.974,
-     915.864,
-     832.44,
-     613.727,
-     436.789,
-     263.409,
-     151.949,
-     79.724,
-     38.9946,
-     14.1751,
-     4.17299,
-     1.32801,
-     0.425536,
-     0.147554
+     1209.64,
+     1202.61,
+     975.495,
+     853.908,
+     915.838,
+     832.596,
+     613.844,
+     436.775,
+     263.328,
+     151.888,
+     79.6897,
+     38.9775,
+     14.1672,
+     4.1704,
+     1.32719,
+     0.425272,
+     0.147463
     ],
     "razao": [
-     0.465031,
-     0.500585,
-     0.516319,
-     0.529925,
-     0.50037,
-     0.685556,
-     0.842768,
-     0.969956,
-     1.16344,
-     1.17169,
-     1.29589,
-     1.57728,
-     1.36693,
-     1.09831,
+     0.465369,
+     0.500772,
+     0.516362,
+     0.530011,
+     0.50044,
+     0.685509,
+     0.842709,
+     0.97004,
+     1.16349,
+     1.17166,
+     1.29592,
+     1.57734,
+     1.367,
+     1.09832,
      0.995705,
      0.968815,
      0.750459
     ],
     "ic_razao": [
      [
-      0.428821,
-      0.479656,
-      0.501982,
-      0.51986,
-      0.492951,
-      0.680909,
-      0.829905,
-      0.956831,
-      1.1479,
-      1.15819,
-      1.27689,
-      1.5509,
-      1.34579,
-      1.07307,
-      0.956789,
-      0.90832,
-      0.68561
+      0.431393,
+      0.480126,
+      0.502728,
+      0.51999,
+      0.493118,
+      0.680746,
+      0.830254,
+      0.956469,
+      1.14751,
+      1.15821,
+      1.27747,
+      1.55213,
+      1.34661,
+      1.07205,
+      0.954819,
+      0.912185,
+      0.68624
      ],
      [
-      0.506847,
-      0.523089,
-      0.530914,
-      0.540132,
-      0.507881,
-      0.690249,
-      0.855636,
-      0.983265,
-      1.18027,
-      1.18611,
-      1.31645,
-      1.60416,
-      1.38768,
-      1.12403,
-      1.03618,
-      1.03073,
-      0.813584
+      0.507992,
+      0.522151,
+      0.530076,
+      0.540224,
+      0.507555,
+      0.690091,
+      0.855819,
+      0.984044,
+      1.17993,
+      1.18588,
+      1.31731,
+      1.60554,
+      1.38773,
+      1.12411,
+      1.03454,
+      1.02665,
+      0.818187
      ]
     ],
     "momentos": {
-     "gotas": 0.685793,
-     "agua": 1.05172,
-     "refletividade": 1.17359
+     "gotas": 0.685881,
+     "agua": 1.05171,
+     "refletividade": 1.17362
     }
    },
    {
@@ -2073,23 +2081,23 @@
     {
      "de": 0.5,
      "ate": 2.5,
-     "minutos": 18109,
-     "pequenas": 0.927562,
-     "grandes": 1.18485
+     "minutos": 18144,
+     "pequenas": 0.927713,
+     "grandes": 1.18456
     },
     {
      "de": 2.5,
      "ate": 10,
-     "minutos": 11081,
-     "pequenas": 0.898487,
-     "grandes": 1.26971
+     "minutos": 11113,
+     "pequenas": 0.898755,
+     "grandes": 1.26926
     },
     {
      "de": 10,
      "ate": 50,
-     "minutos": 4827,
-     "pequenas": 0.50004,
-     "grandes": 1.22052
+     "minutos": 4830,
+     "pequenas": 0.500199,
+     "grandes": 1.22054
     },
     {
      "de": 50,
@@ -2099,8 +2107,8 @@
      "grandes": 1.051
     }
    ],
-   "queda_das_pequenas": 0.515001,
-   "variacao_das_grandes": 0.01568,
+   "queda_das_pequenas": 0.514918,
+   "variacao_das_grandes": 0.0153808,
    "aparece": true
   }
  },
@@ -2122,8 +2130,8 @@
    }
   },
   "confianca": {
-   "media": 195,
-   "alta": 151,
+   "media": 193,
+   "alta": 153,
    "baixa": 3
   },
   "sem_explicacao": [
@@ -2139,7 +2147,7 @@
   "perto_min": 5,
   "com_falha_nos_outros": 30,
   "minutos_com_falha": 0.399244,
-  "ao_acaso": 0.00280213,
+  "ao_acaso": 0.00279651,
   "por_mes": {
    "2023-03": {
     "minutos": 3,
@@ -2238,6 +2246,25 @@
     "mm": 0.5
    }
   }
+ },
+ "mudo": {
+  "trechos": [
+   {
+    "de": "2026-01-17 12:46",
+    "ate": "2026-01-20 12:32",
+    "horas": 71.8,
+    "gotas": 0,
+    "horas_sem_ninguem": 56.3
+   },
+   {
+    "de": "2026-05-12 22:25",
+    "ate": "2026-05-19 12:31",
+    "horas": 158.1,
+    "gotas": 5,
+    "horas_sem_ninguem": 157.5
+   }
+  ],
+  "seca_mais_longa_h": 25.0
  },
  "testemunha": {
   "queda_c": 1.0,
@@ -2376,29 +2403,29 @@
     "parsivel2"
    ],
    "vento": "até 1",
-   "janelas": 999,
+   "janelas": 1002,
    "metricas": {
-    "n": 999,
-    "soma_x": 1402.7,
-    "soma_y": 1349.32,
-    "razao": 1.03957,
-    "vies": 0.0534395,
-    "mae": 0.0863494,
-    "rmse": 0.1355,
+    "n": 1002,
+    "soma_x": 1405.53,
+    "soma_y": 1352.07,
+    "razao": 1.03954,
+    "vies": 0.0533522,
+    "mae": 0.0862141,
+    "rmse": 0.135318,
     "r": 0.99551,
-    "vies_rel": 0.0395653,
-    "mae_rel": 0.0639309,
+    "vies_rel": 0.0395386,
+    "mae_rel": 0.063892,
     "ic_razao": [
-     1.03267,
-     1.04702
+     1.03207,
+     1.04694
     ],
     "ic_vies": [
-     0.0438205,
-     0.0640454
+     0.0432194,
+     0.0634154
     ],
     "ic_mae": [
-     0.0783315,
-     0.0945664
+     0.0785832,
+     0.0948708
     ]
    }
   },
@@ -2477,11 +2504,11 @@
   }
  ],
  "tempo_seco": {
-  "minutos": 968740,
-  "com_gotas": 71754,
-  "fracao": 0.0740694,
-  "gotas_por_hora": 47.4713,
-  "parcela_na_menor_classe": 0.803536,
+  "minutos": 969094,
+  "com_gotas": 71763,
+  "fracao": 0.0740516,
+  "gotas_por_hora": 47.4547,
+  "parcela_na_menor_classe": 0.803527,
   "mm": 164.52,
   "mm_total": 7971.48,
   "falsa_chuva_min": {
@@ -2494,13 +2521,13 @@
   "por_vento": [
    {
     "vento": "até 1",
-    "minutos": 780358,
-    "fracao": 0.0629327
+    "minutos": 780711,
+    "fracao": 0.0629144
    },
    {
     "vento": "1 a 2",
-    "minutos": 149864,
-    "fracao": 0.122324
+    "minutos": 149865,
+    "fracao": 0.12233
    },
    {
     "vento": "2 a 4",
@@ -2528,11 +2555,11 @@
     "r": 0.987565
    },
    "parsivel2": {
-    "n": 773,
-    "razao": 1.07982,
-    "vies": 0.372855,
-    "mae": 0.497301,
-    "r": 0.972314
+    "n": 775,
+    "razao": 1.07975,
+    "vies": 0.371953,
+    "mae": 0.496236,
+    "r": 0.972331
    }
   },
   {
@@ -2548,11 +2575,11 @@
     "r": 0.982859
    },
    "parsivel2": {
-    "n": 773,
-    "razao": 1.0798,
-    "vies": 0.372432,
-    "mae": 0.497043,
-    "r": 0.972318
+    "n": 775,
+    "razao": 1.07973,
+    "vies": 0.371524,
+    "mae": 0.495985,
+    "r": 0.972335
    }
   },
   {
@@ -2568,11 +2595,11 @@
     "r": 0.982896
    },
    "parsivel2": {
-    "n": 777,
-    "razao": 1.08007,
-    "vies": 0.37277,
-    "mae": 0.496576,
-    "r": 0.972349
+    "n": 779,
+    "razao": 1.08,
+    "vies": 0.371873,
+    "mae": 0.495518,
+    "r": 0.972366
    }
   },
   {
@@ -2588,11 +2615,11 @@
     "r": 0.987916
    },
    "parsivel2": {
-    "n": 747,
-    "razao": 1.03676,
-    "vies": 0.178005,
-    "mae": 0.306806,
-    "r": 0.995265
+    "n": 749,
+    "razao": 1.03673,
+    "vies": 0.177591,
+    "mae": 0.306212,
+    "r": 0.995268
    }
   }
  ],
@@ -3225,7 +3252,7 @@
     "eventos": 8,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.10276,
+    "razao": 1.08059,
     "causa": "",
     "parecer": "apto"
    },
@@ -3490,8 +3517,8 @@
     "suspeitos": 0,
     "sem_maioria": 0,
     "razao": 0.955294,
-    "causa": "",
-    "parecer": "apto"
+    "causa": "mudo",
+    "parecer": "com ressalva"
    },
    {
     "aparelho": "rd80",
@@ -3808,12 +3835,12 @@
    {
     "aparelho": "parsivel2",
     "mes": "2024-07",
-    "cobertura": 0.316935,
-    "mm": 14.3321,
-    "eventos": 5,
+    "cobertura": 0.330847,
+    "mm": 18.4234,
+    "eventos": 7,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.906814,
+    "razao": 0.925423,
     "causa": "",
     "parecer": "apto"
    },
@@ -4756,10 +4783,10 @@
   ],
   "contagem": {
    "rd80": {
-    "apto": 41,
+    "apto": 40,
     "sem evidência": 6,
-    "não usar": 1,
-    "com ressalva": 1
+    "com ressalva": 2,
+    "não usar": 1
    },
    "parsivel2": {
     "apto": 23,
@@ -5041,6 +5068,20 @@
    "decisao": null
   },
   {
+   "id": "R00C12C",
+   "aparelho": "rd80",
+   "de": "2026-01-17 12:46",
+   "ate": "2026-01-20 12:32",
+   "causa": "mudo",
+   "eventos": 0,
+   "minutos": 4306,
+   "mm": 0.0,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "tratar o período como sem dado, e não como seco, e conferir no caderno se faltou energia no sensor",
+   "motivo": "72 h de zeros, com 0 gotas ao todo e o resto do sítio sem dado por 56 h; o maior trecho sem gota que outro aparelho confirma seco tem 25 h",
+   "decisao": null
+  },
+  {
    "id": "R050D9C",
    "aparelho": "met_campina",
    "de": "2026-02-21 21:27",
@@ -5051,6 +5092,20 @@
    "mm_dos_outros": 0.0,
    "o_que_fazer": "marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste",
    "motivo": "registrou 1,0 mm com os disdrômetros secos (limpeza ou teste?)",
+   "decisao": null
+  },
+  {
+   "id": "R5D6791",
+   "aparelho": "rd80",
+   "de": "2026-05-12 22:25",
+   "ate": "2026-05-19 12:31",
+   "causa": "mudo",
+   "eventos": 0,
+   "minutos": 9486,
+   "mm": 0.0,
+   "mm_dos_outros": 0.0,
+   "o_que_fazer": "tratar o período como sem dado, e não como seco, e conferir no caderno se faltou energia no sensor",
+   "motivo": "158 h de zeros, com 5 gotas ao todo e o resto do sítio sem dado por 158 h; o maior trecho sem gota que outro aparelho confirma seco tem 25 h",
    "decisao": null
   }
  ],
@@ -5065,33 +5120,33 @@
  "passos": [
   {
    "pergunta": "Que produtos existem?",
-   "resposta": "RD-80 em 1431 dias; Parsivel² em 780 dias; pluviômetro da estação em 1434 dias",
-   "segundos": 1.09
+   "resposta": "RD-80 em 1431 dias; Parsivel² em 781 dias; pluviômetro da estação em 1434 dias",
+   "segundos": 0.4
   },
   {
    "pergunta": "Quando cada instrumento funcionou?",
    "resposta": "729 dias com todos funcionando ao mesmo tempo; a báscula mudou de 0,254 para 0,203 mm",
-   "segundos": 0.05
+   "segundos": 0.03
   },
   {
    "pergunta": "O NetCDF diz o mesmo que o bruto?",
-   "resposta": "RD-80 27258 de 27258 minutos iguais ao bruto; Parsivel² 26958 de 26958 minutos iguais ao bruto; pluviômetro da estação 26895 de 26895 minutos iguais ao bruto; a chuva do RD-80, refeita das contagens, sai idêntica",
-   "segundos": 25.9
+   "resposta": "RD-80 27258 de 27258 minutos iguais ao bruto; Parsivel² 27525 de 27525 minutos iguais ao bruto; pluviômetro da estação 26895 de 26895 minutos iguais ao bruto; a chuva do RD-80, refeita das contagens, sai idêntica",
+   "segundos": 15.17
   },
   {
    "pergunta": "Que eventos de chuva houve?",
-   "resposta": "927 eventos de 1 mm ou mais, 467 com os três instrumentos inteiros",
-   "segundos": 0.37
+   "resposta": "927 eventos de 1 mm ou mais, 469 com os três instrumentos inteiros",
+   "segundos": 0.45
   },
   {
    "pergunta": "Os relógios batem?",
-   "resposta": "RD-80 e Parsivel²: mediana de 0 min em 471 eventos; RD-80 e pluviômetro da estação: mediana de 0 min em 496 eventos; Parsivel² e pluviômetro da estação: mediana de 0 min em 314 eventos; 0 eventos com um relógio errado",
-   "segundos": 0.81
+   "resposta": "RD-80 e Parsivel²: mediana de 0 min em 473 eventos; RD-80 e pluviômetro da estação: mediana de 0 min em 496 eventos; Parsivel² e pluviômetro da estação: mediana de 0 min em 314 eventos; 0 eventos com um relógio errado",
+   "segundos": 0.84
   },
   {
    "pergunta": "Os instrumentos concordam?",
-   "resposta": "RD-80 / Parsivel²: 1,08 em 490 eventos; RD-80 / pluviômetro: 0,87 em 313 eventos em que o Parsivel² confirma o pluviômetro",
-   "segundos": 1.29
+   "resposta": "RD-80 / Parsivel²: 1,08 em 492 eventos; RD-80 / pluviômetro: 0,87 em 313 eventos em que o Parsivel² confirma o pluviômetro",
+   "segundos": 1.33
   },
   {
    "pergunta": "O que o Parsivel² mediu enquanto não mandava dado?",
@@ -5101,51 +5156,56 @@
   {
    "pergunta": "O RD-80 passa no teste do fabricante?",
    "resposta": "17 eventos servem para o teste do fabricante, e 11 ficam dentro de 15%",
-   "segundos": 0.08
+   "segundos": 0.13
   },
   {
    "pergunta": "Os espectros de gotas concordam?",
    "resposta": "o RD-80 conta, em relação ao Parsivel²: 0,5 a 2,5 mm/h, 93% das gotas até 1 mm e 118% das de 1,5 a 4 mm; 50 ou mais mm/h, 8% das gotas até 1 mm e 105% das de 1,5 a 4 mm; a falta das pequenas cresce com a chuva (tempo morto)",
-   "segundos": 0.3
+   "segundos": 0.41
   },
   {
    "pergunta": "Quem errou, e por quê?",
    "resposta": "512 eventos em que todos concordam, 349 com divergência; RD-80 suspeito em 16; pluviômetro da estação suspeito em 330",
-   "segundos": 0.95
+   "segundos": 1.42
   },
   {
    "pergunta": "O RD-80 marcou chuva sozinho?",
    "resposta": "794 minutos com o padrão eletrônico, em 57 episódios, somam 458,5 mm de chuva que não houve; 30 dos episódios têm outro aparelho perdendo ou voltando a ter dado a até 5 min (ao acaso seriam 0,3%); 578 minutos de outros tipos",
-   "segundos": 0.08
+   "segundos": 0.06
+  },
+  {
+   "pergunta": "O RD-80 gravou zeros com o sensor parado?",
+   "resposta": "de 2026-01-17 12:46 a 2026-01-20 12:32, 72 h com 0 gotas; de 2026-05-12 22:25 a 2026-05-19 12:31, 158 h com 5 gotas; o maior trecho sem gota confirmado seco tem 25 h",
+   "segundos": 0.0
   },
   {
    "pergunta": "Choveu mesmo quando só o RD-80 viu?",
    "resposta": "o ar esfriou 1 °C ou mais em 84% desses eventos, em 88% dos de chuva confirmada e em 36% das horas secas: 92% deles foram chuva (95%: 76% a 108%)",
-   "segundos": 0.19
+   "segundos": 0.25
   },
   {
    "pergunta": "O vento explica a diferença?",
    "resposta": "RD-80 / Parsivel² por classe de vento: até 1 m/s 1,04, 1 a 2 m/s 1,06, 2 a 4 m/s 1,03",
-   "segundos": 0.22
+   "segundos": 0.26
   },
   {
    "pergunta": "O que muda sem os minutos marcados?",
    "resposta": "tirar os minutos marcados muda no máximo 460,2 mm do RD-80",
-   "segundos": 0.6
+   "segundos": 0.63
   },
   {
    "pergunta": "Alguém está perdendo a calibração?",
    "resposta": "a escala de diâmetro entre os disdrômetros vai de 0,940 a 0,972",
-   "segundos": 0.22
+   "segundos": 0.31
   },
   {
    "pergunta": "Em que meses cada um serve?",
-   "resposta": "RD-80: 41 meses apto, 6 meses sem evidência, 1 mês não usar, 1 mês com ressalva; Parsivel²: 23 meses apto, 20 meses sem dado, 6 meses sem evidência; pluviômetro da estação: 22 meses apto, 16 meses não usar, 6 meses sem evidência, 5 meses com ressalva",
-   "segundos": 0.81
+   "resposta": "RD-80: 40 meses apto, 6 meses sem evidência, 2 meses com ressalva, 1 mês não usar; Parsivel²: 23 meses apto, 20 meses sem dado, 6 meses sem evidência; pluviômetro da estação: 22 meses apto, 16 meses não usar, 6 meses sem evidência, 5 meses com ressalva",
+   "segundos": 1.04
   }
  ],
  "resumo": {
-  "texto": "Foram 927 eventos de chuva de 1 mm ou mais, 467 deles medidos por inteiro pelos três instrumentos. Nos 313 em que o Parsivel² e o pluviômetro concordam, o RD-80 somou 2% a mais que o Parsivel² (95%: razão de 1,01 a 1,03) e 13% a menos que o pluviômetro (de 0,86 a 0,89). O RD-80 marcou 458,5 mm que não caíram, em 794 minutos com um padrão eletrônico que acompanha falhas de energia; 366,6 mm foram em 09/2023. O pluviômetro da estação foi o suspeito em 330 eventos, em 324 deles por estar entupido, entre 22/12/2023 e 17/06/2025. O RD-80 perde gotas pequenas na chuva forte: das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h e 50% acima de 10 mm/h. No teste de campo do fabricante, 6 de 9 eventos ficaram dentro de 15%. Meses em que o dado não deve ser usado como está: 1 do RD-80 e 16 do pluviômetro da estação. A chuva por basculada do pluviômetro passou de 0,254 para 0,203 mm em 06/2025. Há 16 recomendações esperando a decisão de uma pessoa.",
+  "texto": "Foram 927 eventos de chuva de 1 mm ou mais, 469 deles medidos por inteiro pelos três instrumentos. Nos 313 em que o Parsivel² e o pluviômetro concordam, o RD-80 somou 2% a mais que o Parsivel² (95%: razão de 1,01 a 1,03) e 13% a menos que o pluviômetro (de 0,86 a 0,89). O RD-80 marcou 458,5 mm que não caíram, em 794 minutos com um padrão eletrônico que acompanha falhas de energia; 366,6 mm foram em 09/2023. O RD-80 também gravou 230 h de zeros com o sensor, ao que tudo indica, parado, de 17/01 a 20/01/2026 e de 12/05 a 19/05/2026: é falta de dado, e não seca. O pluviômetro da estação foi o suspeito em 330 eventos, em 324 deles por estar entupido, entre 22/12/2023 e 17/06/2025. O RD-80 perde gotas pequenas na chuva forte: das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h e 50% acima de 10 mm/h. No teste de campo do fabricante, 6 de 9 eventos ficaram dentro de 15%. Meses em que o dado não deve ser usado como está: 1 do RD-80 e 16 do pluviômetro da estação. A chuva por basculada do pluviômetro passou de 0,254 para 0,203 mm em 06/2025. Há 18 recomendações esperando a decisão de uma pessoa.",
   "autor": "regras"
  }
 }

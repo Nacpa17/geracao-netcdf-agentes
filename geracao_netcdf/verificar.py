@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from geracao_netcdf import VERSAO, auditoria as AU, coleta as C
+from geracao_netcdf import VERSAO, autoconferencia as AC, coleta as C
 
 OK, AVISO, ERRO = "ok", "aviso", "erro"
 MB_POR_DIA = 2.0               # brutos, NetCDFs e figuras dos três aparelhos (medido em 12/2026)
@@ -96,13 +96,13 @@ def _ftp(agora: pd.Timestamp) -> list[Item]:
         try:
             entradas = C.listar(C.BASE + pasta)
         except OSError as e:
-            itens.append(Item(ERRO, AU.NOME[ap], f"índice {pasta}: {e}"))
+            itens.append(Item(ERRO, AC.NOME[ap], f"índice {pasta}: {e}"))
             continue
         if ap == "parsivel2":
             datas = [b.modificado for b in C.blocos_parsivel2(entradas) if b.modificado]
         else:
             datas = [e.modificado for e in entradas if e.modificado]
-        itens.append(Item(OK if datas else ERRO, AU.NOME[ap],
+        itens.append(Item(OK if datas else ERRO, AC.NOME[ap],
                           f"{len(datas)} arquivo(s) em {pasta}, o último de "
                           f"{pd.Timestamp(max(datas)):%d/%m/%Y %H:%M} UTC" if datas else
                           f"nenhum arquivo reconhecido em {pasta}: o índice mudou de formato?"))
@@ -149,7 +149,7 @@ def _agendamento() -> Item:
 
 
 def _ultima_rodada(saida: Path, agora: pd.Timestamp) -> Item:
-    p = saida / "auditoria.json"
+    p = saida / "conferencia.json"
     if not p.exists():
         return Item(AVISO, "Última rodada", "nenhuma ainda nesta pasta")
     aud = json.loads(p.read_text(encoding="utf-8"))
@@ -157,14 +157,27 @@ def _ultima_rodada(saida: Path, agora: pd.Timestamp) -> Item:
     horas = (agora - quando).total_seconds() / 3600
     return Item(OK if horas < 30 else AVISO, "Última rodada",
                 f"{quando:%d/%m/%Y %H:%M} UTC, {aud['alertas']} alerta(s)"
-                + ("" if horas < 30 else f"; há {AU._ha(horas)}: a rotina diária parou?"))
+                + ("" if horas < 30 else f"; há {AC._ha(horas)}: a rotina diária parou?"))
+
+
+def _ultima_auditoria(saida: Path, agora: pd.Timestamp) -> Item:
+    """O segundo agente: rodou depois do primeiro, e o que ele achou."""
+    p = saida / "validacao" / "auditoria.json"
+    if not p.exists():
+        return Item(AVISO, "Auditoria", "o segundo agente ainda não rodou nesta pasta")
+    aud = json.loads(p.read_text(encoding="utf-8"))
+    quando = pd.Timestamp(aud["quando_utc"])
+    horas = (agora - quando).total_seconds() / 3600
+    ruins = sum(x["parecer"] in ("não confere", "sem NetCDF") for x in aud["dias"].values())
+    return Item(OK if horas < 30 and not ruins else AVISO, "Auditoria", f"{quando:%d/%m/%Y %H:%M} UTC, " + (
+        f"{ruins} arquivo(s) sem fechar" if ruins else "tudo confere com o bruto") + ("" if horas < 30 else f"; há {AC._ha(horas)}: o auditor parou?"))
 
 
 def verificar(dados: str | Path, saida: str | Path, config_email: str | None = None,
               agora: pd.Timestamp | None = None) -> list[Item]:
     agora = agora if agora is not None else pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
     return [*_programas(), *_pastas(Path(dados), Path(saida)), *_ftp(agora), _email(config_email),
-            _agendamento(), _ultima_rodada(Path(saida), agora)]
+            _agendamento(), _ultima_rodada(Path(saida), agora), _ultima_auditoria(Path(saida), agora)]
 
 
 def texto(itens: list[Item]) -> str:

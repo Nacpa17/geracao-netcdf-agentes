@@ -16,7 +16,7 @@ from __future__ import annotations
 import numpy as np
 
 BITS = {"test_button": 16, "noise": 32, "electronic_pattern": 64}        # bits 5, 6 e 7
-# limites usados também pela auditoria diária, com qualquer esquema
+# limites usados também pela conferência diária do gerador, com qualquer esquema
 RUIDO = {"min_fraction": 1.0, "rain_rate_mm_h": 0.1, "dry_minutes": 5}
 PADRAO = {"class_20_min": 25, "ratio_to_18_and_19": 5, "class_20_per_burst": 29.5, "class_6_per_burst": 11}
 

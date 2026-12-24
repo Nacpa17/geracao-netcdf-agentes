@@ -1,4 +1,4 @@
-"""Aviso por e-mail quando a auditoria do ATTO-Campina dá alerta.
+"""Aviso por e-mail quando a rotina do ATTO-Campina dá alerta.
 
 A configuração fica FORA do repositório, num JSON (padrão
 ~/.config/atto-campina/email.json, ou o caminho em ATTO_EMAIL_CONFIG):
@@ -32,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-from geracao_netcdf.auditoria import ALERTA, NOME, Achado, _e_dia
+from geracao_netcdf.autoconferencia import ALERTA, NOME, Achado, _e_dia
 
 PADRAO = Path.home() / ".config" / "atto-campina" / "email.json"
 # com folga: a rotina roda todo dia no mesmo horário, e uns segundos a menos que 24 h (ou que
@@ -141,7 +141,7 @@ def _texto(partes: list[tuple[str, list[str]]], titulo: str, relatorio_md: str) 
     for secao, itens in partes:
         if itens:
             linhas += ["", f"{secao}:", *itens]
-    linhas += ["", "Relatório completo da auditoria:", "", relatorio_md,
+    linhas += ["", "Relatório completo da conferência:", "", relatorio_md,
                "", "-- ", "Mensagem automática do geracao_netcdf (atto-campina)."]
     return "\n".join(linhas)
 
@@ -237,5 +237,5 @@ def avisar(achados: list[Achado], titulo: str, relatorio_md: str, estado: dict, 
 
 def testar(cfg: dict, smtp=None) -> None:
     enviar(montar("teste do aviso por e-mail", "Teste do aviso por e-mail do geracao_netcdf "
-                  "(atto-campina). Se esta mensagem chegou, os alertas da auditoria também vão chegar.",
+                  "(atto-campina). Se esta mensagem chegou, os alertas também vão chegar.",
                   cfg), cfg, smtp=smtp)

@@ -19,7 +19,7 @@ Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias. Nenhum
 python scripts/esquema_rd80_proposta_arm.py geracao_netcdf/aparelhos/rd80/netCDF_info.json aprovado.json --itens A1 A2 A4 Q4
 ```
 
-**Como ligar na rotina, depois da aprovação:** `atto-campina --ontem --proposta`, ou `ATTO_PROPOSTA=sim`, ou `instalar.sh --proposta`. Os dias já feitos são refeitos sozinhos quando o esquema muda. Sem a opção, a rotina continua com o esquema do grupo.
+**Como ligar na rotina, depois da aprovação:** `atto-campina --ontem --proposta`, ou `ATTO_PROPOSTA=sim`, ou `instalar.sh --proposta`. Quando o esquema muda, a rotina refaz os últimos 10 dias; para os mais antigos, rode uma vez `atto-campina --de ... --ate ... --proposta`. Sem a opção, a rotina continua com o esquema do grupo.
 
 ## Resumo
 
@@ -128,7 +128,7 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 - **Proposta, já no esquema:** um teste novo (bit 6, avaliação "Indeterminate"): gotas só na classe 1, sem chuva de 0,1 mm/h ou mais a até 5 minutos.
 - **Com o anemômetro da estação** ([validação](validacao.md)): longe de qualquer chuva, com o Parsivel² sem nenhuma partícula, o RD-80 contou alguma gota em 6% dos minutos com vento até 1 m/s e em 12% com 1 a 2 m/s, 80% delas na menor classe. No acumulado isso quase não pesa.
 - **O que o teste marca em quatro anos:** 77.437 minutos, 3,8% do total, que somam 3,6 mm. Quando o Parsivel² tinha dado, ele viu alguma partícula a até 5 minutos em só 0,7% deles. De dia são 6% dos minutos, e à noite, 2,3%.
-- **Não é só vento:** em 13 dias o ruído durou 2 horas ou mais, com dezenas de gotas por minuto. Onze deles são de novembro de 2024 (06, 09 e 10) e de maio de 2026 (05 a 12). Alguma coisa encostava no cone ou vibrava perto dele. A auditoria diária passou a avisar.
+- **Não é só vento:** em 13 dias o ruído durou 2 horas ou mais, com dezenas de gotas por minuto. Onze deles são de novembro de 2024 (06, 09 e 10) e de maio de 2026 (05 a 12). Alguma coisa encostava no cone ou vibrava perto dele. A conferência diária passou a avisar.
 - **Pedido ao grupo:** aprovar o bit, e ver no caderno de campo o que houve em maio de 2026.
 
 ### Q3. Tempo morto
@@ -156,7 +156,7 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 - **Por que não é chuva:** nenhuma chuva repete as 20 contagens, nem enche a última classe e deixa vazias as duas anteriores. Nos 313 minutos com o padrão em que o Parsivel² tinha dado, ele marcou zero.
 - **Por que parece energia:** em 30 dos 57 episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até 5 minutos. Por acaso seriam 0,3% dos minutos.
 - **Quanto pesa:** 794 minutos e 458,5 mm de dezembro de 2022 a dezembro de 2026, 5,8% da chuva do RD-80. Em setembro de 2023, 366,6 dos 441 mm do mês. De março de 2020 a novembro de 2022, outros 100 minutos e 57 mm, 54 deles em 01/05/2021.
-- **Hoje:** a auditoria diária avisa, o NetCDF guarda as contagens como vieram, e o chat, o painel e o relatório da semana dizem quanto do total do RD-80 é falso.
+- **Hoje:** a conferência diária avisa, o NetCDF guarda as contagens como vieram, e o chat, o painel e o relatório da semana dizem quanto do total do RD-80 é falso.
 - **Proposta, já no esquema:** um teste novo em `qc_number_detected_particles` (bit 7, avaliação "Bad"): 25 ou mais gotas na classe 20, pelo menos 5 vezes a soma das classes 18 e 19, e 11 ou mais na classe 6 por repetição.
 - **Conferido:** nos quatro anos, o arquivo da proposta marca 794 minutos, os mesmos que o validador acha com uma regra escrita à parte.
 - **Pedido ao grupo:** aprovar o bit, e conferir no caderno de campo as quedas de energia de setembro de 2023.

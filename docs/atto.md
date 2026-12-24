@@ -1,6 +1,6 @@
-# ATTO-Campina: o agente que busca, processa, audita e avisa
+# ATTO-Campina: dois agentes, um que gera e outro que audita
 
-Versão 1.14.0, 24/12/2026.
+Versão 1.15.0, 24/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -17,7 +17,8 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 |---|---|---|
 | Buscar o bruto, gerar o NetCDF | `atto-campina` ([`atto.py`](../geracao_netcdf/atto.py), [`coleta.py`](../geracao_netcdf/coleta.py)) | pronto: RD-80, Parsivel² e estação meteorológica; com `--aparelhos`, também o Picarro, o MAAP, o campo elétrico e o GNSS ([`outros_aparelhos.md`](outros_aparelhos.md)) |
 | Rastrear | `atto-campina --rastrear arquivo.nc` ([`rastrear.py`](../geracao_netcdf/rastrear.py)) | pronto: do NetCDF ao bruto e à URL, refazendo a conta |
-| Auditar | [`auditoria.py`](../geracao_netcdf/auditoria.py) | pronto |
+| Auditar | `atto-campina-validar --ontem` ([`validacao/auditor.py`](../geracao_netcdf/validacao/auditor.py)): um segundo agente, que não usa o código, o bruto nem as anotações do primeiro | pronto ([`validacao.md`](validacao.md)) |
+| Validar os instrumentos | `atto-campina-validar` ([`validacao/`](../geracao_netcdf/validacao)): o mesmo agente, uma vez por mês | pronto ([`validacao.md`](validacao.md)) |
 | Avisar por e-mail | [`aviso.py`](../geracao_netcdf/aviso.py), `atto-campina --avisar` | pronto; falta a conta de e-mail e a máquina que vai rodar |
 | Figuras e relatório da semana | [`figuras.py`](../geracao_netcdf/figuras.py), [`relatorio_semanal.py`](../geracao_netcdf/relatorio_semanal.py), `atto-campina --semana` | pronto: PDF de duas páginas com os três aparelhos |
 | Rodar num Linux, com `pip` e sem GPU | [`implantacao/instalar.sh`](../implantacao/instalar.sh), `atto-campina --verificar` | pronto; falta a máquina |
@@ -32,18 +33,19 @@ curl -fsSLO https://raw.githubusercontent.com/Nacpa17/geracao-netcdf-agentes/mai
 bash instalar.sh                       # ou --pasta /dados/atto, --cron, --sem-painel, --remover
 ```
 
-Sem root e sem GPU. O script cria um ambiente Python próprio, instala o pacote do GitHub, deixa um modelo da configuração do e-mail em `~/.config/atto-campina/` e agenda quatro coisas, pelo systemd do usuário (ou pelo cron, com `--cron`):
+Sem root e sem GPU. O script cria um ambiente Python próprio, instala o pacote do GitHub, deixa um modelo da configuração do e-mail em `~/.config/atto-campina/` e agenda cinco coisas, pelo systemd do usuário (ou pelo cron, com `--cron`):
 
 | Quando | O quê |
 |---|---|
 | todo dia, 11:00 UTC (08:00 em Brasília) | `atto-campina --ontem --avisar` |
+| todo dia, 11:15 UTC | `atto-campina-validar --ontem --avisar`, a [auditoria](validacao.md) do segundo agente |
 | segunda-feira, 11:30 UTC | `atto-campina --semana --avisar`, o relatório da semana |
 | dia 2 do mês, 12:30 UTC | `atto-campina-validar --avisar`, a [validação](validacao.md) dos instrumentos |
 | sempre | o painel em `http://localhost:8501`, só para a própria máquina |
 
-Com `--proposta`, a rotina usa o esquema da [proposta para o grupo](decisoes_do_grupo.md), com as marcas de qualidade e a correção do tempo morto. Só ligue depois que o grupo aprovar: os dias já feitos são refeitos com o esquema novo.
+Com `--proposta`, a rotina usa o esquema da [proposta para o grupo](decisoes_do_grupo.md), com as marcas de qualidade e a correção do tempo morto. Só ligue depois que o grupo aprovar. A rotina refaz com o esquema novo os últimos 10 dias; para os mais antigos, rode uma vez `atto-campina --de 2022-12-01 --ate 2026-12-22 --proposta`, com as datas que quiser.
 
-Rodar de novo atualiza o pacote e o agendamento, sem mexer nos dados. No fim, ele roda o `atto-campina --verificar`, que confere a máquina: versão do Python e dos pacotes, espaço em disco, relógio contra o do servidor, FTP, e-mail, agendamento e a última rodada.
+Rodar de novo atualiza o pacote e o agendamento, sem mexer nos dados. No fim, ele roda o `atto-campina --verificar`, que confere a máquina: versão do Python e dos pacotes, espaço em disco, relógio contra o do servidor, FTP, e-mail, agendamento, a última rodada e a última auditoria.
 
 Sem o instalador, `pip install "geracao-netcdf[painel] @ git+https://github.com/Nacpa17/geracao-netcdf-agentes"` traz os mesmos comandos:
 
@@ -53,7 +55,8 @@ atto-campina --de 2024-01-01 --ate 2024-01-31         # um período
 atto-campina --semana 2026-W50                        # relatório de uma semana, em PDF
 atto-campina --rastrear netcdf_atto/rd80/arquivo.nc   # de onde veio este NetCDF
 atto-campina --verificar                              # a máquina está pronta?
-atto-campina-validar --saida netcdf_atto              # compara os três aparelhos e recomenda
+atto-campina-validar --ontem --avisar                 # o segundo agente audita os arquivos novos
+atto-campina-validar --saida netcdf_atto              # e compara os três aparelhos entre si
 atto-campina-painel --saida netcdf_atto               # painel no navegador
 ```
 
@@ -76,11 +79,15 @@ O `atto-campina --ontem --avisar` faz, para cada aparelho:
 1. **Coleta:** baixa do FTP só o que ainda não tem, num espelho das pastas do servidor (`dados_atto/`), com até 4 conexões e 4 tentativas por arquivo. Anota no `manifesto.jsonl` a URL, a data no servidor, o tamanho e o SHA-256 de cada bruto. Se o servidor não responde, usa o que já está no espelho e avisa.
 2. **Escolhe os dias:** ontem e os anteriores que ainda não estão completos (10 dias por padrão, `--recuperar`). Se a máquina ficou desligada, ele volta até o último dia com dado, no máximo 120. O `estado.json` guarda o livro dos dias; um dia só é refeito se os brutos mudaram.
 3. **Gera o NetCDF diário** no padrão ARM, com o SHA-256 dos brutos no atributo `input_sha256`. Um NetCDF que o validador reprova não substitui o bom: vai para `<aparelho>/reprovados/`.
-4. **Audita** (tabela abaixo), sem modelo de linguagem.
+4. **Confere o próprio trabalho** (tabela abaixo), sem modelo de linguagem. Não é a auditoria: essa é do segundo agente.
 5. **Faz as figuras** do dia, do período e dos últimos dias.
 6. **Avisa por e-mail**, com `--avisar`: uma vez por ocorrência.
 
-A saída fica em `netcdf_atto/`: os NetCDFs por aparelho, `figuras/`, `relatorios/`, `auditoria.json`, `AUDITORIA.md` (alertas primeiro, depois o que ainda está por chegar), `estado.json` e `logs/`. Códigos de saída: 0 sem alertas, 1 com alertas, 2 erro na chamada. Uma trava impede duas rodadas ao mesmo tempo na mesma pasta.
+A saída fica em `netcdf_atto/`: os NetCDFs por aparelho, `figuras/`, `relatorios/`, `conferencia.json`, `CONFERENCIA.md` (alertas primeiro, depois o que ainda está por chegar), `estado.json` e `logs/`. Códigos de saída: 0 sem alertas, 1 com alertas, 2 erro na chamada. Uma trava impede duas rodadas ao mesmo tempo na mesma pasta.
+
+Quinze minutos depois, `atto-campina-validar --ontem --avisar` audita o que ficou pronto: baixa o bruto de novo, refaz todas as variáveis com código próprio e dá o parecer de cada arquivo ([`validacao.md`](validacao.md)). São dois processos separados, e o segundo roda mesmo que o primeiro falhe.
+
+O que o gerador confere no próprio trabalho:
 
 | Conferência | Como | Nível quando falha |
 |---|---|---|
@@ -153,7 +160,7 @@ O logger grava o telegrama do Parsivel² com um campo por linha (`01:0000.597`, 
 - **Coerência:** a intensidade calculada do espectro dá 0,976 vez a do aparelho; a refletividade fica 0,56 dB abaixo.
 - **NetCDF:** 46 variáveis no modelo do `ld.b1` da ARM, nota 100 no esquema e no padrão ARM 1.3.
 - **Blocos brutos:** desde agosto de 2026, o dado só chega em blocos de vários dias (`Parsivel/*.gz`, mais de 200 MB descompactados). O bloco é lido aos pedaços e dividido por dia, com um inventário. No dia 25/08/2026, que existe dos dois jeitos, o dia tirado do bloco é igual ao arquivo diário do grupo nos 1440 minutos.
-- **Aparelho trocado:** o número de série é 390637 em janeiro de 2024 e 452948 em agosto de 2026. O NetCDF grava o do dia, e a auditoria avisa quando muda.
+- **Aparelho trocado:** o número de série é 390637 em janeiro de 2024 e 452948 em agosto de 2026. O NetCDF grava o do dia, e a conferência avisa quando muda.
 
 ### Estação meteorológica: criada por fichas
 
@@ -201,7 +208,7 @@ As cores (RD-80 azul, Parsivel² laranja, estação verde) foram conferidas para
 `atto-campina-painel --saida netcdf_atto` abre no navegador, só para a própria máquina. Com `--rede`, ele atende o laboratório inteiro; como não tem senha, qualquer pessoa da rede pode então ver os dados e registrar decisões. `--porta` troca a 8501.
 
 - **Situação:** o último dia de cada aparelho, os alertas e o que ainda está por chegar.
-- **Abas:** as figuras; a disponibilidade, um calendário com quanto de cada dia tem dado; os relatórios da semana; a validação, onde se aceita ou recusa cada recomendação, uma a uma ou pela planilha; a tabela diária com os NetCDFs para baixar; a auditoria; e o chat.
+- **Abas:** as figuras; a disponibilidade, um calendário com quanto de cada dia tem dado; os relatórios da semana; a validação, onde se aceita ou recusa cada recomendação, uma a uma ou pela planilha; a tabela diária com os NetCDFs para baixar; a auditoria do segundo agente, com o que o gerador conferiu logo abaixo; e o chat.
 
 O chat responde a partir da tabela diária, da auditoria e da validação, e diz quando a resposta não está nos dados:
 
@@ -231,4 +238,4 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 - **Energia do sítio:** as quedas de setembro de 2023, em que o RD-80 marcou 367 mm que não caíram.
 - **Modelo na máquina (opcional):** `ollama pull qwen2.5-coder:7b` (4,7 GB, sem treino e sem placa de vídeo) para o segundo leitor da descrição de um formato novo. Sem ele, o agente segue só com as regras; a rotina diária não usa modelo.
 - **Outros aparelhos do FTP:** o Picarro, o MAAP, o campo elétrico e o GNSS já têm NetCDF, e o grupo decide quais entram na rotina ([`outros_aparelhos.md`](outros_aparelhos.md)). O ceilômetro e o MRR precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
-- **As decisões:** as 16 recomendações da validação e os pontos do arquivo NetCDF, na [folha de decisões](folha_de_decisoes.md).
+- **As decisões:** as 18 recomendações da validação e os pontos do arquivo NetCDF, na [folha de decisões](folha_de_decisoes.md).

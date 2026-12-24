@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from geracao_netcdf import atto, auditoria as AU, chat_dados as CD, relatorio_semanal as RS
+from geracao_netcdf import atto, autoconferencia as AC, chat_dados as CD, relatorio_semanal as RS
 from geracao_netcdf.aparelhos import caminho_do_aparelho, carregar
 from geracao_netcdf.aparelhos.rd80 import qualidade as Q
 from geracao_netcdf.esquema import carregar_constantes, carregar_esquema
@@ -166,12 +166,12 @@ def test_aviso_de_ruido_persistente():
     c = carregar_constantes(PASTA / "variables_info.json")
     t = pd.DataFrame(0, index=pd.date_range("2026-05-08", periods=1440, freq="min"), columns=c["drop_col"])
     t.iloc[100:219, 0] = 40
-    assert AU.ruido_persistente(t, c) == []                            # 119 minutos: ainda não
+    assert AC.ruido_persistente(t, c) == []                            # 119 minutos: ainda não
     t.iloc[219, 0] = 40
-    a, = AU.ruido_persistente(t, c, "2026-05-08")
+    a, = AC.ruido_persistente(t, c, "2026-05-08")
     assert (a.nivel, a.codigo, a.detalhes["minutos"]) == ("aviso", "RUIDO", 120)
     t.iloc[100:400, 0] = 4                                             # vento: poucas gotas por minuto
-    assert AU.ruido_persistente(t, c) == []
+    assert AC.ruido_persistente(t, c) == []
 
 
 def test_instalador_liga_a_proposta_so_na_rotina():

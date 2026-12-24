@@ -56,6 +56,10 @@ def fatos(r: dict) -> list[str]:
         pior = max(g["por_mes"].items(), key=lambda x: x[1]["mm"])
         f.append(f"O RD-80 marcou {n(g['mm'])} mm que não caíram, em {g['minutos']} minutos com um padrão eletrônico que acompanha falhas de energia"
                  + (f"; {n(pior[1]['mm'])} mm foram em {pior[0][5:]}/{pior[0][:4]}." if len(g["por_mes"]) > 1 else "."))
+    mu = (r.get("mudo") or {}).get("trechos") or []
+    if mu:
+        quais = _lista([f"de {x['de'][8:10]}/{x['de'][5:7]} a {x['ate'][8:10]}/{x['ate'][5:7]}/{x['ate'][:4]}" for x in mu])
+        f.append(f"O RD-80 também gravou {n(sum(x['horas'] for x in mu), 0)} h de zeros com o sensor, ao que tudo indica, parado, {quais}: é falta de dado, e não seca.")
     for a, causas in sorted(inv["suspeitos"].items(), key=lambda x: -sum(x[1].values())):
         total = sum(causas.values())
         causa, vezes = max(causas.items(), key=lambda x: x[1])

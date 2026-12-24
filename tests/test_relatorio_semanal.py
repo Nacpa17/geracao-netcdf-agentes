@@ -50,7 +50,7 @@ def test_pdf_da_semana(pastas, capsys):
 def test_situacao_de_cada_aparelho(pastas):
     _, saida = pastas
     _, dias = RS.semana("2024-W03", HOJE)
-    achados = [atto.AU.Achado("parsivel2", atto.AU.ESPERA, "AGUARDANDO", "", f"{d:%Y-%m-%d}") for d in dias]
+    achados = [atto.AC.Achado("parsivel2", atto.AC.ESPERA, "AGUARDANDO", "", f"{d:%Y-%m-%d}") for d in dias]
     s = RS.resumir(saida, "2024-W03", dias, ["rd80", "parsivel2"], achados)
     assert {a.nome: a.situacao for a in s.aparelhos.values()} == {"rd80": "falhas", "parsivel2": "espera"}
     assert s.aparelhos["rd80"].chuva_dia[0] is None and s.aparelhos["parsivel2"].cobertura[5] > 0

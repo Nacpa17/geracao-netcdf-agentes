@@ -18,7 +18,7 @@ Eles **não entram na rotina diária por padrão**: ela continua com o RD-80, o 
 
 ## Como saber que a leitura está certa
 
-Nenhum desses arquivos tem gabarito, e dois deles nem trazem os nomes das colunas. O que confirma a leitura são as contas que têm de fechar entre as próprias colunas. Elas ficam na ficha (`conferencias`) e são refeitas em todo dia gerado; se deixam de fechar, a auditoria avisa.
+Nenhum desses arquivos tem gabarito, e dois deles nem trazem os nomes das colunas. O que confirma a leitura são as contas que têm de fechar entre as próprias colunas. Elas ficam na ficha (`conferencias`) e são refeitas em todo dia gerado; se deixam de fechar, a conferência avisa.
 
 | Aparelho | Conta | Fecha em |
 |---|---|---|
@@ -48,7 +48,7 @@ O agente de aparelho novo (`aparelho-novo`) agora procura essas contas sozinho: 
 
 ### Medidor de campo elétrico
 
-- **A bateria de lítio do logger precisa ser trocada.** Ela estava em 0,5 V em 2023, 0,19 V em 2024 e 2,17 V em 2026, e abaixo de 2,7 V o relógio se perde quando falta energia. O NetCDF e a auditoria avisam.
+- **A bateria de lítio do logger precisa ser trocada.** Ela estava em 0,5 V em 2023, 0,19 V em 2024 e 2,17 V em 2026, e abaixo de 2,7 V o relógio se perde quando falta energia. O NetCDF e a conferência avisam.
 - Ele perde o registro da meia-noite todos os dias, e a umidade dentro da caixa subiu de 45% para 75%.
 - **Falta** levar o aparelho para a coleta automática: os arquivos estão numa pasta chamada `manual`, com 21 dias em três anos.
 

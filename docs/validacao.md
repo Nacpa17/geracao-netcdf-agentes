@@ -1,8 +1,13 @@
-# O agente validador
+# O segundo agente: audita todo dia e valida os instrumentos
 
-O primeiro agente busca o dado do ATTO-Campina, gera os NetCDFs e confere cada aparelho com ele mesmo. O segundo compara os três instrumentos entre si, descobre qual errou quando eles discordam e diz em que meses cada um serve. Ele segue a seção *Planned validation at ATTO Campina* do manual de gestão de dados do RD-80 do grupo (versão 5, de 05/11/2026).
+São dois agentes, para um não influenciar o outro. **Um faz:** busca o dado do ATTO-Campina e gera os NetCDFs (`atto-campina`). **O outro audita** (`atto-campina-validar`), e responde a duas perguntas:
+
+1. **O arquivo está certo?** Todo dia, ele confere cada NetCDF novo contra o bruto do servidor.
+2. **O instrumento está certo?** Uma vez por mês, ele compara os três instrumentos entre si, descobre qual errou quando eles discordam e diz em que meses cada um serve. Aqui ele segue a seção *Planned validation at ATTO Campina* do manual de gestão de dados do RD-80 do grupo (versão 5, de 05/11/2026).
 
 ```bash
+atto-campina-validar --ontem                           # a auditoria de todo dia
+atto-campina-validar --auditar --de 2024-01-01 --ate 2024-01-31
 atto-campina-validar                                   # tudo o que há em netcdf_atto
 atto-campina-validar --de 2024-01-01 --ate 2024-01-31
 atto-campina-validar --evento E0004                    # como ele chegou à conclusão de um evento, com a figura
@@ -13,14 +18,56 @@ atto-campina-validar --importar-folha decisoes.xlsx
 
 Não usa placa de vídeo nem modelo de linguagem, e leva cerca de 1 minuto para quatro anos de dados. Com `--llm`, um modelo escreve o resumo, e o texto só entra se todos os números dele estiverem no resultado.
 
+## A auditoria de todo dia
+
+O gerador roda às 8h, e o auditor, às 8h15, noutro processo. Se o gerador falhar ou atrasar, o auditor roda do mesmo jeito. Para cada arquivo novo ou refeito, ele:
+
+1. baixa o bruto do servidor por conta própria, em vez de usar a cópia do gerador;
+2. lê o bruto com um leitor escrito à parte e refaz **todas** as variáveis do arquivo: 26 do RD-80 (28 com o esquema da proposta), 46 do Parsivel² e 21 da estação, dos horários aos bits de qualidade;
+3. compara minuto a minuto, e aponta qualquer variável que não saiba conferir;
+4. compara com o que o próprio aparelho calculou, que não passou por nenhum dos dois agentes: a intensidade e a chuva do RD-80, o número de partículas e o número de série do Parsivel²;
+5. confere as unidades, as tabelas de classes, as faixas válidas, a posição do sítio e se o texto não fala de outro aparelho;
+6. grava o parecer. Só depois abre as anotações do gerador, e mostra onde os dois discordam;
+7. compara a chuva dos três aparelhos nos últimos 30 dias, com as regras da validação do mês. Um pluviômetro entupido aparece depois do terceiro evento, e não só no mês seguinte.
+
+O parecer de cada arquivo é **confere**, **não confere**, **sem NetCDF** (o servidor tem o dado, e o gerador não entregou) ou **não deu para conferir**. Ele fica em `validacao/auditoria.json` e `validacao/AUDITORIA.md`, e aparece no painel, no relatório da semana e no chat, ao lado do número. O e-mail só sai quando algo não fecha. O auditor nunca corrige nem apaga um arquivo.
+
+Se o servidor não responde, ele usa a cópia do gerador, diz isso no parecer e confere de novo no dia seguinte.
+
+### Como se sabe que um não influencia o outro
+
+| O que se quer evitar | O que impede | Teste |
+|---|---|---|
+| O mesmo erro de programa nos dois | o auditor não importa nada de leitura, física ou constantes do gerador | `test_o_validador_nao_usa_o_codigo_que_gera_o_dado` |
+| O mesmo download estragado nos dois | ele baixa o bruto de novo | `test_le_o_bruto_do_servidor_e_nao_a_copia_do_gerador` |
+| Acreditar no que o gerador diz | com as anotações do gerador trocadas por mentiras, o parecer tem de sair igual, letra por letra | `test_o_que_o_gerador_diz_nao_muda_o_parecer` |
+| Olhar a resposta antes de responder | as anotações só podem ser abertas com o parecer já gravado | `test_fecha_o_parecer_antes_de_abrir_as_anotacoes` |
+| O auditor mexer no que audita | ele só escreve na pasta `validacao/` | `test_so_escreve_na_pasta_dele` |
+
+**Ele acha o erro?** Os testes põem 21 tipos de erro no arquivo e 4 no próprio programa que gera: chuva 5% maior, tudo um minuto depois, hora local em vez de UTC, minutos apagados e inventados, classes trocadas, unidade errada, área do sensor errada, metade dos registros perdida. Ele acha os 25, diz em que variável e em que horário, e não culpa os outros dois arquivos. Um deles o gerador não tinha como ver: com a velocidade de queda 2% errada, a chuva continua certa, e só a água líquida, a refletividade e o espectro mudam.
+
+### O que ela achou em quatro anos
+
+De dezembro de 2022 a dezembro de 2026 são 3.646 arquivos e 5.127.580 minutos. **Todos conferem com o bruto, em todas as variáveis.** Os arquivos brutos usados foram comparados com os do servidor por sorteio: 269 baixados de novo, todos iguais byte a byte. Até chegar aí, a auditoria achou três coisas que ninguém tinha visto:
+
+- **Um dia tinha ficado de fora.** O Parsivel² tem 621 minutos de 16/07/2024 no servidor, com chuva, e a geração dos quatro anos tinha parado na véspera. O dia foi gerado, e a validação, refeita. O gerador não tinha como avisar: ninguém pediu aquele dia a ele.
+- **Chuva que não está em arquivo nenhum.** Quando o Parsivel² perde a comunicação, ele continua medindo, e o primeiro telegrama depois traz a média da falha toda. Em 11 falhas de mais de 28 horas, esse registro não cabe em nenhum dia, e quatro deles têm chuva. Dois batem com o RD-80 na falha inteira: 101,7 contra 106,2 mm (15 a 20/05/2024) e 52,0 contra 51,2 mm (17 a 26/10/2026). Os outros dois mostram o RD-80 errado: 19,5 mm contra os 272,0 mm da falsa chuva de setembro de 2023, e 84,8 mm contra zero em maio de 2026.
+- **Zeros que não são seca.** De 12 a 19/05/2026, com o sítio sem dado, o computador do RD-80 gravou 158 horas de zeros, com 5 gotas ao todo. O Parsivel² mediu 84,8 mm no mesmo tempo. Nada avisava: o arquivo diz que há dado em 100% dos minutos. O mesmo aconteceu, sem o Parsivel² para confirmar, de 17 a 20/01/2026 (72 horas). O segundo agente passou a procurar isso (protocolo 1.7).
+
+Também achou um erro de texto: os arquivos da estação explicavam o horário pelo "telegrama do Parsivel²". Corrigido, inclusive nos quatro aparelhos novos.
+
+Um pluviômetro entupido também não espera mais o fim do mês. Refeito dia a dia, o aviso de dezembro de 2023 sairia em 31/12, nove dias depois do primeiro evento perdido. O entupimento durou até junho de 2025.
+
+**O que ele não garante.** Os dois agentes nasceram no mesmo projeto. Se uma regra do manual foi mal entendida, os dois podem ter entendido errado do mesmo jeito. É por isso que ele também compara com o que o aparelho calculou, e que a validação do mês compara os instrumentos entre si. O Picarro, o MAAP, o campo elétrico e o GNSS, que estão fora da rotina, ainda não são auditados.
+
 ## Princípios
 
-- **Independente do gerador.** Se o gerador errar, o validador não pode errar junto. Ele lê os NetCDFs prontos com código próprio, refaz a chuva com fórmulas e tabelas digitadas à parte e compara com o arquivo bruto por outro leitor. Um teste (`test_o_validador_nao_usa_o_codigo_que_gera_o_dado`) impede qualquer importação do código de leitura e de física.
+- **Independente do gerador.** Se o gerador errar, o segundo agente não pode errar junto: código, tabelas, bruto e parecer são só dele (seção acima).
 - **Critérios antes dos resultados.** Todo limite está em [`protocolo.json`](../geracao_netcdf/validacao/protocolo.json), com o porquê. O arquivo foi para o repositório antes da primeira execução com dados novos, e cada mudança fica registrada com a versão, o motivo e se foi antes ou depois dessa execução.
 - **Nenhum dado é apagado ou corrigido.** O resultado sai com todos os minutos e com cada recorte.
 - **O agente recomenda, e uma pessoa decide.** Cada recomendação tem um código. A decisão, com nome, data e motivo, fica em `decisoes.jsonl`, volta em todo relatório seguinte e aparece ao lado do número no chat, no painel e no relatório da semana. A Portaria CNPq nº 3.004/2026 pede que a validação final seja de uma pessoa, e a última página do relatório tem o espaço para a assinatura. Para decidir todas de uma vez, há a [folha de decisões](folha_de_decisoes.md).
 
-## O que ele pergunta, em ordem
+## O que a validação do mês pergunta, em ordem
 
 1. Que produtos existem, e quando cada instrumento funcionou?
 2. O NetCDF diz o mesmo que o bruto? Sorteia dias e compara minuto a minuto, com as assinaturas SHA-256.
@@ -56,21 +103,22 @@ Depois ele testa as causas que existem para aquele instrumento, da mais específ
 
 ## Resultados de dezembro de 2022 a dezembro de 2026
 
-Rodada de 24/12/2026, com o protocolo 1.6, 1.431 dias de RD-80, 780 de Parsivel² e 1.434 da estação. O relatório está em [`benchmarks/results/validacao_2026-12-24/`](../benchmarks/results/validacao_2026-12-24/). Os números são os mesmos da rodada com o protocolo 1.5: nenhum dos 927 eventos, dos pareceres e das 16 recomendações mudou.
+Rodada de 24/12/2026, com o protocolo 1.7, 1.431 dias de RD-80, 781 de Parsivel² e 1.434 da estação. O relatório está em [`benchmarks/results/validacao_2026-12-24/`](../benchmarks/results/validacao_2026-12-24/). Os 927 eventos e as razões são os mesmos das rodadas com os protocolos 1.5 e 1.6. O que mudou foi o dia que faltava, com mais dois eventos medidos pelos três, e os zeros do RD-80, com mais duas recomendações e o mês de maio de 2026 com ressalva.
 
 | Pergunta | Resposta |
 |---|---|
-| O produto diz o mesmo que o bruto? | Sim, em todos os dias e minutos: 2.018.028 do RD-80, 1.079.283 do Parsivel² e 2.029.698 da estação |
-| Eventos | 927 de 1 mm ou mais, 467 medidos por inteiro pelos três |
+| O produto diz o mesmo que o bruto? | Sim, em todos os dias, minutos e variáveis: 2.018.028 minutos do RD-80, 1.079.854 do Parsivel² e 2.029.698 da estação |
+| Eventos | 927 de 1 mm ou mais, 469 medidos por inteiro pelos três |
 | RD-80 e Parsivel² | razão de 1,02 (95%: 1,01 a 1,03) nos 313 eventos em que o Parsivel² e o pluviômetro concordam; correlação de 0,997 |
 | RD-80 e pluviômetro | razão de 0,87 (0,86 a 0,89) nos mesmos eventos. O Parsivel² também fica abaixo do pluviômetro: 0,84 |
 | Teste do fabricante | 6 de 9 eventos dentro de 15%, com diferença mediana de −15% |
 | Relógios | nenhum evento com um relógio errado |
-| Parecer do RD-80 | 41 meses apto, 1 com ressalva, 1 a não usar como está, 6 sem chuva bastante para dizer |
+| Parecer do RD-80 | 40 meses apto, 2 com ressalva, 1 a não usar como está, 6 sem chuva bastante para dizer |
 
 O que ele achou:
 
 - **Chuva que não caiu no RD-80.** Em 794 minutos o aparelho gravou sempre as mesmas contagens (cerca de 29 gotas na classe 20, 13 na classe 6, 2 na 5 e 1 na 4), e isso soma 458,5 mm. Em setembro de 2023 foram 366,6 mm: o mês tem 441 mm no arquivo e 75 mm sem o padrão, contra 67 mm do pluviômetro, que mediu em 83% do mês. Em 30 dos 57 episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até 5 minutos, o que por acaso aconteceria em 0,3% dos minutos: tudo indica falha de energia. O padrão existe desde 2020 (outros 100 minutos e 57 mm até novembro de 2022).
+- **Zeros que não são seca no RD-80.** De 17 a 20/01/2026 e de 12 a 19/05/2026 ele gravou 230 horas de zeros, com o resto do sítio sem dado. O maior trecho sem uma gota que outro aparelho confirma seco tem 25 horas; esses têm 72 e 158. No segundo, o Parsivel² mediu 84,8 mm.
 - **O pluviômetro da estação ficou entupido de 22/12/2023 a 17/06/2025**, e só mediu um ou dois eventos depois de cada limpeza. Os primeiros sinais são de 11/12/2023. As limpezas aparecem no dado como basculadas sem chuva, em 12/11/2024, 11/02, 11/03 e 17/06/2025, sempre numa terça-feira de manhã. Na última, a báscula passou de 0,254 para 0,203 mm, o que parece ser a troca do aparelho, e ele não falhou mais. A referência mudou um pouco com isso: nos eventos confirmados, a razão do RD-80 com o pluviômetro foi de 0,86 (0,85 a 0,88) com o antigo e é de 0,89 (0,88 a 0,91) com o novo.
 - **Choveu mesmo.** Nos eventos de dia que só o RD-80 viu contra o pluviômetro, o ar esfriou 1 °C ou mais em 84% dos casos, perto dos 88% da chuva que os dois disdrômetros confirmam e longe dos 36% das horas secas.
 - **O RD-80 perde gotas pequenas na chuva forte.** Das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h, 50% entre 10 e 50 mm/h e 8% acima de 50 mm/h. Das de 1,5 a 4 mm, conta entre 105% e 127%, sem essa queda. É o tempo morto do sensor, e pesa no total: com a correção do fabricante, a chuva do RD-80 aumenta 11%, e ele passa de 0,87 para 0,97 do pluviômetro ([medida](../benchmarks/results/tempo_morto_2026-12-23/README.md), item Q3 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md)).
@@ -86,7 +134,7 @@ Rodar quatro anos de dados mostrou quatro erros do gerador, todos corrigidos na 
 - quando o Parsivel² gravava um intervalo curto, ao acertar o relógio, o minuto seguinte se perdia (14 dias);
 - o centro da última classe do Parsivel² era 24,0 mm, e é 24,5.
 
-E a auditoria diária agora procura o padrão eletrônico do RD-80 (um minuto é aviso, três ou mais no dia são alerta) e avisa quando um registro do Parsivel² cobre horas, com a chuva desse intervalo.
+E a conferência diária do gerador agora procura o padrão eletrônico do RD-80 (um minuto é aviso, três ou mais no dia são alerta) e avisa quando um registro do Parsivel² cobre horas, com a chuva desse intervalo.
 
 Na versão 1.14.0, o NetCDF do RD-80 pode marcar sozinho o padrão eletrônico, o botão de teste e o ruído. As marcas só entram com a opção `--proposta`, porque mudam o arquivo do grupo. Nos quatro anos, o arquivo marca 794 minutos, e o validador, com uma regra escrita à parte, acha os mesmos 794. Quando os arquivos trazem as marcas, o validador confere as duas contas e diz se há diferença.
 
@@ -150,19 +198,21 @@ Os limites foram ajustados só com janeiro de 2024, novembro e dezembro de 2026,
 
 A versão 1.6 veio dos defeitos postos de propósito, e não dos dados: um RD-80 com os diâmetros 12% maiores ficava 20% acima do pluviômetro e 40% acima do Parsivel², e, como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. Ela acrescenta o costume dos pares, a prova no próprio dado também quando a maioria não decide, a água que escorre entre pancadas, e deixa de usar como referência do mês um instrumento condenado nele. No teste, o costume de cada mês é medido fora dele, para o próprio defeito não entrar na conta.
 
-Nenhum critério de concordância mudou. As razões dos eventos confirmados são as mesmas nas execuções com a 1.4, a 1.5 e a 1.6: 1,02 entre o RD-80 e o Parsivel², 0,87 entre o RD-80 e o pluviômetro e 0,84 entre o Parsivel² e o pluviômetro, com um evento a mais desde a 1.5.
+A versão 1.7 veio da auditoria: zeros por 30 horas ou mais, com o resto do sítio sem dado, deixam de contar como tempo seco.
+
+Nenhum critério de concordância mudou. As razões dos eventos confirmados são as mesmas nas execuções com a 1.4, a 1.5, a 1.6 e a 1.7: 1,02 entre o RD-80 e o Parsivel², 0,87 entre o RD-80 e o pluviômetro e 0,84 entre o Parsivel² e o pluviômetro, com um evento a mais desde a 1.5.
 
 ## Limites
 
 - Concordância entre instrumentos mostra consistência, e não exatidão. Os três estão no mesmo sítio e podem errar juntos.
 - A distância entre eles, a altura e o que há em volta não estão registrados.
 - A causa apontada é a que os dados sustentam. Que o padrão eletrônico vem de falha de energia, e que as basculadas sem chuva são limpezas, só o caderno de campo confirma.
-- O Parsivel² não tem dado no FTP de 16/07/2024 a 13/04/2026. Nesse trecho só há dois instrumentos.
+- O Parsivel² não tem dado no FTP de 16/07/2024, às 10h21, a 14/04/2026. Nesse trecho só há dois instrumentos.
 
 ## O que depende do grupo
 
-- Decidir sobre as 16 recomendações da rodada, na [folha de decisões](folha_de_decisoes.md).
-- As datas de limpeza e de troca do pluviômetro, e as quedas de energia de setembro de 2023.
+- Decidir sobre as 18 recomendações da rodada, na [folha de decisões](folha_de_decisoes.md).
+- As datas de limpeza e de troca do pluviômetro, as quedas de energia de setembro de 2023 e o que houve com o sítio em janeiro e maio de 2026.
 - Se o NetCDF deve ganhar as marcas do botão de teste, do ruído e do padrão eletrônico, e a correção do tempo morto: itens Q1 a Q4 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md). Estão prontas, e desligadas.
 - O que o grupo já tinha feito na etapa de validação, para comparar.
 
@@ -172,6 +222,8 @@ Em `<saida>/validacao/`:
 
 | Arquivo | O que tem |
 |---|---|
+| `AUDITORIA.md`, `auditoria.json` | a auditoria de todo dia: o parecer de cada arquivo, com a assinatura dele |
+| `desacordos.json` | onde os dois agentes discordam |
 | `validacao.pdf`, `VALIDACAO.md` | o relatório |
 | `validacao.json` | todos os números |
 | `eventos.csv` | o catálogo de eventos, com o total e a cobertura de cada instrumento, o suspeito e a causa |

@@ -1,5 +1,7 @@
-"""Auditoria dos dados do ATTO-Campina: o que um operador conferiria todo dia,
-sem precisar de modelo de linguagem.
+"""O que o gerador confere no próprio trabalho, todo dia, sem modelo de linguagem.
+
+Não é a auditoria: quem audita é o segundo agente (geracao_netcdf/validacao/auditor.py), que não usa
+nada daqui. Isto é o que um operador olharia antes de entregar: o aparelho parou? o relógio está certo?
 
 Cada conferência devolve achados com um nível:
 - "alerta": avisar o professor (aparelho parado, leitura que não bate com o

@@ -193,6 +193,26 @@ def test_padrao_eletronico_sem_o_parsivel_e_as_recomendacoes(prot, perfeitos):
     assert e["episodios"] == 3 and e["com_falha_nos_outros"] == 1 and e["ao_acaso"] < 0.01 and e["mm"] == pytest.approx(62 * 0.488, rel=0.01)
 
 
+def test_zeros_com_o_sitio_sem_dado_nao_sao_seca(prot, perfeitos):
+    """De 12 a 19/05/2026 o RD-80 gravou 157 h de zeros com o sensor parado, e o Parsivel² mediu 85 mm no mesmo tempo."""
+    s = DF.copiar(perfeitos)
+    i, j = 10 * 1440, 10 * 1440 + 40 * 60
+    rd = s["rd80"]
+    ruido = np.setdiff1d(np.arange(0, len(rd), 97), np.arange(i, j))      # fora dali, o cone conta uma gota de vez em quando, como sempre
+    rd.v["gotas"][ruido] = np.maximum(rd.v["gotas"][ruido], 1)
+    rd.v["gotas"][i:j] = 0.0
+    assert IN.mudo(s, prot)["trechos"] == []                              # os outros medem: se é seco, é seco mesmo
+    for a in ("parsivel2", "met_campina"):
+        for k in s[a].v:
+            s[a].v[k][i:j] = np.nan
+    x, = IN.mudo(s, prot)["trechos"]
+    assert (x["i0"], x["i1"]) == (i, j) or (abs(x["i0"] - i) < 97 and abs(x["i1"] - j) < 97)
+    rec, = PC.recomendar([], prot, {}, s, IN.mudo(s, prot))
+    assert rec["causa"] == "mudo" and "tratar o período como sem dado" in rec["o_que_fazer"] and "h de zeros" in rec["motivo"]
+    rd.v["gotas"][i + 1200: i + 1215] = 3                                 # o cone contando ruído no meio: o sensor está ligado
+    assert IN.mudo(s, prot)["trechos"] == []
+
+
 def test_com_o_rd80_e_o_pluviometro_o_espectro_decide(prot, perfeitos):
     """De julho de 2024 a junho de 2025 só havia os dois. O espectro do RD-80 mostra que choveu."""
     s = DF.copiar(perfeitos)
@@ -477,7 +497,7 @@ def test_de_ponta_a_ponta_com_o_trecho_de_20_01_2024(rodada, capsys):
     assert r["periodo"] == ["2024-01-20", "2024-01-20"] and r["catalogo"]["eventos"] == 1
     assert all(c["iguais"] == c["minutos"] > 0 and c["sha_ruim"] == 0 for c in r["produto"]["bruto"])
     assert r["produto"]["recalculo"]["rd80"]["pior"] < 1e-4
-    assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 16
+    assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 17
     for nome in ("VALIDACAO.md", "validacao.pdf", "eventos.csv", "excluidos.csv", "entradas.csv", "casos.jsonl", "recomendacoes.json"):
         assert (v / nome).stat().st_size > 0, nome
     assert {p: p.read_bytes() for p in saida.rglob("*.nc")} == antes                   # não mexe no dado

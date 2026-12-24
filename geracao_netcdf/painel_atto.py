@@ -9,7 +9,7 @@ relatórios da semana, validação, dados e chat.
 Abre só para esta máquina. O painel não tem senha, e quem o abre pode registrar decisões: `--rede` é para
 uma rede em que se confia.
 
-Lê só o que o `atto-campina` já gravou na pasta de saída (o livro dos dias, as figuras, a
+Lê só o que os dois agentes já gravaram na pasta de saída (o livro dos dias, as figuras, a
 auditoria e os relatórios): pode ficar aberto enquanto o agendador roda o processamento.
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ def _situacao(st, CD, ctx) -> None:
     com = resumo[resumo["cobertura"].fillna(0) > 0] if "cobertura" in resumo else resumo
     if not len(com):
         return
-    chegada = (ctx["auditoria"] or {}).get("ultimo_dado_utc", {})
+    chegada = (ctx["conferencia"] or {}).get("ultimo_dado_utc", {})
     colunas = st.columns(max(1, com["aparelho"].nunique()))
     for col, ap in zip(colunas, CD._aparelhos(com)):
         r = com[com["aparelho"] == ap].sort_values("dia").iloc[-1]
@@ -84,12 +84,50 @@ def _alertas(st, CD, aud) -> None:
     if alertas:
         st.error("\n".join(linha(a, forte=True) for a in alertas))
     elif aud:
-        st.success("Nenhum alerta na última auditoria.")
+        st.success("Nenhum alerta na última rodada.")
     for nivel, titulo in (("aviso", "aviso(s)"), ("espera", "dia(s) com dado ainda por chegar")):
         itens = [a for a in achados if a["nivel"] == nivel]
         if itens:
             with st.expander(f"{len(itens)} {titulo}"):
                 st.markdown("\n".join(linha(a) for a in itens))
+
+
+def _selo(st, CD, ctx) -> None:
+    """A auditoria do segundo agente numa linha, logo abaixo dos números que ela confere."""
+    aud = ctx["auditoria"]
+    if not aud:
+        st.warning("O segundo agente ainda não auditou estes arquivos: atto-campina-validar --ontem.")
+        return
+    ruins = CD._nao_fecharam(ctx, None)
+    if ruins:
+        st.error("**A auditoria do segundo agente não fechou:**\n" + "\n".join(f"- {x}" for x in ruins[:10]))
+    else:
+        st.success(CD._auditoria(None, ctx))
+
+
+def _auditoria(st, CD, ctx, saida: Path) -> None:
+    """Primeiro o que o segundo agente achou; embaixo, o que o gerador conferiu no próprio trabalho."""
+    import pandas as pd
+    aud = ctx["auditoria"]
+    st.markdown("**O segundo agente** baixa o bruto do servidor por conta própria, refaz todas as variáveis com código dele e dá "
+                "o parecer antes de abrir as anotações de quem gerou o arquivo.")
+    if aud:
+        st.caption(f"Última auditoria em {aud['quando_utc']} UTC · servidor: {aud.get('servidor', '')}")
+        t = pd.DataFrame([{"dia": p["dia"], "aparelho": CD.ROTULO.get(p["aparelho"], p["aparelho"]), "parecer": p["parecer"], "minutos": str(p.get("minutos", "")),
+                           "variáveis": str(p.get("variaveis", "")), "o que não fechou": "; ".join(p["problemas"])} for p in aud["dias"].values()])
+        st.dataframe(t.sort_values(["dia", "aparelho"], ascending=[False, True]), hide_index=True, height=min(36 * len(t) + 40, 420))
+        feito = saida / "validacao" / "desacordos.json"
+        desacordos = json.loads(feito.read_text(encoding="utf-8")) if feito.exists() else []
+        st.markdown("**Onde os dois agentes discordam**\n\n" + ("\n".join(f"- {x}" for x in desacordos) or "Em nada."))
+        st.download_button("auditoria.json", json.dumps(aud, ensure_ascii=False, indent=2).encode("utf-8"), "auditoria.json", "application/json")
+    else:
+        st.info("Ainda não há auditoria: atto-campina-validar --ontem.")
+    with st.expander("O que o gerador conferiu no próprio trabalho"):
+        md = next((p for p in (saida / "CONFERENCIA.md", saida / "AUDITORIA.md") if p.exists()), None)
+        st.markdown(md.read_text(encoding="utf-8") if md else "Ainda não há nenhuma rodada.")
+        if ctx["conferencia"]:
+            st.download_button("conferencia.json", json.dumps(ctx["conferencia"], ensure_ascii=False, indent=2).encode("utf-8"),
+                               "conferencia.json", "application/json")
 
 
 def _grade_de_dias(ctx, CD, n: int):
@@ -239,7 +277,7 @@ def _validacao(st, saida: Path) -> None:
         st.success("Nenhuma recomendação.")
     for x in sorted(recs, key=lambda x: (PC.decisao_de(x, decisoes) is not None, x["de"]), reverse=False):
         d = PC.decisao_de(x, decisoes)
-        quando = f"{pd.Timestamp(x['de']):%d/%m/%Y %H:%M}" if not x["eventos"] else \
+        quando = f"{pd.Timestamp(x['de']):%d/%m/%Y %H:%M}" if not x["eventos"] and x["causa"] != "mudo" else \
             f"{pd.Timestamp(x['de']):%d/%m/%Y} a {pd.Timestamp(x['ate']):%d/%m/%Y}"
         titulo = f"{x['id']} · {nomes.get(x['aparelho'], x['aparelho'])}, {quando}"
         with st.expander(titulo + (f" · {d['resposta']} por {d['por']}" if d else " · esperando decisão")):
@@ -291,13 +329,15 @@ def _app(args) -> None:
         st.error(f"A pasta {saida} não existe: rode antes o atto-campina.")
         return
     ctx = CD.contexto(saida)
-    aud = ctx["auditoria"]
+    aud = ctx["conferencia"]
     if aud:
         st.caption(f"{aud.get('titulo', '')} · processado em {aud.get('quando_utc', '?')} UTC · {aud.get('versao', '')}")
     if st.button("Atualizar"):
         st.rerun()
     _situacao(st, CD, ctx)
     _alertas(st, CD, aud)
+    if aud:
+        _selo(st, CD, ctx)
 
     abas = st.tabs(["Figuras", "Disponibilidade", "Semanas", "Validação", "Dados", "Auditoria", "Chat"])
     with abas[0]:
@@ -311,11 +351,7 @@ def _app(args) -> None:
     with abas[4]:
         _dados(st, CD, ctx, saida)
     with abas[5]:
-        md = saida / "AUDITORIA.md"
-        st.markdown(md.read_text(encoding="utf-8") if md.exists() else "Ainda não há auditoria.")
-        if aud:
-            st.download_button("auditoria.json", json.dumps(aud, ensure_ascii=False, indent=2).encode("utf-8"),
-                               "auditoria.json", "application/json")
+        _auditoria(st, CD, ctx, saida)
     with abas[6]:
         _chat(st, CD, ctx, args.llm)
 
