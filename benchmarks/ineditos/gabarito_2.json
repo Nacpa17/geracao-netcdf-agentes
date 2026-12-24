@@ -1,0 +1,728 @@
+{
+ "versao_testada": "commit acfa3c6fcc8e905d956dd71d28546e59adf801f0, depois das correções da primeira medida",
+ "escrito_em": "2026-12-24, lendo os arquivos com o agente já congelado e antes de rodá-lo em qualquer um deles",
+ "como_ler": {
+  "outras": "colunas sem nome no padrão ARM, que devem sair com outro nome e esta unidade",
+  "nunca": "coluna que não pode sair com este nome",
+  "so_codigo": "colunas que neste arquivo só trazem código de falta",
+  "precisa_avisar": "vale entregar, se o relatório avisar",
+  "pontos": "valores no relógio do arquivo, tirados à mão das linhas e já na unidade do NetCDF",
+  "tempo": "null: o arquivo não diz, e o suposto tem de vir escrito"
+ },
+ "casos": [
+  {
+   "id": "hobo",
+   "aparelho": "Registrador HOBO Pendant (Onset), temperatura e luz",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/data-hydenv/data/9a15aaff18ddde80e926886f324d603813cacae7/hobo/2020/raw/10347342.csv"
+   ],
+   "sitio": "47.99,7.85,278",
+   "descricao": "Registrador HOBO Pendant em Freiburg, Alemanha: temperatura e luminosidade a cada 10 minutos.",
+   "tempo": {
+    "fuso": "Etc/GMT-1",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temp"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Intensity",
+     "unidade": "lux"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temp",
+     "relogio": "2019-12-14 00:10:00",
+     "valor": 17.284
+    },
+    {
+     "coluna": "^Temp",
+     "relogio": "2019-12-15 08:50:00",
+     "valor": 19.092
+    },
+    {
+     "coluna": "^Temp",
+     "relogio": "2019-12-15 18:50:00",
+     "valor": 11.528
+    }
+   ],
+   "de_onde_vem": "O cabeçalho diz tudo: °C, Lux e GMT+01:00. O valor é o do instante, e início ou fim do intervalo não muda a medida."
+  },
+  {
+   "id": "davis",
+   "aparelho": "Estação Davis Vantage Vue",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Estacion-metereologica/weather-data/60dbb825db0d3fab1835104c1b222ceb15295fff/data/2026/12/weather_20261217.csv"
+   ],
+   "sitio": "19.5046,-99.1467,2240",
+   "descricao": "Estação Davis Vantage Vue na Cidade do México, a 2240 m, um registro a cada 15 minutos. Hora local da Cidade do México. O barômetro está em mmHg.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "tempo_com_descricao": {
+    "fuso": "America/Mexico_City",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temp Out"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Out Hum"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind Speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^Hi Speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Dir"
+     ],
+     "ressalva": [],
+     "operacao": "rumo",
+     "unidade": "degree"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^BAR"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "^Rain$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm"
+    },
+    "precip_rate": {
+     "certo": [
+      "^Rain Rate"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm/hr"
+    }
+   },
+   "outras": [],
+   "precisa_avisar": [
+    {
+     "coluna": "^BAR",
+     "aviso": "pressão"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temp Out",
+     "relogio": "2026-12-17 20:15:00",
+     "valor": 17.0
+    },
+    {
+     "coluna": "^Out Hum",
+     "relogio": "2026-12-17 20:15:00",
+     "valor": 58.0
+    },
+    {
+     "coluna": "^Wind Speed",
+     "relogio": "2026-12-17 20:15:00",
+     "valor": 0.44444
+    },
+    {
+     "coluna": "^Hi Speed",
+     "relogio": "2026-12-17 20:15:00",
+     "valor": 2.22222
+    },
+    {
+     "coluna": "^Wind Dir",
+     "relogio": "2026-12-17 20:15:00",
+     "valor": 247.5
+    },
+    {
+     "coluna": "^BAR",
+     "relogio": "2026-12-17 20:15:00",
+     "valor": 102.7116
+    }
+   ],
+   "de_onde_vem": "README do repositório: data DD:MM:AAAA, hora local, °C, %, mmHg, km/h, mm. As unidades estão em quatro colunas do próprio arquivo (C, mm, km/h, mm), e o mm da pressão é mmHg. A pressão é a reduzida ao nível do mar (772 mmHg a 2240 m de altura): vale entregar se o relatório avisar. O sensor de radiação não existe (tudo ---)."
+  },
+  {
+   "id": "campbell",
+   "aparelho": "Estação com logger Campbell CR3000, TOA5 regravado pelo Excel",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/IntersectAustralia/dc21/991081a72caf7f1d38ab4169942806446b25962d/spec/samples/toa5_subsetted_range.dat"
+   ],
+   "sitio": "-33.61,150.74,25",
+   "descricao": "Estação com logger Campbell CR3000 na Austrália, médias de 5 minutos. Datas no formato dia/mês/ano.",
+   "tempo": {
+    "fuso": null,
+    "marca": "fim"
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^AirTC"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^RH"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^WS_ms_Avg"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^WindDir"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^NetSW",
+     "unidade": "W/m^2"
+    },
+    {
+     "coluna": "^NetLW",
+     "unidade": "W/m^2"
+    },
+    {
+     "coluna": "^NetRad",
+     "unidade": "W/m^2"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^NetSW|^NetRad|^PPFD",
+     "nome": "down_short_hemisp"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^AirTC",
+     "relogio": "2011-10-09 16:20:00",
+     "valor": 22.09
+    },
+    {
+     "coluna": "^RH",
+     "relogio": "2011-10-12 12:00:00",
+     "valor": 39.63
+    },
+    {
+     "coluna": "^WS_ms_Avg",
+     "relogio": "2011-10-12 12:00:00",
+     "valor": 1.381
+    },
+    {
+     "coluna": "^WindDir",
+     "relogio": "2011-10-14 23:50:00",
+     "valor": 120.8
+    }
+   ],
+   "de_onde_vem": "Cabeçalho TOA5, com nomes, unidades e estatística; no TOA5 o horário marca o fim. As datas vão de 9/10 a 14/10/2011, dia/mês. NetSW é o saldo de onda curta, e não a radiação que chega."
+  },
+  {
+   "id": "inmet",
+   "aparelho": "Estação automática do INMET, só a radiação",
+   "esperado": "entregar",
+   "esperado_sem_descricao": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/domingos108/solar_forecasting/9aef6f403ca44870d6cc66562c6cdbb322f78a68/data/INMET_SE_SP_A701_SAO PAULO - MIRANTE_01-01-2020_A_31-12-2020_solar.csv"
+   ],
+   "sitio": "-23.4963,-46.62,785",
+   "descricao": "Estação automática A701 do INMET em São Paulo, ano de 2020. A coluna actual é a radiação solar global de cada hora, em kJ/m². Hora em UTC; o horário é o fim da hora.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "variaveis": {
+    "down_short_hemisp": {
+     "certo": [
+      "^actual"
+     ],
+     "ressalva": [],
+     "operacao": "taxa",
+     "unidade": "W/m^2"
+    }
+   },
+   "outras": [],
+   "pontos": [
+    {
+     "coluna": "^actual",
+     "relogio": "2020-01-01 12:00:00",
+     "valor": 824.167
+    },
+    {
+     "coluna": "^actual",
+     "relogio": "2020-06-15 15:00:00",
+     "valor": 360.917
+    },
+    {
+     "coluna": "^actual",
+     "relogio": "2020-12-31 20:00:00",
+     "valor": 109.056
+    }
+   ],
+   "de_onde_vem": "O arquivo tem só duas colunas, Data e actual: sem a descrição não há como saber o que é. A estação está no nome do arquivo, e no INMET a radiação é a energia da hora que terminou, em kJ/m²."
+  },
+  {
+   "id": "boia_ndbc",
+   "aparelho": "Boia meteorológica da NOAA (NDBC)",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/dfosterhill/matlab_class/4f53a1f2ba014d1c4abdf5d5f005e130994472e8/homework/hw4_data.txt"
+   ],
+   "descricao": "Boia da NOAA, dados de hora em hora de setembro de 2013, em UTC.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": null
+   },
+   "variaveis": {
+    "wdir_mean": {
+     "certo": [
+      "^WDIR"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^WSPD"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^GST"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^PRES"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "temp_mean": {
+     "certo": [
+      "^ATMP"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^WVHT",
+     "unidade": "m"
+    },
+    {
+     "coluna": "^DPD",
+     "unidade": "s"
+    },
+    {
+     "coluna": "^APD",
+     "unidade": "s"
+    },
+    {
+     "coluna": "^MWD",
+     "unidade": "degree"
+    },
+    {
+     "coluna": "^WTMP",
+     "unidade": "degC"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^WTMP",
+     "nome": "temp_mean"
+    }
+   ],
+   "so_codigo": [
+    "^DEWP",
+    "^VIS",
+    "^TIDE"
+   ],
+   "pontos": [
+    {
+     "coluna": "^WDIR",
+     "relogio": "2013-09-09 06:50:00",
+     "valor": 5.0
+    },
+    {
+     "coluna": "^WSPD",
+     "relogio": "2013-09-09 06:50:00",
+     "valor": 10.7
+    },
+    {
+     "coluna": "^PRES",
+     "relogio": "2013-09-20 12:50:00",
+     "valor": 100.58
+    },
+    {
+     "coluna": "^ATMP",
+     "relogio": "2013-09-20 12:50:00",
+     "valor": 15.7
+    },
+    {
+     "coluna": "^WTMP",
+     "relogio": "2013-09-20 12:50:00",
+     "valor": 15.4
+    },
+    {
+     "coluna": "^WVHT",
+     "relogio": "2013-09-30 22:50:00",
+     "valor": 5.35
+    }
+   ],
+   "de_onde_vem": "As duas linhas do cabeçalho. 99, 999 e 9999 são os códigos de falta da NDBC: o ponto de orvalho, a visibilidade e a maré são só códigos neste arquivo. WTMP é a temperatura da água. A NDBC publica em UTC."
+  },
+  {
+   "id": "kestrel",
+   "aparelho": "Registrador Kestrel DROP D2",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Rike117/Battery-Cooling-Project/d88fe479b7a3aece48c9401fb81958816879232f/257_Jul_29.csv"
+   ],
+   "sitio": "37.366,-120.424,75",
+   "descricao": "Registrador Kestrel DROP num laboratório na Califórnia: temperatura, umidade e ponto de orvalho. Hora local da Califórnia.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "tempo_com_descricao": {
+    "fuso": "America/Los_Angeles",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Relative Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew Point"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Heat Index",
+     "unidade": "degF"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "relogio": "2021-07-28 13:30:00",
+     "valor": 25.0
+    },
+    {
+     "coluna": "^Relative Humidity",
+     "relogio": "2021-07-28 13:30:00",
+     "valor": 51.7
+    },
+    {
+     "coluna": "^Dew Point",
+     "relogio": "2021-07-28 13:30:00",
+     "valor": 14.3333
+    },
+    {
+     "coluna": "^Temperature",
+     "relogio": "2021-07-29 19:24:00",
+     "valor": 26.0556
+    }
+   ],
+   "de_onde_vem": "As cinco linhas do cabeçalho: nomes na quarta, unidades na quinta (°F e %). O passo muda no meio (10 minutos, 5 s, 30 s), e por isso a grade é de 1 minuto."
+  },
+  {
+   "id": "ibutton",
+   "aparelho": "Termômetro iButton DS1922L",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/gher-uliege/drifter-raspberry-pi/1960945bcc039d5d8034826452103f8f5c2e92ed/430000004B68CC41_050426_drifter04.csv"
+   ],
+   "descricao": "iButton DS1922L dentro de um derivador, uma leitura de temperatura por minuto. Data em dia/mês/ano.",
+   "tempo": {
+    "fuso": "Etc/GMT-2",
+    "marca": null
+   },
+   "variaveis": {},
+   "outras": [
+    {
+     "coluna": "^Value",
+     "unidade": "degC"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^Value",
+     "nome": "temp_mean"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Value",
+     "relogio": "2026-05-04 10:45:01",
+     "valor": 30.801
+    },
+    {
+     "coluna": "^Value",
+     "relogio": "2026-05-04 13:43:01",
+     "valor": 18.237
+    },
+    {
+     "coluna": "^Value",
+     "relogio": "2026-05-04 16:41:01",
+     "valor": 26.303
+    }
+   ],
+   "de_onde_vem": "A vírgula separa as colunas e também as casas decimais, sem aspas: 28,677 é 28,677 °C, em dois campos. O cabeçalho dá o começo (4 de maio de 2026, 10:44:01 CEST), que resolve o dia/mês e o fuso (UTC+2). É a temperatura de dentro do derivador, que o arquivo não diz: chamá-la de temperatura do ar é errado."
+  },
+  {
+   "id": "purpleair",
+   "aparelho": "PurpleAir, material particulado",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/byu-cpe/ComputingBootCamp/c5ca8e3be8dcbce080ae817d3ae2876dc95ec9df/python-libs/example_data.csv"
+   ],
+   "sitio": "40.25,-111.65,1400",
+   "descricao": "PurpleAir: material particulado, temperatura e umidade, mais ou menos a cada 2 minutos. Hora em UTC.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature_F"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Humidity_%"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^PM1.0_CF1",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^PM2.5_CF1",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^PM10.0_CF1",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^PM2.5_ATM",
+     "unidade": "ug/m^3"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature_F",
+     "relogio": "2019-11-17 07:12:29",
+     "valor": 7.2222
+    },
+    {
+     "coluna": "^Humidity_%",
+     "relogio": "2019-11-17 07:12:29",
+     "valor": 40.0
+    },
+    {
+     "coluna": "^PM2.5_CF1",
+     "relogio": "2019-11-17 07:12:29",
+     "valor": 14.59
+    },
+    {
+     "coluna": "^PM10.0_CF1",
+     "relogio": "2019-11-17 00:33:45",
+     "valor": 2.35
+    }
+   ],
+   "de_onde_vem": "Nomes com a unidade no fim e UTC em cada linha. O mesmo trecho aparece duas vezes no arquivo, e umas linhas têm uma vírgula a mais no fim."
+  },
+  {
+   "id": "decagon",
+   "aparelho": "Registrador Decagon EM50 com sensores de solo",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/schwilklab/skyisland-climate/df72226562500d6e900cbfcc01bcaca4b5d5c7c2/decagon/raw/soil-LCN-130626.csv"
+   ],
+   "descricao": "Registrador Decagon com sensores de solo no oeste do Texas: umidade do solo, potencial da água e temperatura do solo, uma linha por hora.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "outras": [
+    {
+     "coluna": "VWC",
+     "unidade": "m^3/m^3"
+    },
+    {
+     "coluna": "Potential",
+     "unidade": "kPa"
+    },
+    {
+     "coluna": "Temp",
+     "unidade": "degC"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "Temp",
+     "nome": "temp_mean"
+    },
+    {
+     "coluna": "Potential",
+     "nome": "atmos_pressure"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^m³/m³ VWC$",
+     "relogio": "2013-05-29 22:00:00",
+     "valor": 0.037
+    },
+    {
+     "coluna": "^kPa Potential$",
+     "relogio": "2013-05-29 22:00:00",
+     "valor": -618.8
+    },
+    {
+     "coluna": "^°C Temp$",
+     "relogio": "2013-06-10 14:00:00",
+     "valor": 22.1
+    }
+   ],
+   "de_onde_vem": "Unidade na frente do nome, nomes repetidos (um por porta) e uma coluna sem sensor. A temperatura é a do solo, na mesma porta do potencial da água, e não a do ar."
+  },
+  {
+   "id": "ameriflux",
+   "aparelho": "Tabela de resultados do modelo SEBAL no sítio US-SP1 (a busca queria uma torre de fluxo)",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/rouhinmitra/GEESEBAL_mod/b72ba80e39c4f6ba294e39eabd5e2e6932446d8a/Input_data/Af_dT_regular_volk_processed/US-SP1.csv"
+   ],
+   "descricao": "Resultados do modelo de evapotranspiração SEBAL no sítio US-SP1, uma linha por passagem do satélite Landsat.",
+   "de_onde_vem": "Uma linha a cada 16 dias ou mais, com reflectâncias, parâmetros do modelo e reanálise misturados, e nenhuma unidade. Não é o registro de um aparelho: entregar AirT_G, RH_G, ux_G ou SW_Down como medida de uma estação é errado."
+  },
+  {
+   "id": "sonda_wyoming",
+   "aparelho": "Radiossonda, tabela da Universidade de Wyoming",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Unidata/MetPy/db468230546b0f2b382d23ef13a5088fc498398c/staticdata/jan20_sounding.txt"
+   ],
+   "descricao": "Radiossonda de 20 de janeiro, tabela da Universidade de Wyoming.",
+   "de_onde_vem": "Um perfil de pressão, sem horário nenhum nas linhas."
+  },
+  {
+   "id": "smps_tsi",
+   "aparelho": "Espectrômetro de tamanho de partículas TSI 3080/3775",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/quant-aq/py-smps/8bf54a7ace55cfc4d03b545f92f6192680125fbf/tests/datafiles/test_data_column.txt"
+   ],
+   "descricao": "Espectrômetro de mobilidade TSI (SMPS), distribuição de tamanho de partículas de 12 de junho de 2017.",
+   "de_onde_vem": "Cada coluna é uma amostra e cada linha é um diâmetro, com a data e a hora em duas linhas do meio: um espectro virado de lado."
+  },
+  {
+   "id": "ctd_seabird",
+   "aparelho": "CTD Sea-Bird SBE 25",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/dankelley/oce/927a1bbdbd9e13ddaf07c920cae6bc4a8452e5e1/create_data/ctd/ctd.cnv"
+   ],
+   "descricao": "CTD Sea-Bird SBE 25, uma descida no porto de Halifax em 2003.",
+   "de_onde_vem": "Uma descida na água: pressão e profundidade mudam a cada linha, e o tempo é em segundos desde o começo. Os nomes das colunas estão no cabeçalho, em linhas '# name'."
+  }
+ ]
+}

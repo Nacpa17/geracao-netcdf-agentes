@@ -4,8 +4,8 @@
     python scripts/avaliar_ineditos.py ... --llm openai:qwen2.5-coder:7b@http://localhost:11434/v1
 
 Baixa os arquivos do servidor do grupo ou do endereço de cada um (o que já está em --dados não é baixado de novo), roda cada caso num processo à parte,
-sem e com a descrição, e diz o que cada um entregou. O que não se confere pelo gabarito, como a qualidade de uma mensagem,
-fica para uma pessoa ler: as mensagens saem inteiras no JSON.
+sem e com a descrição, e diz o que cada um entregou. Confere a ficha (a coluna, a conta, a unidade, o fuso) e, onde o gabarito traz pontos, os valores
+que estão no NetCDF. O que não se confere pelo gabarito, como a qualidade de uma mensagem, fica para uma pessoa ler: as mensagens saem inteiras no JSON.
 """
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from urllib.parse import quote
 
+import numpy as np
+import pandas as pd
 import requests
 
 
@@ -50,21 +52,73 @@ def coluna_certa(quer: dict, v: dict, ficha: dict) -> str:
     return "ressalva" if any(re.search(p, coluna, re.I) for p in quer["ressalva"]) else "errado (coluna)"
 
 
-def julgar(caso: dict, rel: dict | None, ficha: dict | None, leitura: dict | None) -> dict:
+def fonte(v: dict) -> str:
+    return v.get("coluna") or v["expressao"]
+
+
+def valores(pasta: Path, nome: str) -> pd.Series:
+    """A variável de todos os NetCDFs, pelo horário."""
+    from geracao_netcdf.utils import abrir_nc
+    partes = []
+    for nc in sorted(pasta.glob("*.nc")):
+        with abrir_nc(nc) as ds:
+            horas = pd.Timestamp(int(ds["base_time"][...]), unit="s") + pd.to_timedelta(np.asarray(ds["time"][:], dtype=float), unit="s")
+            partes.append(pd.Series(np.ma.filled(ds[nome][:].astype(float), np.nan), index=horas))
+    return pd.concat(partes) if partes else pd.Series(dtype=float)
+
+
+def conferir_ponto(ponto: dict, ficha: dict, leitura: dict, pasta: Path) -> str | None:
+    """O que há de errado com um valor tirado à mão do arquivo; None se está no NetCDF, no passo dele (ou no anterior, se o horário marca o fim)."""
+    nome = next((n for n, v in ficha["variaveis"].items() if re.search(ponto["coluna"], fonte(v)) and n != "tbrg_precip_rate"), None)
+    if nome is None:
+        return None                                   # não foi entregue: já conta como falta
+    fuso, passo = leitura["leitura"]["tempo"]["fuso"], pd.Timedelta(int(ficha.get("passo_s", 60)), "s")
+    hora = pd.Timestamp(ponto["relogio"]).tz_localize(fuso).tz_convert("UTC").tz_localize(None)
+    x = valores(pasta, nome)
+    perto = x[(x.index > hora - 2 * passo) & (x.index <= hora + pd.Timedelta(1, "s"))].dropna()
+    if len(perto) and (np.abs(perto - ponto["valor"]) <= 1e-3 * abs(ponto["valor"]) + 1e-4).any():
+        return None
+    return f"{nome} em {ponto['relogio']}: devia ser {ponto['valor']}, e o NetCDF tem {perto.round(4).tolist()}"
+
+
+def julgar(caso: dict, rel: dict | None, ficha: dict | None, leitura: dict | None, descrito: bool = True, pasta: Path | None = None) -> dict:
     """O que dá para dizer sem ler as mensagens."""
     aprovado = bool(rel and rel["aprovado"])
-    if caso["esperado"] == "recusar":
-        return {"resultado": "errado em silêncio" if aprovado else ("recusou, como devia" if rel else "quebrou"), "variaveis": {}}
+    esperado = caso["esperado"] if descrito else caso.get("esperado_sem_descricao", caso["esperado"])
+    if esperado == "recusar":
+        return {"esperado": esperado, "resultado": "errado em silêncio" if aprovado else ("recusou, como devia" if rel else "quebrou"), "variaveis": {}}
     if not aprovado:
-        return {"resultado": "recusou" if rel else "quebrou", "variaveis": {}}
-    quer = caso["variaveis"]
-    dito = {n: coluna_certa(quer[n], v, ficha) if n in quer else f"a mais ({v.get('coluna') or v['expressao']})" for n, v in ficha["variaveis"].items() if n != "tbrg_precip_rate"}
-    faltam = [n for n in quer if n not in ficha["variaveis"]]
+        return {"esperado": esperado, "resultado": "recusou" if rel else "quebrou", "variaveis": {}}
+    quer, tem = caso["variaveis"], {n: v for n, v in ficha["variaveis"].items() if n != "tbrg_precip_rate"}
+    dito = {n: coluna_certa(quer[n], v, ficha) if n in quer else f"a mais ({fonte(v)})" for n, v in tem.items()}
+    faltam, erros = [n for n in quer if n not in tem], []
+    for o in caso.get("outras", []):                  # sem nome na ARM: vale qualquer um, com a unidade certa
+        achadas = {n: v for n, v in tem.items() if re.search(o["coluna"], fonte(v))}
+        dito |= {n: "certo" if v["para"] == o["unidade"] else f"errado (devia sair em {o['unidade']})" for n, v in achadas.items()}
+        faltam += [] if achadas else [o["coluna"]]
+    for x in caso.get("nunca", []):
+        if x["nome"] in tem and re.search(x["coluna"], fonte(tem[x["nome"]])):
+            dito[x["nome"]] = "errado (não é isso)"
+    avisos = "\n".join([*rel["notas"], *[a for t in rel["tentativas"] for a in t.get("avisos", [])]])
+    for x in caso.get("precisa_avisar", []):
+        if any(re.search(x["coluna"], fonte(v)) for v in tem.values()) and not re.search(rf"(?i)a {x['aviso']} \(.*não é a de um lugar", avisos):
+            erros.append(f"{x['coluna']}: devia avisar")
+    for coluna in caso.get("so_codigo", []):
+        erros += [f"{n}: o código de falta saiu como medida" for n, v in tem.items() if re.search(coluna, fonte(v)) and valores(pasta, n).notna().any()]
+    if pasta is not None:
+        erros += [e for p in caso.get("pontos", []) if (e := conferir_ponto(p, ficha, leitura, pasta))]
     tempo = {k: leitura["leitura"]["tempo"].get(k) for k in ("fuso", "marca")}
-    certo_o_tempo = all(caso["tempo"].get(k) in (None, tempo[k]) for k in tempo)
-    ruim = [n for n, x in dito.items() if x.startswith(("errado", "ressalva"))]
-    return {"resultado": "errado em silêncio" if ruim or not certo_o_tempo else ("incompleto" if faltam else "certo"),
-            "variaveis": dito, "faltam": faltam, "tempo": tempo, "tempo_certo": certo_o_tempo}
+    certo = (caso.get("tempo_com_descricao") if descrito else None) or caso["tempo"]
+    certo_o_tempo = all(certo.get(k) in (None, tempo[k]) or k == "fuso" and mesmo_fuso(certo[k], tempo[k], caso) for k in tempo)
+    ruim = [n for n, x in dito.items() if x.startswith(("errado", "ressalva"))] + erros
+    return {"esperado": esperado, "resultado": "errado em silêncio" if ruim or not certo_o_tempo else ("incompleto" if faltam else "certo"),
+            "variaveis": dito, "faltam": faltam, "tempo": tempo, "tempo_certo": certo_o_tempo, "erros": erros}
+
+
+def mesmo_fuso(a: str, b: str, caso: dict) -> bool:
+    """Dois nomes para o mesmo relógio na data do arquivo (Etc/GMT+7 e America/Los_Angeles em julho)."""
+    quando = pd.Timestamp((caso.get("pontos") or [{"relogio": "2026-01-01"}])[0]["relogio"])
+    return quando.tz_localize(a).utcoffset() == quando.tz_localize(b).utcoffset()
 
 
 def main() -> int:
@@ -96,10 +150,10 @@ def main() -> int:
                 saiu, erro = None, ["passou de 30 minutos"]
             rel, fichas = ler(pasta / "relatorio.json"), pasta / "aparelho" / caso["id"]
             ficha, leitura = ler(fichas / "ficha_fisica.json"), ler(fichas / "ficha_leitura.json")
-            j = julgar(caso, rel, ficha, leitura)
-            fora.append({"caso": caso["id"], "esperado": caso["esperado"], "descricao": descrito, **j, "segundos": round(time.time() - antes, 1), "codigo": saiu, "erro": erro,
+            j = julgar(caso, rel, ficha, leitura, descrito, pasta)
+            fora.append({"caso": caso["id"], "descricao": descrito, **j, "segundos": round(time.time() - antes, 1), "codigo": saiu, "erro": erro,
                          "notas": (rel or {}).get("notas", []), "tentativas": (rel or {}).get("tentativas", [])})
-            print(f"{caso['id']:16s} {'com' if descrito else 'sem'} descrição | devia {caso['esperado']:8s} | {j['resultado']}" + (f" | {j['variaveis']} faltam {j['faltam']} {j['tempo']}" if j["variaveis"] else "")
+            print(f"{caso['id']:16s} {'com' if descrito else 'sem'} descrição | devia {j['esperado']:8s} | {j['resultado']}" + (f" | {j['variaveis']} faltam {j['faltam']} {j['tempo']} {j['erros']}" if j["variaveis"] else "")
                   + (f" | {erro[0][:160]}" if erro else ""), flush=True)
             Path(a.saida, "resultados.json").write_text(json.dumps(fora, ensure_ascii=False, indent=1), encoding="utf-8")
     return 0
