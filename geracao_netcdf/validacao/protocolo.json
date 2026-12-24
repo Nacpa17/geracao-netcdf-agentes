@@ -26,6 +26,10 @@
     "cobertura_min": 0.95,
     "porque": "Um evento começa no primeiro minuto com chuva em qualquer instrumento e acaba depois de 15 minutos seguidos sem chuva em nenhum. Entra na comparação se algum instrumento somar 1 mm. Regra e limite de Tokay et al. (2001). Um par só é comparado se os dois tiverem dado em 95% dos minutos do evento; os outros são listados com o motivo."
   },
+  "registros_longos": {
+    "espalha_ate_s": 600,
+    "porque": "Sem comunicação, o Parsivel² continua medindo, e o primeiro telegrama depois traz a média do intervalo todo. Até 10 minutos, ela é repartida entre os minutos. Acima disso, sai da série de minutos, e o total é comparado com o dos outros no mesmo intervalo."
+  },
   "classes_de_intensidade_mm_h": {
     "limites": [2.5, 10, 50], "nomes": ["fraca", "moderada", "forte", "violenta"],
     "porque": "Pela maior média de 10 minutos do evento, na mediana dos instrumentos com dado, para a classe não depender de um só. Limites usuais da OMM."
@@ -108,7 +112,7 @@
      "porque": "Com defeitos postos de propósito em janeiro de 2024 (já visto), um relógio 20 minutos atrasado passava, porque o total do evento não muda; agora a defasagem repetida basta. O pluviômetro que escorre depois da chuva também passava. Mudado antes da primeira execução com os dados novos."},
     {"versao": "1.4", "data": "2026-12-23", "o_que": "entupido.mudo_min_mm: o pluviômetro que para de bascular no meio da chuva",
      "porque": "Em 09/01/2024 (já visto), o pluviômetro ficou parado 5 minutos com 50 a 80 mm/h e depois voltou. O total ficou em 57% dos outros, e o evento saía sem explicação. Com esse defeito posto de propósito, a chuva perdida no pico parecia um relógio adiantado; agora o relógio só é acusado se os totais concordam. Mudado antes da primeira execução com os dados novos."},
-    {"versao": "1.5", "data": "2026-12-23", "depois_da_primeira_execucao": true, "o_que": "falsa_chuva.surto, hipoteses.espectro_de_chuva, testemunha e a razão do parecer só com os eventos avaliados",
-     "porque": "A primeira execução, com a versão 1.4, mostrou três coisas: a falsa chuva do RD-80 é quase toda um padrão que se repete igual, e a regra perdia os minutos sem Parsivel²; de julho de 2024 a junho de 2025, com dois instrumentos, 193 divergências ficavam sem dono, embora o espectro do RD-80 mostre que choveu; e a razão do parecer usava como referência o pluviômetro nos eventos em que ele era justamente o que estava em dúvida. Nenhum critério de concordância mudou, e as estatísticas dos pares são as mesmas."}
+    {"versao": "1.5", "data": "2026-12-23", "depois_da_primeira_execucao": true, "o_que": "falsa_chuva.surto, hipoteses.espectro_de_chuva, testemunha, registros_longos e a razão do parecer só com os eventos avaliados",
+     "porque": "A primeira execução, com a versão 1.4, mostrou quatro coisas: a falsa chuva do RD-80 é quase toda um padrão que se repete igual, e a regra perdia os minutos sem Parsivel²; de julho de 2024 a junho de 2025, com dois instrumentos, 193 divergências ficavam sem dono, embora o espectro do RD-80 mostre que choveu; a razão do parecer usava como referência o pluviômetro nos eventos em que ele era justamente o que estava em dúvida; e alguns registros do Parsivel² cobrem horas, e não um minuto. Nenhum critério de concordância mudou."}
   ]
 }

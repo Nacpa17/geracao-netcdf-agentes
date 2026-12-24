@@ -127,7 +127,7 @@ class Agente:
                     frases.append(f"{self.prot.nome(a)} {c['iguais']} de {c['minutos']} minutos iguais ao bruto")
         q = r["recalculo"].get("rd80")
         if q and q["pior"] is not None:
-            frases.append(f"chuva do RD-80 refeita das contagens com diferença de até {q['pior']:.1e}")
+            frases.append("a chuva do RD-80, refeita das contagens, " + ("sai idêntica" if q["pior"] < 1e-6 else f"difere em até {q['pior']:.2%}".replace(".", ",")))
         return r, "; ".join(frases) or "nada para conferir"
 
     def _relogios(self):
@@ -173,12 +173,22 @@ class Agente:
                 "por_classe": {k: PA.por_evento(self.e, a, b, self.prot, (self.e["classe"] == k).to_numpy() & (ok if ok is not None else True))
                                for k in self.prot["classes_de_intensidade_mm_h"]["nomes"]} if len(self.e) else {},
                 "janelas": {str(m): PA.por_janela(self.series, a, b, m, self.prot) for m in self.prot["janelas"]["minutos"]}}
+            if b == "met_campina" and ok is not None:
+                r[f"{a} x {b}"]["confirmada_por_bascula"] = PA.por_bascula(self.e, a, b, self.prot, ok, self.r["inventario"]["instrumentos"][b]["bascula"])
         r["disdrometros_5min"] = PA.disdrometros(self.series, self.prot)
         m = (r.get("rd80 x parsivel2") or {}).get("todos")
         q = (r.get("rd80 x met_campina") or {}).get("referencia_confirmada")
         frases = [f"RD-80 / Parsivel²: {m['razao']:.2f} em {m['n']} eventos" if m and m["n"] > 1 else "",
                   f"RD-80 / pluviômetro: {q['razao']:.2f} em {q['n']} eventos em que o Parsivel² confirma o pluviômetro" if q and q["n"] > 1 else ""]
         return r, "; ".join(f for f in frases if f).replace(".", ",") or "sem eventos em comum"
+
+    def _longos(self):
+        r = CO.longos(self.series, self.inv.falsas["surto"])
+        com = [x for x in r if max(x["mm_parsivel2"], x.get("mm_rd80", 0)) >= 1]
+        if not com:
+            return r, f"{len(r)} registros de mais de 10 minutos, todos sem chuva" if r else "nenhum registro de mais de 10 minutos"
+        return r, f"{len(r)} registros de mais de 10 minutos, {len(com)} com chuva: " + "; ".join(
+            f"{x['mm_parsivel2']:.1f} mm em {x['horas']:.0f} h, contra {x.get('mm_rd80', float('nan')):.1f} do RD-80".replace(".", ",") for x in com[:4])
 
     def _fabricante(self):
         t = PA.criterio_do_fabricante(self.e, self.series, self.prot)
@@ -230,6 +240,7 @@ class Agente:
         r["catalogo"] = self._passo("Que eventos de chuva houve?", self._catalogo)
         r["relogios"] = self._passo("Os relógios batem?", self._relogios)
         r["pares"] = self._passo("Os instrumentos concordam?", self._pares)
+        r["longos"] = self._passo("O que o Parsivel² mediu enquanto não mandava dado?", self._longos)
         r["fabricante"] = self._passo("O RD-80 passa no teste do fabricante?", self._fabricante)
         r["espectros"] = self._passo("Os espectros de gotas concordam?", self._espectros)
         r["investigacao"] = self._passo("Quem errou, e por quê?", self._investigar)
@@ -252,7 +263,7 @@ class Agente:
         m = r["tempo_morto"] = ES.tempo_morto(r, self.prot)
         f = m["faixas"]
         texto = "; ".join(f"{x['de']:g}{' a ' + format(x['ate'], 'g') if x['ate'] else ' ou mais'} mm/h, {x['pequenas']:.0%} das gotas até 1 mm "
-                          f"e {x['grandes']:.0%} das de 1,5 a 4 mm" for x in (f[0], f[-1]))
+                          f"e {x['grandes']:.0%} das de 1,5 a 4 mm" for x in (f[0], f[-1])).replace(".", ",")
         return r, f"o RD-80 conta, em relação ao Parsivel²: {texto}" + ("; a falta das pequenas cresce com a chuva (tempo morto)" if m["aparece"] else "")
 
     def _energia(self):
@@ -275,14 +286,14 @@ class Agente:
                   f"{r['parcela_de_chuva']:.0%} deles foram chuva (95%: {r['ic'][0]:.0%} a {r['ic'][1]:.0%})"
 
     def _vento(self):
-        r = CO.por_vento(self.series, self.prot)
+        r = CO.por_vento(self.series, self.e, self.casos, self.prot)
         v = [x for x in r if x["par"] == ["rd80", "parsivel2"] and x["metricas"]]
         return r, "RD-80 / Parsivel² por classe de vento: " + ", ".join(f"{x['vento']} m/s {x['metricas']['razao']:.2f}" for x in v).replace(".", ",") \
             if v else "sem vento medido durante a chuva"
 
     def _marcacoes(self):
         seco = CO.tempo_seco(self.series, self.inv.falsas, self.prot)
-        rec = CO.recortes(self.series, self.inv.falsas, self.prot)
+        rec = CO.recortes(self.series, self.inv.falsas, self.e, self.casos, self.prot)
         maior = max((x["mm_fora"] for x in rec), default=0.0)
         return (seco, rec), f"tirar os minutos marcados muda no máximo {maior:.1f} mm do RD-80".replace(".", ",")
 

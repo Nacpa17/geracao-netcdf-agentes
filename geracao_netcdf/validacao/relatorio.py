@@ -22,7 +22,7 @@ from geracao_netcdf import VERSAO  # noqa: E402
 from geracao_netcdf.validacao import parecer as PC  # noqa: E402
 from geracao_netcdf.validacao.dados import tempo  # noqa: E402
 from geracao_netcdf.validacao.investigacao import CAUSAS  # noqa: E402
-from geracao_netcdf.validacao.redacao import n, pct  # noqa: E402
+from geracao_netcdf.validacao.redacao import fatos, n, pct  # noqa: E402
 
 TINTA, TINTA2, GRADE, EIXO = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 CORES = {"rd80": "#257de0", "parsivel2": "#f47230", "met_campina": "#00b894"}
@@ -40,6 +40,7 @@ ESTILO = {
 FONTE = FontProperties(family="DejaVu Sans")
 VIRGULA = FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
 X0, X1 = 0.07, 0.95
+CONT = " (continuação)"
 
 
 _MEDIDAS: dict[str, float] = {}
@@ -77,7 +78,7 @@ class Pdf:
 
     def nova(self, titulo: str, sub: str = "") -> None:
         self.fecha()
-        self.pagina += 1
+        self.pagina, self.nome = self.pagina + 1, titulo.removesuffix(CONT)
         self.fig = plt.figure(figsize=(8.27, 11.69))
         self.fig.text(X0, 0.962, titulo, fontsize=15, fontweight="bold", va="top")
         self.y = 0.934
@@ -96,14 +97,22 @@ class Pdf:
             plt.close(self.fig)
             self.fig = None
 
+    def cabe(self, altura: float) -> None:
+        """Passa para outra página se não couber nesta."""
+        if self.y - altura < 0.045:
+            self.nova(self.nome + CONT)
+
     def titulo(self, t: str) -> None:
+        self.cabe(0.11)                                       # o título e o começo do que vem depois dele
         self.y -= 0.012
         self.fig.text(X0, self.y, t, fontsize=10, fontweight="bold", va="top")
         self.y -= 0.022
 
     def texto(self, t: str, tam: float = 8.5, cor: str = TINTA, marca: str = "") -> None:
         recuo = 0.013 if marca else 0.0
-        for i, linha in enumerate(quebrar(t, (X1 - X0 - recuo) * 8.27 * 72, tam)):
+        linhas = quebrar(t, (X1 - X0 - recuo) * 8.27 * 72 * 0.975, tam)        # a conta da largura é aproximada
+        self.cabe(0.0152 * tam / 8.5 * len(linhas))
+        for i, linha in enumerate(linhas):
             if marca and i == 0:
                 self.fig.text(X0, self.y, marca.strip(), fontsize=tam, color=cor, va="top")
             self.fig.text(X0 + recuo, self.y, linha, fontsize=tam, color=cor, va="top")
@@ -119,6 +128,7 @@ class Pdf:
         """`colunas`: (título, posição de 0 a 1, alinhamento)."""
         def x(p):
             return X0 + p * (X1 - X0)
+        self.cabe(passo * (min(len(linhas), 4) + 1))
         for t, p, ha in colunas:
             self.fig.text(x(p), self.y, t, fontsize=tam, color=TINTA2, ha=ha, va="top")
         self.y -= passo
@@ -180,7 +190,7 @@ def _dispersao(ax, a, b: str, nome: str) -> int:
         eixo.set_major_formatter(VIRGULA)
         eixo.set_minor_formatter(FuncFormatter(lambda v, _: ""))
     if len(s):
-        ax.legend(loc="upper left", handletextpad=0.2, borderaxespad=0.2, fontsize=7.5)
+        ax.legend(loc="lower right", bbox_to_anchor=(1.0, 0.07), handletextpad=0.2, borderaxespad=0.2, labelspacing=0.2, fontsize=7.5)
     else:
         ax.text(0.5, 0.5, "nenhum evento inteiro nos dois", transform=ax.transAxes, ha="center", color=TINTA2)
     ax.set_title(f"RD-80 e {nome}, por evento")
@@ -202,6 +212,7 @@ def _linhas_do_par(r: dict) -> list[list]:
             continue
         linhas += [linha(f"{nome}, todos os eventos", d["todos"]), linha(f"{nome}, referência confirmada", d["referencia_confirmada"]),
                    linha(f"{nome}, confirmada, dados novos", d["confirmada_novos"]) if (d["confirmada_ja_vistos"] or {}).get("n") else None,
+                   *[linha(f"{nome}, báscula de {n(x['mm'], 3)} mm", x["metricas"]) for x in d.get("confirmada_por_bascula") or []],
                    linha(f"{nome}, janelas de 10 min", d["janelas"].get("10")), linha(f"{nome}, janelas de 60 min", d["janelas"].get("60"))]
     linhas.append(linha("RD-80 e Parsivel², 5 min (mm/h)", p.get("disdrometros_5min")))
     return [x for x in linhas if x]
@@ -218,20 +229,17 @@ def _tendencia(ax, r: dict, fig_y_dir) -> None:
     def serve(m):
         return m and m["razao"] is not None and None not in m["ic_razao"]
     for par, cor, sinal, nome in (("rd80 x parsivel2", CORES["parsivel2"], "o-", "RD-80 / Parsivel²"), ("rd80 x met_campina", CORES["met_campina"], "s--", "RD-80 / pluviômetro")):
-        i = [k for k, x in enumerate(t) if serve(x["pares"].get(par))]
-        if not i:
+        if not any(serve(x["pares"].get(par)) for x in t):
             continue
-        v = [t[k]["pares"][par] for k in i]
-        y = np.array([q["razao"] for q in v])
-        ic = np.array([q["ic_razao"] for q in v], dtype=float)
-        ax.errorbar(i, y, yerr=[y - ic[:, 0], ic[:, 1] - y], fmt=sinal, color=cor, ms=4.5, lw=1.4, elinewidth=0.9, capsize=0, label=nome)
+        v = np.array([[q["razao"], *q["ic_razao"]] if serve(q := x["pares"].get(par)) else [np.nan] * 3 for x in t], dtype=float)
+        ax.errorbar(range(len(t)), v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=sinal, color=cor, ms=4.5, lw=1.4, elinewidth=0.9, capsize=0, label=nome)
     ax.axhline(1, color=EIXO, lw=0.9, zorder=0)
     ax.set_yscale("log")
     ax.set_yticks([0.5, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2, 3, 5])
     ax.yaxis.set_major_formatter(VIRGULA)
     ax.yaxis.set_minor_formatter(FuncFormatter(lambda v, _: ""))
     ax.set_ylim(*fig_y_dir)
-    ax.set_xticks(range(len(rot)), [f"{x[4:]}\n{x[:4]}" if x.endswith("Q1") or k == 0 else x[4:] for k, x in enumerate(rot)])
+    ax.set_xticks(range(len(rot)), [f"T{x[5:]}\n{x[:4]}" if x.endswith("Q1") or k == 0 else f"T{x[5:]}" for k, x in enumerate(rot)])
     ax.set_xlim(-0.5, len(rot) - 0.5)
     ax.set_title("Razão entre os totais, por trimestre")
     ax.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2, borderaxespad=0.1)
@@ -267,8 +275,9 @@ def _acumulada(ax, a) -> None:
     ax.legend(loc="upper left", borderaxespad=0.2)
 
 
-def _padrao(ax, a) -> None:
-    """As contagens de um minuto com o padrão eletrônico, ao lado das de um minuto de chuva com a mesma água."""
+def _padrao(ax, a) -> np.ndarray:
+    """As contagens de um minuto com o padrão eletrônico, ao lado das de um minuto de chuva com a mesma água.
+    Devolve as do padrão."""
     rd = a.series["rd80"]
     m = a.inv.falsas["surto"]
     cont = rd.n[np.searchsorted(rd.onde, m)].astype(float)
@@ -286,6 +295,7 @@ def _padrao(ax, a) -> None:
     ax.grid(axis="x", visible=False)
     ax.set_title("O padrão eletrônico não se parece com chuva")
     ax.legend(loc="upper right", borderaxespad=0.2)
+    return um
 
 
 def _espectros(fig, y: float, r: dict) -> float:
@@ -431,7 +441,11 @@ def _pagina_resumo(p: Pdf, a) -> None:
     r = a.r
     de, ate = r["periodo"]
     p.nova("Validação dos dados do ATTO-Campina", f"{_data(de)} a {_data(ate)}, pelo protocolo do manual de gestão de dados do RD-80 (versão 5).")
-    p.texto(r["resumo"]["texto"], tam=9.5)
+    if r["resumo"]["autor"] == "regras":
+        for x in fatos(r):
+            p.texto(x, tam=9, marca="• ")
+    else:
+        p.texto(r["resumo"]["texto"], tam=9.5)
     p.titulo("Parecer por mês")
     ax = p.eixo(0.030 * len(r["parecer"]["contagem"]), x=X0 + 0.10, larg=X1 - X0 - 0.10, abaixo=0.022)
     _calendario(ax, r)
@@ -454,21 +468,25 @@ def _pagina_resumo(p: Pdf, a) -> None:
     recs = sorted(r["recomendacoes"], key=lambda x: -abs(x["mm_dos_outros"] - x["mm"]))
     if not recs:
         p.texto("Nenhuma recomendação neste período.")
-    for x in recs[:9]:
-        d = x.get("decisao")
-        fim = f" Decisão: {d['resposta']} por {d['por']}." if d else ""
-        quando = _data(x["de"], True) if x["eventos"] == 0 else f"{_data(x['de'])} a {_data(x['ate'])}"
-        p.texto(f"{x['id']}  {NOME[x['aparelho']]}, {quando}: {x['o_que_fazer']}. O instrumento {x['motivo']}.{fim}"
-                if x["eventos"] else f"{x['id']}  {NOME[x['aparelho']]}, {quando}: {x['o_que_fazer']}. {x['motivo'][0].upper() + x['motivo'][1:]}.{fim}", marca="• ")
-    if len(recs) > 9:
-        p.texto(f"E mais {len(recs) - 9}, em recomendacoes.json.", cor=TINTA2)
+    else:
+        def linha(x):
+            um_dia = x["de"][:10] == x["ate"][:10]
+            quando = _data(x["de"], True) if um_dia else f"{_data(x['de'])} a {_data(x['ate'])}"
+            quanto = f"{x['minutos']} min" if x.get("minutos") else f"{x['eventos']} evento{'s' if x['eventos'] > 1 else ''}"
+            d = x.get("decisao")
+            return [x["id"], NOME[x["aparelho"]], quando, CAUSAS[x["causa"]].split(" (")[0].split(",")[0], quanto, n(x["mm"]), n(x["mm_dos_outros"]), f"{d['resposta']}, {d['por']}" if d else PC.CURTO.get(x["causa"], "examinar")]
+        cabem = max(3, int((p.y - 0.115) / 0.0155))
+        p.tabela([("Código", 0.0, "left"), ("Instrumento", 0.095, "left"), ("Quando", 0.205, "left"), ("O que se viu", 0.415, "left"), ("Tamanho", 0.690, "right"), ("mm", 0.750, "right"),
+                  ("Outros", 0.820, "right"), ("O que fazer", 0.840, "left")], [linha(x) for x in recs[:cabem]], passo=0.0155, tam=7.4)
+        if len(recs) > cabem:
+            p.texto(f"E mais {len(recs) - cabem}, em recomendacoes.json.", cor=TINTA2, tam=8)
     p.texto("O agente só recomenda. Para registrar uma decisão: atto-campina-validar --decidir <código> --resposta aceita --por \"Nome\" --nota \"motivo\".", cor=TINTA2, tam=8)
 
 
 def _pagina_pares(p: Pdf, a) -> None:
     r = a.r
     p.nova("O RD-80 contra os outros instrumentos")
-    y, alt, larg = p.y - 0.026, 0.28, 0.375
+    y, alt, larg = p.y - 0.026, 0.190, 0.375
     if "met_campina" in a.series:
         _dispersao(p.fig.add_axes([X0 + 0.05, y - alt, larg, alt]), a, "met_campina", "Pluviômetro")
     if "parsivel2" in a.series:
@@ -476,10 +494,11 @@ def _pagina_pares(p: Pdf, a) -> None:
     p.y = y - alt - 0.045
     p.texto("Um ponto por evento. A faixa cinza é de 15% para mais e para menos. Totais abaixo de 0,1 mm aparecem em 0,1.", cor=TINTA2, tam=8)
     p.titulo("Estatísticas dos pares")
-    p.tabela(COLUNAS_DO_PAR, _linhas_do_par(r), tam=7.8)
+    p.tabela(COLUNAS_DO_PAR, _linhas_do_par(r), tam=7.8, passo=0.0150)
     p.texto("Razão: total do primeiro sobre o do segundo. Viés: média do primeiro menos o segundo. EMA: erro médio absoluto. REQM: raiz do erro quadrático médio. Em mm por "
             "evento ou janela, salvo indicação. Intervalo por reamostragem dos eventos (ou dos dias, nas janelas). Referência confirmada: só os eventos em que o segundo instrumento "
-            "concorda com o terceiro, o que tira da conta os defeitos da referência sem olhar para o primeiro. Dados novos: sem os períodos já vistos antes do protocolo.", cor=TINTA2, tam=7.6)
+            "concorda com o terceiro, o que tira da conta os defeitos da referência sem olhar para o primeiro. Dados novos: sem os períodos já vistos antes do protocolo. "
+            "Báscula: os confirmados com cada pluviômetro.", cor=TINTA2, tam=7.6)
     f = r["fabricante"]
     p.titulo("Teste de campo do fabricante")
     if not f["total"]:
@@ -489,7 +508,7 @@ def _pagina_pares(p: Pdf, a) -> None:
             f"Em {f['total_confirmado']} deles o Parsivel² confirma o pluviômetro, e {f['passam_confirmado']} ficam dentro dos 15% do fabricante"
             + (f"; a diferença mediana é de {pct(f['diferenca_mediana'])}." if f.get("diferenca_mediana") is not None else "."))
     ev = sorted(f["eventos"], key=lambda x: (not x["pluviometro_confirmado"], x["inicio"]))
-    cabem = max(0, int((p.y - 0.09) / 0.0150))
+    cabem = max(0, int((p.y - 0.095) / 0.0150))
     p.tabela([("Evento", 0.0, "left"), ("Início", 0.10, "left"), ("Horas", 0.36, "right"), ("RD-80", 0.47, "right"), ("Pluviômetro", 0.60, "right"), ("Vento", 0.69, "right"),
               ("Diferença", 0.80, "right"), ("Pluviômetro confirmado", 1.0, "right")],
              [[x["id"], _data(x["inicio"], True), n(x["horas"]), n(x["mm_rd80"]), n(x["mm_met_campina"]), n(x["vento"]), pct(x["diferenca"]), "sim" if x["pluviometro_confirmado"] else "não"]
@@ -548,7 +567,7 @@ def _pagina_tempo(p: Pdf, a) -> None:
     linhas = []
     for x in r["tendencia"]:
         d = x.get("diametro")
-        linhas.append([f"{x['trimestre'][4:]} de {x['trimestre'][:4]}", *[f"{n(x['pares'][k]['razao'], 2)} ({x['pares'][k]['n']})" if x["pares"].get(k) and x["pares"][k]["razao"] else ""
+        linhas.append([f"{x['trimestre'][5:]}º de {x['trimestre'][:4]}", *[f"{n(x['pares'][k]['razao'], 2)} ({x['pares'][k]['n']})" if x["pares"].get(k) and x["pares"][k]["razao"] else ""
                       for k in ("rd80 x parsivel2", "rd80 x met_campina", "parsivel2 x met_campina")], n(d["escala"], 3) if d else ""])
     p.tabela([("Trimestre", 0.0, "left"), ("RD-80 / Parsivel² (eventos)", 0.36, "right"), ("RD-80 / pluviômetro", 0.58, "right"), ("Parsivel² / pluviômetro", 0.80, "right"),
               ("Escala de diâmetro", 1.0, "right")], linhas, passo=0.0145, tam=7.8)
@@ -560,9 +579,9 @@ def _pagina_contexto(p: Pdf, a) -> None:
     g = r.get("energia")
     if g:
         p.y -= 0.02
-        _padrao(p.eixo(0.15, abaixo=0.045), a)
+        um = _padrao(p.eixo(0.125, abaixo=0.045), a)
         meses = sorted(g["por_mes"].items(), key=lambda x: -x[1]["mm"])[:4]
-        p.texto(f"O RD-80 grava às vezes um minuto com sempre as mesmas contagens: cerca de 30 gotas na classe 20, 13 na classe 6 e quase nada nas outras. "
+        p.texto(f"O RD-80 grava às vezes um minuto com sempre as mesmas contagens: cerca de {um[19]:.0f} gotas na classe 20, {um[5]:.0f} na classe 6 e quase nada nas outras. "
                 f"Foram {g['minutos']} minutos em {g['episodios']} episódios, e somam {n(g['mm'])} mm que não caíram. Os meses com mais: "
                 + ", ".join(f"{k[5:]}/{k[:4]}, {n(v['mm'])} mm" for k, v in meses) + ".")
         p.texto(f"Em {g['com_falha_nos_outros']} dos {g['episodios']} episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até {g['perto_min']} minutos. Se fosse por acaso, isso "
@@ -576,6 +595,12 @@ def _pagina_contexto(p: Pdf, a) -> None:
                      ("chuva_confirmada", "chuva que os dois disdrômetros viram"), ("so_o_rd80_viu", "chuva que o RD-80 viu e o pluviômetro não"), ("horas_secas", "horas secas, sorteadas"))],
                  passo=0.0150, tam=7.8)
         p.texto(f"A temperatura não depende da báscula. Por ela, {pct(w['parcela_de_chuva'])} dos eventos que o pluviômetro não viu foram chuva (95%: {pct(w['ic'][0])} a {pct(min(w['ic'][1], 1.0))}).", tam=8)
+    lon = [x for x in r.get("longos") or [] if max(x["mm_parsivel2"], x.get("mm_rd80") or 0) >= 1]
+    if lon:
+        p.titulo("A chuva das horas em que o Parsivel² não mandou dado")
+        p.tabela([("Início (UTC)", 0.0, "left"), ("Horas", 0.36, "right"), ("Parsivel² (mm)", 0.56, "right"), ("RD-80 (mm)", 0.76, "right"), ("Pluviômetro (mm)", 1.0, "right")],
+                 [[_data(x["inicio"], True), n(x["horas"]), n(x["mm_parsivel2"]), n(x.get("mm_rd80")), n(x.get("mm_met_campina"))] for x in lon], passo=0.0150, tam=7.8)
+        p.texto("Sem comunicação, ele continua medindo, e o primeiro telegrama depois traz a média do intervalo. O NetCDF guarda esse registro com o intervalo em time_bounds: não é um minuto.", tam=8)
     s = r["tempo_seco"]
     if s:
         p.titulo("O que o RD-80 conta sem chuva")
@@ -584,11 +609,17 @@ def _pagina_contexto(p: Pdf, a) -> None:
         p.texto(f"Longe de qualquer chuva, com o Parsivel² sem nenhuma partícula, o RD-80 contou alguma gota em {pct(s['fracao'], 1)} dos minutos, "
                 f"{pct(s['parcela_na_menor_classe'])} delas na menor classe. Fora o padrão eletrônico, {outros} minutos com 0,1 mm/h ou mais que só ele viu."
                 + (" Parcela dos minutos secos com alguma gota, por vento: " + ", ".join(f"{x['vento']} m/s, {pct(x['fracao'])}" for x in s["por_vento"] if x["minutos"] >= 60) + "." if s.get("por_vento") else ""))
-    p.titulo("Vento, em janelas de 10 minutos")
+    p.titulo("Vento, em janelas de 10 minutos, sem os eventos em que um dos dois tinha defeito")
     v = [x for x in r["vento"] if x["metricas"]]
     if v:
-        p.tabela([("Par", 0.0, "left"), ("Vento (m/s)", 0.34, "left"), ("Janelas", 0.54, "right"), ("Razão", 0.64, "right"), ("Viés (mm)", 0.77, "right"), ("EMA (mm)", 0.90, "right")],
-                 [[" e ".join(NOME[k] for k in x["par"]), x["vento"], x["janelas"], n(x["metricas"]["razao"], 2), n(x["metricas"]["vies"], 2), n(x["metricas"]["mae"], 2)] for x in v], passo=0.0145, tam=7.8)
+        pares = list(dict.fromkeys(tuple(x["par"]) for x in v))
+        linhas = []
+        for vento in dict.fromkeys(x["vento"] for x in v):
+            do_par = {tuple(x["par"]): x for x in v if x["vento"] == vento}
+            linhas.append([vento] + [c for k in pares for c in ([do_par[k]["janelas"], *[n(do_par[k]["metricas"][m], 2) for m in ("razao", "vies")]] if k in do_par else [""] * 3)])
+        colunas = [(f"{NOME[k[0]]} / {NOME[k[1]].lower() if k[1] == 'met_campina' else NOME[k[1]]}: janelas", 0.36 + 0.42 * i, "right") for i, k in enumerate(pares)]
+        p.tabela([("Vento (m/s)", 0.0, "left")] + [c for i, k in enumerate(colunas) for c in (k, ("razão", 0.46 + 0.42 * i, "right"), ("viés (mm)", 0.58 + 0.42 * i, "right"))],
+                 linhas, passo=0.0145, tam=7.8)
     else:
         p.texto("Sem vento medido durante a chuva.")
     p.titulo("Com e sem as marcações, em janelas de 60 minutos")
@@ -638,7 +669,8 @@ def _pagina_registro(p: Pdf, a) -> None:
                     f"{c['sha_ok']} de {c['sha_ok'] + c['sha_ruim']} assinaturas SHA-256 certas.", marca="• ")
     q = r["produto"]["recalculo"]
     if q.get("rd80", {}).get("minutos"):
-        p.texto(f"RD-80: a chuva refeita das contagens, com a tabela de classes do manual, difere no máximo {q['rd80']['pior']:.0e} em {q['rd80']['minutos']} minutos.", marca="• ")
+        igual = "é idêntica" if q["rd80"]["pior"] < 1e-6 else f"difere no máximo {q['rd80']['pior']:.0e}"
+        p.texto(f"RD-80: a chuva refeita das contagens, com a tabela de classes do manual, {igual} em {q['rd80']['minutos']} minutos.", marca="• ")
     if q.get("parsivel2", {}).get("minutos"):
         x = q["parsivel2"]
         p.texto(f"Parsivel²: a chuva refeita do espectro, com filtro de velocidade e área efetiva, dá {n(x['mediana'], 3)} da que o aparelho informa, na mediana de {x['minutos']} minutos "
@@ -646,7 +678,7 @@ def _pagina_registro(p: Pdf, a) -> None:
     p.titulo("Relógios")
     for x in r["relogios"]["pares"]:
         longe = x["fora"]
-        p.texto(f"{NOME[x['par'][0]]} e {NOME[x['par'][1]]}: defasagem mediana de {n(x['mediana_min'], 0)} min em {x['eventos']} eventos; {pct(x['dentro'])} dentro de {x['tolerancia_min']} min"
+        p.texto(f"{NOME[x['par'][0]]} e {NOME[x['par'][1]]}: defasagem mediana de {n(x['mediana_min'], 0)} min em {x['eventos']} eventos; {pct(x['dentro'], 0 if x['dentro'] == 1 else 1)} dentro de {x['tolerancia_min']} min"
                 + (f"; fora: {', '.join(y['id'] + ' (' + str(y['defasagem_min']) + ' min)' for y in longe[:4])}{' e outros' if len(longe) > 4 else ''}" if longe else "") + ".", marca="• ")
     if not r["relogios"]["errados"]:
         p.texto("Nenhum evento em que dois relógios batem e o terceiro não.", marca="• ")
@@ -692,7 +724,7 @@ def markdown(a) -> str:
     L += ["", "Em meses.", "", "## Recomendações", ""]
     for x in r["recomendacoes"]:
         d = x.get("decisao")
-        L.append(f"- **{x['id']}**, {NOME[x['aparelho']]}, {_data(x['de'], x['eventos'] == 0)}" + (f" a {_data(x['ate'])}" if x["eventos"] else "")
+        L.append(f"- **{x['id']}**, {NOME[x['aparelho']]}, {_data(x['de'], x['eventos'] == 0)}" + (f" a {_data(x['ate'])}" if x["eventos"] and x["ate"][:10] != x["de"][:10] else "")
                  + f": {x['o_que_fazer']}. {x['motivo'][0].upper() + x['motivo'][1:]}." + (f" Decisão: {d['resposta']} por {d['por']}." if d else ""))
     if not r["recomendacoes"]:
         L.append("Nenhuma.")

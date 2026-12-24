@@ -12,6 +12,10 @@ import numpy as np
 
 from geracao_netcdf.validacao.investigacao import CAUSAS
 
+PORQUE = {"entupido": "por estar entupido", "escala": "por medir sempre a mesma fração dos outros", "laser_fraco": "com o sinal do laser baixo",
+          "relogio": "com o relógio fora do lugar", "falsa_chuva": "com chuva que só ele marcou", "basculadas_sem_chuva": "com basculadas sem chuva",
+          "perdeu_chuva": "por perder a chuva só naquele evento", "incoerencia_interna": "com uma chuva que não bate com o próprio espectro",
+          "tempo_morto": "por perder gotas pequenas na chuva forte"}
 ARTIGO = {"rd80": "o RD-80", "parsivel2": "o Parsivel²", "met_campina": "o pluviômetro da estação"}
 
 
@@ -59,7 +63,7 @@ def fatos(r: dict) -> list[str]:
             quem = ARTIGO[a][0].upper() + ARTIGO[a][1:]
             trechos = [x for x in r["recomendacoes"] if x["aparelho"] == a and x["causa"] == causa]
             quando = f", entre {trechos[0]['de'][8:10]}/{trechos[0]['de'][5:7]}/{trechos[0]['de'][:4]} e {trechos[-1]['ate'][8:10]}/{trechos[-1]['ate'][5:7]}/{trechos[-1]['ate'][:4]}" if trechos else ""
-            f.append(f"{quem} foi o suspeito em {total} eventos" + (f", {vezes} deles por: {CAUSAS[causa]}{quando}." if causa != "sem_explicacao" else ", a maioria sem explicação nos dados."))
+            f.append(f"{quem} foi o suspeito em {total} eventos" + (f", em {vezes} deles {PORQUE.get(causa, 'por: ' + CAUSAS[causa])}{quando}." if causa != "sem_explicacao" else ", a maioria sem explicação nos dados."))
     tm = (r.get("espectros") or {}).get("tempo_morto") or {}
     if tm.get("aparece"):
         x, y = tm["faixas"][0], [z for z in tm["faixas"] if z["de"] >= 10][0]
@@ -70,10 +74,14 @@ def fatos(r: dict) -> list[str]:
         f.append(f"No teste de campo do fabricante, {fab['passam_confirmado']} de {fab['total_confirmado']} eventos ficaram dentro de 15%.")
     ruins = {a: c.get("não usar", 0) for a, c in r["parecer"]["contagem"].items()}
     if any(ruins.values()):
-        f.append("Meses em que o dado não deve ser usado como está: " + _lista([f"{ARTIGO[a][2:]}, {k}" for a, k in ruins.items() if k]) + ".")
+        f.append("Meses em que o dado não deve ser usado como está: " + _lista([f"{k} do {ARTIGO[a][2:]}" for a, k in ruins.items() if k]) + ".")
     b = r["inventario"]["instrumentos"].get("met_campina", {}).get("bascula", [])
-    for x, y in zip(b[:-1], b[1:]):
-        f.append(f"A chuva por basculada do pluviômetro passou de {n(x['mm'], 3)} para {n(y['mm'], 3)} mm em {y['de'][5:]}/{y['de'][:4]}.")
+    k = [x["metricas"] or {} for x in (r["pares"].get("rd80 x met_campina") or {}).get("confirmada_por_bascula") or []]
+    for i, (x, y) in enumerate(zip(b[:-1], b[1:])):
+        p, q = (k[i].get("ic_razao"), k[i + 1].get("ic_razao")) if len(k) == len(b) else (None, None)
+        mudou = p and q and (p[1] < q[0] or q[1] < p[0])                      # os intervalos de 95% nem se tocam
+        f.append(f"A chuva por basculada do pluviômetro passou de {n(x['mm'], 3)} para {n(y['mm'], 3)} mm em {y['de'][5:]}/{y['de'][:4]}"
+                 + (f", e a razão do RD-80 com ele, de {n(k[i]['razao'], 2)} para {n(k[i + 1]['razao'], 2)}: a referência também mudou." if mudou else "."))
     pend = [x for x in r["recomendacoes"] if not x.get("decisao")]
     if pend:
         f.append(f"Há {len(pend)} recomendaç{'ão' if len(pend) == 1 else 'ões'} esperando a decisão de uma pessoa.")

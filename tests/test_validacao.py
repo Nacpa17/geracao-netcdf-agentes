@@ -245,7 +245,8 @@ def test_marcacoes_tiram_minutos_dos_dois_lados(prot, perfeitos):
     s = DF.copiar(perfeitos)
     secos = np.nonzero(s["rd80"].v["r"] == 0)[0][:300:3]
     DF.trocar_contagens(s["rd80"], prot, secos, np.eye(1, 20, 0, dtype=np.int64).repeat(len(secos), 0) * 3)     # três gotinhas por minuto
-    r = CO.recortes(s, IN.falsa_chuva(s, prot), prot)
+    e, _, casos = DF._rodar(s, prot)
+    r = CO.recortes(s, IN.falsa_chuva(s, prot), e, casos, prot)
     assert [x["recorte"] for x in r] == prot["marcacoes"]["subconjuntos"]
     assert r[0]["minutos_fora"] == 0 and r[1]["minutos_fora"] >= len(secos) and r[1]["mm_fora"] < 1
     assert r[1]["parsivel2"]["razao"] == pytest.approx(r[0]["parsivel2"]["razao"], abs=0.03)
@@ -257,6 +258,23 @@ def test_troca_da_bascula_aparece_no_dado(prot, perfeitos):
     s.v["mm"][fev:] = np.round(s.v["mm"][fev:] / 0.254) * 0.203
     b = PC.resolucao_da_bascula(s)
     assert [x["mm"] for x in b] == [0.254, 0.203] and b[1]["de"] == "2025-02"
+    e = EV.catalogar({**perfeitos, "met_campina": s}, prot)
+    antes, depois = (x["metricas"] for x in PA.por_bascula(e, "rd80", "met_campina", prot, np.ones(len(e), dtype=bool), b))
+    assert antes["razao"] == pytest.approx(1, abs=0.05) and depois["razao"] == pytest.approx(0.254 / 0.203, abs=0.06)
+    assert antes["n"] + depois["n"] == len(e) and PA.por_bascula(e, "rd80", "met_campina", prot, True, b[:1]) == []
+
+
+def test_registros_longos_do_parsivel():
+    """Até 10 minutos, reparte a média e as gotas; de horas, sai da série e fica à parte."""
+    n = np.zeros((10, 32), dtype=int)
+    n[2, 5], n[7, 6] = 10, 99
+    v = {k: np.array([0, 0, 6.0, np.nan, np.nan, 0, 0, 4.0, np.nan, np.nan]) for k in ("r", "r_calc", "mm", "gotas", "fora_da_curva", "laser")}
+    dt = np.array([60, 60, 180, np.nan, np.nan, 60, 60, 54000, np.nan, np.nan])
+    v["mm"] = v["r"] * dt / 3600
+    longos = DA._intervalos_longos(v, n, dt, 600)
+    assert v["r"][2:5].tolist() == [6, 6, 6] and v["mm"][2:5].tolist() == [0.1, 0.1, 0.1]
+    assert n[2:5, 5].tolist() == [4, 3, 3] and v["gotas"][2:5].tolist() == [4, 3, 3]
+    assert longos == [{"minuto": 7, "minutos": 900, "mm": 60.0}] and np.isnan(v["r"][7]) and n[7].sum() == 0
 
 
 # ---------------------------------------------------------------- decisões e redação
@@ -398,7 +416,7 @@ def test_de_ponta_a_ponta_com_o_trecho_de_20_01_2024(rodada, capsys):
     assert r["periodo"] == ["2024-01-20", "2024-01-20"] and r["catalogo"]["eventos"] == 1
     assert all(c["iguais"] == c["minutos"] > 0 and c["sha_ruim"] == 0 for c in r["produto"]["bruto"])
     assert r["produto"]["recalculo"]["rd80"]["pior"] < 1e-4
-    assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 15
+    assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 16
     for nome in ("VALIDACAO.md", "validacao.pdf", "eventos.csv", "excluidos.csv", "entradas.csv", "casos.jsonl", "recomendacoes.json"):
         assert (v / nome).stat().st_size > 0, nome
     assert {p: p.read_bytes() for p in saida.rglob("*.nc")} == antes                   # não mexe no dado
@@ -437,7 +455,34 @@ def test_registro_de_20_segundos_e_achado_no_minuto_em_que_comecou():
         r = BR._parsivel2([p], pd.Timestamp("2024-01-20"))
     finally:
         BR._linhas = BR_linhas
-    assert sorted((k[0], k[1]) for k in r) == [((860, 861), 20), ((861,), 60)]
+    assert sorted((k[0], k[1]) for k in r) == [((861,), 60), ((861, 860), 20)]
+
+
+def test_dois_pedacos_secos_no_acerto_do_relogio(tmp_path):
+    """03/10/2026: um intervalo de 19 s e outro de 38 s, os dois sem chuva. Só o início diz qual é qual."""
+    import hashlib
+    import json
+
+    import netCDF4
+    from geracao_netcdf.validacao import bruto as BR
+    campos = [("20:32:00", 19), ("20:33:00", 38), ("20:34:00", 60)]
+    texto = "\r\n".join(f"01:0000.000\r\n09:{d:05d}\r\n11:00000\r\n20:{h}\r\n21:03.10.2026\r\n93:{'000;' * 1024}" for h, d in campos)
+    dados, saida = tmp_path / "dados", tmp_path / "netcdf"
+    dados.mkdir()
+    (saida / "parsivel2").mkdir(parents=True)
+    (dados / "parsivel_20261003.txt").write_bytes(texto.encode())
+    with netCDF4.Dataset(saida / "parsivel2" / "attldCA.b1.20261003.000000.nc", "w") as ds:
+        ds.input_sha256 = json.dumps({"parsivel_20261003.txt": hashlib.sha256(texto.encode()).hexdigest()})
+        for nome, k in (("time", 3), ("bound", 2), ("v", 32), ("d", 32)):
+            ds.createDimension(nome, k)
+        ds.createVariable("base_time", "i8", ())[...] = int(pd.Timestamp("2026-10-03").timestamp())
+        ds.createVariable("time", "f8", ("time",))[:] = [1231 * 60, 1232 * 60, 1233 * 60]
+        ds.createVariable("time_bounds", "f8", ("time", "bound"))[:] = [[73901, 73920], [73942, 73980], [73980, 74040]]
+        ds.createVariable("raw_spectrum", "f8", ("time", "v", "d"))[:] = 0
+        for nome in ("precip_rate", "number_detected_particles"):
+            ds.createVariable(nome, "f8", ("time",))[:] = 0
+    r = BR.conferir(saida, dados, "parsivel2", "2026-10-03", "2026-10-03", 1, 1)
+    assert (r["minutos"], r["iguais"], r["so_no_netcdf"], r["so_no_bruto"], r["sha_ok"]) == (3, 3, 0, 0, 1)
 
 
 def test_resumo_escrito_por_modelo_que_inventa_e_recusado(rodada):

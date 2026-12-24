@@ -139,7 +139,7 @@ def dias_a_olhar(aparelho: str, ontem: pd.Timestamp, estado: Estado,
 
 def _auditar_dia(ap, plugin, do_dia, const, serial_antes, d) -> list[AU.Achado]:
     if ap == "parsivel2":
-        return AU.coerencia_parsivel2(do_dia, const, d) + AU.estado_parsivel2(do_dia, serial_antes, d)
+        return AU.coerencia_parsivel2(do_dia, const, d) + AU.registros_longos(do_dia, d) + AU.estado_parsivel2(do_dia, serial_antes, d)
     if ap == "rd80":
         return AU.coerencia_rd80(do_dia, const, d)
     ficha = getattr(plugin, "ficha_fisica", None)

@@ -57,6 +57,26 @@ def cobertura(aparelho: str, presentes: int, total: int, dia: str, falta_chegar:
     return Achado(aparelho, OK, "COBERTURA", f"dado em {frac:.0%} do dia", dia, det)
 
 
+REGISTRO_LONGO_S = 600
+
+
+def registros_longos(tabela: pd.DataFrame, dia: str = "") -> list[Achado]:
+    """Sem comunicação, o Parsivel² continua medindo, e o primeiro telegrama depois traz a média do
+    intervalo todo. Em 07/12/2026 foram 14,8 h: 59,0 mm, contra 61,6 do RD-80 nas mesmas horas."""
+    if not len(tabela):
+        return []
+    dt = tabela["sample_interval"].to_numpy(float)
+    achados = []
+    for t, s, r in zip(tabela.index, dt, tabela["precip_rate"].to_numpy(float)):
+        if s > REGISTRO_LONGO_S and np.isfinite(r):
+            mm = r * s / 3600
+            achados.append(Achado("parsivel2", AVISO, "REGISTRO_LONGO",
+                                  f"um registro cobre {s / 3600:.1f} h, a partir de {t:%H:%M} UTC: o aparelho ficou sem mandar dado e continuou "
+                                  f"medindo. A chuva desse intervalo é de {mm:.1f} mm, e não entra no total do dia", dia,
+                                  {"inicio": f"{t:%Y-%m-%d %H:%M}", "horas": round(s / 3600, 2), "mm": round(mm, 2)}))
+    return achados
+
+
 def coerencia_parsivel2(tabela: pd.DataFrame, const: dict, dia: str = "") -> list[Achado]:
     """O que a ferramenta calcula do espectro bruto contra o que o próprio
     Parsivel² calculou: número de partículas (campo 11 = soma do campo 93),
@@ -78,11 +98,11 @@ def coerencia_parsivel2(tabela: pd.DataFrame, const: dict, dia: str = "") -> lis
     c = tabela[COLUNAS_ESPECTRO].to_numpy(float).reshape(-1, N_CLASSES, N_CLASSES)
     n11 = tabela["number_detected_particles"].to_numpy(float)
     soma = c.sum(axis=(1, 2))
-    ok = np.isfinite(n11) & np.isfinite(soma)
+    # o registro que cobre horas enche o contador do aparelho, que para em 99999
+    ok = np.isfinite(n11) & np.isfinite(soma) & (tabela["sample_interval"].to_numpy(float) <= REGISTRO_LONGO_S)
     ruins = int((ok & (n11 != soma)).sum())
     if ruins:
-        # um minuto isolado é um telegrama estragado (em 07/12/2026 às 04:08, 99999 partículas,
-        # logo antes de faltar energia); muitos são a leitura ou o logger
+        # um minuto isolado é um telegrama estragado; muitos são a leitura ou o logger
         grave = ruins > max(5, 0.01 * len(tabela))
         achados.append(Achado("parsivel2", ALERTA if grave else AVISO, "ESPECTRO_CORROMPIDO",
                               f"em {ruins} minuto(s) a soma do espectro bruto não é o número de "

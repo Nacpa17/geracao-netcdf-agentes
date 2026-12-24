@@ -6,7 +6,8 @@ do bruto está no NetCDF com os mesmos valores? Sobrou no NetCDF algum minuto qu
 
 Cada leitor devolve {(minutos em que o registro pode estar, duração em s): [valores]}. Um registro de 60 s
 só pode estar no minuto em que começou. O Parsivel² às vezes grava um intervalo mais curto ou mais longo,
-ao acertar o relógio ou ao ligar, e aí vale o minuto em que ele começou ou o mais próximo.
+ao acertar o relógio ou ao ligar. O registro certo é o que o NetCDF diz que começa no mesmo segundo
+(time_bounds); se nenhum começa, vale o minuto em que ele começou ou o mais próximo.
 """
 from __future__ import annotations
 
@@ -79,11 +80,17 @@ def _parsivel2(arquivos: list[Path], dia: pd.Timestamp) -> dict[tuple, list]:
                 s = (pd.to_datetime(f"{reg['21']} {reg['20'][:8]}", format="%d.%m.%Y %H:%M:%S") - dia).total_seconds() - dura
             except ValueError:
                 return
-            onde = tuple(sorted({int(s // 60)} | ({int((s + 30) // 60), int((s + dura) // 60)} if dura != 60 else set())))
+            if dura == 0:                                      # acabou de ligar, e não mediu nada
+                return
+            onde = (int(s // 60),) if dura == 60 else tuple(dict.fromkeys(
+                [int((s + 30) // 60), int(s // 60), *([int((s + dura) // 60)] if dura < 60 else [])]))
             if any(0 <= k < MIN_DIA for k in onde):
-                e = np.array([_num(x) for x in reg["93"].strip(";").split(";")])
+                try:
+                    e = np.array(reg["93"].strip(";").split(";"), dtype=float)
+                except ValueError:                             # telegrama com lixo no meio
+                    e = np.array([_num(x) for x in reg["93"].strip(";").split(";")])
                 por_tamanho = e.reshape(32, 32).sum(axis=0) if e.size == 1024 else np.full(32, np.nan)
-                chave = (onde, dura) if dura == 60 else (onde, dura, len(fora))          # cada pedaço é um
+                chave = (onde, dura) if dura == 60 else (onde, dura, len(fora), int(s))  # cada pedaço é um
                 fora.setdefault(chave, []).append([_num(reg["01"]), _num(reg["11"]), *por_tamanho])
     for p in arquivos:
         for linha in _linhas(p):
@@ -94,6 +101,13 @@ def _parsivel2(arquivos: list[Path], dia: pd.Timestamp) -> dict[tuple, list]:
                 reg[linha[:2]] = linha[3:].strip()
     fechar()
     return fora
+
+
+def _comecos(ds, dia: pd.Timestamp) -> dict[int, int]:
+    """O segundo do dia em que começa cada intervalo, pelos limites gravados -> o minuto dele na grade."""
+    base = pd.Timestamp(int(np.asarray(ds["base_time"][...])), unit="s")
+    s = _var(ds, "time_bounds")[:, 0] + (base - dia).total_seconds()
+    return {int(round(a)): int(m) for a, m in zip(s, _minutos(ds, dia)) if np.isfinite(a)}
 
 
 def _do_netcdf(aparelho: str, ds) -> np.ndarray:
@@ -132,6 +146,7 @@ def conferir(saida: str | Path, dados: str | Path, aparelho: str, de, ate, quant
         with netCDF4.Dataset(arq) as ds:
             shas = json.loads(ds.input_sha256)
             x, m = _do_netcdf(aparelho, ds), _minutos(ds, dia)
+            comecos = _comecos(ds, dia) if aparelho == "parsivel2" else {}
         origem = [onde[n] for n in shas if n in onde]
         if len(origem) < len(shas):
             r["sem_bruto"] += 1
@@ -150,9 +165,12 @@ def conferir(saida: str | Path, dados: str | Path, aparelho: str, de, ate, quant
         tem = dict(zip(m[(m >= 0) & (m < MIN_DIA)], np.nonzero((m >= 0) & (m < MIN_DIA))[0]))
         com = {t for t, i in tem.items() if np.isfinite(x[i]).any()}
         vistos: set[int] = set()
-        for (onde_pode, dura, *_), valores in sorted(bruto.items()):
+        for (onde_pode, dura, *pedaco), valores in sorted(bruto.items()):
+            if pedaco and pedaco[-1] in comecos:
+                onde_pode = (comecos[pedaco[-1]],)
             la = [t for t in onde_pode if t in com]
-            certo = next((t for t in la if any(_iguais(aparelho, np.array(v), x[tem[t]]) for v in valores)), None)
+            iguais = [t for t in la if any(_iguais(aparelho, np.array(v), x[tem[t]]) for v in valores)]
+            certo = next((t for t in iguais if t not in vistos), iguais[0] if iguais else None)
             vistos.update(la if certo is None else [certo])
             if certo is None and dura < 60:                    # dois pedaços no mesmo minuto: a grade guarda um
                 r["curtos_sem_lugar"] += 1

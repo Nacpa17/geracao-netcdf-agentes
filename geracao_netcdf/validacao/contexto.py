@@ -13,8 +13,19 @@ def _nomes_das_classes(limites) -> list[str]:
     return [f"até {limites[0]:g}", *[f"{a:g} a {b:g}" for a, b in zip(limites[:-1], limites[1:])], f"acima de {limites[-1]:g}"]
 
 
-def por_vento(series: dict[str, Serie], prot) -> list[dict]:
-    """A diferença em janelas de 10 minutos e a parcela de gotas pequenas, por classe de vento."""
+def com_defeito(e, casos, n: int, *aparelhos: str) -> np.ndarray:
+    """Minutos dos eventos em que um destes instrumentos tinha um defeito. A pergunta sobre o vento ou
+    sobre as marcações não pode ser respondida com um pluviômetro entupido."""
+    m = np.zeros(n, dtype=bool)
+    for x, c in zip(e.itertuples(), casos):
+        if c.suspeito in aparelhos and c.causa not in ("escala", "vento"):
+            m[x.a:x.b] = True
+    return m
+
+
+def por_vento(series: dict[str, Serie], e, casos, prot) -> list[dict]:
+    """A diferença em janelas de 10 minutos por classe de vento, sem os eventos em que um dos dois
+    tinha outro defeito."""
     if "met_campina" not in series:
         return []
     limites = prot["vento"]["limites_m_s"]
@@ -23,7 +34,7 @@ def por_vento(series: dict[str, Serie], prot) -> list[dict]:
     for a, b in (("rd80", "met_campina"), ("rd80", "parsivel2")):
         if not {a, b} <= set(series):
             continue
-        j = janelas(series, a, b, 10, prot["janelas"]["total_min_mm"]["10"], prot)
+        j = janelas(series, a, b, 10, prot["janelas"]["total_min_mm"]["10"], prot, sem=com_defeito(e, casos, len(series[a]), a, b))
         i = j["i"].to_numpy()
         n = v.n[i + 10] - v.n[i]
         with np.errstate(invalid="ignore", divide="ignore"):
@@ -70,9 +81,10 @@ def tempo_seco(series: dict[str, Serie], falsas: dict[str, np.ndarray], prot) ->
     return d
 
 
-def recortes(series: dict[str, Serie], falsas: dict[str, np.ndarray], prot) -> list[dict]:
+def recortes(series: dict[str, Serie], falsas: dict[str, np.ndarray], e, casos, prot) -> list[dict]:
     """O mesmo resultado com todos os minutos e sem os que cada marcação aponta: quantos minutos e
-    quanta chuva saem da conta, e se a conclusão muda."""
+    quanta chuva saem da conta, e se a conclusão muda. Os eventos em que o outro instrumento tinha um
+    defeito ficam fora de todos os recortes."""
     if "rd80" not in series:
         return []
     rd = series["rd80"]
@@ -90,7 +102,7 @@ def recortes(series: dict[str, Serie], falsas: dict[str, np.ndarray], prot) -> l
         for b in ("met_campina", "parsivel2"):
             if b in series:
                 j = janelas(series, "rd80", b, 60, prot["janelas"]["total_min_mm"]["60"], prot,
-                            fora[nome] if nome != "todos" else None)
+                            fora[nome] if nome != "todos" else None, sem=com_defeito(e, casos, len(rd), b))
                 m = metricas(j["x"], j["y"], prot, j["dia"]) if len(j) >= 2 else None
                 linha[b] = {k: m[k] for k in ("n", "razao", "vies", "mae", "r")} if m else None
         saida.append(linha)
@@ -151,6 +163,28 @@ def testemunha(series: dict[str, Serie], e, casos, prot) -> dict | None:
     sorteadas = [parcela(sorteio.choice(a, len(a)), sorteio.choice(b, len(b)), sorteio.choice(s, len(s))) for _ in range(1000)]
     return {"queda_c": c["queda_c"], "grupos": {k: {"n": len(v), "mediana_c": float(np.median(v)), "fracao_que_esfriou": fracao(v)} for k, v in grupos.items()},
             "parcela_de_chuva": parcela(a, b, s), "ic": [float(x) for x in np.percentile(sorteadas, [2.5, 97.5])]}
+
+
+def longos(series: dict[str, Serie], surtos: np.ndarray) -> list[dict]:
+    """A chuva das horas em que o Parsivel² não mandou dado, pelo primeiro telegrama depois delas, contra a
+    dos outros no mesmo intervalo."""
+    if "parsivel2" not in series:
+        return []
+    pa, n = series["parsivel2"], len(next(iter(series.values())))
+    saida = []
+    for dia, meta in sorted(pa.dias.items()):
+        for x in meta.get("longos", []):
+            a = int((pd.Timestamp(dia) - pa.inicio).days) * 1440 + x["minuto"]
+            b = min(n, a + x["minutos"])
+            linha = {"inicio": f"{pa.inicio + pd.Timedelta(a, unit='min'):%Y-%m-%d %H:%M}", "horas": x["minutos"] / 60, "mm_parsivel2": x["mm"]}
+            for k, s in series.items():
+                if k != "parsivel2" and b > a:
+                    v = s.v["mm"][a:b].astype(float)
+                    if k == "rd80" and len(surtos):
+                        v[surtos[(surtos >= a) & (surtos < b)] - a] = 0.0
+                    linha |= {f"mm_{k}": float(np.nansum(v)), f"cob_{k}": float(np.isfinite(v).mean())}
+            saida.append(linha)
+    return saida
 
 
 def energia(series: dict[str, Serie], surtos: np.ndarray, prot, perto_min: int = 5) -> dict | None:

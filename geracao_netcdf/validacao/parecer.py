@@ -142,6 +142,11 @@ O_QUE_FAZER = {
 }
 
 
+CURTO = {"entupido": "não usar a chuva", "basculadas_sem_chuva": "marcar as basculadas", "escala": "conferir a calibração", "relogio": "acertar o relógio",
+         "surto": "marcar os minutos", "falsa_chuva": "marcar os minutos", "botao_de_teste": "marcar os minutos", "laser_fraco": "limpar as janelas",
+         "incoerencia_interna": "usar a chuva do espectro"}
+
+
 def _numero(aparelho: str, causa: str, de: str) -> str:
     """O número não muda de uma execução para a outra: sai do que a recomendação diz."""
     return "R" + hashlib.sha256(f"{aparelho}|{causa}|{de}".encode()).hexdigest()[:6].upper()
@@ -210,8 +215,9 @@ def recomendar(casos: list[Caso], prot, falsas: dict[str, np.ndarray], series: d
                 de, ate = (s.inicio + pd.Timedelta(int(k), unit="min") for k in (m[0], m[-1] + 1))
                 soma = float(np.nansum(s.v["mm"][m]))
                 quantos = ("1 minuto" if len(m) == 1 else f"{len(m)} minutos") + (f" espalhado{'s' if len(m) > 1 else ''} por {ano}" if ano else "")
-                motivo = f"{quantos} com o padrão eletrônico, que somam {soma:.1f} mm" if causa == "surto" else \
-                    f"{quantos} em que os outros instrumentos estavam secos, e que somam {soma:.1f} mm"
+                somam = "soma" if len(m) == 1 else "somam"
+                motivo = f"{quantos} com o padrão eletrônico, que {somam} {soma:.1f} mm" if causa == "surto" else \
+                    f"{quantos} em que os outros instrumentos estavam secos, e que {somam} {soma:.1f} mm"
                 recs.append({"id": _numero("rd80", causa, f"{ano}" if ano else f"{de:%Y-%m-%d %H:%M}"), "aparelho": "rd80", "de": f"{de:%Y-%m-%d %H:%M}",
                              "ate": f"{ate:%Y-%m-%d %H:%M}", "causa": causa, "eventos": 0, "minutos": len(m), "mm": round(soma, 2), "mm_dos_outros": 0.0,
                              "dias": sorted({f"{s.inicio + pd.Timedelta(int(k), unit='min'):%Y-%m-%d}" for k in m}),

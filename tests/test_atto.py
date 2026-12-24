@@ -33,7 +33,7 @@ def const(ap):
 def test_telegrama_ordem_do_espectro_e_horario():
     assert len(list(registros(PARSIVEL))) == 21
     tab, resumo = ler_telegramas([PARSIVEL])
-    assert resumo == {"registros": 21, "sem_horario": 0, "espectro_invalido": 0}
+    assert resumo == {"registros": 21, "sem_horario": 0, "sem_duracao": 0, "espectro_invalido": 0}
     # o horário do sensor marca o FIM do minuto: 19:53:00 no telegrama = início 19:52
     assert tab["precip_rate"].idxmax() == pd.Timestamp("2024-01-20 19:52:00")
     assert tab.loc["2024-01-20 19:51:00", "precip_rate"] == 63.552         # 19:52:00 no telegrama
@@ -64,6 +64,26 @@ def test_rd80_le_o_arquivo_que_a_queda_de_energia_cortou(fim, tmp_path):
         carregar("rd80").ler([cortado], const("rd80"))
 
 
+def test_telegrama_de_duracao_zero_nao_e_um_minuto(tmp_path):
+    """12/10/2023: o Parsivel² religava a cada poucos minutos, e o primeiro telegrama vinha com 0 s."""
+    import gzip
+    bruto = gzip.decompress(PARSIVEL.read_bytes())
+    p = tmp_path / "parsivel_20240120.txt"
+    p.write_bytes(bruto.replace(b"09:00060", b"09:00000", 1))
+    assert bruto.count(b"09:00060") == 21
+    tab, resumo = ler_telegramas([p])
+    assert len(tab) == 20 and resumo["sem_duracao"] == 1
+
+
+def test_registro_de_horas_vira_aviso_com_a_chuva():
+    """07/12/2026: 14,8 h sem comunicação, e o telegrama seguinte trouxe a média do tempo todo."""
+    tab, _ = ler_telegramas([PARSIVEL])
+    assert AU.registros_longos(tab) == []
+    tab = tab.iloc[:1].assign(sample_interval=53160.0, precip_rate=3.993)
+    a, = AU.registros_longos(tab, "2026-12-07")
+    assert a.nivel == "aviso" and a.detalhes["mm"] == pytest.approx(58.96, abs=0.01) and "14.8 h" in a.mensagem
+
+
 def test_netcdf_do_parsivel_passa_no_validador(tmp_path):
     pasta = caminho_do_aparelho("parsivel2")
     esq = carregar_esquema(pasta / "netCDF_info.json")
@@ -86,7 +106,7 @@ def test_netcdf_do_parsivel_passa_no_validador(tmp_path):
 
 def test_chuva_acima_de_100_mm_h_nao_reprova_o_dia(tmp_path):
     """O limite de 99,999 mm/h veio do arquivo da ARM usado como modelo. O aparelho mede até 1200 mm/h, e em
-    2022-2026 os 24 dias de chuva mais forte ficaram sem NetCDF por causa dele."""
+    2022-2026 os 22 dias de chuva mais forte ficaram sem NetCDF por causa dele."""
     import gzip
     bruto = gzip.decompress(PARSIVEL.read_bytes())
     assert bruto.count(b"01:0063.552") == 1

@@ -63,10 +63,18 @@ def por_evento(e: pd.DataFrame, a: str, b: str, prot, quais=None) -> dict | None
     return m
 
 
+def por_bascula(e: pd.DataFrame, a: str, b: str, prot, quais, trechos: list[dict]) -> list[dict]:
+    """O par com cada pluviômetro à parte. Quando ele é trocado, a referência muda, e não o instrumento comparado."""
+    if len(trechos) < 2 or not len(e):
+        return []
+    mes = e["inicio"].dt.strftime("%Y-%m")
+    return [{**t, "metricas": por_evento(e, a, b, prot, np.asarray(quais) & mes.between(t["de"], t["ate"]).to_numpy())} for t in trechos]
+
+
 def janelas(series: dict[str, Serie], a: str, b: str, minutos: int, total_min_mm: float, prot,
-            fora: np.ndarray | None = None) -> pd.DataFrame:
+            fora: np.ndarray | None = None, sem: np.ndarray | None = None) -> pd.DataFrame:
     """Janelas fixas de `minutos` com os dois completos e chuva em pelo menos um. `fora`: minutos a
-    descontar dos dois (o recorte das marcações)."""
+    descontar dos dois (o recorte das marcações). `sem`: a janela que tiver um destes não entra."""
     x, y = series[a].v["mm"], series[b].v["mm"]
     n = len(x) // minutos * minutos
     tem = np.isfinite(x[:n]) & np.isfinite(y[:n])
@@ -78,6 +86,8 @@ def janelas(series: dict[str, Serie], a: str, b: str, minutos: int, total_min_mm
     sy = np.where(tem, y[:n], 0).reshape(forma).sum(axis=1)
     minimo = prot["evento"]["cobertura_min"] if fora is None else 0.5
     ok = (presentes >= minimo * minutos) & (np.maximum(sx, sy) >= total_min_mm)
+    if sem is not None:
+        ok &= ~sem[:n].reshape(forma).any(axis=1)
     i = np.nonzero(ok)[0]
     return pd.DataFrame({"i": i * minutos, "dia": i * minutos // MIN_DIA, "x": sx[i], "y": sy[i]})
 

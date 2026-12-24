@@ -150,7 +150,7 @@ def ler_telegramas(arquivos, marca: str = "fim") -> tuple[pd.DataFrame, dict]:
     (horário do sensor menos o intervalo de amostragem quando `marca` = "fim"),
     sem fuso. Devolve também um resumo: registros lidos e descartados."""
     linhas, tempos = [], []
-    resumo = {"registros": 0, "sem_horario": 0, "espectro_invalido": 0}
+    resumo = {"registros": 0, "sem_horario": 0, "sem_duracao": 0, "espectro_invalido": 0}
     for arq in arquivos:
         for r in registros(arq):
             resumo["registros"] += 1
@@ -161,6 +161,9 @@ def ler_telegramas(arquivos, marca: str = "fim") -> tuple[pd.DataFrame, dict]:
                 resumo["sem_horario"] += 1
                 continue
             valores = {col: _numero(r.get(campo)) for campo, col in CAMPOS.items()}
+            if valores["sample_interval"] == 0:          # o aparelho acabou de ligar: não mediu nada
+                resumo["sem_duracao"] += 1
+                continue
             for col, nada in SEM_VALOR.items():
                 if valores[col] == nada:
                     valores[col] = np.nan

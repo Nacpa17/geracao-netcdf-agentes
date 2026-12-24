@@ -20,7 +20,7 @@ import pandas as pd
 
 APARELHOS = ("rd80", "parsivel2", "met_campina")
 MIN_DIA = 1440
-FORMATO_DO_CACHE = 3
+FORMATO_DO_CACHE = 4
 
 # Parsivel²: limites das 32 classes de tamanho (mm) e de velocidade (m/s) do manual da OTT
 LARGURA_D = np.r_[[0.125] * 10, [0.25] * 5, [0.5] * 5, [1.0] * 5, [2.0] * 5, [3.0] * 2]
@@ -84,7 +84,7 @@ def _duracao(ds) -> np.ndarray:
     return b[:, 1] - b[:, 0]
 
 
-def _rd80(ds, prot) -> tuple[dict, np.ndarray]:
+def _rd80(ds, prot) -> tuple[dict, np.ndarray, list]:
     classes = np.array(prot["instrumentos"]["rd80"]["classes"])
     area = prot["instrumentos"]["rd80"]["area_m2"]
     n = _var(ds, "num_drop")
@@ -93,10 +93,10 @@ def _rd80(ds, prot) -> tuple[dict, np.ndarray]:
     with np.errstate(invalid="ignore", divide="ignore"):
         calc = np.pi / 6 * 3.6e-3 / (area * dt) * (n * classes[:, 0] ** 3).sum(axis=1)
     return {"r": r, "r_calc": calc, "mm": r * dt / 3600, "gotas": n.sum(axis=1),
-            "marca_tempo": _var(ds, "qc_time")}, np.nan_to_num(n)
+            "marca_tempo": _var(ds, "qc_time")}, np.nan_to_num(n), []
 
 
-def _parsivel2(ds, prot) -> tuple[dict, np.ndarray]:
+def _parsivel2(ds, prot) -> tuple[dict, np.ndarray, list]:
     r = _var(ds, "precip_rate")
     dt = _duracao(ds)
     total = _var(ds, "number_detected_particles")
@@ -115,15 +115,37 @@ def _parsivel2(ds, prot) -> tuple[dict, np.ndarray]:
         with np.errstate(invalid="ignore", divide="ignore"):
             fora[com] = np.where(soma > 0, 1 - n[com].sum(axis=1) / soma, 0.0)
             calc[com] = np.pi / 6 * 3.6e-3 / dt[com] * (n[com] * MEIO_D**3 / area_efetiva_m2(MEIO_D)).sum(axis=1)
-    return {"r": r, "r_calc": calc, "mm": r * dt / 3600, "gotas": n.sum(axis=1), "fora_da_curva": fora,
-            "laser": _var(ds, "laserband_amplitude")}, n
+    v = {"r": r, "r_calc": calc, "mm": r * dt / 3600, "gotas": n.sum(axis=1), "fora_da_curva": fora, "laser": _var(ds, "laserband_amplitude")}
+    return v, n, _intervalos_longos(v, n, dt, prot["registros_longos"]["espalha_ate_s"])
 
 
-def _met(ds, prot) -> tuple[dict, None]:
+def _intervalos_longos(v: dict, n: np.ndarray, dt: np.ndarray, ate_s: float) -> list[dict]:
+    """O Parsivel² que perde a comunicação continua medindo, e o primeiro telegrama depois traz a média do
+    tempo todo. Se foram poucos minutos, a média é repartida entre eles. Se foram horas, não diz em que
+    minuto choveu: sai da série e fica à parte, para ser comparada com o total dos outros."""
+    longos = []
+    for i in np.nonzero(np.isfinite(v["r"]) & (dt > 90))[0]:
+        k = int(round(dt[i] / 60))
+        if dt[i] <= ate_s:
+            quais = np.array([i, *[j for j in range(i + 1, min(i + k, len(dt))) if not np.isfinite(v["r"][j])]])
+            partes = n[i] // len(quais) + (np.arange(len(quais))[:, None] < n[i] % len(quais))         # nenhuma gota a mais ou a menos
+            for nome in ("r", "r_calc", "fora_da_curva", "laser"):
+                v[nome][quais] = v[nome][i]
+            v["mm"][quais] = v["r"][i] / 60
+            n[quais], v["gotas"][quais] = partes, partes.sum(axis=1)
+        else:
+            longos.append({"minuto": int(i), "minutos": k, "mm": float(v["mm"][i])})
+            for x in v.values():
+                x[i] = np.nan
+            n[i] = 0
+    return longos
+
+
+def _met(ds, prot) -> tuple[dict, None, list]:
     mm = _var(ds, "tbrg_precip_total")
     vento, direcao = _var(ds, "wspd_mean"), _var(ds, "wdir_mean")
     vento = np.where(np.nan_to_num(_var(ds, "qc_wspd_mean")) == 0, vento, np.nan)    # picos do sensor
-    return {"mm": mm, "r": mm * 60, "vento": vento, "direcao": direcao, "temp": _var(ds, "temp_mean")}, None
+    return {"mm": mm, "r": mm * 60, "vento": vento, "direcao": direcao, "temp": _var(ds, "temp_mean")}, None, []
 
 
 LEITORES = {"rd80": _rd80, "parsivel2": _parsivel2, "met_campina": _met}
@@ -136,12 +158,14 @@ def _ler_mes(aparelho: str, arquivos: list[tuple[pd.Timestamp, Path]], prot) -> 
     onde, contagens, dias = [], [], {}
     for dia, arq in arquivos:
         with netCDF4.Dataset(arq) as ds:
-            valores, n = LEITORES[aparelho](ds, prot)
+            valores, n, longos = LEITORES[aparelho](ds, prot)
             m = _minutos(ds, dia)
             meta = {k: str(getattr(ds, a)) for k, a in (("versao", "process_version"), ("serial", "serial_number"))
                     if hasattr(ds, a)}
             if aparelho == "parsivel2":
                 meta["classes_ok"] = bool(np.allclose(_var(ds, "particle_size"), MEIO_D, atol=2e-3))
+            if longos:
+                meta["longos"] = longos
         ok = (m >= 0) & (m < MIN_DIA)
         base = (dia - inicio).days * MIN_DIA
         for k, x in valores.items():
