@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from geracao_netcdf.validacao.dados import Serie
+from geracao_netcdf.validacao.pares import concordam
 
 
 def melhor_defasagem(y: np.ndarray, ref: np.ndarray, busca: int) -> tuple[int, float, float]:
@@ -54,8 +55,8 @@ class Relogios:
                 lag, corr, zero = melhor_defasagem(liso[a], liso[b], busca)
                 if corr < self.c["correlacao_min"]:
                     continue
-                if abs(lag) > self._tolerancia(a, b) and (corr - zero < self.c["ganho_min"] or min(mm) < 0.5 * max(mm)):
-                    continue                                          # não ganha o bastante para ser o relógio
+                if abs(lag) > self._tolerancia(a, b) and (corr - zero < self.c["ganho_min"] or not concordam(*mm, prot)):
+                    continue              # não ganha o bastante, ou perdeu chuva: não é o relógio
                 self.lag[a, b][i], self.corr[a, b][i] = lag, corr
         self._quem()
 

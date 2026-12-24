@@ -248,6 +248,15 @@ def _entupir(fica: float, solta: bool):
     return por
 
 
+def _travar(series, e, prot, sorteio):
+    """Para de bascular por alguns minutos no pico de cada evento, e a água se perde pela borda."""
+    s = series["met_campina"]
+    for x in e.itertuples():
+        k = int(np.argmax(np.convolve(np.nan_to_num(series["rd80"].v["mm"][x.a:x.b]), np.ones(5), "same"))) + x.a
+        p, q = max(x.a, k - 2), min(x.b, k + int(sorteio.integers(5, 15)))
+        trocar_chuva(s, np.zeros(q - p), p, q)
+
+
 def _constante(fator: float):
     def por(series, e, prot, sorteio):
         s = series["met_campina"]
@@ -311,6 +320,7 @@ DEFEITOS = [
     Defeito("Parsivel²: relógio 20 min atrasado", "parsivel2", ("relogio",), _relogio("parsivel2", 20), "o mês todo 20 min depois"),
     Defeito("Pluviômetro entupido", "met_campina", ("entupido",), _entupir(0.1, False), "só 10% da água passa, o mês todo"),
     Defeito("Pluviômetro entupido que solta depois", "met_campina", ("entupido",), _entupir(0.15, True), "15% passa na hora, e o resto escorre a 1,2 mm/h"),
+    Defeito("Pluviômetro que trava no pico", "met_campina", ("entupido", "perdeu_chuva"), _travar, "7 a 16 min sem bascular no pico de cada evento"),
     Defeito("Pluviômetro: constante da báscula errada", "met_campina", ("escala",), _constante(0.6), "0,6 da chuva, o mês todo"),
     Defeito("Pluviômetro: limpeza ou calibração", "met_campina", ("basculadas_sem_chuva",), _limpeza, "basculadas por alguns minutos sem chuva", True),
     Defeito("Pluviômetro: relógio 1 h atrasado", "met_campina", ("relogio",), _relogio("met_campina", 60), "o mês todo 1 h depois"),

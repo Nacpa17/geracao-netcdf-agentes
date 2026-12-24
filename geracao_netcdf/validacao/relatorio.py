@@ -342,6 +342,7 @@ def _sincronizada(ax, a, i: int) -> None:
         t = ini + pd.to_timedelta(np.arange(len(taxa)) * passo + passo / 2, unit="min")
         ax.plot(t, taxa, color=CORES[ap], lw=1.4, ls=("-", "--", "-.")[k], label=f"{NOME[ap]} ({n(c.mm[ap])} mm)" if ap in c.mm else f"{NOME[ap]} (incompleto)")
     ax.set_ylim(0)
+    ax.set_xlim(tempo(a.de, p), tempo(a.de, q))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Hh%M" if q - p < 240 else "%Hh"))
     ax.set_ylabel("mm/h")
     ax.grid(axis="x", visible=False)
@@ -412,7 +413,7 @@ def _pagina_resumo(p: Pdf, a) -> None:
 def _pagina_pares(p: Pdf, a) -> None:
     r = a.r
     p.nova("O RD-80 contra os outros instrumentos")
-    y, alt, larg = p.y - 0.008, 0.29, 0.375
+    y, alt, larg = p.y - 0.026, 0.28, 0.375
     if "met_campina" in a.series:
         _dispersao(p.fig.add_axes([X0 + 0.05, y - alt, larg, alt]), a, "met_campina", "Pluviômetro")
     if "parsivel2" in a.series:
@@ -526,8 +527,8 @@ def _pagina_divergencias(p: Pdf, a) -> None:
         for i in ex:
             if p.y < 0.17:
                 break
-            p.y -= 0.012
-            _sincronizada(p.eixo(0.088, abaixo=0.040), a, i)
+            p.y -= 0.016
+            _sincronizada(p.eixo(0.086, abaixo=0.036), a, i)
         p.texto("Médias de 5 minutos (10 nos eventos longos). Para ver o raciocínio de um evento: atto-campina-validar --evento <código>.", cor=TINTA2, tam=8)
 
 

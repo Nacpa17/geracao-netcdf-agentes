@@ -131,7 +131,7 @@ def test_intervalo_de_confianca_e_fixo_e_contem_a_razao(prot):
 # ---------------------------------------------------------------- com defeitos
 
 @pytest.mark.parametrize("nome", ["RD-80: colunas trocadas para cima", "RD-80: relógio 20 min atrasado", "RD-80: hora local em vez de UTC",
-                                  "Parsivel²: janela suja", "Parsivel²: chuva informada errada", "Pluviômetro entupido",
+                                  "Parsivel²: janela suja", "Parsivel²: chuva informada errada", "Pluviômetro entupido", "Pluviômetro que trava no pico",
                                   "Pluviômetro: constante da báscula errada", "Pluviômetro: relógio 1 h atrasado"])
 def test_acha_o_defeito_e_nao_culpa_outro(prot, perfeitos, nome):
     d = next(x for x in DF.DEFEITOS if x.nome == nome)

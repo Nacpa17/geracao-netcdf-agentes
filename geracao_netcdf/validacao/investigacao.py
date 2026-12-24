@@ -232,13 +232,27 @@ class Investigador:
             return 0.0
         return float(self.ac[a].total(fim, q))
 
+    def _mudo(self, x, outros) -> tuple[float, int]:
+        """A maior chuva que os outros mediram enquanto a báscula, que já vinha registrando, ficou parada:
+        (mm, minutos). Um minuto de cada lado fica fora, pela diferença de relógio."""
+        tips = np.nonzero(np.nan_to_num(self.s["met_campina"].v["mm"][x.a:x.b]) > 0)[0] + x.a
+        ref = np.median([np.nan_to_num(self.s[b].v["mm"][x.a:x.b]) for b in outros], axis=0)
+        soma, m = np.r_[0.0, np.cumsum(ref)], self.h["entupido"]["mudo_margem_min"]
+        maior = (0.0, 0)
+        for t, q in zip(tips, np.r_[tips[1:], x.b]):
+            p, u = t + 1 + m, q - m
+            if u > p:
+                maior = max(maior, (float(soma[u - x.a] - soma[p - x.a]), int(q - t - 1)))
+        return maior
+
     def _entupido(self, i, x, a, outros):
         if a != "met_campina":
             return None
         h, r = self.h["entupido"], self.razao[a][i]
-        depois = self._escorrido(x, outros)
+        depois, (mudo, parado) = self._escorrido(x, outros), self._mudo(x, outros)
         escorreu = depois >= max(h["escorre_min_mm"], h["escorre_fracao"] * x[f"mm_{a}"])
-        if not r < h["fracao_max"] and not escorreu:
+        travou = mudo >= h["mudo_min_mm"]
+        if not r < h["fracao_max"] and not escorreu and not travou:
             return None
         viz = self.vizinhos(i, a, h["vizinhos_dias"])
         baixos = int((viz < h["fracao_max"]).sum())
@@ -248,7 +262,10 @@ class Investigador:
             texto += f"; nos {len(viz)} eventos a até {h['vizinhos_dias']} dias, ficou abaixo da metade em {baixos}"
         if escorreu:
             texto += f"; {mm(depois)} desceram depois que a chuva parou"
-        return bool(escorreu or (len(viz) >= h["vizinhos_min"] and baixos >= h["vizinhos_fracao"] * len(viz))), ev, texto
+        if travou:
+            ev |= {"mm_dos_outros_com_ele_parado": round(mudo, 1), "minutos_parado": parado}
+            texto += f"; ficou {parado} min sem bascular, e os outros mediram {mm(mudo)} nesse tempo"
+        return bool(escorreu or travou or (len(viz) >= h["vizinhos_min"] and baixos >= h["vizinhos_fracao"] * len(viz))), ev, texto
 
     def _perdeu(self, i, x, a, outros):
         if a != "met_campina" or not self.razao[a][i] < self.h["entupido"]["fracao_max"]:
