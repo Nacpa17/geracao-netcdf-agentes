@@ -7,6 +7,8 @@ atto-campina-validar                                   # tudo o que há em netcd
 atto-campina-validar --de 2024-01-01 --ate 2024-01-31
 atto-campina-validar --evento E0004                    # como ele chegou à conclusão de um evento, com a figura
 atto-campina-validar --decidir R91BCC3 --resposta aceita --por "Nome" --nota "queda de energia"
+atto-campina-validar --folha decisoes.xlsx             # ou todas de uma vez, numa planilha para o grupo preencher
+atto-campina-validar --importar-folha decisoes.xlsx
 ```
 
 Não usa placa de vídeo nem modelo de linguagem, e leva cerca de 1 minuto para quatro anos de dados. Com `--llm`, um modelo escreve o resumo, e o texto só entra se todos os números dele estiverem no resultado.
@@ -16,7 +18,7 @@ Não usa placa de vídeo nem modelo de linguagem, e leva cerca de 1 minuto para 
 - **Independente do gerador.** Se o gerador errar, o validador não pode errar junto. Ele lê os NetCDFs prontos com código próprio, refaz a chuva com fórmulas e tabelas digitadas à parte e compara com o arquivo bruto por outro leitor. Um teste (`test_o_validador_nao_usa_o_codigo_que_gera_o_dado`) impede qualquer importação do código de leitura e de física.
 - **Critérios antes dos resultados.** Todo limite está em [`protocolo.json`](../geracao_netcdf/validacao/protocolo.json), com o porquê. O arquivo foi para o repositório antes da primeira execução com dados novos, e cada mudança fica registrada com a versão, o motivo e se foi antes ou depois dessa execução.
 - **Nenhum dado é apagado ou corrigido.** O resultado sai com todos os minutos e com cada recorte.
-- **O agente recomenda, e uma pessoa decide.** Cada recomendação tem um código. A decisão, com nome, data e motivo, fica em `decisoes.jsonl`, volta em todo relatório seguinte e aparece ao lado do número no chat, no painel e no relatório da semana. A Portaria CNPq nº 3.004/2026 pede que a validação final seja de uma pessoa, e a última página do relatório tem o espaço para a assinatura.
+- **O agente recomenda, e uma pessoa decide.** Cada recomendação tem um código. A decisão, com nome, data e motivo, fica em `decisoes.jsonl`, volta em todo relatório seguinte e aparece ao lado do número no chat, no painel e no relatório da semana. A Portaria CNPq nº 3.004/2026 pede que a validação final seja de uma pessoa, e a última página do relatório tem o espaço para a assinatura. Para decidir todas de uma vez, há a [folha de decisões](folha_de_decisoes.md).
 
 ## O que ele pergunta, em ordem
 
@@ -41,6 +43,7 @@ Cada pergunta fica no relatório com a resposta e o tempo que levou.
 Dois instrumentos concordam num evento se a diferença for de até 25% ou 1 mm.
 
 - **Com três**, o que ficou sozinho é o suspeito.
+- **Com três e sem maioria**, vale o costume. O RD-80 mede sempre 0,885 do pluviômetro e 1,035 do Parsivel², e o Parsivel², 0,855 do pluviômetro. Se um deles sai dessas razões com os outros dois, no evento e nos vizinhos, e os outros dois continuam no costume entre si, é ele.
 - **Com dois**, só aponta quem traz a prova no próprio dado: o padrão eletrônico do RD-80, o espectro que não bate com a chuva informada pelo Parsivel², o pluviômetro que bascula com os disdrômetros secos. Se são o RD-80 e o pluviômetro, o espectro decide se choveu: chuva enche classes de tamanho seguidas, e um defeito não.
 
 Depois ele testa as causas que existem para aquele instrumento, da mais específica para a mais geral, e guarda cada tentativa:
@@ -53,7 +56,7 @@ Depois ele testa as causas que existem para aquele instrumento, da mais específ
 
 ## Resultados de dezembro de 2022 a dezembro de 2026
 
-Rodada de 23/12/2026, com 1.431 dias de RD-80, 780 de Parsivel² e 1.434 da estação. O relatório está em [`benchmarks/results/validacao_2026-12-23/`](../benchmarks/results/validacao_2026-12-23/).
+Rodada de 24/12/2026, com o protocolo 1.6, 1.431 dias de RD-80, 780 de Parsivel² e 1.434 da estação. O relatório está em [`benchmarks/results/validacao_2026-12-24/`](../benchmarks/results/validacao_2026-12-24/). Os números são os mesmos da rodada com o protocolo 1.5: nenhum dos 927 eventos, dos pareceres e das 16 recomendações mudou.
 
 | Pergunta | Resposta |
 |---|---|
@@ -70,7 +73,7 @@ O que ele achou:
 - **Chuva que não caiu no RD-80.** Em 794 minutos o aparelho gravou sempre as mesmas contagens (cerca de 29 gotas na classe 20, 13 na classe 6, 2 na 5 e 1 na 4), e isso soma 458,5 mm. Em setembro de 2023 foram 366,6 mm: o mês tem 441 mm no arquivo e 75 mm sem o padrão, contra 67 mm do pluviômetro, que mediu em 83% do mês. Em 30 dos 57 episódios, a estação ou o Parsivel² perdeu ou voltou a ter dado a até 5 minutos, o que por acaso aconteceria em 0,3% dos minutos: tudo indica falha de energia. O padrão existe desde 2020 (outros 100 minutos e 57 mm até novembro de 2022).
 - **O pluviômetro da estação ficou entupido de 22/12/2023 a 17/06/2025**, e só mediu um ou dois eventos depois de cada limpeza. Os primeiros sinais são de 11/12/2023. As limpezas aparecem no dado como basculadas sem chuva, em 12/11/2024, 11/02, 11/03 e 17/06/2025, sempre numa terça-feira de manhã. Na última, a báscula passou de 0,254 para 0,203 mm, o que parece ser a troca do aparelho, e ele não falhou mais. A referência mudou um pouco com isso: nos eventos confirmados, a razão do RD-80 com o pluviômetro foi de 0,86 (0,85 a 0,88) com o antigo e é de 0,89 (0,88 a 0,91) com o novo.
 - **Choveu mesmo.** Nos eventos de dia que só o RD-80 viu contra o pluviômetro, o ar esfriou 1 °C ou mais em 84% dos casos, perto dos 88% da chuva que os dois disdrômetros confirmam e longe dos 36% das horas secas.
-- **O RD-80 perde gotas pequenas na chuva forte.** Das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h, 50% entre 10 e 50 mm/h e 8% acima de 50 mm/h. Das de 1,5 a 4 mm, conta entre 105% e 127%, sem essa queda. É o tempo morto, item Q3 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md).
+- **O RD-80 perde gotas pequenas na chuva forte.** Das gotas até 1 mm que o Parsivel² conta, ele conta 93% abaixo de 2,5 mm/h, 50% entre 10 e 50 mm/h e 8% acima de 50 mm/h. Das de 1,5 a 4 mm, conta entre 105% e 127%, sem essa queda. É o tempo morto do sensor, e pesa no total: com a correção do fabricante, a chuva do RD-80 aumenta 11%, e ele passa de 0,87 para 0,97 do pluviômetro ([medida](../benchmarks/results/tempo_morto_2026-12-23/README.md), item Q3 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md)).
 - **O Parsivel² mede mesmo quando não manda dado.** Depois de horas sem comunicação, o primeiro telegrama traz a média do intervalo todo, e o NetCDF o guarda com esse intervalo em `time_bounds`. Nas três vezes em que choveu, o total bate com o do RD-80: 30,4 contra 30,0 mm (15/10/2023, 21 h), 33,9 contra 33,4 mm (06/11/2023, 21 h) e 59,0 contra 61,6 mm (07/12/2026, 15 h). Quem lê o arquivo como se fosse um registro por minuto perde essa chuva.
 - **Diferença de 5% no diâmetro.** O espectro do RD-80 cai sobre o do Parsivel² se os diâmetros dele forem multiplicados por 0,948, dentro da precisão que o fabricante dá para o aparelho. Os dados não dizem qual dos dois está certo.
 
@@ -85,37 +88,56 @@ Rodar quatro anos de dados mostrou quatro erros do gerador, todos corrigidos na 
 
 E a auditoria diária agora procura o padrão eletrônico do RD-80 (um minuto é aviso, três ou mais no dia são alerta) e avisa quando um registro do Parsivel² cobre horas, com a chuva desse intervalo.
 
+Na versão 1.14.0, o NetCDF do RD-80 pode marcar sozinho o padrão eletrônico, o botão de teste e o ruído. As marcas só entram com a opção `--proposta`, porque mudam o arquivo do grupo. Nos quatro anos, o arquivo marca 794 minutos, e o validador, com uma regra escrita à parte, acha os mesmos 794. Quando os arquivos trazem as marcas, o validador confere as duas contas e diz se há diferença.
+
 ## Quanto dá para confiar nele
 
 `python -m geracao_netcdf.validacao.defeitos` põe defeitos conhecidos em dado real e roda o validador sem avisar. Nos 10 meses em que os três instrumentos estavam aptos:
 
-| Defeito | Eventos | Instrumento certo | Causa certa | Culpou outro |
-|---|---|---|---|---|
-| RD-80: botão de teste | 50 | 100% | 100% | 0% |
-| RD-80: pancada no cone | 50 | 100% | 100% | 0% |
-| RD-80: colunas trocadas para cima | 160 | 71% | 61% | 4% |
-| RD-80: colunas trocadas para baixo | 136 | 85% | 81% | 1% |
-| RD-80: calibração 12% para cima | 147 | 29% | 23% | 5% |
-| RD-80: relógio 20 min atrasado | 194 | 91% | 90% | 0% |
-| RD-80: hora local em vez de UTC | 331 | 96% | 95% | 0% |
-| Parsivel²: janela suja | 78 | 99% | 83% | 0% |
-| Parsivel²: chuva informada errada | 155 | 43% | 43% | 1% |
-| Parsivel²: perde 35% das gotas | 133 | 98% | 93% | 1% |
-| Parsivel²: relógio 20 min atrasado | 192 | 86% | 86% | 2% |
-| Pluviômetro entupido | 185 | 97% | 97% | 0% |
-| Pluviômetro entupido que solta depois | 38 | 82% | 47% | 0% |
-| Pluviômetro que trava no pico | 146 | 82% | 78% | 0% |
-| Pluviômetro: constante da báscula errada | 149 | 81% | 78% | 1% |
-| Pluviômetro: limpeza ou calibração | 50 | 100% | 100% | 0% |
-| Pluviômetro: relógio 1 h atrasado | 277 | 94% | 93% | 1% |
-| **Todos** | 2.471 | **84%** | **80%** | **1%** |
+| Defeito | Eventos | Instrumento certo, 1.5 | 1.6 | Causa certa, 1.5 | 1.6 | Culpou outro, 1.6 |
+|---|---|---|---|---|---|---|
+| RD-80: botão de teste | 50 | 100% | 100% | 100% | 100% | 0% |
+| RD-80: pancada no cone | 50 | 100% | 100% | 100% | 100% | 0% |
+| RD-80: colunas trocadas para cima | 160 | 71% | 94% | 61% | 88% | 4% |
+| RD-80: colunas trocadas para baixo | 136 | 85% | 99% | 81% | 94% | 0% |
+| RD-80: calibração 12% para cima | 147 | 29% | 89% | 23% | 86% | 5% |
+| RD-80: relógio 20 min atrasado | 194 | 91% | 91% | 90% | 90% | 0% |
+| RD-80: hora local em vez de UTC | 331 | 96% | 97% | 95% | 95% | 0% |
+| Parsivel²: janela suja | 78 | 99% | 100% | 83% | 85% | 0% |
+| Parsivel²: chuva informada errada | 155 | 43% | 95% | 43% | 95% | 1% |
+| Parsivel²: perde 35% das gotas | 133 | 98% | 99% | 93% | 95% | 1% |
+| Parsivel²: relógio 20 min atrasado | 192 | 86% | 86% | 86% | 86% | 2% |
+| Pluviômetro entupido | 185 | 97% | 98% | 97% | 97% | 0% |
+| Pluviômetro entupido que solta depois | 38 | 82% | 87% | 47% | 79% | 0% |
+| Pluviômetro que trava no pico | 146 | 82% | 82% | 78% | 78% | 0% |
+| Pluviômetro: constante da báscula errada | 149 | 81% | 91% | 78% | 87% | 1% |
+| Pluviômetro: limpeza ou calibração | 50 | 100% | 100% | 100% | 100% | 0% |
+| Pluviômetro: relógio 1 h atrasado | 277 | 94% | 95% | 93% | 93% | 1% |
+| **Todos** | 2.471 | **84%** | **94%** | **80%** | **91%** | **1%** |
 
 Contam só os eventos em que o defeito mudou o total além da tolerância. Sem defeito nenhum, ele acusou alguém em 3 de 217 eventos, e os três são casos reais: dois do padrão eletrônico e um de chuva forte. Todo defeito que dura o mês deixou o mês marcado para o instrumento certo, menos um dos 10 da janela suja.
 
+O protocolo 1.6 foi ajustado olhando esta tabela. Por isso há uma segunda, com defeitos que não foram usados no ajuste:
+
+| Defeito nunca visto | Eventos | Instrumento certo, 1.5 | 1.6 | Causa certa, 1.5 | 1.6 |
+|---|---|---|---|---|---|
+| RD-80: diâmetros 9% maiores | 129 | 7% | 80% | 4% | 79% |
+| RD-80: conta só 60% das gotas | 146 | 87% | 99% | 82% | 94% |
+| RD-80: relógio 12 min adiantado | 197 | 93% | 93% | 92% | 92% |
+| Parsivel²: informa 0,65 da chuva do espectro | 135 | 97% | 99% | 97% | 99% |
+| Parsivel²: perde 25% das gotas | 112 | 92% | 98% | 88% | 94% |
+| Pluviômetro: 1,35 da chuva | 142 | 96% | 99% | 87% | 95% |
+| Pluviômetro entupido: 30% na hora, resto a 2,5 mm/h | 13 | 54% | 62% | 23% | 31% |
+| Pluviômetro: relógio 35 min adiantado | 242 | 88% | 89% | 88% | 88% |
+| **Todos** | 1.116 | **82%** | **93%** | **79%** | **91%** |
+
 O que ele acha menos:
 
-- **Erro de calibração perto do limite.** Com o RD-80 12% maior no diâmetro, só 29% dos eventos apontam para ele, porque a chuva dele passa a concordar com a do pluviômetro. O mês fica marcado, mas em parte deles outro instrumento também fica com ressalva.
-- **Gotas pequenas perdidas** quase não mudam o total. Aparecem na página dos espectros, e não como caso.
+- **Relógio pouco errado.** Com 20 minutos de atraso no Parsivel², 86% dos eventos apontam para ele. Os outros são curtos ou isolados demais para o relógio aparecer.
+- **Pluviômetro que perde só o pico**, e o que entope pouco e escorre depressa: a água volta, e o total quase fecha.
+- **Diâmetros 8% menores no RD-80** não mudam o total além da tolerância em nenhum evento.
+- **Outro instrumento com ressalva por tabela.** Quando o RD-80 passa o mês errado, em 17 de 50 meses outro instrumento também fica com ressalva (eram 24).
+- **Gotas pequenas perdidas** aparecem na página dos espectros, e não como caso: a falta é de todos os eventos, e o costume já a inclui.
 
 ## O protocolo e a primeira execução
 
@@ -126,7 +148,9 @@ Os limites foram ajustados só com janeiro de 2024, novembro e dezembro de 2026,
 - a razão do parecer usava o pluviômetro como referência justamente nos eventos em dúvida;
 - alguns registros do Parsivel² cobrem horas, e não um minuto.
 
-Nenhum critério de concordância mudou. As razões dos eventos confirmados são as mesmas nas duas execuções: 1,02 entre o RD-80 e o Parsivel², 0,87 entre o RD-80 e o pluviômetro e 0,84 entre o Parsivel² e o pluviômetro, com um evento a mais agora.
+A versão 1.6 veio dos defeitos postos de propósito, e não dos dados: um RD-80 com os diâmetros 12% maiores ficava 20% acima do pluviômetro e 40% acima do Parsivel², e, como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. Ela acrescenta o costume dos pares, a prova no próprio dado também quando a maioria não decide, a água que escorre entre pancadas, e deixa de usar como referência do mês um instrumento condenado nele. No teste, o costume de cada mês é medido fora dele, para o próprio defeito não entrar na conta.
+
+Nenhum critério de concordância mudou. As razões dos eventos confirmados são as mesmas nas execuções com a 1.4, a 1.5 e a 1.6: 1,02 entre o RD-80 e o Parsivel², 0,87 entre o RD-80 e o pluviômetro e 0,84 entre o Parsivel² e o pluviômetro, com um evento a mais desde a 1.5.
 
 ## Limites
 
@@ -137,9 +161,9 @@ Nenhum critério de concordância mudou. As razões dos eventos confirmados são
 
 ## O que depende do grupo
 
-- Decidir sobre as 16 recomendações da rodada.
+- Decidir sobre as 16 recomendações da rodada, na [folha de decisões](folha_de_decisoes.md).
 - As datas de limpeza e de troca do pluviômetro, e as quedas de energia de setembro de 2023.
-- Se o NetCDF deve ganhar um bit de qualidade para o padrão eletrônico: item Q4 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md).
+- Se o NetCDF deve ganhar as marcas do botão de teste, do ruído e do padrão eletrônico, e a correção do tempo morto: itens Q1 a Q4 de [`decisoes_do_grupo.md`](decisoes_do_grupo.md). Estão prontas, e desligadas.
 - O que o grupo já tinha feito na etapa de validação, para comparar.
 
 ## Arquivos de uma rodada

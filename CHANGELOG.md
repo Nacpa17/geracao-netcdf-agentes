@@ -2,6 +2,33 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.14.0] - 2026-12-24
+
+As melhorias que a validação pediu: marcas de qualidade e correção do tempo morto no RD-80, um validador que acerta mais, quatro aparelhos novos e uma planilha para o grupo decidir. O que muda o arquivo do grupo fica pronto e **desligado**: sem `--proposta`, os NetCDFs são os mesmos da 1.13.0.
+
+### Adicionado
+
+- RD-80, só com o esquema da proposta (`--proposta`, `ATTO_PROPOSTA=sim` ou `instalar.sh --proposta`): bits de `qc` para o botão de teste, o ruído na menor classe e o padrão de falha de energia, e as contagens e a chuva corrigidas do tempo morto em duas variáveis à parte. `scripts/esquema_rd80_proposta_arm.py --itens` monta o esquema só com os itens aprovados.
+- Medida da correção do tempo morto em quatro anos (`scripts/avaliar_tempo_morto.py`, `benchmarks/results/tempo_morto_2026-12-23/`): o RD-80 passa de 0,87 para 0,97 do pluviômetro.
+- O chat, o painel e o relatório da semana dizem quanto da chuva do RD-80 é o padrão de falha de energia. A auditoria avisa quando o ruído dura 2 horas ou mais.
+- Picarro, MAAP, medidor de campo elétrico e GNSS, descritos só por fichas e fora da rotina por padrão (`--aparelhos`). Detalhes em `docs/outros_aparelhos.md`.
+- Ficha da física: contas que têm de fechar entre as colunas (`conferencias`), médias por estado com tempo de assentar (`agregar`), variável que depende de outras entradas (`depende_de`), alertas próprios e o lugar do aparelho no servidor (`ftp`).
+- Ficha de leitura: conserto de linhas (`limpar`) e diferença entre o relógio do aparelho e o do computador.
+- O agente de aparelho novo acha o relógio num arquivo sem nomes e procura relações entre as colunas.
+- `atto-campina-validar --folha` e `--importar-folha`, e os mesmos dois botões no painel: uma planilha com as recomendações e os pontos do arquivo NetCDF. Só entra no registro a linha com resposta e nome. Detalhes em `docs/folha_de_decisoes.md`.
+
+### Mudado
+
+- Protocolo 1.6 do validador: o que acusa um instrumento é sair da razão de costume com os outros; a prova no próprio dado vale também quando a maioria não decide; a água que escorre entre pancadas; quem foi condenado no mês não serve de referência. Com defeitos postos de propósito, o instrumento certo foi de 84% para 94% dos eventos, e a causa, de 80% para 91%. Nada mudou nos dados reais.
+- **O painel atende só a própria máquina.** `atto-campina-painel --rede` abre para o laboratório, como era antes, e `--porta` troca a porta.
+- `openpyxl` entrou nas dependências.
+
+### Corrigido
+
+- `docs/validacao.md` dizia que as gotas pequenas perdidas quase não mudam o total. Mudam: são 11% da chuva do RD-80.
+- O agente de aparelho novo reconhecia medidas por pedaços de palavra: "leakage_cur" e "CavityPressure" viravam umidade. Agora compara palavras inteiras, e deixa de fora as leituras internas do aparelho.
+- Uma primeira linha estragada dava a largura da tabela inteira na detecção.
+
 ## [1.13.0] - 2026-12-23
 
 O segundo agente: o validador. Compara o RD-80, o Parsivel² e o pluviômetro da estação evento por evento, segundo o protocolo do manual do grupo, descobre qual errou e por quê, e recomenda; quem decide é uma pessoa. Detalhes em `docs/validacao.md`.
@@ -13,7 +40,7 @@ O segundo agente: o validador. Compara o RD-80, o Parsivel² e o pluviômetro da
 - `python -m geracao_netcdf.validacao.defeitos`: põe defeitos conhecidos em dado real e mede quantos o validador acha.
 - Auditoria diária: o padrão que o RD-80 grava quando a energia do sítio oscila, e o registro do Parsivel² que cobre horas sem comunicação, com a chuva do intervalo. Os dois foram achados pela validação.
 - O instalador agenda a validação todo dia 2.
-- Resultados de dezembro de 2022 a dezembro de 2026 em `benchmarks/results/validacao_2026-12-23/`, e o item Q4 em `docs/decisoes_do_grupo.md`.
+- Resultados de dezembro de 2022 a dezembro de 2026 em `benchmarks/results/` (hoje `validacao_2026-12-24/`), e o item Q4 em `docs/decisoes_do_grupo.md`.
 
 ### Mudado
 

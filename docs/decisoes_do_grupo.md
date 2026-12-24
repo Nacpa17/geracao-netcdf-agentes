@@ -13,7 +13,11 @@ python -m geracao_netcdf.validador saida/proposta/*.nc --padrao arm \
     --esquema geracao_netcdf/aparelhos/rd80/netCDF_info_proposta_arm.json
 ```
 
-Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias. Nenhuma medida muda em relação ao esquema atual (`tests/test_geracao_proposta_arm.py`): entram três bits de qualidade e duas variáveis novas. O esquema da proposta é gerado por `scripts/esquema_rd80_proposta_arm.py`, que dá para editar para aplicar só os itens aprovados.
+Com os dados de 15 a 18/12/2024: nota 100, 0 erros e 0 avisos nos 4 dias. Nenhuma medida muda em relação ao esquema atual (`tests/test_geracao_proposta_arm.py`): entram três bits de qualidade e duas variáveis novas. O esquema da proposta é gerado por `scripts/esquema_rd80_proposta_arm.py`, que aceita só os itens aprovados:
+
+```bash
+python scripts/esquema_rd80_proposta_arm.py geracao_netcdf/aparelhos/rd80/netCDF_info.json aprovado.json --itens A1 A2 A4 Q4
+```
 
 **Como ligar na rotina, depois da aprovação:** `atto-campina --ontem --proposta`, ou `ATTO_PROPOSTA=sim`, ou `instalar.sh --proposta`. Os dias já feitos são refeitos sozinhos quando o esquema muda. Sem a opção, a rotina continua com o esquema do grupo.
 
@@ -167,7 +171,7 @@ As seções citadas são do *ARM Data File Standards 1.3* (DOE/SC-ARM-15-004, 20
 6. Q4: aprovar o bit do padrão eletrônico; as quedas de energia de setembro de 2023.
 7. As recomendações da validação, uma a uma, na [folha de decisões](folha_de_decisoes.md).
 
-Com as respostas, a mudança no gerador é pequena: o esquema aprovado passa a ser o `netCDF_info.json` do RD-80, e os testes Q1, Q2 e Q4 entram no plug-in, com os bits descritos no esquema.
+Com as respostas, a mudança é pequena: o esquema com os itens aprovados passa a ser o `netCDF_info.json` do RD-80. Os testes Q1, Q2 e Q4 e a correção do Q3 já estão no plug-in, e só funcionam se o esquema os pedir.
 
 ## Fontes
 

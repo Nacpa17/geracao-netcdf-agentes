@@ -1,14 +1,14 @@
 {
- "versao": "geracao-1.13.0",
- "quando_utc": "2026-12-24 02:11",
+ "versao": "geracao-1.14.0",
+ "quando_utc": "2026-12-24 06:40",
  "periodo": [
   "2022-12-01",
   "2026-12-22"
  ],
  "protocolo": {
-  "versao": "1.5",
-  "fixado_em": "2026-12-23",
-  "sha256": "25822e93f920f7b1fad569bd6908a539eabbcedc495dc14f419c4a52b64dae97",
+  "versao": "1.6",
+  "fixado_em": "2026-12-24",
+  "sha256": "694b3c8b947d95beb9bf715f4a56f789a97c78dbc200883b5d58da1cc59e4772",
   "diferencas": [],
   "mudancas": [
    {
@@ -41,6 +41,13 @@
     "depois_da_primeira_execucao": true,
     "o_que": "falsa_chuva.surto, hipoteses.espectro_de_chuva, testemunha, registros_longos e a razão do parecer só com os eventos avaliados",
     "porque": "A primeira execução, com a versão 1.4, mostrou quatro coisas: a falsa chuva do RD-80 é quase toda um padrão que se repete igual, e a regra perdia os minutos sem Parsivel²; de julho de 2024 a junho de 2025, com dois instrumentos, 193 divergências ficavam sem dono, embora o espectro do RD-80 mostre que choveu; a razão do parecer usava como referência o pluviômetro nos eventos em que ele era justamente o que estava em dúvida; e alguns registros do Parsivel² cobrem horas, e não um minuto. Nenhum critério de concordância mudou."
+   },
+   {
+    "versao": "1.6",
+    "data": "2026-12-24",
+    "depois_da_primeira_execucao": true,
+    "o_que": "hipoteses.escala.costume e evento_varia_ate; a prova no próprio dado também quando a maioria não decide; a água que escorre entre pancadas; no parecer, quem foi condenado no mês não serve de referência",
+    "porque": "O teste com defeitos postos de propósito mostrou onde o validador errava: um RD-80 com os diâmetros 12% maiores fica 20% acima do pluviômetro e 40% acima do Parsivel², e como o pluviômetro concordava com os dois, 62% dos eventos saíam sem suspeito. O mesmo com a chuva errada do Parsivel². Os pares têm diferenças que são de sempre, e o que acusa é sair delas. Nenhum critério de concordância mudou."
    }
   ],
   "base": "RD80 data management, versão 5 (INPE, 5 nov. 2026), seção \"Planned validation at ATTO Campina\""
@@ -3146,7 +3153,7 @@
     "eventos": 24,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.02438,
+    "razao": 1.02529,
     "causa": "",
     "parecer": "apto"
    },
@@ -3158,7 +3165,7 @@
     "eventos": 18,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.07704,
+    "razao": 1.07315,
     "causa": "",
     "parecer": "apto"
    },
@@ -3194,7 +3201,7 @@
     "eventos": 36,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.05936,
+    "razao": 1.05776,
     "causa": "",
     "parecer": "apto"
    },
@@ -3206,7 +3213,7 @@
     "eventos": 14,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.06274,
+    "razao": 1.05538,
     "causa": "",
     "parecer": "apto"
    },
@@ -3218,7 +3225,7 @@
     "eventos": 8,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.13506,
+    "razao": 1.10276,
     "causa": "",
     "parecer": "apto"
    },
@@ -3266,7 +3273,7 @@
     "eventos": 6,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.899675,
+    "razao": null,
     "causa": "",
     "parecer": "apto"
    },
@@ -3278,7 +3285,7 @@
     "eventos": 24,
     "suspeitos": 0,
     "sem_maioria": 2,
-    "razao": 0.936252,
+    "razao": null,
     "causa": "",
     "parecer": "apto"
    },
@@ -3302,7 +3309,7 @@
     "eventos": 17,
     "suspeitos": 0,
     "sem_maioria": 1,
-    "razao": 1.17525,
+    "razao": null,
     "causa": "",
     "parecer": "apto"
    },
@@ -3314,7 +3321,7 @@
     "eventos": 30,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.15724,
+    "razao": null,
     "causa": "",
     "parecer": "apto"
    },
@@ -3350,7 +3357,7 @@
     "eventos": 28,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.05236,
+    "razao": null,
     "causa": "",
     "parecer": "apto"
    },
@@ -3686,7 +3693,7 @@
     "eventos": 13,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.914605,
+    "razao": 0.808431,
     "causa": "",
     "parecer": "apto"
    },
@@ -3734,7 +3741,7 @@
     "eventos": 24,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.97825,
+    "razao": 0.975334,
     "causa": "",
     "parecer": "apto"
    },
@@ -3746,7 +3753,7 @@
     "eventos": 18,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.935769,
+    "razao": 0.931832,
     "causa": "",
     "parecer": "apto"
    },
@@ -3782,7 +3789,7 @@
     "eventos": 27,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.946967,
+    "razao": 0.945393,
     "causa": "",
     "parecer": "apto"
    },
@@ -3794,7 +3801,7 @@
     "eventos": 11,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.954426,
+    "razao": 0.947529,
     "causa": "",
     "parecer": "apto"
    },
@@ -3806,7 +3813,7 @@
     "eventos": 5,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 0.93794,
+    "razao": 0.906814,
     "causa": "",
     "parecer": "apto"
    },
@@ -4274,7 +4281,7 @@
     "eventos": 7,
     "suspeitos": 0,
     "sem_maioria": 0,
-    "razao": 1.24916,
+    "razao": 1.23696,
     "causa": "",
     "parecer": "com ressalva"
    },
@@ -4909,7 +4916,7 @@
     "2024-12-28"
    ],
    "o_que_fazer": "marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas",
-   "motivo": "1 minuto espalhado por 2024 com o padrão eletrônico, que soma 0,5 mm",
+   "motivo": "1 minuto com o padrão eletrônico, que soma 0,5 mm",
    "decisao": null
   },
   {
@@ -5059,32 +5066,32 @@
   {
    "pergunta": "Que produtos existem?",
    "resposta": "RD-80 em 1431 dias; Parsivel² em 780 dias; pluviômetro da estação em 1434 dias",
-   "segundos": 0.51
+   "segundos": 1.09
   },
   {
    "pergunta": "Quando cada instrumento funcionou?",
    "resposta": "729 dias com todos funcionando ao mesmo tempo; a báscula mudou de 0,254 para 0,203 mm",
-   "segundos": 0.04
+   "segundos": 0.05
   },
   {
    "pergunta": "O NetCDF diz o mesmo que o bruto?",
    "resposta": "RD-80 27258 de 27258 minutos iguais ao bruto; Parsivel² 26958 de 26958 minutos iguais ao bruto; pluviômetro da estação 26895 de 26895 minutos iguais ao bruto; a chuva do RD-80, refeita das contagens, sai idêntica",
-   "segundos": 12.44
+   "segundos": 25.9
   },
   {
    "pergunta": "Que eventos de chuva houve?",
    "resposta": "927 eventos de 1 mm ou mais, 467 com os três instrumentos inteiros",
-   "segundos": 0.34
+   "segundos": 0.37
   },
   {
    "pergunta": "Os relógios batem?",
    "resposta": "RD-80 e Parsivel²: mediana de 0 min em 471 eventos; RD-80 e pluviômetro da estação: mediana de 0 min em 496 eventos; Parsivel² e pluviômetro da estação: mediana de 0 min em 314 eventos; 0 eventos com um relógio errado",
-   "segundos": 0.87
+   "segundos": 0.81
   },
   {
    "pergunta": "Os instrumentos concordam?",
    "resposta": "RD-80 / Parsivel²: 1,08 em 490 eventos; RD-80 / pluviômetro: 0,87 em 313 eventos em que o Parsivel² confirma o pluviômetro",
-   "segundos": 1.12
+   "segundos": 1.29
   },
   {
    "pergunta": "O que o Parsivel² mediu enquanto não mandava dado?",
@@ -5099,42 +5106,42 @@
   {
    "pergunta": "Os espectros de gotas concordam?",
    "resposta": "o RD-80 conta, em relação ao Parsivel²: 0,5 a 2,5 mm/h, 93% das gotas até 1 mm e 118% das de 1,5 a 4 mm; 50 ou mais mm/h, 8% das gotas até 1 mm e 105% das de 1,5 a 4 mm; a falta das pequenas cresce com a chuva (tempo morto)",
-   "segundos": 0.16
+   "segundos": 0.3
   },
   {
    "pergunta": "Quem errou, e por quê?",
    "resposta": "512 eventos em que todos concordam, 349 com divergência; RD-80 suspeito em 16; pluviômetro da estação suspeito em 330",
-   "segundos": 0.82
+   "segundos": 0.95
   },
   {
    "pergunta": "O RD-80 marcou chuva sozinho?",
    "resposta": "794 minutos com o padrão eletrônico, em 57 episódios, somam 458,5 mm de chuva que não houve; 30 dos episódios têm outro aparelho perdendo ou voltando a ter dado a até 5 min (ao acaso seriam 0,3%); 578 minutos de outros tipos",
-   "segundos": 0.07
+   "segundos": 0.08
   },
   {
    "pergunta": "Choveu mesmo quando só o RD-80 viu?",
    "resposta": "o ar esfriou 1 °C ou mais em 84% desses eventos, em 88% dos de chuva confirmada e em 36% das horas secas: 92% deles foram chuva (95%: 76% a 108%)",
-   "segundos": 0.25
+   "segundos": 0.19
   },
   {
    "pergunta": "O vento explica a diferença?",
    "resposta": "RD-80 / Parsivel² por classe de vento: até 1 m/s 1,04, 1 a 2 m/s 1,06, 2 a 4 m/s 1,03",
-   "segundos": 0.23
+   "segundos": 0.22
   },
   {
    "pergunta": "O que muda sem os minutos marcados?",
    "resposta": "tirar os minutos marcados muda no máximo 460,2 mm do RD-80",
-   "segundos": 0.63
+   "segundos": 0.6
   },
   {
    "pergunta": "Alguém está perdendo a calibração?",
    "resposta": "a escala de diâmetro entre os disdrômetros vai de 0,940 a 0,972",
-   "segundos": 0.23
+   "segundos": 0.22
   },
   {
    "pergunta": "Em que meses cada um serve?",
    "resposta": "RD-80: 41 meses apto, 6 meses sem evidência, 1 mês não usar, 1 mês com ressalva; Parsivel²: 23 meses apto, 20 meses sem dado, 6 meses sem evidência; pluviômetro da estação: 22 meses apto, 16 meses não usar, 6 meses sem evidência, 5 meses com ressalva",
-   "segundos": 0.76
+   "segundos": 0.81
   }
  ],
  "resumo": {

@@ -1,6 +1,6 @@
 # A correção do tempo morto do RD-80, medida em quatro anos
 
-De 01/12/2022 a 22/12/2026, com os mesmos NetCDFs, os mesmos eventos e as mesmas contas da [validação](../validacao_2026-12-23/README.md). Só as contagens do RD-80 mudam, e só na memória.
+De 01/12/2022 a 22/12/2026, com os mesmos NetCDFs, os mesmos eventos e as mesmas contas da [validação](../validacao_2026-12-24/README.md). Só as contagens do RD-80 mudam, e só na memória.
 
 ```bash
 python scripts/avaliar_tempo_morto.py --saida netcdf_atto --de 2022-12-01 --ate 2026-12-22 --json tempo_morto.json

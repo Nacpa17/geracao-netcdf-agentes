@@ -1,0 +1,312 @@
+{
+ "meses": [
+  "2023-01",
+  "2023-02",
+  "2023-05",
+  "2023-06",
+  "2023-07",
+  "2026-04",
+  "2026-05",
+  "2026-06",
+  "2026-07",
+  "2026-11"
+ ],
+ "sem_defeito": {
+  "eventos": 217,
+  "acusados": 3,
+  "por": {
+   "rd80": 3
+  }
+ },
+ "defeitos": [
+  {
+   "defeito": "RD-80: botão de teste",
+   "descricao": "600 a 4.000 gotas na classe 7 num minuto seco",
+   "alvos": 50,
+   "instrumento": 50,
+   "causa": 50,
+   "outro": 0,
+   "meses": 50,
+   "mes": 0,
+   "mes_outro": 0,
+   "causas": {}
+  },
+  {
+   "defeito": "RD-80: pancada no cone",
+   "descricao": "10 a 40 gotas numa classe grande num minuto seco",
+   "alvos": 50,
+   "instrumento": 50,
+   "causa": 50,
+   "outro": 0,
+   "meses": 50,
+   "mes": 0,
+   "mes_outro": 0,
+   "causas": {}
+  },
+  {
+   "defeito": "RD-80: colunas trocadas para cima",
+   "descricao": "contagens uma classe acima, o mês todo",
+   "alvos": 160,
+   "instrumento": 150,
+   "causa": 141,
+   "outro": 6,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 3,
+   "causas": {
+    "escala": 141,
+    "sem_explicacao": 9,
+    "concordam": 2,
+    "limite": 2
+   }
+  },
+  {
+   "defeito": "RD-80: colunas trocadas para baixo",
+   "descricao": "contagens uma classe abaixo, o mês todo",
+   "alvos": 136,
+   "instrumento": 134,
+   "causa": 128,
+   "outro": 0,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 4,
+   "causas": {
+    "escala": 128,
+    "sem_explicacao": 4,
+    "concordam": 2,
+    "tempo_morto": 2
+   }
+  },
+  {
+   "defeito": "RD-80: calibração 12% para cima",
+   "descricao": "diâmetros 12% maiores, o mês todo",
+   "alvos": 147,
+   "instrumento": 131,
+   "causa": 127,
+   "outro": 8,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 3,
+   "causas": {
+    "escala": 127,
+    "concordam": 5,
+    "limite": 3,
+    "sem_explicacao": 4
+   }
+  },
+  {
+   "defeito": "RD-80: relógio 20 min atrasado",
+   "descricao": "o mês todo 20 min depois",
+   "alvos": 194,
+   "instrumento": 177,
+   "causa": 175,
+   "outro": 0,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 3,
+   "causas": {
+    "relogio": 175,
+    "concordam": 16,
+    "limite": 1,
+    "surto": 2
+   }
+  },
+  {
+   "defeito": "RD-80: hora local em vez de UTC",
+   "descricao": "o mês todo 4 h antes",
+   "alvos": 331,
+   "instrumento": 322,
+   "causa": 315,
+   "outro": 0,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 4,
+   "causas": {
+    "relogio": 315,
+    "limite": 5,
+    "escala": 4,
+    "concordam": 3,
+    "sem_explicacao": 1,
+    "falsa_chuva": 1,
+    "surto": 2
+   }
+  },
+  {
+   "defeito": "RD-80: gotas pequenas perdidas",
+   "descricao": "acima de 15 mm/h, só 25% das gotas até 1 mm",
+   "alvos": 0,
+   "instrumento": 0,
+   "causa": 0,
+   "outro": 0,
+   "meses": 0,
+   "mes": 0,
+   "mes_outro": 0,
+   "causas": {}
+  },
+  {
+   "defeito": "Parsivel²: janela suja",
+   "descricao": "meio mês com 60% do sinal e menos gotas",
+   "alvos": 78,
+   "instrumento": 78,
+   "causa": 66,
+   "outro": 0,
+   "meses": 10,
+   "mes": 9,
+   "mes_outro": 0,
+   "causas": {
+    "laser_fraco": 66,
+    "escala": 11,
+    "sem_explicacao": 1
+   }
+  },
+  {
+   "defeito": "Parsivel²: chuva informada errada",
+   "descricao": "chuva 50% acima da que o espectro dá",
+   "alvos": 155,
+   "instrumento": 147,
+   "causa": 147,
+   "outro": 1,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 0,
+   "causas": {
+    "incoerencia_interna": 147,
+    "concordam": 7
+   }
+  },
+  {
+   "defeito": "Parsivel²: perde 35% das gotas",
+   "descricao": "o mês todo",
+   "alvos": 133,
+   "instrumento": 132,
+   "causa": 126,
+   "outro": 1,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 1,
+   "causas": {
+    "escala": 126,
+    "sem_explicacao": 6
+   }
+  },
+  {
+   "defeito": "Parsivel²: relógio 20 min atrasado",
+   "descricao": "o mês todo 20 min depois",
+   "alvos": 192,
+   "instrumento": 165,
+   "causa": 165,
+   "outro": 3,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 0,
+   "causas": {
+    "relogio": 165,
+    "concordam": 20,
+    "limite": 4
+   }
+  },
+  {
+   "defeito": "Pluviômetro entupido",
+   "descricao": "só 10% da água passa, o mês todo",
+   "alvos": 185,
+   "instrumento": 181,
+   "causa": 180,
+   "outro": 0,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 0,
+   "causas": {
+    "entupido": 180,
+    "escala": 1,
+    "concordam": 2,
+    "limite": 1,
+    "sem_explicacao": 1
+   }
+  },
+  {
+   "defeito": "Pluviômetro entupido que solta depois",
+   "descricao": "15% passa na hora, e o resto escorre a 1,2 mm/h",
+   "alvos": 38,
+   "instrumento": 33,
+   "causa": 30,
+   "outro": 0,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 0,
+   "causas": {
+    "entupido": 30,
+    "concordam": 3,
+    "limite": 1,
+    "sem_explicacao": 4
+   }
+  },
+  {
+   "defeito": "Pluviômetro que trava no pico",
+   "descricao": "7 a 16 min sem bascular no pico de cada evento",
+   "alvos": 146,
+   "instrumento": 120,
+   "causa": 114,
+   "outro": 0,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 0,
+   "causas": {
+    "entupido": 101,
+    "perdeu_chuva": 13,
+    "concordam": 19,
+    "sem_explicacao": 2,
+    "escala": 5,
+    "limite": 6
+   }
+  },
+  {
+   "defeito": "Pluviômetro: constante da báscula errada",
+   "descricao": "0,6 da chuva, o mês todo",
+   "alvos": 149,
+   "instrumento": 135,
+   "causa": 130,
+   "outro": 1,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 0,
+   "causas": {
+    "escala": 130,
+    "concordam": 13,
+    "sem_explicacao": 5
+   }
+  },
+  {
+   "defeito": "Pluviômetro: limpeza ou calibração",
+   "descricao": "basculadas por alguns minutos sem chuva",
+   "alvos": 50,
+   "instrumento": 50,
+   "causa": 50,
+   "outro": 0,
+   "meses": 50,
+   "mes": 29,
+   "mes_outro": 0,
+   "causas": {
+    "basculadas_sem_chuva": 50
+   }
+  },
+  {
+   "defeito": "Pluviômetro: relógio 1 h atrasado",
+   "descricao": "o mês todo 1 h depois",
+   "alvos": 277,
+   "instrumento": 264,
+   "causa": 257,
+   "outro": 2,
+   "meses": 10,
+   "mes": 10,
+   "mes_outro": 0,
+   "causas": {
+    "relogio": 257,
+    "concordam": 6,
+    "entupido": 6,
+    "limite": 4,
+    "basculadas_sem_chuva": 1,
+    "sem_explicacao": 1
+   }
+  }
+ ]
+}

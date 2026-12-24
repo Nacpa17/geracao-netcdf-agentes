@@ -1,6 +1,6 @@
 # ATTO-Campina: o agente que busca, processa, audita e avisa
 
-Versão 1.9.0, 22/12/2026.
+Versão 1.14.0, 24/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -15,7 +15,7 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 
 | Pedido | Onde está | Situação |
 |---|---|---|
-| Buscar o bruto, gerar o NetCDF | `atto-campina` ([`atto.py`](../geracao_netcdf/atto.py), [`coleta.py`](../geracao_netcdf/coleta.py)) | pronto: RD-80, Parsivel² e estação meteorológica |
+| Buscar o bruto, gerar o NetCDF | `atto-campina` ([`atto.py`](../geracao_netcdf/atto.py), [`coleta.py`](../geracao_netcdf/coleta.py)) | pronto: RD-80, Parsivel² e estação meteorológica; com `--aparelhos`, também o Picarro, o MAAP, o campo elétrico e o GNSS ([`outros_aparelhos.md`](outros_aparelhos.md)) |
 | Rastrear | `atto-campina --rastrear arquivo.nc` ([`rastrear.py`](../geracao_netcdf/rastrear.py)) | pronto: do NetCDF ao bruto e à URL, refazendo a conta |
 | Auditar | [`auditoria.py`](../geracao_netcdf/auditoria.py) | pronto |
 | Avisar por e-mail | [`aviso.py`](../geracao_netcdf/aviso.py), `atto-campina --avisar` | pronto; falta a conta de e-mail e a máquina que vai rodar |
@@ -40,6 +40,8 @@ Sem root e sem GPU. O script cria um ambiente Python próprio, instala o pacote 
 | segunda-feira, 11:30 UTC | `atto-campina --semana --avisar`, o relatório da semana |
 | dia 2 do mês, 12:30 UTC | `atto-campina-validar --avisar`, a [validação](validacao.md) dos instrumentos |
 | sempre | o painel em `http://localhost:8501`, só para a própria máquina |
+
+Com `--proposta`, a rotina usa o esquema da [proposta para o grupo](decisoes_do_grupo.md), com as marcas de qualidade e a correção do tempo morto. Só ligue depois que o grupo aprovar: os dias já feitos são refeitos com o esquema novo.
 
 Rodar de novo atualiza o pacote e o agendamento, sem mexer nos dados. No fim, ele roda o `atto-campina --verificar`, que confere a máquina: versão do Python e dos pacotes, espaço em disco, relógio contra o do servidor, FTP, e-mail, agendamento e a última rodada.
 
@@ -86,6 +88,9 @@ A saída fica em `netcdf_atto/`: os NetCDFs por aparelho, `figuras/`, `relatorio
 | Dado chegando | data do último registro no FTP | alerta com mais de 30 h (RD-80), 40 h (estação) ou 40 dias (Parsivel²) |
 | Coerência do Parsivel² | intensidade e refletividade calculadas do espectro bruto contra as do próprio aparelho; soma do espectro contra o número de partículas | alerta se não bate na maioria dos minutos (leitura errada); aviso para minutos isolados (partícula que o aparelho descartou, telegrama corrompido) |
 | Coerência do RD-80 | chuva das contagens contra a coluna RI do aparelho | alerta |
+| Ruído persistente do RD-80 | 10 ou mais gotas por minuto só na menor classe, por 2 horas ou mais, sem chuva | aviso (algo encostado no cone, ou vibração perto dele) |
+| Contas entre as colunas (aparelhos por ficha) | somas, produtos e relógios que têm de fechar, como a massa do MAAP | alerta, dizendo em quantas linhas fechou |
+| Relógio do aparelho (aparelhos por ficha) | o horário do aparelho contra o do computador que grava | aviso, com a diferença |
 | Padrão eletrônico do RD-80 | minutos com as contagens que ele grava quando a energia do sítio oscila, sem chover (achado pela [validação](validacao.md)) | aviso; alerta com 3 minutos ou mais no dia |
 | Faixas válidas (estação) | valores fora de [valid_min, valid_max]; o mesmo valor o dia inteiro | alerta acima de 5% (unidade ou coluna trocada); aviso para picos e sensor travado |
 | Relógios | a chuva de cada aparelho contra a do RD-80, minuto a minuto, dia a dia | alerta, dizendo a defasagem |
@@ -125,7 +130,7 @@ Na semana 50 de 2026 (7 a 13/12), os picos do RD-80 são os mesmos do gráfico d
 
 ## Validação
 
-Todo dia 2, o `atto-campina-validar` compara os três aparelhos entre si, evento por evento, aponta qual errou quando eles discordam e diz em que meses cada um serve. O relatório vai por e-mail, com as recomendações que esperam a decisão de uma pessoa. O que ele aponta aparece também ao lado do número no chat, no painel e no relatório da semana. Tudo em [`validacao.md`](validacao.md).
+Todo dia 2, o `atto-campina-validar` compara os três aparelhos entre si, evento por evento, aponta qual errou quando eles discordam e diz em que meses cada um serve. O relatório vai por e-mail, com as recomendações que esperam a decisão de uma pessoa. Para o grupo decidir, `--folha decisoes.xlsx` grava uma planilha, e `--importar-folha` registra as respostas ([como usar](folha_de_decisoes.md)). O que ele aponta aparece também ao lado do número no chat, no painel e no relatório da semana. Tudo em [`validacao.md`](validacao.md).
 
 ## Do NetCDF ao bruto
 
@@ -136,6 +141,8 @@ Todo dia 2, o `atto-campina-validar` compara os três aparelhos entre si, evento
 ### RD-80 (JOSS)
 
 O mesmo plug-in da comparação com o RD80-Processing do grupo. No FTP há um arquivo para cada 24 minutos (em 2024, um por dia). O que o logger estava escrevendo quando a energia caiu fica como `.txt`, e não `.trf`, e também é lido.
+
+**Chuva que não caiu.** Quando a energia do sítio oscila, o RD-80 grava minutos com sempre as mesmas contagens, que somam cerca de 0,5 mm cada um. O NetCDF guarda o que o aparelho gravou, e o chat, o painel e o relatório da semana dizem quanto da chuva do período é desse tipo: de dezembro de 2022 a dezembro de 2026 são 458,5 mm em 46 dias. Com `--proposta`, o próprio arquivo marca esses minutos no `qc`, e também o ruído e o botão de teste.
 
 ### Parsivel²: lido do telegrama
 
@@ -157,6 +164,10 @@ Arquivos TOA5 diários do logger Campbell CR800 (`EstacaoMet/` no FTP): temperat
 
 O esquema do NetCDF é gerado da ficha da física (`fisica_ficha.esquema`), com tempo, posição e `qc_*` no padrão ARM 1.3: nota 100. O relógio foi conferido pela chuva: o pluviômetro registra 1 minuto depois do RD-80, o tempo de encher a báscula, e não 4 horas, como seria em hora local.
 
+### Picarro, MAAP, campo elétrico e GNSS
+
+Também só por fichas, e fora da rotina por padrão: `atto-campina --aparelhos picarro`. O que cada um mostrou, e o que falta para entrarem na rotina, está em [`outros_aparelhos.md`](outros_aparelhos.md).
+
 ## Aparelho novo pelo agente
 
 ```bash
@@ -165,17 +176,18 @@ aparelho-novo --nome met_x --entrada DADOS_*.dat --saida novo_met \
     [--llm openai:qwen2.5:7b@http://localhost:11434/v1]
 ```
 
-1. **Leitura:** o TOA5 da Campbell é reconhecido pelo cabeçalho (nomes, unidades, processamento, série do logger); os outros arquivos passam pelos detectores da ficha de leitura.
+1. **Leitura:** o TOA5 da Campbell é reconhecido pelo cabeçalho (nomes, unidades, processamento, série do logger); os outros arquivos passam pelos detectores da ficha de leitura. Desde a 1.14.0, eles também consertam linhas (horário do computador na frente, sinal de menos colado no número anterior, campos a mais) e acham o relógio num arquivo sem nomes.
 2. **Física:** cada coluna vira uma variável no padrão ARM pelo nome e pela unidade (temperatura, umidade, pressão, vento, chuva, radiação, bateria). Coluna que não se reconhece fica de fora, e o relatório diz quais.
 3. **Modelo (opcional):** ele confere as duas fichas contra a descrição e responde só JSON; nada que ele escreve é executado.
-4. **Conferência:** lê, calcula, confere as faixas (unidade trocada aparece aqui), o validador ARM e, com `--registrados` (a pasta da rotina diária), o relógio contra o RD-80. Reprovou: volta ao modelo com o que corrigir. Sem modelo, ou com o modelo fora do ar, o fuso e o início/fim do minuto que a descrição diz são lidos por regras.
-5. **Aprovado:** o aparelho fica em `<saida>/aparelho/<nome>/`, com fichas, esquema, constantes e `__init__.py`. Copiado para `geracao_netcdf/aparelhos/`, ele vira um aparelho registrado.
+4. **Contas entre as colunas:** o agente procura somas, produtos, colunas proporcionais, acumulados e relógios escondidos. As que fecham em quase todas as linhas saem no relatório, para quem revisa. Postas na ficha (`conferencias`), são refeitas todo dia.
+5. **Conferência:** lê, calcula, confere as faixas (unidade trocada aparece aqui), o validador ARM e, com `--registrados` (a pasta da rotina diária), o relógio contra o RD-80. Reprovou: volta ao modelo com o que corrigir. Sem modelo, ou com o modelo fora do ar, o fuso e o início/fim do minuto que a descrição diz são lidos por regras.
+6. **Aprovado:** o aparelho fica em `<saida>/aparelho/<nome>/`, com fichas, esquema, constantes e `__init__.py`. Copiado para `geracao_netcdf/aparelhos/`, ele vira um aparelho registrado.
 
 Sem modelo, os arquivos da estação do ATTO passam na 1ª tentativa e dão as mesmas variáveis do `met_campina`. Nos testes, uma pressão declarada em kPa (1002 kPa, fora da faixa) é reprovada, e o modelo a corrige para mbar na 2ª tentativa, guiado pelo retorno da conferência.
 
 **O aparelho novo é mesmo novo?** Com `--registrados`, cada medida é comparada, minuto a minuto, com as dos aparelhos que já existem. Dois sensores no mesmo lugar nunca dão os mesmos valores todo minuto; se dão, é um sensor só. Foi assim com o pluviômetro da `Curadoria_Pluviometro/` do FTP: o agente leu os arquivos na 1ª tentativa, sem modelo, e avisou que a coluna `chuva_mm` é a chuva da estação em 100% dos minutos com chuva de 5 a 9/11/2026. Ele não virou outro aparelho, porque não serviria para conferir a estação. O pluviômetro isolado de verdade (`Pluviometro/pluv_*.csv`) parou em 02/12/2022.
 
-O limite: a ficha da física cobre a física de conversão e conta simples. Um aparelho com física própria, como um disdrômetro novo, ainda precisa da física escrita e conferida contra valores de referência (exemplos do manual, arquivos da ARM), como foi feito com o RD-80 e o Parsivel².
+O limite: a ficha da física cobre conversões, contas entre colunas, médias de 1 minuto com o tempo de assentar depois de uma troca de entrada, e a ligação entre uma variável e as entradas de que ela depende. Um aparelho com física própria, como um disdrômetro novo, ainda precisa da física escrita e conferida contra valores de referência (exemplos do manual, arquivos da ARM), como foi feito com o RD-80 e o Parsivel².
 
 ## Figuras
 
@@ -186,10 +198,10 @@ As cores (RD-80 azul, Parsivel² laranja, estação verde) foram conferidas para
 
 ## Painel com chat
 
-`atto-campina-painel --saida netcdf_atto` abre no navegador:
+`atto-campina-painel --saida netcdf_atto` abre no navegador, só para a própria máquina. Com `--rede`, ele atende o laboratório inteiro; como não tem senha, qualquer pessoa da rede pode então ver os dados e registrar decisões. `--porta` troca a 8501.
 
 - **Situação:** o último dia de cada aparelho, os alertas e o que ainda está por chegar.
-- **Abas:** as figuras; a disponibilidade, um calendário com quanto de cada dia tem dado; os relatórios da semana; a validação, onde se aceita ou recusa cada recomendação; a tabela diária com os NetCDFs para baixar; a auditoria; e o chat.
+- **Abas:** as figuras; a disponibilidade, um calendário com quanto de cada dia tem dado; os relatórios da semana; a validação, onde se aceita ou recusa cada recomendação, uma a uma ou pela planilha; a tabela diária com os NetCDFs para baixar; a auditoria; e o chat.
 
 O chat responde a partir da tabela diária, da auditoria e da validação, e diz quando a resposta não está nos dados:
 
@@ -218,4 +230,5 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 - **Pluviômetro da estação:** as datas de limpeza e de troca. Pelo dado, ele ficou entupido de 22/12/2023 a 17/06/2025 e está bom desde então ([`validacao.md`](validacao.md)).
 - **Energia do sítio:** as quedas de setembro de 2023, em que o RD-80 marcou 367 mm que não caíram.
 - **Modelo na máquina (opcional):** `ollama pull qwen2.5-coder:7b` (4,7 GB, sem treino e sem placa de vídeo) para o segundo leitor da descrição de um formato novo. Sem ele, o agente segue só com as regras; a rotina diária não usa modelo.
-- **Outros aparelhos do FTP:** o ceilômetro, o GNSS, o MRR. Os de física simples entram pelo `aparelho-novo`; os outros precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
+- **Outros aparelhos do FTP:** o Picarro, o MAAP, o campo elétrico e o GNSS já têm NetCDF, e o grupo decide quais entram na rotina ([`outros_aparelhos.md`](outros_aparelhos.md)). O ceilômetro e o MRR precisam da física conferida antes. O pluviômetro da `Curadoria_Pluviometro/` já é o da estação.
+- **As decisões:** as 16 recomendações da validação e os pontos do arquivo NetCDF, na [folha de decisões](folha_de_decisoes.md).

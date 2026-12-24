@@ -21,7 +21,7 @@ Em meses.
 - **RD7C38A**, Pluviômetro, 22/12/2023 a 13/09/2024: não usar a chuva do pluviômetro da estação neste período, e registrar no caderno quando ele foi limpo. Foi o suspeito em 153 eventos seguidos, com 24,4 mm contra 1040,5 mm dos outros (pluviômetro entupido).
 - **RC436BD**, Pluviômetro, 16/10/2024 a 17/06/2025: não usar a chuva do pluviômetro da estação neste período, e registrar no caderno quando ele foi limpo. Foi o suspeito em 173 eventos seguidos, com 57,3 mm contra 1314,2 mm dos outros (pluviômetro entupido).
 - **R6FB4B2**, Pluviômetro, 12/11/2024: marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste. Registrou 9,4 mm com os disdrômetros secos (limpeza ou teste?).
-- **R9654F7**, RD-80, 28/12/2024 17:33: marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas. 1 minuto espalhado por 2024 com o padrão eletrônico, que soma 0,5 mm.
+- **R9654F7**, RD-80, 28/12/2024 17:33: marcar os minutos como não sendo chuva, e conferir a energia do sítio nessas horas. 1 minuto com o padrão eletrônico, que soma 0,5 mm.
 - **RB61C0D**, Pluviômetro, 11/02/2025: marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste. Registrou 12,2 mm com os disdrômetros secos (limpeza ou teste?).
 - **R7BA5FD**, Pluviômetro, 11/03/2025: marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste. Registrou 6,6 mm com os disdrômetros secos (limpeza ou teste?).
 - **RA3F943**, Pluviômetro, 11/03/2025: marcar as basculadas como não sendo chuva, e conferir no caderno se houve limpeza ou teste. Registrou 5,6 mm com os disdrômetros secos (limpeza ou teste?).
@@ -58,16 +58,16 @@ Em meses.
 
 ## O que o agente fez
 
-1. Que produtos existem? RD-80 em 1431 dias; Parsivel² em 780 dias; pluviômetro da estação em 1434 dias. (0,5 s)
-2. Quando cada instrumento funcionou? 729 dias com todos funcionando ao mesmo tempo; a báscula mudou de 0,254 para 0,203 mm. (0,0 s)
-3. O NetCDF diz o mesmo que o bruto? RD-80 27258 de 27258 minutos iguais ao bruto; Parsivel² 26958 de 26958 minutos iguais ao bruto; pluviômetro da estação 26895 de 26895 minutos iguais ao bruto; a chuva do RD-80, refeita das contagens, sai idêntica. (12,4 s)
-4. Que eventos de chuva houve? 927 eventos de 1 mm ou mais, 467 com os três instrumentos inteiros. (0,3 s)
-5. Os relógios batem? RD-80 e Parsivel²: mediana de 0 min em 471 eventos; RD-80 e pluviômetro da estação: mediana de 0 min em 496 eventos; Parsivel² e pluviômetro da estação: mediana de 0 min em 314 eventos; 0 eventos com um relógio errado. (0,9 s)
-6. Os instrumentos concordam? RD-80 / Parsivel²: 1,08 em 490 eventos; RD-80 / pluviômetro: 0,87 em 313 eventos em que o Parsivel² confirma o pluviômetro. (1,1 s)
+1. Que produtos existem? RD-80 em 1431 dias; Parsivel² em 780 dias; pluviômetro da estação em 1434 dias. (1,1 s)
+2. Quando cada instrumento funcionou? 729 dias com todos funcionando ao mesmo tempo; a báscula mudou de 0,254 para 0,203 mm. (0,1 s)
+3. O NetCDF diz o mesmo que o bruto? RD-80 27258 de 27258 minutos iguais ao bruto; Parsivel² 26958 de 26958 minutos iguais ao bruto; pluviômetro da estação 26895 de 26895 minutos iguais ao bruto; a chuva do RD-80, refeita das contagens, sai idêntica. (25,9 s)
+4. Que eventos de chuva houve? 927 eventos de 1 mm ou mais, 467 com os três instrumentos inteiros. (0,4 s)
+5. Os relógios batem? RD-80 e Parsivel²: mediana de 0 min em 471 eventos; RD-80 e pluviômetro da estação: mediana de 0 min em 496 eventos; Parsivel² e pluviômetro da estação: mediana de 0 min em 314 eventos; 0 eventos com um relógio errado. (0,8 s)
+6. Os instrumentos concordam? RD-80 / Parsivel²: 1,08 em 490 eventos; RD-80 / pluviômetro: 0,87 em 313 eventos em que o Parsivel² confirma o pluviômetro. (1,3 s)
 7. O que o Parsivel² mediu enquanto não mandava dado? 12 registros de mais de 10 minutos, 3 com chuva: 30,4 mm em 21 h, contra 30,0 do RD-80; 33,9 mm em 21 h, contra 33,4 do RD-80; 59,0 mm em 15 h, contra 61,6 do RD-80. (0,0 s)
 8. O RD-80 passa no teste do fabricante? 17 eventos servem para o teste do fabricante, e 11 ficam dentro de 15%. (0,1 s)
-9. Os espectros de gotas concordam? o RD-80 conta, em relação ao Parsivel²: 0,5 a 2,5 mm/h, 93% das gotas até 1 mm e 118% das de 1,5 a 4 mm; 50 ou mais mm/h, 8% das gotas até 1 mm e 105% das de 1,5 a 4 mm; a falta das pequenas cresce com a chuva (tempo morto). (0,2 s)
-10. Quem errou, e por quê? 512 eventos em que todos concordam, 349 com divergência; RD-80 suspeito em 16; pluviômetro da estação suspeito em 330. (0,8 s)
+9. Os espectros de gotas concordam? o RD-80 conta, em relação ao Parsivel²: 0,5 a 2,5 mm/h, 93% das gotas até 1 mm e 118% das de 1,5 a 4 mm; 50 ou mais mm/h, 8% das gotas até 1 mm e 105% das de 1,5 a 4 mm; a falta das pequenas cresce com a chuva (tempo morto). (0,3 s)
+10. Quem errou, e por quê? 512 eventos em que todos concordam, 349 com divergência; RD-80 suspeito em 16; pluviômetro da estação suspeito em 330. (0,9 s)
 11. O RD-80 marcou chuva sozinho? 794 minutos com o padrão eletrônico, em 57 episódios, somam 458,5 mm de chuva que não houve; 30 dos episódios têm outro aparelho perdendo ou voltando a ter dado a até 5 min (ao acaso seriam 0,3%); 578 minutos de outros tipos. (0,1 s)
 12. Choveu mesmo quando só o RD-80 viu? o ar esfriou 1 °C ou mais em 84% desses eventos, em 88% dos de chuva confirmada e em 36% das horas secas: 92% deles foram chuva (95%: 76% a 108%). (0,2 s)
 13. O vento explica a diferença? RD-80 / Parsivel² por classe de vento: até 1 m/s 1,04, 1 a 2 m/s 1,06, 2 a 4 m/s 1,03. (0,2 s)
@@ -84,4 +84,4 @@ Em meses.
 - A causa apontada é a que os dados sustentam. Limpeza, troca de peça e teste só o caderno de campo confirma.
 - O vento é o da estação, em média de 1 minuto, e não o do lugar exato de cada sensor.
 
-Protocolo 1.5, SHA-256 `25822e93f920f7b1fad569bd6908a539eabbcedc495dc14f419c4a52b64dae97`. Arquivos: `validacao.pdf`, `validacao.json`, `eventos.csv`, `excluidos.csv`, `entradas.csv`, `casos.jsonl`, `recomendacoes.json`.
+Protocolo 1.6, SHA-256 `694b3c8b947d95beb9bf715f4a56f789a97c78dbc200883b5d58da1cc59e4772`. Arquivos: `validacao.pdf`, `validacao.json`, `eventos.csv`, `excluidos.csv`, `entradas.csv`, `casos.jsonl`, `recomendacoes.json`.

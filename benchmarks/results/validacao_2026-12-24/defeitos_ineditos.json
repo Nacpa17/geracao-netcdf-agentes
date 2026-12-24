@@ -1,0 +1,334 @@
+{
+ "protocolo_1.5": {
+  "meses": [
+   "2023-01",
+   "2023-02",
+   "2023-05",
+   "2023-06",
+   "2023-07",
+   "2026-04",
+   "2026-05",
+   "2026-06",
+   "2026-07",
+   "2026-11"
+  ],
+  "sem_defeito": {
+   "eventos": 217,
+   "acusados": 3,
+   "por": {
+    "rd80": 3
+   }
+  },
+  "defeitos": [
+   {
+    "defeito": "RD-80: diâmetros 8% menores",
+    "descricao": "o mês todo",
+    "alvos": 0,
+    "instrumento": 0,
+    "causa": 0,
+    "outro": 0,
+    "meses": 0,
+    "mes": 0,
+    "mes_outro": 0,
+    "causas": {}
+   },
+   {
+    "defeito": "RD-80: diâmetros 9% maiores",
+    "descricao": "o mês todo",
+    "alvos": 129,
+    "instrumento": 9,
+    "causa": 5,
+    "outro": 9,
+    "meses": 10,
+    "mes": 9,
+    "mes_outro": 6,
+    "causas": {
+     "limite": 98,
+     "concordam": 13,
+     "sem_explicacao": 4,
+     "escala": 5
+    }
+   },
+   {
+    "defeito": "RD-80: conta só 60% das gotas",
+    "descricao": "o mês todo",
+    "alvos": 146,
+    "instrumento": 127,
+    "causa": 120,
+    "outro": 1,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 5,
+    "causas": {
+     "escala": 120,
+     "limite": 10,
+     "sem_explicacao": 12,
+     "tempo_morto": 2,
+     "surto": 1
+    }
+   },
+   {
+    "defeito": "RD-80: relógio 12 min adiantado",
+    "descricao": "o mês todo",
+    "alvos": 197,
+    "instrumento": 184,
+    "causa": 182,
+    "outro": 0,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 3,
+    "causas": {
+     "relogio": 182,
+     "concordam": 13,
+     "surto": 2
+    }
+   },
+   {
+    "defeito": "Parsivel²: informa 0,65 da chuva do espectro",
+    "descricao": "o mês todo",
+    "alvos": 135,
+    "instrumento": 131,
+    "causa": 131,
+    "outro": 1,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 1,
+    "causas": {
+     "incoerencia_interna": 131,
+     "limite": 3
+    }
+   },
+   {
+    "defeito": "Parsivel²: perde 25% das gotas",
+    "descricao": "o mês todo",
+    "alvos": 112,
+    "instrumento": 103,
+    "causa": 98,
+    "outro": 2,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 3,
+    "causas": {
+     "escala": 98,
+     "limite": 7,
+     "sem_explicacao": 5
+    }
+   },
+   {
+    "defeito": "Pluviômetro: 1,35 da chuva",
+    "descricao": "o mês todo",
+    "alvos": 142,
+    "instrumento": 137,
+    "causa": 123,
+    "outro": 0,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 0,
+    "causas": {
+     "escala": 123,
+     "sem_explicacao": 15,
+     "limite": 4
+    }
+   },
+   {
+    "defeito": "Pluviômetro entupido: 30% na hora, resto a 2,5 mm/h",
+    "descricao": "o mês todo",
+    "alvos": 13,
+    "instrumento": 7,
+    "causa": 3,
+    "outro": 1,
+    "meses": 9,
+    "mes": 5,
+    "mes_outro": 0,
+    "causas": {
+     "sem_explicacao": 4,
+     "concordam": 5,
+     "entupido": 3
+    }
+   },
+   {
+    "defeito": "Pluviômetro: relógio 35 min adiantado",
+    "descricao": "o mês todo",
+    "alvos": 242,
+    "instrumento": 214,
+    "causa": 214,
+    "outro": 3,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 0,
+    "causas": {
+     "relogio": 214,
+     "concordam": 19,
+     "limite": 6
+    }
+   }
+  ],
+  "protocolo": "1.5"
+ },
+ "protocolo_1.6": {
+  "meses": [
+   "2023-01",
+   "2023-02",
+   "2023-05",
+   "2023-06",
+   "2023-07",
+   "2026-04",
+   "2026-05",
+   "2026-06",
+   "2026-07",
+   "2026-11"
+  ],
+  "sem_defeito": {
+   "eventos": 217,
+   "acusados": 3,
+   "por": {
+    "rd80": 3
+   }
+  },
+  "defeitos": [
+   {
+    "defeito": "RD-80: diâmetros 8% menores",
+    "descricao": "o mês todo",
+    "alvos": 0,
+    "instrumento": 0,
+    "causa": 0,
+    "outro": 0,
+    "meses": 0,
+    "mes": 0,
+    "mes_outro": 0,
+    "causas": {}
+   },
+   {
+    "defeito": "RD-80: diâmetros 9% maiores",
+    "descricao": "o mês todo",
+    "alvos": 129,
+    "instrumento": 103,
+    "causa": 102,
+    "outro": 9,
+    "meses": 10,
+    "mes": 9,
+    "mes_outro": 1,
+    "causas": {
+     "escala": 102,
+     "concordam": 13,
+     "limite": 4,
+     "sem_explicacao": 1
+    }
+   },
+   {
+    "defeito": "RD-80: conta só 60% das gotas",
+    "descricao": "o mês todo",
+    "alvos": 146,
+    "instrumento": 144,
+    "causa": 137,
+    "outro": 0,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 4,
+    "causas": {
+     "escala": 137,
+     "limite": 2,
+     "tempo_morto": 2,
+     "surto": 1,
+     "sem_explicacao": 4
+    }
+   },
+   {
+    "defeito": "RD-80: relógio 12 min adiantado",
+    "descricao": "o mês todo",
+    "alvos": 197,
+    "instrumento": 184,
+    "causa": 182,
+    "outro": 0,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 3,
+    "causas": {
+     "relogio": 182,
+     "concordam": 13,
+     "surto": 2
+    }
+   },
+   {
+    "defeito": "Parsivel²: informa 0,65 da chuva do espectro",
+    "descricao": "o mês todo",
+    "alvos": 135,
+    "instrumento": 134,
+    "causa": 134,
+    "outro": 1,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 1,
+    "causas": {
+     "incoerencia_interna": 134
+    }
+   },
+   {
+    "defeito": "Parsivel²: perde 25% das gotas",
+    "descricao": "o mês todo",
+    "alvos": 112,
+    "instrumento": 110,
+    "causa": 105,
+    "outro": 1,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 1,
+    "causas": {
+     "escala": 105,
+     "sem_explicacao": 5,
+     "limite": 1
+    }
+   },
+   {
+    "defeito": "Pluviômetro: 1,35 da chuva",
+    "descricao": "o mês todo",
+    "alvos": 142,
+    "instrumento": 140,
+    "causa": 135,
+    "outro": 0,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 0,
+    "causas": {
+     "escala": 135,
+     "sem_explicacao": 6,
+     "limite": 1
+    }
+   },
+   {
+    "defeito": "Pluviômetro entupido: 30% na hora, resto a 2,5 mm/h",
+    "descricao": "o mês todo",
+    "alvos": 13,
+    "instrumento": 8,
+    "causa": 4,
+    "outro": 1,
+    "meses": 9,
+    "mes": 9,
+    "mes_outro": 0,
+    "causas": {
+     "sem_explicacao": 4,
+     "concordam": 4,
+     "entupido": 4
+    }
+   },
+   {
+    "defeito": "Pluviômetro: relógio 35 min adiantado",
+    "descricao": "o mês todo",
+    "alvos": 242,
+    "instrumento": 216,
+    "causa": 214,
+    "outro": 3,
+    "meses": 10,
+    "mes": 10,
+    "mes_outro": 0,
+    "causas": {
+     "relogio": 214,
+     "concordam": 17,
+     "limite": 6,
+     "entupido": 2
+    }
+   }
+  ],
+  "protocolo": "1.6"
+ }
+}

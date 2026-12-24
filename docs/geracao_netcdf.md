@@ -127,8 +127,11 @@ minúsculas e unidades escritas de dois jeitos (`mm h-1`/`mm/h`,
 - **Cuidados do aparelho** que entraram na documentação do plug-in: o botão
   TEST do processador gera centenas de "gotas" na classe 7 (a ARM manda
   ignorar esses minutos), vento e ruído geram gotas falsas na menor classe,
-  e não há correção de tempo morto. Ficaram como alerta; não há detecção
-  automática (é um item em aberto também no manual de gestão de dados).
+  e o aparelho perde gotas pequenas na chuva forte (tempo morto). Desde a
+  versão 1.14.0, o plug-in detecta o botão TEST, o ruído e o padrão de falha
+  de energia (`qualidade.py`) e corrige o tempo morto com a fórmula do
+  fabricante (`tempo_morto.py`), mas só se o esquema pedir: por enquanto, só
+  o da proposta pede ([decisoes_do_grupo.md](decisoes_do_grupo.md), Q1 a Q4).
 - Antes disso, aplicada aos dados da ARM do mesmo tipo de instrumento, a
   física já reproduzia as variáveis publicadas pela ARM até o arredondamento,
   e nos dados do ATTO a taxa calculada bate com o `RI` do aparelho.
