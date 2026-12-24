@@ -74,7 +74,7 @@ Os testes põem 25 tipos de erro nos arquivos destes quatro aparelhos e 4 no pro
 
 - **O relógio do aparelho não é o do computador.** Ele estava uns 3 minutos adiantado em outubro e uns 3 a 4 atrasado em dezembro. O arquivo traz os dois; o NetCDF usa o do aparelho e guarda a diferença do dia no atributo `clock_offset`, com aviso.
 - **A vazão oscilou de 10 a 15/10/2026**, entre 321 e 605 L/h, quando o normal é 500. A palavra de estado saiu de zero, e em 11/10 a massa no filtro não acompanhou a concentração em 10% dos registros.
-- **Desde que foi religado, em 16/12/2026 às 14h**, a concentração muda de 1 a 2 µg/m³ de um registro para o seguinte, e passa por valores negativos (até −1,7). Na manhã do mesmo dia mudava 0,06. A vazão estava normal, e a palavra de estado, em zero. A média ainda serve, porque concorda com a massa no filtro; cada valor de 5 minutos, não. Em 17/12 a bomba parou de novo.
+- **Desde que foi religado, em 16/12/2026 às 14h**, a concentração muda de 1 a 2 µg/m³ de um registro para o seguinte, e passa por valores negativos (até −1,7). Na manhã do mesmo dia mudava 0,06. A vazão estava normal, e a palavra de estado, em zero. A média ainda serve, porque concorda com a massa no filtro; cada valor de 5 minutos, não. Em 17/12 a bomba parou de novo, e até 24/12 não havia dado novo no servidor.
 - **O arquivo começa com lixo** da porta serial ligada no meio de uma linha, e às vezes cola o sinal de menos no número anterior. A leitura conserta a linha colada e deixa a estragada de fora.
 
 ### Medidor de campo elétrico
@@ -87,7 +87,7 @@ Os testes põem 25 tipos de erro nos arquivos destes quatro aparelhos e 4 no pro
 
 - **De 22/11 a 02/12/2022 a água precipitável está uns 14% alta**, porque o termômetro ficou travado em 99,55 °C. O arquivo não marca nada. O NetCDF marca, porque a ficha diz de que entradas cada conta depende (`depende_de`).
 - A umidade satura em 110% à noite desde o fim de 2023. A água precipitável não depende dela.
-- **De 18/09 a 17/10/2023, o arquivo do servidor traz dois valores para 3.819 horários.** A pressão e a temperatura são as mesmas, mas o atraso úmido muda, e a água precipitável difere em 0,75 mm no caso típico e em até 7,2 mm. O NetCDF usa o primeiro, que varia de um horário para o outro como o resto da série (0,19 mm em 10 minutos, contra 0,18 fora desse trecho e 0,24 no segundo). O grupo precisa dizer qual é o bom.
+- **De 18/09 a 17/10/2023, o arquivo do servidor traz dois valores para 3.819 horários.** A pressão e a temperatura são as mesmas, mas o atraso úmido muda, e a água precipitável difere em 0,75 mm no caso típico e em até 7,2 mm. O NetCDF usa o primeiro, e três coisas indicam que é o certo: é o único que está no arquivo de 2023 que o servidor guarda à parte (`timeSeries.ATTO_2023.txt`), igual nos 3.819; varia de um horário para o outro como o resto da série (0,19 mm em 10 minutos, contra 0,18 fora desse trecho e 0,24 no segundo); e salta menos na virada do dia (0,9 mm, contra 2,4). Falta o grupo confirmar.
 - **Contra a estação, em 2024:** temperatura com diferença de 0,03 °C (r = 0,991) e pressão com 2,0 hPa (r = 0,983). Os relógios batem.
 - A série do servidor parou em 04/01/2026.
 
@@ -96,7 +96,7 @@ Os testes põem 25 tipos de erro nos arquivos destes quatro aparelhos e 4 no pro
 1. O que houve com o MAAP em 30/11, 01/12 e desde 16/12/2026.
 2. A altura das seis entradas do Picarro, e a data em que ele passou a alternar.
 3. A troca da bateria do logger do campo elétrico, e a coleta automática dele.
-4. Por que a série do GNSS parou, o que querem dizer os rótulos `RADIO` e `GNSSM` da coluna de meteorologia, e qual dos dois valores vale de 18/09 a 17/10/2023.
+4. Por que a série do GNSS parou, o que querem dizer os rótulos `RADIO` e `GNSSM` da coluna de meteorologia, e se vale mesmo o primeiro dos dois valores de 18/09 a 17/10/2023.
 5. Quais desses aparelhos devem entrar na rotina diária. Basta trocar a lista de `--aparelhos` no agendamento.
 
 O ceilômetro e o MRR continuam de fora: os dois medem perfis, e a física deles precisa ser escrita e conferida antes.
