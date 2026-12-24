@@ -33,7 +33,7 @@ Exemplo (o formato `cabecalho_longo` do benchmark do RD-80):
 - `tempo.colunas`: uma coluna (data e hora juntas), duas (data e hora) ou uma por parte (ano, mês,
   dia, hora, minuto...), juntadas com um espaço.
 - `tempo.formato`: formato do `strftime` (ex.: "%Y-%m-%d %H:%M:%S", "%Y %j %H%M"), "ISO8601", "unix"
-  (segundos desde 1970-01-01 UTC), "unix_ms", "excel" (número de série de planilha) ou "matlab"
+  (segundos desde 1970-01-01 UTC), "unix_ms", "unix_us", "unix_ns", "excel" (número de série de planilha) ou "matlab"
   (datenum).
 - `tempo.faixa` (opcional): true se a coluna traz o início e o fim do intervalo ("00:00-02:00");
   a duração sai daí.
@@ -49,7 +49,10 @@ Exemplo (o formato `cabecalho_longo` do benchmark do RD-80):
 - `limpar` (opcional): consertos feitos em cada linha antes de dividir em colunas, pelo nome:
   "prefixo_entre_colchetes" (o horário do computador que gravou, como em "[2026-10-08 17:08:03] ...";
   a diferença para o relógio do aparelho sai nos avisos), "menos_colado" (o valor negativo grudado no
-  anterior, "0.00-0.90") e "campos_a_mais_na_frente" (linhas com um contador antes: valem os últimos campos).
+  anterior, "0.00-0.90"), "campos_a_mais_na_frente" (linhas com um contador antes: valem os últimos campos),
+  "unidade_na_celula" (o número vem com a unidade, "23.4 °C": fica só o número) e
+  "virgula_decimal_2" (a vírgula separa as colunas e também as casas decimais, sem aspas: os 2 últimos números de
+  cada linha estão partidos em dois campos, como 28,677).
 - `serie` (opcional): "toa5" se o arquivo é da Campbell. A 1ª linha dele traz o modelo e o número de série do
   logger, que vão para o NetCDF do dia: o aparelho pode ser trocado, e o arquivo diz quando.
 - `formato` (opcional): "gotas" para o dado cru do RD-80, um código por gota (ver
@@ -79,7 +82,11 @@ from geracao_netcdf import tempo as T
 SEPARADORES = {"\t": "\t", "tab": "\t", "\\t": "\t", ";": ";", ",": ",", "|": "|", " ": " ",
                "espacos": r"\s+", "espaços": r"\s+"}
 MARCAS = ("inicio", "fim")
-LIMPEZAS = ("prefixo_entre_colchetes", "menos_colado", "campos_a_mais_na_frente")
+LIMPEZAS = ("prefixo_entre_colchetes", "menos_colado", "campos_a_mais_na_frente", "unidade_na_celula")
+_VIRGULA_DECIMAL = re.compile(r"virgula_decimal_([1-9]\d?)")
+# a unidade dentro da célula, com um espaço ou nenhum antes dela; a tabulação separa colunas, e não o número da unidade
+UNIDADE_NA_CELULA = re.compile(r"(?<![^\t;,|\"])( *[-+]?\d+(?:[.,]\d+)?)[ \u00a0]?(° ?[CF]|º[CF]|[CF]|° ?%|°|º|%(?: ?RH)?|hPa|mbar|mb|kPa|inHg|in|mm/hr?|mm|m/s|km/h|kph|mph|kts?|W/m²|W/m2|ppm|ppb|[µμu]g/m³|[µμu]g/m3|mV|V|mA|A|"
+                               r"lux|lx|dB|cm|m) *(?=[\t;,|\"]|$)")
 SERIES = ("toa5",)
 _PREFIXO = re.compile(r"^\s*\[([^\]]*)\]\s*")
 _MENOS_COLADO = re.compile(r"(\d\.\d+)-(?=\d)")          # só depois de casa decimal: não parte data nem expoente
@@ -220,8 +227,8 @@ def normalizar(ficha: dict) -> dict:
         if not isinstance(s, (int, float)) or isinstance(s, bool) or s < 1 or s != int(s) or 86400 % int(s):
             p.append(f"integracao_s {s!r} inválida; use os segundos do intervalo (ex.: 120)")
     limpar = L.setdefault("limpar", [])
-    if not isinstance(limpar, list) or any(x not in LIMPEZAS for x in limpar):
-        p.append(f"limpar {limpar!r} inválido; use uma lista com {list(LIMPEZAS)}")
+    if not isinstance(limpar, list) or any(x not in LIMPEZAS and not _VIRGULA_DECIMAL.fullmatch(str(x)) for x in limpar):
+        p.append(f"limpar {limpar!r} inválido; use uma lista com {[*LIMPEZAS, 'virgula_decimal_1']}")
     if L.get("serie") is not None and L["serie"] not in SERIES:
         p.append(f"serie {L['serie']!r} inválida; use {list(SERIES)} ou null")
     # as contagens só são obrigatórias para aparelho que conta gotas (confere o `ler`)
@@ -316,6 +323,11 @@ def _limpar(linhas: list[str], L: dict) -> tuple[list[str], list[str]]:
         n, sep = len(L["nomes"]), SEPARADORES[L["separador"]]
         cola = " " if sep == r"\s+" else sep
         linhas = [cola.join(c[-n:]) if n < len(c := nomes_da_linha(x, sep)) <= n + 2 else x for x in linhas]
+    if "unidade_na_celula" in (L.get("limpar") or []):
+        linhas = [UNIDADE_NA_CELULA.sub(r"\1", x) for x in linhas]
+    for k in (int(m[1]) for x in L.get("limpar") or [] if (m := _VIRGULA_DECIMAL.fullmatch(x))):
+        partidos = re.compile(r"((?:,\s*-?\d+,\d+){%d})(,*\s*)$" % k)
+        linhas = [x[:m.start()] + re.sub(r"(,\s*-?\d+),(\d+)", r"\1.\2", m[1]) + m[2] if (m := partidos.search(x)) else x for x in linhas]
     return linhas, prefixos
 
 
@@ -490,6 +502,10 @@ def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tup
     campos = [len(nomes_da_linha(x, sep)) if '"' in x or sep == r"\s+" else x.count(sep) + 1 for x in linhas_dados]
     # o número certo é o dos nomes; a primeira linha pode ser justamente a estragada
     certo = len(nomes) if len(nomes) in campos else campos[0]
+    if sep != r"\s+" and certo + 1 in campos:          # o separador que sobra no fim de umas linhas não faz delas outra coisa
+        sobra = [k == certo + 1 and x.rstrip(" ").endswith(sep) for x, k in zip(linhas_dados, campos)]
+        linhas_dados = [x.rstrip(" ")[:-1] if s else x for x, s in zip(linhas_dados, sobra)]
+        campos = [certo if s else k for k, s in zip(campos, sobra)]
     fora = [j for j, k in enumerate(campos) if k != certo]
     if fora and poucas(len(fora), len(campos)):
         linhas_dados = [x for x, k in zip(linhas_dados, campos) if k == certo]
@@ -563,7 +579,9 @@ def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path, cabecalh
         try:
             h = ler_linhas()
         except (ValueError, TypeError, OverflowError):
-            ruins = [k for k in range(1, len(df)) if not parece_dado([str(c).strip() for c in df.iloc[k]])] \
+            # "Average,24.1,80" no fim da tabela: sem nenhum algarismo no horário, a linha não é uma medida
+            sem_hora = ~df[reais[0]].astype(str).str.contains(r"\d").to_numpy()
+            ruins = [k for k in range(1, len(df)) if sem_hora[k] or not parece_dado([str(c).strip() for c in df.iloc[k]])] \
                 if len(df) <= 200000 else []
             if not ruins or not poucas(len(ruins), len(df)):
                 raise

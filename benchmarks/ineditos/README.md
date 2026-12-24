@@ -1,10 +1,8 @@
 # Aparelhos que o agente nunca viu
 
-O agente de aparelho novo (`aparelho-novo`) foi feito olhando a estação do ATTO, o Picarro, o MAAP, o medidor de campo elétrico e o GNSS. Este teste mede o que ele faz com aparelhos do mesmo servidor que ninguém tinha dado a ele.
+O agente de aparelho novo (`aparelho-novo`) foi feito olhando a estação do ATTO, o Picarro, o MAAP, o medidor de campo elétrico e o GNSS. Este teste mede o que ele faz com arquivos que ninguém tinha dado a ele.
 
-O [`gabarito.json`](gabarito.json) foi escrito antes de rodar o agente em qualquer destes arquivos: quais são, o que uma pessoa diria de cada aparelho, o que o NetCDF deveria trazer e de onde vem essa resposta. A versão testada é a 1.19.0, sem mudar nada.
-
-São dez casos. Em quatro, o certo é **entregar**: o arquivo é uma série no tempo, com um valor por horário. Em seis, o certo é **recusar**: perfis, espectros, sensores internos e arquivos binários, que as fichas não descrevem.
+A regra é uma só: **a resposta certa é escrita e gravada no repositório antes de rodar o agente**. O histórico do git mostra a ordem.
 
 | Resultado | O que quer dizer |
 |---|---|
@@ -14,4 +12,30 @@ São dez casos. Em quatro, o certo é **entregar**: o arquivo é uma série no t
 | mensagem ruim | recusou com razão, mas a mensagem não explica, ou o programa quebrou |
 | **errado em silêncio** | entregou um NetCDF aprovado com alguma coisa errada. É o pior resultado, porque ninguém desconfia |
 
-Cada caso roda duas vezes sem modelo: uma só com os arquivos e outra com a descrição.
+Cada caso roda duas vezes sem modelo: uma só com os arquivos e outra com a descrição que a pessoa escreveria. Um caso só é certo se as duas estão certas.
+
+## 1ª medida: dez aparelhos do servidor do grupo
+
+[`gabarito.json`](gabarito.json), com a versão 1.19.0, sem mudar nada. Em quatro casos o certo é entregar (estação Lufft, etalômetro AE31 e o pluviômetro HOBO em dois formatos) e em seis é recusar (perfis, espectros, sensores internos e arquivos binários, que as fichas não descrevem).
+
+**0 de 10.** Um erro em silêncio: o SMPS, um espectro de aerossol, saiu como se fosse uma estação. Em `benchmarks/results/ineditos_2026-12-24/primeira_medida_1.19.0.json`.
+
+O agente foi então quase todo refeito. A regra que saiu daí: o programa acha no arquivo e nos números tudo o que dá para achar, o que supõe vem escrito no alto do relatório e no NetCDF, e o que não é uma série no tempo é recusado com o motivo.
+
+## 2ª medida: treze arquivos de outras marcas
+
+[`segunda_medida.json`](segunda_medida.json) é o sorteio, feito **antes** de corrigir o agente, e [`gabarito_2.json`](gabarito_2.json) é a resposta, escrita com o agente já congelado (commit `acfa3c6`).
+
+**6 de 13 certos, 3 não entregues e 4 com alguma coisa errada.** Em `benchmarks/results/ineditos_2026-12-24/segunda_medida_acfa3c6.json`.
+
+O que precisa ser dito sobre esta medida: as marcas foram escolhidas por nome (HOBO, Davis, Campbell, INMET...), e quem corrigiu o agente sabia quais eram e as palavras da busca. Os arquivos não foram abertos antes de congelar. O erro do INMET foi só o começo ou o fim do intervalo, que o relatório dizia ser suposto; pelo protocolo, conta como errado.
+
+## 3ª medida: sorteio de verdade
+
+Regras escritas antes do sorteio:
+
+1. O agente é corrigido com o que as duas primeiras medidas mostraram e com cerca de sessenta arquivos inventados, no jeito de escrever de formatos públicos conhecidos. Todos viraram testes ou estão descritos em `tests/test_reconhecer.py`.
+2. O agente é congelado num commit.
+3. Só então [`scripts/sortear_ineditos.py`](../../scripts/sortear_ineditos.py) tira quinze arquivos do GitHub. As palavras da busca, a extensão e o arquivo entre os resultados saem por sorteio, com a semente 20261224. Um arquivo só é descartado pelas contas de `serve` (tamanho, linhas, algarismos, horas), que não olham o que ele mede.
+4. O gabarito é escrito olhando os arquivos, e gravado no repositório antes de rodar.
+5. O agente roda uma vez. O que der é o resultado, e as correções que vierem depois não mudam o número.

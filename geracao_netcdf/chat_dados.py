@@ -51,7 +51,7 @@ INSTRUCOES = (
 def dias_disponiveis(saida: str | Path) -> list[pd.Timestamp]:
     dias = set()
     for nc in Path(saida).glob("*/*.nc"):
-        m = re.search(r"\.(\d{8})\.000000\.nc$", nc.name)
+        m = re.search(r"\.(\d{8})\.\d{6}\.nc$", nc.name)
         if m:
             dias.add(pd.Timestamp(m.group(1)))
     return sorted(dias)

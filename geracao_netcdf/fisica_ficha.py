@@ -66,6 +66,8 @@ from __future__ import annotations
 
 import copy
 import json
+import re
+import unicodedata
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -108,7 +110,9 @@ ENERGIA = ("J/m^2", "kJ/m^2", "MJ/m^2", "Wh/m^2")
 SO_COPIA = ("degF", "mph", "inHg", "psi", "in", "in/hr", "cm", "ft", "km", "mile", "mg/m^3", "g/m^3", "g/kg", "g/g", "mg/L", "m^3/m^3", "uS/cm", "mS/cm", "S/m",
             "umol/m^2/s", "mmol/m^2/s", "mmol/mol", "umol/mol", "nmol/mol", "1/m", "1/Mm", "1/km", "1/cm^3", "1/L", "m^2/m^2", "dB", "dBZ", "dBm", "A", "mA", "uA", "mV",
             "Hz", "kHz", "W", "kW", "MJ/m^2", "kJ/m^2", "J/m^2", "Wh/m^2", "NTU", "PSU", "Pa", "bar", "dbar", "hour", "min", "day", "L", "mL", "L/s", "m^3/s", "m^3",
-            "um", "nm", "kg/m^3", "g", "kg", "N/m^2", "rpm", "lux", "kPa/hr", "ohm", "kohm", "cm/s", "ft/s", "count/s", "pA", "1/mm", "S", "nmi", "cfm", "mm/min")
+            "um", "nm", "kg/m^3", "g", "kg", "N/m^2", "rpm", "lux", "kPa/hr", "ohm", "kohm", "cm/s", "ft/s", "count/s", "pA", "1/mm", "S", "nmi", "cfm", "mm/min",
+            "Wh", "kWh", "MW", "VA", "kVA", "var", "J", "kJ", "MJ", "J/cm^2", "kJ/kg", "mW/cm^2", "uW/cm^2", "ug/L", "ng/L", "umol/L", "mmol/L", "mg/kg", "m^3/h", "ft^3/s", "g/m^2",
+            "kg/m^2", "kg/m^2/s", "m^2/s", "m^2", "1/s", "MHz", "GHz", "mm/day", "pH")
 CONVERSOES |= {(u, u): _IDENT for u in SO_COPIA}
 # como as unidades aparecem nos cabeçalhos -> nome canônico (udunits/CF)
 SINONIMOS = {
@@ -127,7 +131,7 @@ SINONIMOS = {
     "ºc": "degC", "*c": "degC", "*f": "degF", "deg_c": "degC", "degrees c": "degC", "degree c": "degC", "c deg": "degC", "°f": "degF", "ºf": "degF", "f": "degF", "degf": "degF", "deg f": "degF",
     "deg_f": "degF", "degrees f": "degF", "fahrenheit": "degF", "deg k": "K", "degk": "K",
     "mbars": "hPa", "millibar": "hPa", "millibars": "hPa", "inhg": "inHg", "in hg": "inHg", "in. hg": "inHg", "in of mercury": "inHg", "mm hg": "Torr", "psi": "psi", "bar": "bar",
-    "dbar": "dbar", "decibars": "dbar", "%rh": "%", "% rh": "%", "rh%": "%", "pct": "%", "porcentagem": "%",
+    "dbar": "dbar", "decibars": "dbar", "%rh": "%", "% rh": "%", "rh%": "%", "°%": "%", "pct": "%", "porcentagem": "%",
     "m.s-1": "m/s", "m s^-1": "m/s", "m*s-1": "m/s", "ms-1": "m/s", "m/sec": "m/s", "mps": "m/s", "meters/second": "m/s", "meters/sec": "m/s", "kmh": "km/h", "km/hr": "km/h", "kph": "km/h", "km h-1": "km/h",
     "kts": "knot", "kn": "knot", "mph": "mph", "mi/h": "mph", "ø": "degree", "º": "degree", "degt": "degree", "degn": "degree", "deg true": "degree", "degrees true": "degree", "deg.": "degree",
     "azimuth": "degree", "gr": "degree", "mm/min": "mm/min", "mm h^-1": "mm/hr", "mm.h-1": "mm/hr", "mm/hour": "mm/hr", "in": "in", "inch": "in", "inches": "in", "in.": "in",
@@ -140,7 +144,7 @@ SINONIMOS = {
     "m3/m3": "m^3/m^3", "m³/m³": "m^3/m^3", "m^3/m^3": "m^3/m^3", "us/cm": "uS/cm", "µs/cm": "uS/cm", "ms/cm": "mS/cm", "s/m": "S/m",
     "umol/m2/s": "umol/m^2/s", "µmol/m2/s": "umol/m^2/s", "umol m-2 s-1": "umol/m^2/s", "µmol m-2 s-1": "umol/m^2/s", "µmol/m²/s": "umol/m^2/s", "umol/s/m2": "umol/m^2/s", "µmol/s/m²": "umol/m^2/s", "ue": "umol/m^2/s",
     "umol/mol": "umol/mol", "µmol/mol": "umol/mol", "mmol/mol": "mmol/mol", "nmol/mol": "nmol/mol", "#/cm3": "1/cm^3", "#/cm³": "1/cm^3", "cm-3": "1/cm^3", "1/cm3": "1/cm^3",
-    "dbz": "dBZ", "dbm": "dBm", "hz": "Hz", "ntu": "NTU", "psu": "PSU", "hr": "hour", "hours": "hour", "minutes": "min", "days": "day", "kg/m3": "kg/m^3", "cfm": "cfm", "m3/s": "m^3/s", "lux": "lux", "lx": "lux", "rpm": "rpm",
+    "dbz": "dBZ", "dbm": "dBm", "hz": "Hz", "ntu": "NTU", "psu": "PSU", "hr": "hour", "hours": "hour", "minutes": "min", "days": "day", "kg/m3": "kg/m^3", "deg from n": "degree", "deg from north": "degree", "degrees from north": "degree", "° from north": "degree", "m-1": "1/m", "km-1": "1/km", "s-1": "1/s", "cfm": "cfm", "m3/s": "m^3/s", "lux": "lux", "lx": "lux", "rpm": "rpm",
 }
 # as que mudam de sentido com a caixa: o decibel e o decibar, o picoampère e o pascal, o inverso do megametro e o do milímetro
 COM_CAIXA = {"dB": "dB", "db": "dbar", "Db": "dbar", "pA": "pA", "Mm-1": "1/Mm", "Mm^-1": "1/Mm", "1/Mm": "1/Mm", "mm-1": "1/mm", "1/mm": "1/mm", "S": "S", "NM": "nmi"}
@@ -162,9 +166,20 @@ RUMOS = {r: 22.5 * i for i, r in enumerate(("N", "NNE", "NE", "ENE", "E", "ESE",
 RUMOS |= {r.replace("W", "O"): g for r, g in RUMOS.items() if "W" in r}      # o oeste em português
 
 
+def _sem_enfeite(t: str) -> str:
+    """"g/m**3", "g m⁻³", "g.m^-3" e "g/m³" são a mesma unidade."""
+    t = unicodedata.normalize("NFKC", t).replace("\u2212", "-").replace("\u03bc", "u").replace("**", "^").replace("^", "").lower()
+    t = re.sub(r"\s*(?:\bper\b|/)\s*", "/", t)
+    return re.sub(r"[\s.*\u00b7]*(?<![a-z])([a-z]+)-(\d)(?!\d)", lambda m: "/" + m[1] + ("" if m[2] == "1" else m[2]), t).strip()
+
+
+_SEM_ENFEITE = {_sem_enfeite(u): u for u in dict.fromkeys(b for a in CONVERSOES for b in a) if u not in COM_CAIXA.values() and len(u) > 3} | {
+    _sem_enfeite(k): u for k, u in SINONIMOS.items() if len(k) > 3}
+
+
 def unidade(texto: str) -> str:
     t = " ".join(str(texto).split())
-    return COM_CAIXA.get(t) or SINONIMOS.get(t.lower(), t)
+    return COM_CAIXA.get(t) or SINONIMOS.get(t.lower()) or _SEM_ENFEITE.get(_sem_enfeite(t), t)
 
 
 def normalizar(ficha: dict) -> dict:

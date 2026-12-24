@@ -5,6 +5,8 @@ passo nominal mais próximo (empate de meio passo vai para frente). A grade do
 dia tem 86400/passo posições; as que não recebem observação ficam vazias
 (NaN) e com o bit "sem observação" no qc_time. Nada é interpolado nem somado:
 se duas observações caem no mesmo passo, fica a primeira e o passo é marcado.
+O primeiro passo começa às 00:00, ou `fase_s` segundos depois: uma boia que
+grava sempre aos 50 minutos tem passos às 00:50, 01:50...
 
 Bits do qc_time (mesma ideia do qc_time da ARM, mais o bit 4):
     1  intervalo para a observação anterior é zero (horário repetido)
@@ -83,13 +85,13 @@ def para_utc(indice: pd.Index) -> pd.DatetimeIndex:
     return idx
 
 
-def nominal(indice: pd.DatetimeIndex, passo_s: int) -> pd.DatetimeIndex:
+def nominal(indice: pd.DatetimeIndex, passo_s: int, fase_s: int = 0) -> pd.DatetimeIndex:
     """Passo mais próximo; empate exato de meio passo vai para frente."""
-    passo = pd.Timedelta(passo_s, unit="s")
-    return (indice + passo / 2).floor(f"{passo_s}s")
+    passo, fase = pd.Timedelta(passo_s, unit="s"), pd.Timedelta(fase_s, unit="s")
+    return (indice - fase + passo / 2).floor(f"{passo_s}s") + fase
 
 
-def preparar_observacoes(obs: pd.DataFrame, passo_s: int) -> pd.DataFrame:
+def preparar_observacoes(obs: pd.DataFrame, passo_s: int, fase_s: int = 0) -> pd.DataFrame:
     """Ordena (estável), põe em UTC e calcula os bits de tempo de cada
     observação em relação à anterior (considerando TODOS os arquivos lidos,
     inclusive dias vizinhos)."""
@@ -111,7 +113,7 @@ def preparar_observacoes(obs: pd.DataFrame, passo_s: int) -> pd.DataFrame:
         bits[1:][(dt > 0) & (dt < passo_s)] |= BIT_MENOR
         bits[1:][dt > passo_s] |= BIT_MAIOR
     obs["_qc_time"] = bits
-    obs["_nominal"] = _sem_choque(obs.index, nominal(obs.index, passo_s), passo_s)
+    obs["_nominal"] = _sem_choque(obs.index, nominal(obs.index, passo_s, fase_s), passo_s)
     return obs
 
 
@@ -134,15 +136,17 @@ def dias_com_dados(obs: pd.DataFrame) -> list[pd.Timestamp]:
     return sorted(pd.DatetimeIndex(obs["_nominal"]).normalize().unique())
 
 
-def montar_grade(obs: pd.DataFrame, dia, passo_s: int) -> Grade:
-    """`obs` deve vir de `preparar_observacoes`."""
+def montar_grade(obs: pd.DataFrame, dia, passo_s: int, fase_s: int = 0) -> Grade:
+    """`obs` deve vir de `preparar_observacoes`, com a mesma fase."""
     if 86400 % passo_s:
         raise ValueError(f"passo de {passo_s} s não divide o dia")
+    if not 0 <= fase_s < passo_s:
+        raise ValueError(f"fase de {fase_s} s fora do passo de {passo_s} s")
     dia = pd.Timestamp(dia).normalize()
     if dia.tz is not None:
         dia = dia.tz_convert("UTC").tz_localize(None)
     n = 86400 // passo_s
-    tempos = pd.date_range(dia, periods=n, freq=f"{passo_s}s")
+    tempos = pd.date_range(dia + pd.Timedelta(fase_s, unit="s"), periods=n, freq=f"{passo_s}s")
     do_dia = obs[(obs["_nominal"] >= dia) & (obs["_nominal"] < dia + pd.Timedelta(1, unit="D"))]
     posicao = ((do_dia["_nominal"] - dia).dt.total_seconds() // passo_s).astype(int).to_numpy()
 

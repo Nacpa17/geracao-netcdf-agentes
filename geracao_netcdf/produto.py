@@ -19,7 +19,7 @@ CHUVA = {"rd80": "rain_rate", "parsivel2": "precip_rate", "met_campina": "tbrg_p
 
 
 def arquivo_do_dia(saida: str | Path, aparelho: str, dia: pd.Timestamp) -> Path | None:
-    achados = sorted((Path(saida) / aparelho).glob(f"*.{dia:%Y%m%d}.000000.nc"))
+    achados = sorted((Path(saida) / aparelho).glob(f"*.{dia:%Y%m%d}.??????.nc"))
     return achados[0] if achados else None
 
 

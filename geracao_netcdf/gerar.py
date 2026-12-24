@@ -99,11 +99,11 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
     formato = formato or esquema.formato or "NETCDF4"
     conferir_formato(esquema, formato)
     const = {**const, **esquema.constantes}
-    passo = int(const.get("integration_time", 60))
+    passo, fase = int(const.get("integration_time", 60)), int(const.get("fase_s", 0))
     obs = plugin.ler(list(arquivos), const)
     if not isinstance(obs, pd.DataFrame):
         raise TypeError("`ler` deve devolver um pandas.DataFrame")
-    obs = preparar_observacoes(obs, passo)
+    obs = preparar_observacoes(obs, passo, fase)
     datastream = esquema.datastream or "dados"
     dinamicos = {
         "command_line": linha_de_comando or " ".join(shlex.quote(a) for a in sys.argv),
@@ -124,7 +124,7 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
                     if n not in esquema.proibidas)
     relatorios = []
     for dia in alvo:
-        grade = montar_grade(obs, dia, passo)
+        grade = montar_grade(obs, dia, passo, fase)
         if grade.n_obs == 0:
             print(f"{dia:%d/%m/%Y}: nenhuma observação — arquivo não gerado")
             continue
@@ -153,7 +153,7 @@ def gerar(plugin, arquivos: list[Path], esquema: Esquema, const: dict,
             globais_do_dia = {**globais_do_dia, "quality_decisions": DE.texto(hoje)}
         dinamicos["history"] = (f"created {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC "
                                 f"by geracao_netcdf ({VERSAO})")
-        nome = f"{datastream}.{dia:%Y%m%d}.000000.nc"
+        nome = f"{datastream}.{grade.tempos[0]:%Y%m%d.%H%M%S}.nc"      # a data e a hora do primeiro passo (ARM)
         rel = escrever_netcdf(Path(saida) / nome, esquema, dims, variaveis, dia,
                               passo, {**globais_do_dia, **dinamicos}, formato=formato)
         rel["dia"] = f"{dia:%Y-%m-%d}"

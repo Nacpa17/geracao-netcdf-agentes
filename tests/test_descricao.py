@@ -8,6 +8,17 @@ from geracao_netcdf.llm import ClienteRoteirizado
 
 FRASES = [
     # (descrição, fuso, marca, ordem do dia e do mês); None: a frase não diz, ou não dá para ter certeza
+    ("Dado de hora em hora, em UTC; o horário é o fim da hora", "UTC", "fim", None),
+    ("O horário marca o começo de cada hora", None, "inicio", None),
+    ("Fim da hora de verão em março", None, None, None),
+    ("Hora local da Califórnia", "America/Los_Angeles", None, None),
+    ("Reloj en hora local de la Ciudad de México", "America/Mexico_City", None, None),
+    ("Clock in local time in the Netherlands", "Europe/Amsterdam", None, None),
+    ("Relógio na hora da África do Sul, fim do intervalo", "Africa/Johannesburg", "fim", None),
+    ("Relógio em hora de Caracas", "America/Caracas", None, None),
+    ("A reunião foi às 10:00, hora de Caracas", None, None, None),
+    ("O relógio não está na hora de Berlim, está em UTC", "UTC", None, None),
+    ("Estação na Califórnia, hora local", None, None, None),
     ("Relógio em hora de Manaus; horário no fim do minuto", "America/Manaus", "fim", None),
     ("Estação de Manaus; relógio em UTC; horário no fim de cada minuto", "UTC", "fim", None),
     ("O PC do sítio está no horário de Manaus e o minuto é marcado no final do intervalo", "America/Manaus", "fim", None),
@@ -222,3 +233,8 @@ def test_a_ficha_do_modelo_que_contraria_a_descricao_sai_com_aviso(tmp_path):
     assert rel["ficha"]["leitura"]["tempo"]["fuso"] == "America/Manaus" and rel["ficha"]["leitura"]["tempo"]["marca"] == "fim"
     assert any("foram lidos o fuso (America/Manaus) e o início/fim do intervalo (fim)" in a for a in rel["avisos"])
     assert Path(rel["netcdfs"][0]).is_file()
+
+
+def test_os_lugares_tem_um_fuso_que_existe():
+    import zoneinfo
+    assert not {f for f in [*DE.LUGARES.values(), *DE.REGIOES.values()]} - zoneinfo.available_timezones()

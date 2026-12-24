@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import zoneinfo
 from copy import deepcopy
+from functools import lru_cache
 
 import pandas as pd
 
@@ -45,6 +47,27 @@ LUGARES = {"manaus": "America/Manaus", "amazonas": "America/Manaus", "manacapuru
            "amapa": "America/Belem", "goias": "America/Sao_Paulo", "minas gerais": "America/Sao_Paulo",
            "espirito santo": "America/Sao_Paulo", "santa catarina": "America/Sao_Paulo",
            "rio grande do sul": "America/Sao_Paulo", "mato grosso": "America/Cuiaba"}
+# países e estados com uma hora só, e cidades que em português têm outro nome: só depois de "hora (local) de"
+_POR_FUSO = {
+    "America/Los_Angeles": "california", "America/Denver": "colorado, utah, wyoming, montana, novo mexico, nuevo mexico, new mexico", "Pacific/Honolulu": "havai, hawai, hawaii",
+    "America/Mexico_City": "cidade do mexico, ciudad de mexico",
+    "America/Chicago": "oklahoma, minnesota, iowa, missouri, wisconsin, illinois, arkansas, louisiana, mississippi, alabama",
+    "America/New_York": "nova york, nueva york, nova iorque, ohio, pensilvania, pennsylvania, nova jersey, nueva jersey, new jersey, massachusetts, connecticut, vermont, "
+                        "new hampshire, maine, maryland, virginia, carolina do norte, carolina del norte, north carolina, carolina do sul, carolina del sur, south carolina",
+    "America/Lima": "peru", "America/Bogota": "colombia", "America/Caracas": "venezuela", "America/La_Paz": "bolivia", "America/Asuncion": "paraguai, paraguay, assuncao",
+    "America/Montevideo": "uruguai, uruguay, montevideu", "America/Argentina/Buenos_Aires": "argentina", "America/Guyana": "guiana, guyana",
+    "America/Cayenne": "guiana francesa, guayana francesa, french guiana, caiena", "America/Paramaribo": "suriname, surinam", "America/Havana": "cuba, havana, la habana",
+    "Europe/Berlin": "alemanha, alemania, germany, berlim, munique, munich, hamburgo, hamburg, leipzig, mainz, jena, colonia, cologne, karlsruhe",
+    "Europe/Paris": "franca, francia, france, toulouse, lyon, grenoble", "Europe/Rome": "italia, italy, roma, milao, milan, bolonha", "Europe/London": "inglaterra, england, reino unido, "
+    "united kingdom, londres, manchester, leeds, reading", "Europe/Zurich": "suica, suiza, switzerland, zurique, genebra, ginebra, geneva, berna, bern", "Europe/Vienna": "austria, viena",
+    "Europe/Amsterdam": "holanda, paises baixos, paises bajos, netherlands, amsterda, wageningen", "Europe/Brussels": "belgica, belgium, bruxelas, bruselas",
+    "Europe/Copenhagen": "dinamarca, denmark, copenhague, copenhaga", "Europe/Stockholm": "suecia, sweden, estocolmo", "Europe/Oslo": "noruega, norway",
+    "Europe/Helsinki": "finlandia, finland, helsinque", "Europe/Warsaw": "polonia, poland, varsovia", "Europe/Prague": "republica tcheca, republica checa, czech republic, praga",
+    "Europe/Budapest": "hungria, hungary, budapeste", "Europe/Athens": "grecia, greece, atenas", "Europe/Dublin": "irlanda, ireland", "Europe/Lisbon": "lisboa", "Europe/Madrid": "madri",
+    "Asia/Tokyo": "japao, japon, japan, toquio, tokio", "Asia/Shanghai": "china, pequim, pekin, beijing, xangai", "Asia/Seoul": "coreia do sul, corea del sur, south korea, seul",
+    "Asia/Kolkata": "india, nova delhi, nueva delhi, new delhi, mumbai, bangalore", "Asia/Singapore": "singapura, singapur", "Asia/Bangkok": "tailandia, thailand", "Asia/Taipei": "taiwan",
+    "Africa/Johannesburg": "africa do sul, sudafrica, south africa", "Africa/Nairobi": "quenia, kenya", "Africa/Lagos": "nigeria", "Africa/Accra": "gana, ghana"}
+REGIOES = {lugar: fuso for fuso, lugares in _POR_FUSO.items() for lugar in lugares.split(", ")}
 NUMEROS = {"uma": 1, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
            "onze": 11, "doze": 12, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
            "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "una": 1, "dos": 2, "cuatro": 4, "siete": 7, "ocho": 8,
@@ -53,7 +76,7 @@ NUMEROS = {"uma": 1, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "
 SIGLAS = {"PST": 8, "PDT": 7, "EDT": 4, "MDT": 6, "CDT": 5}
 # "hora local de Manaus", "o relógio do computador está no horário de Manaus", "clock set to Manaus time"
 _RELOGIO = (r"\b(?:horas?|horarios?|relogio|fuso|time|clock|timezone)\b"
-            r"(?:[\s(:,=]+(?:local|oficial|legal|d[eoa]|n[oa]|em|e|[oa]|para|esta|estava|computador|logger|"
+            r"(?:[\s(:,=]+(?:local|oficial|legal|d[eoa]|del|n[oa]|em|en|e|[oa]|l[ao]|el|para|esta|estava|computador|logger|"
             r"datalogger|pc|sistema|configurado|ajustado|horario|hora|sao|segue|is|was|in|the|of|at|set|to|zone))*[\s(:,=]+")
 _INTERVALO = (r"(?:minutos?|intervalos?|integracao|acumulacao|accumulation|amostra(?:s|gem)?|media|minutes?|intervals?|integration|averaging|"
               r"samples?|muestras?|\d+\s*(?:s|seg|segundos|seconds|min|minutos)(?=\b))")
@@ -353,6 +376,7 @@ def _fuso(descricao: str) -> str | None:
     for lugar, fuso in LUGARES.items():
         achados += [(m.end(), fuso) for m in re.finditer(
             rf"{_RELOGIO}{lugar}\b|\b{lugar}\s+(?:local\s+|standard\s+)?time\b", texto)]
+    achados += _de_outros_lugares(texto, descricao)
     if not achados and re.search(r"\bhora(?:rio)?s? (?:e |eh |sao |esta |estao em )?loca(?:l|is)\b|\blocal (?:standard )?time\b|\btimes are local\b", texto):
         # "RD-80 em Manacapuru, hora local": a única cidade citada é a da estação. Se a estação fica
         # num lugar que não está na tabela, o nome de outra cidade no texto não serve.
@@ -360,7 +384,7 @@ def _fuso(descricao: str) -> str | None:
         achados = [(m.start(), fuso) for lugar, fuso in LUGARES.items() for m in re.finditer(rf"\b{lugar}\b", texto)]
         if any(all(i != j for j, _ in achados) for i in onde):
             return None
-    if achados and _lugar_desconhecido(descricao):    # "se piden en UTC, pero el archivo está en hora de Mocoa"
+    if achados and _lugar_desconhecido(descricao):  # "se piden en UTC, pero el archivo está en hora de Mocoa"
         return None
     # outro horário na mesma oração: pode ser uma conta que não se entendeu ("às 9:00 da hora de Manaus, 13:00")
     if any(f == "UTC" or not f.startswith("Etc/") for f in _na_oracao_de_um_horario(achados, texto)):
@@ -371,9 +395,28 @@ def _fuso(descricao: str) -> str | None:
     return next((f for f in nomes if f != "UTC" and not f.startswith("Etc/")), nomes[0])
 
 
+@lru_cache(maxsize=1)
+def _outros_lugares() -> tuple[dict[str, str], re.Pattern]:
+    """Os lugares fora da tabela da casa: países e estados com uma hora só, e as cidades que dão nome a um fuso ("mexico city", America/Mexico_City)."""
+    fora: dict[str, set[str]] = {}
+    for z in zoneinfo.available_timezones():
+        partes = z.split("/")
+        if len(partes) > 1 and partes[0] in ("America", "Europe", "Africa", "Asia", "Australia", "Atlantic", "Indian", "Pacific") and len(partes[-1]) >= 4:
+            fora.setdefault(_simples(partes[-1].replace("_", " ")), set()).add(z)
+    lugares = {k: v for k, v in {**{k: next(iter(v)) for k, v in fora.items() if len(v) == 1}, **REGIOES}.items() if k not in LUGARES}
+    return lugares, re.compile(rf"{_RELOGIO}({'|'.join(sorted(map(re.escape, lugares), key=len, reverse=True))})\b")
+
+
+def _de_outros_lugares(texto: str, descricao: str) -> list[tuple[int, str]]:
+    """"Hora local da Califórnia", "hora de Caracas". A maiúscula, na descrição, diz que é um nome."""
+    lugares, padrao = _outros_lugares()
+    nomes = {_simples(x) for x in re.findall(r"\b[A-ZÀ-Ý][\wÀ-ÿ'-]+", descricao)}
+    return [(m.start(1), lugares[m[1]]) for m in padrao.finditer(texto) if nomes & set(m[1].split(" "))]
+
+
 def _lugar_desconhecido(descricao: str) -> bool:
     """"Hora de Mocoa": o relógio está na hora de um lugar que a tabela não tem. A maiúscula diz que é um nome."""
-    return any(not any(re.match(rf"{lugar}\b", _simples(descricao[m.start(1):])) for lugar in LUGARES)
+    return any(not any(re.match(rf"{lugar}\b", _simples(descricao[m.start(1):])) for lugar in (*LUGARES, *_outros_lugares()[0]))
                for m in re.finditer(r"\b(?:[Hh]ora|[Hh]orário|[Hh]orario|[Ff]uso)\s+(?:(?:local|oficial|legal)\s+)?d[aeo]s?\s+"
                                     r"(?!UTC|GMT|RD|Verão|Verano|Greenwich|PC|Windows|GPS|Pacífico|Atlântico|Leste|Este|Oeste)([A-ZÀ-Ý][a-zà-ÿ]{2,})", descricao))
 
@@ -407,6 +450,8 @@ def _sem_os_negados(achados: list[tuple[int, str]], texto: str) -> list[str]:
 
 def _marca(descricao: str) -> str | None:
     texto = _sem_pedidos(_sem_outros_aparelhos(_simples(descricao)))
+    # num arquivo de hora em hora, "o fim da hora" é o fim do intervalo; "o fim da hora de verão", não
+    texto = re.sub(r"\b(fim|final|termino|inicio|comeco|end|start|beginning) (d[ae]|of) (cada |each |the |every )?(?:hora|hour)\b(?! (?:de|do|da|local|legal|oficial|of)\b)", r"\1 \2 \3intervalo", texto)
     marca_o = (rf"\b(?:{_TEMPO}|carimbo de tempo|registro|record|it|they|minute|minuto)\b[^.;]{{0,30}}?\b(?:marcam?|indican?|indicam?|"
                r"representam?|correspondem?|refere(?:m-se|-se|m)?|marks?|indicates?|represents?|refers?)\b[^.;]{0,12}?\b(?:%s)\b")
     e_o = (r"\b(?:horario|hora|carimbo|time ?stamps?)\s+(?:(?:e|eh|is|are|at)\s+)?(?:o\s+|the\s+|no\s+)?(?:d[oe]\s+)?\b(?:%s)\b"
