@@ -1,5 +1,5 @@
 """Painel do ATTO-Campina: situação de cada aparelho, alertas, figuras, disponibilidade,
-relatórios da semana, dados e chat.
+relatórios da semana, validação, dados e chat.
 
     pip install "geracao-netcdf[painel]"
     atto-campina-painel --saida netcdf_atto
@@ -162,6 +162,56 @@ def _dados(st, CD, ctx, saida: Path) -> None:
                                    "application/x-netcdf", key=str(nc))
 
 
+def _validacao(st, saida: Path) -> None:
+    """O parecer do agente validador e as recomendações, que uma pessoa aceita ou recusa aqui."""
+    import pandas as pd
+
+    from geracao_netcdf.validacao import parecer as PC
+    pasta = saida / "validacao"
+    if not (pasta / "validacao.json").exists():
+        st.info("Ainda não há validação: atto-campina-validar compara os instrumentos e diz em que meses cada um serve.")
+        return
+    r = json.loads((pasta / "validacao.json").read_text(encoding="utf-8"))
+    if "erro" in r:
+        st.warning(r["erro"])
+        return
+    de, ate = (f"{pd.Timestamp(x):%d/%m/%Y}" for x in r["periodo"])
+    st.caption(f"{de} a {ate} · feita em {r['quando_utc']} UTC · protocolo {r['protocolo']['versao']}")
+    st.markdown(r["resumo"]["texto"])
+    if (pasta / "validacao.pdf").exists():
+        st.download_button("Baixar o relatório (PDF)", (pasta / "validacao.pdf").read_bytes(), "validacao.pdf", "application/pdf")
+    nomes = {a: x["nome"] for a, x in r["inventario"]["instrumentos"].items()}
+    m = pd.DataFrame(r["parecer"]["meses"])
+    t = m.assign(aparelho=m["aparelho"].map(nomes)).pivot(index="mes", columns="aparelho", values="parecer").iloc[::-1]
+    st.markdown("**Parecer por mês**")
+    st.dataframe(t, height=min(36 * len(t) + 40, 480))
+    st.markdown("**Recomendações**")
+    decisoes = PC.ler_decisoes(pasta)
+    recs = json.loads((pasta / "recomendacoes.json").read_text(encoding="utf-8"))
+    if not recs:
+        st.success("Nenhuma recomendação.")
+    for x in sorted(recs, key=lambda x: (PC.decisao_de(x, decisoes) is not None, x["de"]), reverse=False):
+        d = PC.decisao_de(x, decisoes)
+        quando = f"{pd.Timestamp(x['de']):%d/%m/%Y %H:%M}" if not x["eventos"] else \
+            f"{pd.Timestamp(x['de']):%d/%m/%Y} a {pd.Timestamp(x['ate']):%d/%m/%Y}"
+        titulo = f"{x['id']} · {nomes.get(x['aparelho'], x['aparelho'])}, {quando}"
+        with st.expander(titulo + (f" · {d['resposta']} por {d['por']}" if d else " · esperando decisão")):
+            st.markdown(f"{x['o_que_fazer'][0].upper()}{x['o_que_fazer'][1:]}. O instrumento {x['motivo']}."
+                        if x["eventos"] else f"{x['o_que_fazer'][0].upper()}{x['o_que_fazer'][1:]}: {x['motivo']}.")
+            if d:
+                st.caption(f"{d['quando_utc']} UTC. {d['nota']}")
+            with st.form(f"decidir_{x['id']}"):
+                resposta = st.radio("Decisão", ["aceita", "recusada"], horizontal=True)
+                por = st.text_input("Quem decidiu")
+                nota = st.text_input("Por quê (o que diz o caderno de campo)")
+                if st.form_submit_button("Registrar"):
+                    try:
+                        PC.decidir(pasta, x["id"], resposta, por, nota)
+                        st.rerun()
+                    except ValueError as e:
+                        st.error(str(e))
+
+
 def _chat(st, CD, ctx, llm: str) -> None:
     cliente = None
     if llm != "nenhum":
@@ -202,7 +252,7 @@ def _app(args) -> None:
     _situacao(st, CD, ctx)
     _alertas(st, CD, aud)
 
-    abas = st.tabs(["Figuras", "Disponibilidade", "Semanas", "Dados", "Auditoria", "Chat"])
+    abas = st.tabs(["Figuras", "Disponibilidade", "Semanas", "Validação", "Dados", "Auditoria", "Chat"])
     with abas[0]:
         _figuras(st, saida)
     with abas[1]:
@@ -210,14 +260,16 @@ def _app(args) -> None:
     with abas[2]:
         _semanas(st, saida)
     with abas[3]:
-        _dados(st, CD, ctx, saida)
+        _validacao(st, saida)
     with abas[4]:
+        _dados(st, CD, ctx, saida)
+    with abas[5]:
         md = saida / "AUDITORIA.md"
         st.markdown(md.read_text(encoding="utf-8") if md.exists() else "Ainda não há auditoria.")
         if aud:
             st.download_button("auditoria.json", json.dumps(aud, ensure_ascii=False, indent=2).encode("utf-8"),
                                "auditoria.json", "application/json")
-    with abas[5]:
+    with abas[6]:
         _chat(st, CD, ctx, args.llm)
 
 

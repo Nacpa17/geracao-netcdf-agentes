@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from geracao_netcdf.validacao import espectros as ES
-from geracao_netcdf.validacao.dados import MIN_DIA, Serie
+from geracao_netcdf.validacao.dados import Serie
 from geracao_netcdf.validacao.investigacao import CAUSAS, Caso
 from geracao_netcdf.validacao.pares import metricas
 
@@ -207,6 +207,18 @@ def ler_decisoes(pasta: str | Path) -> dict[str, dict]:
     return {d["id"]: d for d in map(json.loads, filter(str.strip, p.read_text(encoding="utf-8").splitlines()))}
 
 
+def decisao_de(rec: dict, decisoes: dict[str, dict]) -> dict | None:
+    """A decisão desta recomendação. O trecho pode crescer de um mês para o outro, e o número mudar com
+    ele: vale também a decisão sobre o mesmo instrumento, com a mesma causa, num trecho que se sobrepõe."""
+    if rec["id"] in decisoes:
+        return decisoes[rec["id"]]
+    for d in decisoes.values():
+        r = d["recomendacao"]
+        if (r["aparelho"], r["causa"]) == (rec["aparelho"], rec["causa"]) and r["de"] <= rec["ate"] and rec["de"] <= r["ate"]:
+            return d
+    return None
+
+
 def decidir(pasta: str | Path, id_: str, resposta: str, por: str, nota: str = "") -> dict:
     """Registra a decisão de uma pessoa sobre uma recomendação do último relatório."""
     pasta = Path(pasta)
@@ -226,15 +238,16 @@ def decidir(pasta: str | Path, id_: str, resposta: str, por: str, nota: str = ""
     return d
 
 
-def a_evitar(pasta: str | Path, aparelho: str, dia: str) -> list[dict]:
-    """Recomendações aceitas que valem neste dia (AAAA-MM-DD): para o painel e o relatório da semana."""
+def ressalvas(saida: str | Path, de: str, ate: str) -> list[dict]:
+    """O que a última validação diz dos dias `de` a `ate` (AAAA-MM-DD): as recomendações que tocam neles,
+    menos as recusadas. É o que o painel, o chat e o relatório da semana mostram ao lado do número."""
+    pasta = Path(saida) / "validacao"
+    if not (pasta / "recomendacoes.json").exists():
+        return []
+    decisoes = ler_decisoes(pasta)
     fora = []
-    for d in ler_decisoes(pasta).values():
-        r = d["recomendacao"]
-        if d["resposta"] == "aceita" and r["aparelho"] == aparelho and r["de"][:10] <= dia <= r["ate"][:10]:
-            fora.append(r | {"id": d["id"], "por": d["por"]})
+    for r in json.loads((pasta / "recomendacoes.json").read_text(encoding="utf-8")):
+        d = decisao_de(r, decisoes)
+        if r["de"][:10] <= ate and de <= r["ate"][:10] and not (d and d["resposta"] == "recusada"):
+            fora.append(r | {"decisao": d})
     return fora
-
-
-def dias_do_periodo(series: dict[str, Serie]) -> int:
-    return len(next(iter(series.values()))) // MIN_DIA

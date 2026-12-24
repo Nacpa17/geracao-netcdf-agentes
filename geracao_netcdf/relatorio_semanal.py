@@ -32,6 +32,8 @@ from matplotlib.ticker import FuncFormatter, MaxNLocator  # noqa: E402
 from geracao_netcdf import VERSAO, auditoria as AU, produto as P  # noqa: E402
 from geracao_netcdf.estado import Estado  # noqa: E402
 from geracao_netcdf.produto import CORES  # noqa: E402
+from geracao_netcdf.validacao.investigacao import CAUSAS  # noqa: E402
+from geracao_netcdf.validacao.parecer import ressalvas  # noqa: E402
 
 TINTA, TINTA2, GRADE, EIXO = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 AZUIS = LinearSegmentedColormap.from_list("azuis", ["#cce3fd", "#6aabf1", "#257de0", "#0e3d7e"])
@@ -97,6 +99,7 @@ class Semana:
     alertas: list[str]
     avisos: list[str]
     texto: str = ""
+    validacao: list[str] = field(default_factory=list)        # o que o validador aponta nestes dias
 
 
 def _aparelho(ap: str, dias, estado: Estado, saida: Path, achados: list[AU.Achado]) -> Aparelho:
@@ -129,6 +132,8 @@ def resumir(saida: Path, rotulo: str, dias, aparelhos, achados: list[AU.Achado])
                relogios=[a.mensagem for a in achados if a.codigo == "RELOGIO"],
                alertas=AU.linhas_por_dia([a for a in achados if a.nivel == AU.ALERTA]),
                avisos=AU.linhas_por_dia([a for a in achados if a.nivel == AU.AVISO]))
+    s.validacao = [f"{NOME.get(r['aparelho'], r['aparelho'])}, de {r['de'][8:10]}/{r['de'][5:7]} a {r['ate'][8:10]}/{r['ate'][5:7]}: {CAUSAS[r['causa']]}"
+                   for r in ressalvas(saida, f"{dias[0]:%Y-%m-%d}", f"{dias[-1]:%Y-%m-%d}") if r["aparelho"] in aps]
     s.texto = _em_palavras(s)
     return s
 
@@ -164,6 +169,8 @@ def _em_palavras(s: Semana) -> str:
         frases.append("Todos os aparelhos funcionaram a semana inteira.")
     if s.relogios and not any("errado" in r for r in s.relogios):
         frases.append("Os relógios batem.")
+    if s.validacao:
+        frases.append(f"Na última validação: {'; '.join(s.validacao[:3])}.")
     return " ".join(frases)
 
 

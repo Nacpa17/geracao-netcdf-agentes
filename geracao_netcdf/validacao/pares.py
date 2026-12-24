@@ -82,9 +82,23 @@ def janelas(series: dict[str, Serie], a: str, b: str, minutos: int, total_min_mm
     return pd.DataFrame({"i": i * minutos, "dia": i * minutos // MIN_DIA, "x": sx[i], "y": sy[i]})
 
 
+def _fora_por_falta(series, a: str, b: str, minutos: int, total_min_mm: float, prot) -> int:
+    """Janelas com chuva em um dos dois que não entraram porque faltava dado."""
+    x, y = series[a].v["mm"], series[b].v["mm"]
+    n = len(x) // minutos * minutos
+    x, y = x[:n].reshape(-1, minutos), y[:n].reshape(-1, minutos)
+    presentes = (np.isfinite(x) & np.isfinite(y)).sum(axis=1)
+    chuva = np.maximum(np.nansum(x, axis=1), np.nansum(y, axis=1))
+    return int(((presentes < prot["evento"]["cobertura_min"] * minutos) & (chuva >= total_min_mm)).sum())
+
+
 def por_janela(series, a, b, minutos, prot) -> dict | None:
-    j = janelas(series, a, b, minutos, prot["janelas"]["total_min_mm"][str(minutos)], prot)
-    return metricas(j["x"], j["y"], prot, j["dia"]) if len(j) else None
+    minimo = prot["janelas"]["total_min_mm"][str(minutos)]
+    j = janelas(series, a, b, minutos, minimo, prot)
+    m = metricas(j["x"], j["y"], prot, j["dia"]) if len(j) else None
+    if m:
+        m["fora_por_falta_de_dado"] = _fora_por_falta(series, a, b, minutos, minimo, prot)
+    return m
 
 
 def disdrometros(series, prot) -> dict | None:

@@ -137,6 +137,8 @@ def simular(prot, dias: int = 40, semente: int = 1, inicio: str = "2025-01-01", 
     met = Serie("met_campina", ini, {"mm": np.zeros(n), "r": np.zeros(n), "vento": np.abs(sorteio.normal(1.0, 0.5, n)), "direcao": np.zeros(n)})
     s = {"rd80": rd, "parsivel2": pa, "met_campina": met}
     s["met_campina"] = pluviometro_sintetico(s, prot, sorteio, erro=erro)
+    for x in s.values():
+        x.dias = {f"{d:%Y-%m-%d}": {"versao": "simulado", "serial": "simulado"} for d in pd.date_range(ini, periods=dias)}
     return s
 
 

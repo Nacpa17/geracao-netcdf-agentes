@@ -20,7 +20,7 @@ import pandas as pd
 
 APARELHOS = ("rd80", "parsivel2", "met_campina")
 MIN_DIA = 1440
-FORMATO_DO_CACHE = 1
+FORMATO_DO_CACHE = 2
 
 # Parsivel²: limites das 32 classes de tamanho (mm) e de velocidade (m/s) do manual da OTT
 LARGURA_D = np.r_[[0.125] * 10, [0.25] * 5, [0.5] * 5, [1.0] * 5, [2.0] * 5, [3.0] * 2]
@@ -152,7 +152,7 @@ def _ler_mes(aparelho: str, arquivos: list[tuple[pd.Timestamp, Path]], prot) -> 
             com = np.nonzero(ok & (n.sum(axis=1) > 0))[0]
             onde.append(base + m[com])
             contagens.append(np.clip(n[com], 0, 65535).astype(np.uint16))
-        dias[f"{dia:%Y-%m-%d}"] = meta | {"arquivo": Path(arq).name}
+        dias[f"{dia:%Y-%m-%d}"] = meta | {"arquivo": Path(arq).name, "sha256": hashlib.sha256(Path(arq).read_bytes()).hexdigest()}
     out = {"v": v, "dias": dias, "onde": np.concatenate(onde) if onde else np.zeros(0, dtype=np.int64),
            "n": np.concatenate(contagens) if contagens else None}
     return out

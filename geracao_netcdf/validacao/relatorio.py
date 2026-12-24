@@ -286,6 +286,48 @@ def _exemplos(a, quantos: int = 4) -> list[int]:
     return [i for _, i in sorted(melhores.values(), reverse=True)[:quantos]]
 
 
+def _maior_concordante(a) -> int | None:
+    """O maior evento em que os três mediram tudo e concordaram."""
+    quais = [i for i, c in enumerate(a.casos) if c.situacao == "concordam" and len(c.mm) == len(a.series)]
+    return max(quais, key=lambda i: float(np.median(list(a.casos[i].mm.values())))) if quais else None
+
+
+def figura_do_evento(saida, pasta: Path, caso: dict, prot) -> Path:
+    """Intensidade e acumulado de um evento, minuto a minuto, nos três instrumentos."""
+    from geracao_netcdf.validacao import dados as DA
+    a, b = (pd.Timestamp(caso[k]) for k in ("inicio", "fim"))
+    de = (a - pd.Timedelta(30, unit="min")).normalize()
+    ate = (b + pd.Timedelta(30, unit="min")).normalize()
+    i0, i1 = (int((t - de).total_seconds() // 60) for t in (a - pd.Timedelta(20, unit="min"), b + pd.Timedelta(20, unit="min")))
+    alvo = Path(pasta) / "eventos" / f"{caso['id']}.png"
+    alvo.parent.mkdir(parents=True, exist_ok=True)
+    with plt.rc_context(ESTILO):
+        fig, (ax, ax2) = plt.subplots(2, 1, figsize=(8.2, 5.4), sharex=True, height_ratios=[3, 2], layout="constrained")
+        for k, ap in enumerate(NOME):
+            s = DA.ler(saida, ap, de, ate, prot)
+            v = s.v["mm"][max(0, i0): i1]
+            if not np.isfinite(v).any():
+                continue
+            t = de + pd.to_timedelta(np.arange(max(0, i0), max(0, i0) + len(v)), unit="min")
+            if ap == "met_campina":                              # a báscula vem aos saltos: média de 5 minutos
+                ax.plot(t, pd.Series(v * 60).rolling(5, center=True, min_periods=3).mean(), color=CORES[ap], lw=1.4, ls="-.", label=NOME[ap] + " (média de 5 min)")
+            else:
+                ax.plot(t, v * 60, color=CORES[ap], lw=1.4, ls=("-", "--")[k], label=NOME[ap])
+            soma = np.cumsum(np.nan_to_num(v))
+            ax2.plot(t, soma, color=CORES[ap], lw=1.6, ls=("-", "--", "-.")[k], label=f"{NOME[ap]}, {n(float(soma[-1]))} mm")
+        ax.set_ylabel("mm/h")
+        ax2.set_ylabel("acumulado (mm)")
+        ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Hh%M"))
+        for eixo in (ax, ax2):
+            eixo.set_ylim(0)
+            eixo.legend(loc="upper left" if eixo is ax2 else "upper right", fontsize=8)
+        fim = f": {NOME[caso['suspeito']]}, {CAUSAS[caso['causa']]}" if caso["suspeito"] else ""
+        ax.set_title(f"{caso['id']}, {_data(caso['inicio'], True)} UTC{fim}")
+        fig.savefig(alvo, dpi=130)
+        plt.close(fig)
+    return alvo
+
+
 def _sincronizada(ax, a, i: int) -> None:
     x, c = a.e.iloc[i], a.casos[i]
     folga = 20
@@ -304,7 +346,7 @@ def _sincronizada(ax, a, i: int) -> None:
     ax.set_ylabel("mm/h")
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper right", fontsize=7, handlelength=2.0, borderaxespad=0.1)
-    ax.set_title(f"{c.id}, {_data(x['inicio'])}: {NOME[c.suspeito]}, {CAUSAS[c.causa]}")
+    ax.set_title(f"{c.id}, {_data(x['inicio'])}: " + (f"{NOME[c.suspeito]}, {CAUSAS[c.causa]}" if c.suspeito else "todos concordam"))
 
 
 # --------------------------------------------------------------------------
@@ -477,9 +519,10 @@ def _pagina_divergencias(p: Pdf, a) -> None:
     linhas = [[NOME[ap], CAUSAS[c], k] for ap, d in inv["suspeitos"].items() for c, k in sorted(d.items(), key=lambda t: -t[1])]
     if linhas:
         p.tabela([("Suspeito", 0.0, "left"), ("Causa que os dados sustentam", 0.20, "left"), ("Eventos", 0.80, "right")], linhas, passo=0.0150)
-    ex = _exemplos(a)
+    bom = _maior_concordante(a)
+    ex = ([bom] if bom is not None else []) + _exemplos(a, 5)
     if ex:
-        p.titulo("Chuva sincronizada: o maior caso de cada causa")
+        p.titulo("Chuva sincronizada: o maior evento em que todos concordam e o maior caso de cada causa")
         for i in ex:
             if p.y < 0.17:
                 break
@@ -571,5 +614,5 @@ def markdown(a) -> str:
     L += ["", "## O que o agente fez", ""]
     L += [f"{i}. {x['pergunta']} {x['resposta']}. ({n(x['segundos'])} s)" for i, x in enumerate(r["passos"], 1)]
     L += ["", "## Limitações", "", *[f"- {x}" for x in r["limitacoes"]], "",
-          f"Protocolo {r['protocolo']['versao']}, SHA-256 `{r['protocolo']['sha256']}`. Arquivos: `validacao.pdf`, `validacao.json`, `eventos.csv`, `excluidos.csv`, `casos.jsonl`, `recomendacoes.json`.", ""]
+          f"Protocolo {r['protocolo']['versao']}, SHA-256 `{r['protocolo']['sha256']}`. Arquivos: `validacao.pdf`, `validacao.json`, `eventos.csv`, `excluidos.csv`, `entradas.csv`, `casos.jsonl`, `recomendacoes.json`.", ""]
     return "\n".join(L)

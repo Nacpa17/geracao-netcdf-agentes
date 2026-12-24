@@ -1,7 +1,8 @@
 """Chat sobre os dados do ATTO-Campina, para o painel.
 
 Responde a partir do que a rotina já produziu: o livro dos dias (chuva de cada aparelho,
-intensidade máxima, temperatura, umidade, pressão, minutos com dado) e a última auditoria.
+intensidade máxima, temperatura, umidade, pressão, minutos com dado), a última auditoria e a última
+validação.
 Nada é inventado: a pergunta cuja resposta não está nesses dados recebe "não está nos dados".
 
 - As contas são sempre feitas aqui, em Python: chuva de um dia, de um mês ou de um período,
@@ -26,6 +27,7 @@ import pandas as pd
 from geracao_netcdf.estado import Estado
 from geracao_netcdf.llm import por_que_caiu
 from geracao_netcdf.produto import resumo_diario
+from geracao_netcdf.validacao.parecer import ressalvas
 
 ROTULO = {"rd80": "RD-80", "parsivel2": "Parsivel²", "met_campina": "estação meteorológica"}
 ORDEM = ["rd80", "parsivel2", "met_campina"]
@@ -71,7 +73,10 @@ def contexto(saida: str | Path, hoje: pd.Timestamp | None = None) -> dict:
     com = resumo[resumo["cobertura"].fillna(0) > 0] if "cobertura" in resumo else resumo
     dias = [pd.Timestamp(d) for d in sorted(com["dia"].unique())] if len(com) else []
     hoje = hoje if hoje is not None else pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
-    return {"resumo": resumo, "auditoria": aud, "dias": dias, "hoje": hoje.normalize()}
+    val = {}
+    if (saida / "validacao" / "validacao.json").exists():
+        val = json.loads((saida / "validacao" / "validacao.json").read_text(encoding="utf-8"))
+    return {"resumo": resumo, "auditoria": aud, "validacao": val, "saida": saida, "dias": dias, "hoje": hoje.normalize()}
 
 
 # --------------------------------------------------------------------------
@@ -242,7 +247,41 @@ def _chuva(per: Periodo, ctx: dict) -> str:
             partes.append(f"{ROTULO.get(a, a)}: {_n(x['chuva_mm'].sum())} mm em {chuvosos} dia(s) de chuva "
                           f"(máx. {_n(pico['intensidade_max_mm_h'] or 0)} mm/h em "
                           f"{pd.Timestamp(pico['dia']):%d/%m}{_incompleto(x, _n_dias(per, ctx))})")
-    return f"Chuva {per.texto} (UTC): " + "; ".join(partes) + "."
+    return f"Chuva {per.texto} (UTC): " + "; ".join(partes) + "." + _ressalvas(per, ctx, _aparelhos(t))
+
+
+def _ressalvas(per: Periodo, ctx: dict, aparelhos: list[str]) -> str:
+    """O que a validação aponta nestes dias, para o número não sair sem o aviso."""
+    if "saida" not in ctx:
+        return ""
+    partes = []
+    for r in ressalvas(ctx["saida"], f"{per.inicio:%Y-%m-%d}", f"{per.fim:%Y-%m-%d}"):
+        if r["aparelho"] in aparelhos and r["eventos"]:
+            quem = f"aceito por {r['decisao']['por']}" if r["decisao"] else "esperando decisão"
+            partes.append(f"{ROTULO.get(r['aparelho'], r['aparelho'])} de {pd.Timestamp(r['de']):%d/%m/%Y} a "
+                          f"{pd.Timestamp(r['ate']):%d/%m/%Y}, {r['o_que_fazer']} ({quem})")
+    return " Validação: " + "; ".join(partes[:3]) + "." if partes else ""
+
+
+def _parecer(per: Periodo | None, ctx: dict) -> str:
+    """Se cada instrumento serve no período, segundo a última validação."""
+    v = ctx.get("validacao") or {}
+    if "parecer" not in v:
+        return "Ainda não há validação nesta pasta: rode o atto-campina-validar."
+    if per is None:
+        return v["resumo"]["texto"]
+    m = pd.DataFrame(v["parecer"]["meses"])
+    m = m[(m["mes"] >= f"{per.inicio:%Y-%m}") & (m["mes"] <= f"{per.fim:%Y-%m}")]
+    if m.empty:
+        return f"A última validação, de {v['periodo'][0]} a {v['periodo'][1]}, não cobre o período."
+    partes = []
+    for a in _aparelhos(m):
+        x = m[m["aparelho"] == a]
+        c = x["parecer"].value_counts()
+        partes.append(f"{ROTULO.get(a, a)}: " + (x["parecer"].iloc[0] if len(x) == 1 else ", ".join(
+            f"{p} em {k} {'mês' if k == 1 else 'meses'}" for p, k in c.items())))
+    texto = f"Parecer da validação {per.texto}: " + "; ".join(partes) + "."
+    return texto + _ressalvas(per, ctx, _aparelhos(m))
 
 
 def _mais_chuvoso(per: Periodo, ctx: dict) -> str:
@@ -326,6 +365,7 @@ def _alertas(ctx: dict) -> str:
 
 # (palavras na pergunta, sem acento) -> a conta
 ASSUNTOS = [
+    (r"validac|validad|parecer|confia|posso usar|da para usar|serve|entupi", "validacao"),
     (r"alerta|problema|status|situacao|aviso|funcionando", "alertas"),
     (r"ultimo dado|ate quando|mais recente|tem dado ate", "recente"),
     (r"mais chuvos|choveu mais|maior chuva|mais choveu", "mais_chuvoso"),
@@ -356,6 +396,8 @@ def conta(pergunta: str, ctx: dict, anterior: str | None = None) -> str | None:
         return f"{str(e)[0].upper()}{str(e)[1:]}."
     if quem == "alertas":
         return _alertas(ctx)
+    if quem == "validacao":
+        return _parecer(per, ctx)
     if quem == "recente":
         return f"O dia mais recente processado é {ctx['dias'][-1]:%d/%m/%Y}." if ctx["dias"] else \
             "Não há NetCDFs processados nesta pasta."
@@ -415,7 +457,8 @@ def mensagens(pergunta: str, ctx: dict, historico: list[tuple[str, str]] | None 
         INSTRUCOES, "", f"Hoje é {ctx['hoje']:%d/%m/%Y}. Há dado de {dias[0]:%d/%m/%Y} a {dias[-1]:%d/%m/%Y}."
         if dias else "", *([f"\nConta pronta: {pronta}"] if pronta else []),
         "\nchuva_mm = chuva no dia; cobertura = fração dos minutos com dado.", _tabela_para_o_modelo(ctx, per),
-        f"Última auditoria ({aud.get('titulo', 'nenhuma')}):", *linhas])
+        f"Última auditoria ({aud.get('titulo', 'nenhuma')}):", *linhas,
+        *([f"Última validação: {ctx['validacao']['resumo']['texto']}"] if (ctx.get("validacao") or {}).get("resumo") else [])])
     conversa = [{"role": q, "content": t} for q, t in (historico or [])[-4:]]
     return [{"role": "system", "content": sistema}, *conversa, {"role": "user", "content": pergunta}]
 

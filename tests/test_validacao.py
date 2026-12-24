@@ -209,18 +209,23 @@ def test_decisao_fica_registrada_e_vale_para_os_dias_do_periodo(prot, perfeitos,
     recs = PC.recomendar(casos, prot, inv.falsas, s)
     assert [r["causa"] for r in recs] == ["entupido"] and "não usar a chuva" in recs[0]["o_que_fazer"]
     assert recs == PC.recomendar(casos, prot, inv.falsas, s)                       # o código não muda
-    (tmp_path / "recomendacoes.json").write_text(json.dumps(recs), encoding="utf-8")
     dia = recs[0]["de"][:10]
-    assert PC.a_evitar(tmp_path, "met_campina", dia) == []
+    pasta = tmp_path / "validacao"
+    pasta.mkdir()
+    (pasta / "recomendacoes.json").write_text(json.dumps(recs), encoding="utf-8")
+    assert [r["decisao"] for r in PC.ressalvas(tmp_path, dia, dia)] == [None]            # esperando decisão
+    assert PC.ressalvas(tmp_path, "2024-12-01", "2024-12-31") == []
     with pytest.raises(KeyError):
-        PC.decidir(tmp_path, "R000000", "aceita", "Fulano")
+        PC.decidir(pasta, "R000000", "aceita", "Fulano")
     with pytest.raises(ValueError):
-        PC.decidir(tmp_path, recs[0]["id"], "aceita", " ")
-    PC.decidir(tmp_path, recs[0]["id"], "aceita", "Fulano", "limpo em fevereiro")
-    assert PC.a_evitar(tmp_path, "met_campina", dia)[0]["por"] == "Fulano"
-    assert PC.a_evitar(tmp_path, "rd80", dia) == [] and PC.a_evitar(tmp_path, "met_campina", "2024-12-31") == []
-    PC.decidir(tmp_path, recs[0]["id"], "recusada", "Fulano", "era outro aparelho")      # a última é a que vale
-    assert PC.a_evitar(tmp_path, "met_campina", dia) == []
+        PC.decidir(pasta, recs[0]["id"], "aceita", " ")
+    PC.decidir(pasta, recs[0]["id"], "aceita", "Fulano", "limpo em fevereiro")
+    assert PC.ressalvas(tmp_path, dia, dia)[0]["decisao"]["por"] == "Fulano"
+    maior = recs[0] | {"id": "R123456", "ate": "2025-03-30 00:00"}                         # no mês seguinte, o trecho cresceu
+    assert PC.decisao_de(maior, PC.ler_decisoes(pasta))["por"] == "Fulano"
+    assert PC.decisao_de(maior | {"causa": "escala"}, PC.ler_decisoes(pasta)) is None
+    PC.decidir(pasta, recs[0]["id"], "recusada", "Fulano", "era outro aparelho")           # a última é a que vale
+    assert PC.ressalvas(tmp_path, dia, dia) == []
 
 
 def test_resumo_do_modelo_so_entra_com_os_numeros_do_resultado():
@@ -228,6 +233,83 @@ def test_resumo_do_modelo_so_entra_com_os_numeros_do_resultado():
     assert RE.conferir("O período teve 24 eventos, e o RD-80 ficou 3% acima do Parsivel², com razão entre 0,98 e 1,07.", base) is None
     assert "12" in RE.conferir("O período teve 24 eventos, e o RD-80 ficou 12% acima do Parsivel², o que é pouco.", base)
     assert RE.conferir("Curto.", base)
+
+
+# ---------------------------------------------------------------- o que o painel, o chat e a semana mostram
+
+@pytest.fixture(scope="module")
+def entupido(prot, perfeitos, tmp_path_factory):
+    """Uma pasta de saída validada em que o pluviômetro ficou entupido nos 40 dias."""
+    from geracao_netcdf.estado import Estado
+    saida = tmp_path_factory.mktemp("entupido")
+    s = DF.copiar(perfeitos)
+    DF._entupir(0.1, False)(s, None, prot, None)
+    e = Estado(saida)
+    for a, x in s.items():
+        for k, d in enumerate(pd.date_range("2025-01-01", periods=40)):
+            v = x.v["mm"][k * 1440: (k + 1) * 1440]
+            e.anotar(a, d, {"passos": 1440, "passos_com_dado": 1440, "achados": [], "resumo": {
+                "chuva_mm": float(v.sum()), "intensidade_max_mm_h": float(v.max() * 60), "cobertura": 1.0}})
+    e.salvar()
+    r = AG.validar(saida, "2025-01-01", "2025-02-09", series=s, log=lambda *_: None)
+    return saida, r
+
+
+def test_relatorio_com_instrumento_ruim(entupido):
+    saida, r = entupido
+    assert r["parecer"]["contagem"]["met_campina"].get("não usar") and "entupido" in r["resumo"]["texto"]
+    assert r["parecer"]["contagem"]["rd80"].get("apto") and not r["parecer"]["contagem"]["rd80"].get("não usar")
+    md = (saida / "validacao" / "VALIDACAO.md").read_text(encoding="utf-8")
+    assert "não usar a chuva do pluviômetro" in md and "## O que o agente fez" in md
+    assert (saida / "validacao" / "validacao.pdf").stat().st_size > 50_000
+    e = pd.read_csv(saida / "validacao" / "eventos.csv")
+    assert (e["suspeito"] == "met_campina").sum() >= 10 and {"mm_rd80", "cob_rd80", "causa"} <= set(e)
+
+
+def test_chat_avisa_que_o_pluviometro_nao_serve(entupido):
+    from geracao_netcdf import chat_dados as CD
+    saida, _ = entupido
+    ctx = CD.contexto(saida, hoje=pd.Timestamp("2025-02-10"))
+    r = CD.regras("quanto choveu em janeiro?", ctx)
+    assert "Validação: estação meteorológica" in r and "esperando decisão" in r
+    r = CD.regras("posso usar o pluviômetro em janeiro de 2025?", ctx)
+    assert "estação meteorológica: não usar" in r and "RD-80: apto" in r
+    assert CD.regras("o que diz a validação?", ctx).startswith("Foram")
+    assert "Última validação" in CD.mensagens("e aí?", ctx)[0]["content"]
+
+
+def test_relatorio_da_semana_cita_a_validacao(entupido):
+    from geracao_netcdf import relatorio_semanal as RS
+    saida, _ = entupido
+    rotulo, dias = RS.semana("2025-W03", pd.Timestamp("2025-02-10"))
+    s = RS.resumir(saida, rotulo, dias, ["rd80", "met_campina"], [])
+    assert "Na última validação: Estação meteorológica" in s.texto and "entupido" in s.texto
+
+
+def test_painel_mostra_e_registra_a_decisao(entupido):
+    pytest.importorskip("streamlit")
+    import sys
+
+    from streamlit.testing.v1 import AppTest
+
+    from geracao_netcdf import chat_dados as CD
+    saida, r = entupido
+    argv = sys.argv
+    sys.argv = ["painel_atto.py", "--saida", str(saida)]
+    try:
+        at = AppTest.from_file(str(Path(CD.__file__).with_name("painel_atto.py")), default_timeout=60).run()
+        assert not at.exception, at.exception
+        assert any("Parecer por mês" in m.value for m in at.markdown)
+        assert any("esperando decisão" in x.label for x in at.expander)
+        quem = [t for t in at.text_input if t.label == "Quem decidiu"][0]
+        quem.set_value("Fulana")
+        [b for b in at.button if b.label == "Registrar"][0].click().run()
+        assert not at.exception, at.exception
+        assert any("aceita por Fulana" in x.label for x in at.expander)
+    finally:
+        sys.argv = argv
+    d = PC.ler_decisoes(saida / "validacao")
+    assert [x["por"] for x in d.values()] == ["Fulana"] and list(d) == [r["recomendacoes"][0]["id"]]
 
 
 # ---------------------------------------------------------------- de ponta a ponta, com dado real
@@ -258,12 +340,12 @@ def test_de_ponta_a_ponta_com_o_trecho_de_20_01_2024(rodada, capsys):
     assert all(c["iguais"] == c["minutos"] > 0 and c["sha_ruim"] == 0 for c in r["produto"]["bruto"])
     assert r["produto"]["recalculo"]["rd80"]["pior"] < 1e-4
     assert r["protocolo"]["sha256"] == PR.carregar().sha256 and len(r["passos"]) == 13
-    for nome in ("VALIDACAO.md", "validacao.pdf", "eventos.csv", "excluidos.csv", "casos.jsonl", "recomendacoes.json"):
+    for nome in ("VALIDACAO.md", "validacao.pdf", "eventos.csv", "excluidos.csv", "entradas.csv", "casos.jsonl", "recomendacoes.json"):
         assert (v / nome).stat().st_size > 0, nome
     assert {p: p.read_bytes() for p in saida.rglob("*.nc")} == antes                   # não mexe no dado
     capsys.readouterr()
     assert AG.main(["--saida", str(saida), "--evento", "E0001"]) == 0
-    assert "com o evento inteiro" in capsys.readouterr().out
+    assert "com o evento inteiro" in capsys.readouterr().out and (v / "eventos" / "E0001.png").stat().st_size > 10_000
     assert AG.main(["--saida", str(saida), "--evento", "E0099"]) == 2
     assert AG.main(["--saida", str(saida), "--decidir", "R000000", "--resposta", "aceita", "--por", "Fulano"]) == 2
 

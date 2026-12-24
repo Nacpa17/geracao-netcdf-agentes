@@ -2,7 +2,7 @@
 
     atto-campina-validar --saida netcdf_atto --de 2024-01-01 --ate 2024-01-31
     atto-campina-validar --ultimos 90 --avisar        # a rodada do mês
-    atto-campina-validar --evento E0004               # como ele chegou à conclusão de um evento
+    atto-campina-validar --evento E0004               # como ele chegou à conclusão de um evento, com a figura
     atto-campina-validar --decidir R1A2B3C --resposta aceita --por "Nome" --nota "limpo em 02/02"
 
 Lê os NetCDFs que a rotina gerou e segue o protocolo do manual do RD-80: inventário, conferência
@@ -11,7 +11,8 @@ fabricante, espectros, vento, marcações, investigação de cada divergência, 
 recomendações. Cada passo fica anotado com o que ele perguntou e o que achou.
 
 Saída em <saida>/validacao/: VALIDACAO.md, validacao.pdf, validacao.json, eventos.csv,
-excluidos.csv, casos.jsonl, recomendacoes.json e, quando alguém decide, decisoes.jsonl.
+excluidos.csv, entradas.csv (os NetCDFs lidos, com a assinatura), casos.jsonl, recomendacoes.json e,
+quando alguém decide, decisoes.jsonl.
 
 Não usa GPU nem modelo de linguagem. Com --llm, um modelo escreve o resumo, e o texto só entra se
 todos os números dele estiverem no resultado.
@@ -57,11 +58,11 @@ def limpo(x):
 
 class Agente:
     def __init__(self, saida: str | Path, de, ate, prot: PR.Protocolo, dados: str | Path | None = None, log=print,
-                 dias_na_amostra: int = DIAS_NA_AMOSTRA):
+                 dias_na_amostra: int = DIAS_NA_AMOSTRA, series: dict | None = None):
         self.saida, self.pasta = Path(saida), Path(saida) / "validacao"
         self.de, self.ate = pd.Timestamp(de).normalize(), pd.Timestamp(ate).normalize()
         self.prot, self.dados, self.log = prot, dados, log
-        self.dias_na_amostra = dias_na_amostra
+        self.dias_na_amostra, self.prontas = dias_na_amostra, series
         self.passos: list[dict] = []
         self.r: dict = {}
 
@@ -77,7 +78,7 @@ class Agente:
     def _ler(self):
         self.series = {}
         for a in DA.APARELHOS:
-            s = DA.ler(self.saida, a, self.de, self.ate, self.prot, self.pasta / "cache")
+            s = DA.ler(self.saida, a, self.de, self.ate, self.prot, self.pasta / "cache") if self.prontas is None else self.prontas[a]
             if s.dias:
                 self.series[a] = s
         return None, "; ".join(f"{self.prot.nome(a)} em {len(s.dias)} dias" for a, s in self.series.items()) or "nenhum NetCDF no período"
@@ -209,7 +210,7 @@ class Agente:
         self.recs = PC.recomendar(self.casos, self.prot, self.inv.falsas, self.series)
         decisoes = PC.ler_decisoes(self.pasta)
         for x in self.recs:
-            x["decisao"] = decisoes.get(x["id"])
+            x["decisao"] = PC.decisao_de(x, decisoes)
         conta = {a: self.meses[self.meses["aparelho"] == a]["parecer"].value_counts().to_dict() for a in self.series}
         r = {"meses": self.meses.to_dict("records"), "contagem": conta}
         return r, "; ".join(f"{self.prot.nome(a)}: " + ", ".join(f"{n} {'mês' if n == 1 else 'meses'} {p}" for p, n in d.items()) for a, d in conta.items())
@@ -295,13 +296,18 @@ class Agente:
             t["causa"] = [c.causa or "" for c in self.casos]
             t.to_csv(self.pasta / "eventos.csv", index=False)
         self.fora.to_csv(self.pasta / "excluidos.csv", index=False)
+        pd.DataFrame([{"aparelho": a, "dia": d, "arquivo": m.get("arquivo", ""), "sha256": m.get("sha256", ""), "serial": m.get("serial", ""),
+                       "gerado_por": m.get("versao", "")} for a, s in self.series.items() for d, m in sorted(s.dias.items())]
+                     ).to_csv(self.pasta / "entradas.csv", index=False)
         (self.pasta / "casos.jsonl").write_text("".join(json.dumps(limpo(c.to_dict()), ensure_ascii=False) + "\n" for c in self.casos), encoding="utf-8")
 
 
-def validar(saida, de, ate, dados=None, protocolo=None, llm=None, log=print, pdf: bool = True, amostra: int = DIAS_NA_AMOSTRA) -> dict:
-    """A rodada inteira. Devolve o resultado, que também fica em <saida>/validacao/."""
+def validar(saida, de, ate, dados=None, protocolo=None, llm=None, log=print, pdf: bool = True, amostra: int = DIAS_NA_AMOSTRA,
+            series: dict | None = None) -> dict:
+    """A rodada inteira. Devolve o resultado, que também fica em <saida>/validacao/. `series`: já lidas
+    (os testes e os instrumentos simulados)."""
     prot = PR.carregar(protocolo)
-    a = Agente(saida, de, ate, prot, dados, log, amostra)
+    a = Agente(saida, de, ate, prot, dados, log, amostra, series)
     a.rodar()
     a.gravar()
     if "erro" not in a.r:
@@ -318,7 +324,7 @@ def validar(saida, de, ate, dados=None, protocolo=None, llm=None, log=print, pdf
 # linha de comando
 # --------------------------------------------------------------------------
 
-def _mostrar_evento(pasta: Path, id_: str) -> int:
+def _mostrar_evento(saida: str, pasta: Path, id_: str) -> int:
     p = pasta / "casos.jsonl"
     if not p.exists():
         print(f"não há validação em {pasta}", file=sys.stderr)
@@ -331,6 +337,8 @@ def _mostrar_evento(pasta: Path, id_: str) -> int:
                 print(f"  {i}. {x}")
             if c["suspeito"]:
                 print(f"  Conclusão: {PR.carregar().nome(c['suspeito'])}, {IN.CAUSAS[c['causa']]} (confiança {c['confianca']})")
+            from geracao_netcdf.validacao.relatorio import figura_do_evento
+            print(f"  Figura: {figura_do_evento(saida, pasta, c, PR.carregar())}")
             return 0
     print(f"não há o evento {id_}", file=sys.stderr)
     return 2
@@ -357,7 +365,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     pasta = Path(a.saida) / "validacao"
     if a.evento:
-        return _mostrar_evento(pasta, a.evento)
+        return _mostrar_evento(a.saida, pasta, a.evento)
     if a.decidir:
         try:
             d = PC.decidir(pasta, a.decidir.upper(), a.resposta or "", a.por, a.nota)
