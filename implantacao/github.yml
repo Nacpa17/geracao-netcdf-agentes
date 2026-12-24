@@ -1,0 +1,55 @@
+# Os dois agentes do ATTO-Campina, todo dia, sem máquina própria: quem roda é o GitHub, e os dados ficam neste repositório.
+# O programa vem de https://github.com/Nacpa17/geracao-netcdf-agentes, onde está o original deste arquivo (implantacao/github.yml).
+#
+# Para usar: crie um repositório PRIVADO, porque os dados são do grupo, ponha este arquivo em .github/workflows/rotina.yml e
+# rode uma vez em Actions, rotina, Run workflow. Não precisa de senha nem de configuração.
+name: rotina
+
+on:
+  schedule:
+    - cron: "7 11 * * *"          # 8h07 em Brasília; o GitHub pode atrasar alguns minutos
+  workflow_dispatch:
+    inputs:
+      de:
+        description: "Gerar e auditar também de (AAAA-MM-DD, em UTC). Vazio, só a rotina do dia"
+      ate:
+        description: "até (AAAA-MM-DD)"
+
+permissions:
+  contents: write                 # guardar os arquivos
+  issues: write                   # avisar
+
+concurrency:
+  group: rotina
+
+jobs:
+  rotina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        run: pip install -q https://github.com/Nacpa17/geracao-netcdf-agentes/archive/main.zip
+      - name: Rodar os dois agentes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DE: ${{ inputs.de }}
+          ATE: ${{ inputs.ate }}
+        run: atto-campina-rotina ${DE:+--de "$DE"} ${ATE:+--ate "$ATE"} --avisar github --pagina README.md
+      - name: Guardar
+        if: always()
+        env:
+          DONO: ${{ github.repository_owner }}
+          EMAIL: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+        run: |
+          [ -f .gitattributes ] || echo "* -text" > .gitattributes      # os brutos ficam byte a byte, também no Windows
+          git config user.name "$DONO"
+          git config user.email "$EMAIL"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Rotina de $(TZ=America/Sao_Paulo date '+%d/%m/%Y')"
+          git pull -q --rebase origin "$GITHUB_REF_NAME"             # se alguém mexeu no repositório enquanto rodava
+          git push -q origin "HEAD:$GITHUB_REF_NAME"

@@ -212,6 +212,7 @@ def _mes_com_cache(aparelho, arquivos, prot, cache: Path | None) -> dict:
             pass
     m = _ler_mes(aparelho, arquivos, prot)
     cache.mkdir(parents=True, exist_ok=True)
+    (cache / ".gitignore").write_text("*\n", encoding="utf-8")      # num repositório de dados, não vale guardar: refaz-se em segundos
     extra = {"n": m["n"]} if m["n"] is not None else {}
     tmp = alvo.with_suffix(".parcial.npz")
     np.savez_compressed(tmp, chave=chave, dias=json.dumps(m["dias"], ensure_ascii=False), onde=m["onde"],

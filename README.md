@@ -157,6 +157,7 @@ atto-campina --ontem --aparelhos picarro maap     # os outros aparelhos do servi
 atto-campina --ontem --proposta                   # com as marcas de qualidade, depois que o grupo aprovar
 atto-campina-painel --saida netcdf_atto           # painel com figuras, disponibilidade, validação, dados e chat; só nesta máquina
 bash implantacao/instalar.sh                      # instala e agenda tudo num Linux, sem root e sem GPU
+atto-campina-rotina --pagina README.md            # ou tudo numa chamada, como roda no GitHub (implantacao/github.yml)
 aparelho-novo --nome met_x --entrada DADOS_*.dat --saida novo --registrados netcdf_atto   # aparelho novo por fichas, sem código
 
 # dar o aparelho e receber o NetCDF: ficha, conferência e entrega (docs/ficha.md)
@@ -269,7 +270,7 @@ geracao-netcdf-agentes/
 ├── notebooks/                    IC_agente_colab.ipynb (tudo) e comparacao_modelos.ipynb
 ├── sdumont/                      scripts para rodar a comparação no SDumont2nd (LNCC)
 │   └── windows/                  atalhos do Windows e painel local de acompanhamento
-├── implantacao/                  instalar.sh: instala e agenda o agente numa máquina Linux
+├── implantacao/                  instalar.sh: instala e agenda o agente numa máquina Linux; github.yml: o mesmo, no GitHub
 ├── scripts/                      esquemas do RD-80 (limpeza e proposta ARM), medida do tempo morto, conferência
 │                                 do Parsivel², treino, medida da correção pela física
 │                                 e recuperação de resumos do Colab
@@ -303,7 +304,8 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] O segundo agente audita também o Picarro, o MAAP, o campo elétrico e o GNSS (versão 1.17.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md#a-auditoria-do-segundo-agente)).
 - [ ] O caderno de campo de janeiro a maio de 2027, para o teste de junho.
 - [ ] Decidir sobre as recomendações da validação, com o caderno de campo, na [folha de decisões](docs/folha_de_decisoes.md).
-- [ ] A conta de e-mail e a máquina Linux que vai rodar o [`instalar.sh`](implantacao/instalar.sh).
+- [x] Os dois agentes todo dia sem máquina própria, no GitHub, com os avisos numa issue (versão 1.19.0, [`docs/atto.md`](docs/atto.md#rodar-no-github-sem-máquina-própria)).
+- [ ] A conta de e-mail e a máquina Linux do grupo que vai rodar o [`instalar.sh`](implantacao/instalar.sh).
 - [x] Figuras, painel com chat e a estação meteorológica (versão 1.7.0).
 - [x] Picarro, MAAP, campo elétrico e GNSS descritos por fichas (versão 1.14.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md)). O grupo decide quais entram na rotina.
 - [x] O ceilômetro e o radar de chuva, que medem perfis, pelos dois agentes (versão 1.18.0, [`docs/outros_aparelhos.md`](docs/outros_aparelhos.md#ceilômetro)).

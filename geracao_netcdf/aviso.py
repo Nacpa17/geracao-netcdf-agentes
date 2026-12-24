@@ -17,6 +17,10 @@ A senha nunca vai para o arquivo nem para o repositório: vem da variável de
 ambiente (no cron ou num EnvironmentFile do systemd, com permissão só do dono).
 No Gmail, use uma "senha de app".
 
+Quando a rotina roda no GitHub (implantacao/github.yml), não há conta de e-mail: com `github` no
+lugar do caminho do JSON, cada aviso vira um comentário na issue "Avisos da rotina" do repositório,
+e quem manda o e-mail é o GitHub.
+
 Na rotina diária (--ontem), o e-mail é por OCORRÊNCIA: um problema que continua é um só,
 com data de início. Quem recebe é avisado uma vez, lembrado a cada 7 dias enquanto durar e
 avisado de novo quando voltar ao normal. Numa rodada de um período (--de/--ate), cada
@@ -31,10 +35,16 @@ import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
+from urllib.parse import quote
 
 from geracao_netcdf.autoconferencia import ALERTA, NOME, Achado, _e_dia
 
 PADRAO = Path.home() / ".config" / "atto-campina" / "email.json"
+GITHUB = "github"                # no lugar do caminho do JSON: os avisos vão para uma issue do repositório
+ISSUE = "Avisos da rotina"
+COMECO_DA_ISSUE = ("Aqui entram os avisos dos dois agentes, um por comentário: alerta novo, lembrete semanal do que continua, volta ao normal, "
+                   "relatório da semana e validação do mês. O GitHub manda cada um por e-mail a quem acompanha esta issue.")
+RELATORIOS = ("Relatório completo da conferência:", "Auditoria completa:")      # na issue, ficam dobrados
 # com folga: a rotina roda todo dia no mesmo horário, e uns segundos a menos que 24 h (ou que
 # 7 dias) não podem adiar o aviso para o dia seguinte
 JANELA = timedelta(hours=20)
@@ -55,7 +65,13 @@ class ErroDeConfiguracao(ValueError):
 
 
 def carregar_config(caminho: str | Path | None = None) -> dict:
-    p = Path(caminho or os.environ.get("ATTO_EMAIL_CONFIG") or PADRAO)
+    caminho = caminho or os.environ.get("ATTO_EMAIL_CONFIG") or PADRAO
+    if str(caminho) == GITHUB:
+        repo = os.environ.get("GITHUB_REPOSITORY")
+        if not repo or not os.environ.get("GITHUB_TOKEN"):
+            raise ErroDeConfiguracao("para avisar pelo GitHub, a rodada precisa de GITHUB_REPOSITORY e GITHUB_TOKEN (ver implantacao/github.yml)")
+        return {"servidor": GITHUB, "repositorio": repo, "de": "rotina", "para": [f"issue \"{ISSUE}\" de {repo}"]}
+    p = Path(caminho)
     if not p.exists():
         raise ErroDeConfiguracao(f"configuração de e-mail não encontrada: {p} (ver geracao_netcdf/aviso.py)")
     cfg = json.loads(p.read_text(encoding="utf-8"))
@@ -151,6 +167,8 @@ def montar(assunto: str, corpo: str, cfg: dict, anexos=()) -> EmailMessage:
     msg["Subject"] = f"[ATTO-Campina] {assunto}"
     msg["From"] = cfg["de"]
     msg["To"] = ", ".join(cfg["para"])
+    if cfg["servidor"] == GITHUB:                  # a issue não aceita anexo, e os arquivos já estão no repositório
+        corpo, anexos = corpo + _links(cfg, anexos), ()
     msg.set_content(corpo)
     tipos = {".json": ("application", "json"), ".pdf": ("application", "pdf"), ".png": ("image", "png")}
     for anexo in anexos:
@@ -161,8 +179,44 @@ def montar(assunto: str, corpo: str, cfg: dict, anexos=()) -> EmailMessage:
     return msg
 
 
+def _links(cfg: dict, arquivos) -> str:
+    """Os arquivos como links para o repositório, onde vão estar quando a rodada acabar."""
+    raiz = Path(os.environ.get("GITHUB_WORKSPACE") or ".").resolve()
+    base = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{cfg['repositorio']}/blob/{os.environ.get('GITHUB_REF_NAME') or 'main'}/"
+    dentro = [p.resolve().relative_to(raiz).as_posix() for p in map(Path, arquivos) if p.exists() and p.resolve().is_relative_to(raiz)]
+    return "\n\nArquivos: " + ", ".join(f"[{x.rsplit('/', 1)[-1]}]({base}{quote(x)})" for x in dentro) if dentro else ""
+
+
+def _github(metodo: str, caminho: str, **kw):
+    """Um pedido à API do GitHub, com o token que ele mesmo dá à rodada."""
+    import requests
+    r = requests.request(metodo, f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/{caminho}", timeout=60,
+                         headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}, **kw)
+    if not r.ok:                                   # um OSError, como os do smtplib
+        raise OSError(f"o GitHub respondeu {r.status_code}: {r.text[:200]}")
+    return r.json()
+
+
+def _na_issue(msg: EmailMessage, cfg: dict) -> None:
+    """Um comentário na issue de avisos. Se alguém a fechou, o próximo aviso abre outra."""
+    corpo = msg.get_content().strip()
+    for marca in RELATORIOS:
+        if marca in corpo:
+            antes, depois = corpo.split(marca, 1)
+            corpo = f"{antes}<details><summary>{marca[:-1]}</summary>\n\n{depois.strip()[:50_000]}\n\n</details>"
+    corpo = f"### {msg['Subject'].replace('[ATTO-Campina] ', '', 1)}\n\n{corpo}"
+    issues = f"repos/{cfg['repositorio']}/issues"
+    abertas = _github("GET", issues, params={"state": "open", "per_page": 100})
+    numero = next((x["number"] for x in abertas if x["title"] == ISSUE and "pull_request" not in x), None)
+    if numero is None:                             # com o dono como responsável, ele recebe o e-mail
+        numero = _github("POST", issues, json={"title": ISSUE, "body": COMECO_DA_ISSUE, "assignees": [cfg["repositorio"].split("/")[0]]})["number"]
+    _github("POST", f"{issues}/{numero}/comments", json={"body": corpo[:65_000]})
+
+
 def enviar(msg: EmailMessage, cfg: dict, smtp=None) -> None:
     """`smtp`: fábrica do cliente SMTP (para testes); padrão smtplib."""
+    if cfg["servidor"] == GITHUB:
+        return _na_issue(msg, cfg)
     senha = os.environ.get(cfg["senha_env"]) if cfg.get("usuario") else None
     if cfg.get("usuario") and not senha:
         raise ErroDeConfiguracao(f"defina a variável de ambiente {cfg['senha_env']} com a senha do e-mail")

@@ -1,6 +1,6 @@
 # ATTO-Campina: dois agentes, um que gera e outro que audita
 
-Versão 1.18.1, 24/12/2026.
+Versão 1.19.0, 24/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -21,7 +21,7 @@ Hoje um computador no sítio coleta os dados e os manda para uma máquina centra
 | Validar os instrumentos | `atto-campina-validar` ([`validacao/`](../geracao_netcdf/validacao)): o mesmo agente, uma vez por mês | pronto ([`validacao.md`](validacao.md)) |
 | Avisar por e-mail | [`aviso.py`](../geracao_netcdf/aviso.py), `atto-campina --avisar` | pronto; falta a conta de e-mail e a máquina que vai rodar |
 | Figuras e relatório da semana | [`figuras.py`](../geracao_netcdf/figuras.py), [`relatorio_semanal.py`](../geracao_netcdf/relatorio_semanal.py), `atto-campina --semana` | pronto: PDF de duas páginas com os três aparelhos |
-| Rodar num Linux, com `pip` e sem GPU | [`implantacao/instalar.sh`](../implantacao/instalar.sh), `atto-campina --verificar` | pronto; falta a máquina |
+| Rodar num Linux, com `pip` e sem GPU | [`implantacao/instalar.sh`](../implantacao/instalar.sh), `atto-campina --verificar` | pronto; falta a máquina do grupo. Enquanto isso, [roda no GitHub](#rodar-no-github-sem-máquina-própria) |
 | Painel com chat | `atto-campina-painel` ([`painel_atto.py`](../geracao_netcdf/painel_atto.py), [`chat_dados.py`](../geracao_netcdf/chat_dados.py)) | pronto; chat sem modelo ou com modelo em CPU ou por API |
 | Aparelho novo, criando o código | `aparelho-novo` ([`aparelho_novo.py`](../geracao_netcdf/aparelho_novo.py), [`fisica_ficha.py`](../geracao_netcdf/fisica_ficha.py)) | pronto para aparelhos de física simples (estação, pluviômetro...); a estação meteorológica do ATTO foi criada assim |
 | Modelo treinado | [`treino.py`](../geracao_netcdf/treino.py), [`scripts/treinar_lora.py`](../scripts/treinar_lora.py), [`sdumont/treino.srm`](../sdumont/treino.srm) | treinado no SDumont2nd em 09/12/2026: o 7B chegou ao nível do 14B; comprimido (Q8_0) e servido pelo Ollama, dá o mesmo resultado num PC sem placa de vídeo (16/12/2026). Desde a versão 1.12.0 não é preciso: o agente completo usa o 7B sem treino, só para ler a descrição |
@@ -60,6 +60,35 @@ atto-campina-validar --ontem --avisar                 # o segundo agente audita 
 atto-campina-validar --saida netcdf_atto              # e compara os três aparelhos entre si
 atto-campina-painel --saida netcdf_atto               # painel no navegador
 ```
+
+## Rodar no GitHub, sem máquina própria
+
+O arquivo [`implantacao/github.yml`](../implantacao/github.yml) faz o GitHub rodar os dois agentes todo dia, às 8h07 de Brasília, e guardar o resultado. Para usar:
+
+1. Crie um repositório **privado**. Os dados são do grupo, e quem tem acesso ao repositório vê tudo.
+2. Ponha o arquivo em `.github/workflows/rotina.yml`.
+3. Em **Actions, rotina, Run workflow**, rode uma vez. As datas são opcionais: servem para começar de um dia antigo ou refazer um período.
+
+Não precisa de senha nem de configuração. Cada rodada chama um comando só, que também serve em qualquer máquina:
+
+```bash
+atto-campina-rotina --avisar github --pagina README.md
+atto-campina-rotina --de 2026-12-01 --ate 2026-12-23      # gera e audita também estes dias
+```
+
+| O que | Como fica |
+|---|---|
+| Os dois agentes | um processo depois do outro, como no instalador. O segundo baixa o bruto de novo e roda mesmo que o primeiro falhe |
+| Relatório da semana e validação do mês | quando a semana ou o mês fecha. Se o GitHub pula um dia, saem no seguinte |
+| Os arquivos | `netcdf_atto/`, com NetCDFs, figuras e relatórios, e `dados_atto/`, com os brutos de que eles saíram: 23 dias dos três aparelhos deram 26 MB, uns 14 MB no git |
+| A página do repositório | a situação do dia, os últimos 14 dias de cada aparelho, o parecer do segundo agente e os links |
+| Os avisos | comentários na issue "Avisos da rotina", com as mesmas regras do e-mail. O GitHub manda cada um por e-mail ao dono do repositório |
+| Falha do programa | a rodada fica vermelha em Actions, e o GitHub avisa. Alerta no dado não deixa a rodada vermelha: vai para a issue |
+| O programa | a versão que estiver neste repositório no dia. Quando ela muda, os últimos 10 dias são refeitos |
+
+Quem clona o repositório tem tudo no computador: `atto-campina-painel`, rodado dentro da pasta, abre o painel, e `atto-campina --rastrear` refaz qualquer arquivo a partir do bruto.
+
+A primeira rodada, com 23 dias, levou 6 minutos no ensaio, e as outras devem ficar perto de 1. A conta grátis do GitHub inclui [12 dólares por mês](https://docs.github.com/en/billing/reference/product-usage-included) de uso em repositórios privados, uns 2.000 minutos, e a rotina gasta menos de 1 dólar.
 
 ## Como o dado chega ao FTP
 
@@ -236,7 +265,7 @@ Resultado de 09/12/2026: o 7B treinado acertou 7/7 no benchmark e 4/6 nos format
 ## O que ainda depende do grupo
 
 - **E-mail:** a conta que vai mandar os e-mails e o endereço do professor.
-- **Máquina:** o computador Linux que vai rodar o `instalar.sh`.
+- **Máquina:** o computador Linux do grupo que vai rodar o `instalar.sh`. Até lá, a rotina roda [no GitHub](#rodar-no-github-sem-máquina-própria).
 - **Pluviômetro da estação:** as datas de limpeza e de troca. Pelo dado, ele ficou entupido de 22/12/2023 a 17/06/2025 e está bom desde então ([`validacao.md`](validacao.md)).
 - **Energia do sítio:** as quedas de setembro de 2023, em que o RD-80 marcou 367 mm que não caíram.
 - **Modelo na máquina (opcional):** `ollama pull qwen2.5-coder:7b` (4,7 GB, sem treino e sem placa de vídeo) para o segundo leitor da descrição de um formato novo. Sem ele, o agente segue só com as regras; a rotina diária não usa modelo.

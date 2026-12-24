@@ -2,6 +2,21 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.19.0] - 2026-12-24
+
+**A rotina sem máquina própria.** O GitHub roda os dois agentes todo dia e guarda os arquivos num repositório privado.
+
+### Adicionado
+
+- `atto-campina-rotina`: numa chamada, o primeiro agente, o segundo e, na vez deles, o relatório da semana e a validação do mês. Cada um é um processo à parte, e o segundo roda mesmo que o primeiro falhe. Uma semana ou um mês que ficou sem relatório é feito na rodada seguinte.
+- `--pagina README.md`: uma página com a situação de hoje, a chuva e a cobertura dos últimos 14 dias em cada aparelho, o parecer do segundo agente e os links para tudo.
+- `implantacao/github.yml`: o arquivo que põe isso para rodar todo dia, às 8h07 de Brasília, sem senha nem configuração ([`docs/atto.md`](docs/atto.md#rodar-no-github-sem-máquina-própria)).
+- Avisos sem conta de e-mail: com `--avisar github`, cada um vira um comentário numa issue, e o GitHub manda o e-mail. As regras são as mesmas, um aviso por ocorrência.
+
+### Corrigido
+
+- Na figura do período, a chuva acumulada de um aparelho seguia reta nos dias que ainda não tinham chegado, como se fossem secos. Agora a linha para no último dia com dado.
+
 ## [1.18.1] - 2026-12-24
 
 ### Corrigido

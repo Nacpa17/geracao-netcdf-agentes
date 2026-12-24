@@ -165,7 +165,8 @@ def periodo(saida: str | Path, dias, aparelhos, nome: str | None = None) -> Path
         t = tab[tab["aparelho"] == a].set_index("dia")["chuva_mm"].reindex([f"{d:%Y-%m-%d}" for d in dias_])
         x = np.arange(len(dias_)) + (i - (len(com_chuva) - 1) / 2) * largura
         eixos[0].bar(x, t.fillna(0).to_numpy(), width=largura, color=CORES[a], label=ROTULO[a])
-        eixos[1].plot(np.arange(len(dias_)), np.cumsum(t.fillna(0).to_numpy()), color=CORES[a],
+        # um dia que ainda não chegou não é um dia seco: a linha para, em vez de seguir reta
+        eixos[1].plot(np.arange(len(dias_)), np.where(t.isna(), np.nan, t.fillna(0).cumsum()), color=CORES[a],
                       marker="o", ms=3, label=f"{ROTULO[a]} ({t.sum():.1f} mm)")
     eixos[0].set_xticks(np.arange(len(dias_)))
     eixos[0].set_xticklabels([f"{d:%d/%m}" for d in dias_], rotation=90 if len(dias_) > 10 else 0, fontsize=7)
