@@ -11,11 +11,17 @@ O validador foi ajustado olhando os dados de dezembro de 2022 a dezembro de 2026
 | Período | 01/01/2027 a 31/05/2027, em UTC |
 | Critérios | protocolo 1.8, SHA-256 `583696484185e9ff8bf7762f175d5e4eddb386f6ce4c5ef83d608d931969f7a4` |
 | Previsões | [`previsoes.json`](../geracao_netcdf/validacao/teste_2027/previsoes.json), SHA-256 `44d66f8af84dd8f34be8fec5a1e2ecb9306534db58f1481187822e8ebc9f6958` |
-| Programa | versão 1.16.0, marcada no GitHub como `teste-2027` |
+| Programa | versão 1.16.0, commit [`1da26b0`](https://github.com/Nacpa17/geracao-netcdf-agentes/commit/1da26b03fe8a8f44a4e1d7c7ebd38581fd205ba0) |
 
 As duas assinaturas são do conteúdo, e não da formatação do arquivo. Um teste do pacote (`tests/test_teste_de_2027.py`) falha se alguém mudar as previsões ou o protocolo congelado.
 
 Se o protocolo do pacote mudar no caminho, o teste continua com o congelado e mostra os dois resultados. O que vale é o do congelado.
+
+Para rodar o teste com o programa exatamente como estava, mesmo que ele mude depois:
+
+```bash
+pip install https://github.com/Nacpa17/geracao-netcdf-agentes/archive/1da26b03fe8a8f44a4e1d7c7ebd38581fd205ba0.zip
+```
 
 ## As previsões
 
