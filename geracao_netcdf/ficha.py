@@ -299,10 +299,13 @@ def _texto(arquivo: Path, codificacao: str) -> str:
     return texto.lstrip("\ufeff").replace("\x00", "")
 
 
+_VAZIA = re.compile(r'[\s;,|"]*')                       # ";;;;;;", o resto de uma planilha, é uma linha vazia
+
+
 def _linhas_uteis(texto: str, comentario: str | None) -> list[str]:
     linhas = []
     for l in texto.splitlines():
-        if not l.strip():
+        if _VAZIA.fullmatch(l):
             continue
         if comentario and l.lstrip().startswith(comentario):
             continue
@@ -543,6 +546,8 @@ def _numero(serie: pd.Series, decimal: str, ausentes: list[str] | None = None) -
     if decimal == ",":
         s = s.str.replace(".", "", regex=False).str.replace(",", ".", regex=False) \
             if s.str.contains(r"\d\.\d{3},", regex=True).any() else s.str.replace(",", ".", regex=False)
+    elif s.str.contains(",", regex=False).any():       # com ponto decimal, a vírgula é a do milhar: 1,035.5
+        s = s.str.replace(r"^[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$", lambda m: m[0].replace(",", ""), regex=True)
     x = pd.to_numeric(s.where(s != ""), errors="coerce")
     x = x.where(np.isfinite(x))                        # -Inf (o dBZ sem chuva, por exemplo) não é medida
     if ausentes:                                       # -9999, -9999.0 e -9999,00 são o mesmo código

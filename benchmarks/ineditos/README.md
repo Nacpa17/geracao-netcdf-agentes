@@ -53,3 +53,9 @@ A busca foi refeita duas vezes, sempre com o agente congelado (commit `e63ecd2`)
 | **errado em silêncio** | 3: a temperatura da água como a do ar (faltava o italiano), um medidor de mão que andou 2 km, e uma radiação de até 2,3 em W/m² |
 
 Nos arquivos escolhidos por marca ele acertou metade, e nos tirados por sorteio, um quarto. O número que vale para um aparelho qualquer é o do sorteio.
+
+## 4ª medida: o mesmo sorteio, com outra semente
+
+A terceira mostrou o que faltava: uma coluna ruim derrubava o arquivo inteiro, e o agente acreditava demais nos nomes. As correções são regras gerais, testadas em arquivos inventados: uma medida impossível sai sozinha, com o motivo no alto do relatório; as outras colunas dizem se o sensor está no ar, no solo, na água ou num carro; a posição diz se ele anda; e o que não tem unidade não sai com uma suposta, se o número não pode ser dela.
+
+As regras são as da terceira, com o agente congelado num commit antes do sorteio e a semente 20261225. É a última medida desta versão, e o número dela é o que vale para um aparelho qualquer.

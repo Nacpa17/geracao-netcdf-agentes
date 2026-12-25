@@ -468,6 +468,125 @@ def test_erro_inesperado_vira_recusa_e_nao_queda(tmp_path, monkeypatch):
     assert "ZeroDivisionError" in (tmp_path / "x" / "erro.txt").read_text(encoding="utf-8")
 
 
+# ---------------------------------------------------------------- o que os arquivos sorteados mostraram (3ª medida), em arquivos inventados
+
+def test_mastro_com_sete_linhas_de_cabecalho_e_planilha_vazia_no_fim(tmp_path):
+    """Os nomes na segunda linha, as unidades na terceira, e entre elas e os dados o lugar, a altura, o método e a hora com a sigla do fuso."""
+    d = clima(600, 72)
+    br = lambda x: f"{x:g}".replace(".", ",")
+    cab = ["Mastro;;;;;;;", "Parameter;Temperatur ;relative Luftfeuchtigkeit;Windgeschwindigkeit;;Windrichtung;Luftdruck;Niederschlagsmenge", "Einheit;\u252c\u2591C;%;m/s;;deg;hPa;mm",
+           "Höhe [m];34,0;34,0;34,0;;34,0;34,0;20,00", "Messmethode;HMP155 (Vaisala);HMP155 (Vaisala);Gill (2D);Propeller;Gill (2D);PTB110A (Vaisala);gauge (TRwS204)", "Datum + Zeit (CET);;;;;;;"]
+    linhas = [f"{t + pd.Timedelta(1, 'h'):%d.%m.%Y %H:%M};{br(x.temp)};{br(x.ur)};{br(x.vento)};{br(x.vento + 1)};{br(x.dir)};{br(x.pres)};{br(x.chuva)}" for t, x in d.iterrows()]
+    rel = AN.rodar("mastro", [gravar(tmp_path, "m.csv", [*cab, *linhas, *[";;;;;;;"] * 300])], tmp_path / "x", "marca o fim do intervalo", **QUIETO)
+    assert rel["aprovado"], rel["tentativas"]
+    L, f = fichas(tmp_path / "x")
+    assert L["leitura"]["tempo"]["fuso"] == "Etc/GMT-1" and f["variaveis"]["wspd_mean"]["coluna"] == "Windgeschwindigkeit" and f["variaveis"]["temp_mean"]["de"] == "degC"
+    for var, certo in (("temp_mean", d.temp), ("rh_mean", d.ur), ("wspd_mean", d.vento), ("atmos_pressure", d.pres / 10), ("tbrg_precip_total", d.chuva)):
+        confere(rel, var, certo, 1e-2, 600)
+
+
+def test_estacao_com_numero_de_serie_e_milhar(tmp_path):
+    d = clima(300, 47)
+    local = d.index - pd.Timedelta(4, "h")
+    cab = ['Line#,Date,"RH (S-THB 10290124:-1-2), %, Telhado","Solar Radiation (S-LIB 10290124:2375831-1), W/m^2, Telhado","Pressure (S-BPB 10290124:10236707-1), mbar, Telhado",'
+           '"Temperature (S-THB 10290124:10268927-1), *C, Telhado","RH (S-THB 10290124:10268927-2), %, Telhado","Battery (U30 10290124:10290124-B), V, Telhado"']
+    linhas = [f'{k},{t:%m/%d/%y %H:%M:%S},,{x.rad},"{x.pres:,.1f}",{x.temp},{x.ur},4.42' for k, (t, (_, x)) in enumerate(zip(local, d.iterrows()), 1)]
+    rel = AN.rodar("hobo", [gravar(tmp_path, "Weather_2026_03_04_18_46_22_EDT_1.csv", [*cab, *linhas])], tmp_path / "x", "marca o fim do intervalo", sitio={"lat": 42.4, "lon": LON, "alt": 20.0}, **QUIETO)
+    assert rel["aprovado"], rel["tentativas"]
+    L, f = fichas(tmp_path / "x")
+    assert L["leitura"]["tempo"]["fuso"] == "Etc/GMT+4" and f["variaveis"]["temp_mean"]["coluna"].startswith("Temperature")
+    for var, certo in (("temp_mean", d.temp), ("rh_mean", d.ur), ("atmos_pressure", d.pres / 10), ("down_short_hemisp", d.rad)):
+        confere(rel, var, certo, 1e-2, 300)
+
+
+def test_uma_medida_ruim_nao_derruba_as_outras(tmp_path):
+    d = clima(600, 48)
+    p = gravar(tmp_path, "r.csv", ["time,temp (°C),rh (%),wind speed (m/s),pressure (kPa)", *[f"{t:%Y-%m-%d %H:%M:%S},{x.temp},{x.ur},{x.vento},{x.pres}" for t, x in d.iterrows()]])
+    rel = AN.rodar("ruim", [p], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    assert rel["aprovado"] and "atmos_pressure" in rel["fora"][0] and "atmos_pressure" not in fichas(tmp_path / "x")[1]["variaveis"]
+    assert "## Ficou de fora" in (tmp_path / "x" / "RELATORIO.md").read_text(encoding="utf-8")
+    confere(rel, "temp_mean", d.temp, 1e-3, 600)
+
+
+def test_um_estado_nao_e_o_nome_de_uma_estacao(tmp_path):
+    d = clima(600, 48)
+    estado = np.where(np.arange(len(d)) < 100, 2, np.where(np.arange(len(d)) < 200, 0, 1))
+    p = gravar(tmp_path, "2026-03-02.csv", ["time,Speed,Surface State site 1,Air Temperature (°C),Surface Temperature (°C),Wind Speed (m/s),\"Precipitation, Rolling (past 3 hours) (mm)\"", *[
+        f"{t:%Y-%m-%d %H:%M:%S},{60 + x.vento:.1f},{e},{x.temp},{x.temp + 5:.2f},{x.vento},{x.ur}" for (t, x), e in zip(d.iterrows(), estado)]])
+    rel = AN.rodar("estrada", [p], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    v = fichas(tmp_path / "x")[1]["variaveis"]
+    assert rel["aprovado"] and v["temp_mean"]["coluna"] == "Air Temperature (°C)" and v["wspd_mean"]["coluna"] == "Wind Speed (m/s)" and "tbrg_precip_total" not in v
+    confere(rel, "temp_mean", d.temp, 1e-3, 600)
+
+
+def contextos():
+    """(nome, cabeçalho, linha, o que tem de sair com o nome da ARM, o que nunca pode)."""
+    yield "mare", "DATA;ORA;LIVELLO;TEMPERATURA ACQUA (°C);TEMPERATURA ARIA (°C);VELOCITA VENTO (m/s)", lambda x: f"0.1;{x.temp - 8:.2f};{x.temp};{x.vento}", {"temp_mean": "TEMPERATURA ARIA (°C)", "wspd_mean": "VELOCITA VENTO (m/s)"}
+    yield "irrigacao", "date;time;Temperature(°C);Humidity (%);Soil Moisture(%);Water Level", lambda x: f"{x.temp};{x.ur};100;High", {"temp_mean": "Temperature(°C)", "rh_mean": "Humidity (%)"}
+    yield "carro", "date;time;Speed (km/h);Engine RPM;Coolant Temperature (°C);Intake Air Temperature (°C)", lambda x: f"{x.vento * 20:.1f};2000;{80 + x.vento:.1f};{x.temp}", {}
+    yield "poco", "date;time;Abs Pres (kPa);Temp (°C);Water Level (meters)", lambda x: f"{110 + x.vento / 10:.3f};{x.temp};{1 + x.vento / 10:.3f}", {}
+    yield "casa", "date;time;T_kitchen (°C);T_living (°C);T_bath (°C)", lambda x: f"{x.temp};{x.temp + 1:.2f};{x.temp + 2:.2f}", {}
+
+
+@pytest.mark.parametrize("nome,cab,linha,certo", list(contextos()), ids=lambda x: x if isinstance(x, str) and len(x) < 10 else "")
+def test_o_contexto_diz_se_e_o_ar(tmp_path, nome, cab, linha, certo):
+    d = clima(600, 48)
+    p = gravar(tmp_path, "c.csv", [cab, *[f"{t:%Y-%m-%d};{t:%H:%M};{linha(x)}" for t, x in d.iterrows()]])
+    rel = AN.rodar(nome, [p], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    assert rel["aprovado"], rel["tentativas"]
+    v = fichas(tmp_path / "x")[1]["variaveis"]
+    assert {n: x["coluna"] for n, x in v.items() if n in R.DAS_MEDIDAS} == certo, v
+
+
+def test_sem_unidade_o_valor_impossivel_nao_vira_unidade(tmp_path):
+    d = clima(3600, 24 * 6)
+    linhas = [f"{t:%Y-%m-%d %H:%M:%S},{x.temp},{x.ur},{x.rad * 3.6e-3:.3f},{x.temp * t.hour:.2f}" for t, x in d.iterrows()]
+    p = gravar(tmp_path, "b.csv", ["time,Temperature (°C),Humidity (%),Solar Radiation,temp_x_hour", *linhas])
+    rel = AN.rodar("sol", [p], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    v = fichas(tmp_path / "x")[1]["variaveis"]
+    assert "down_short_hemisp" not in v and "temp_x_hour" not in v and any("não pode ser W/m²" in n for n in rel["notas"])
+    rel = AN.rodar("sol", [p], tmp_path / "y", "UTC; marca o fim do intervalo; radiação solar em MJ/m² por hora", **QUIETO)
+    confere(rel, "down_short_hemisp", d.rad, 0.5, 3600)
+
+
+def test_unidade_americana_numa_coluna_vale_para_o_arquivo(tmp_path):
+    d = clima(600, 48)
+    linhas = [f"{t:%Y-%m-%d %H:%M:%S},{x.temp * 1.8 + 32:.1f}{'s' if k % 50 == 7 else ''},{x.pres * 0.02953:.2f},{x.vento * 2.237:.1f},{'S' if k % 50 == 7 else 'G'}" for k, (t, x) in enumerate(d.iterrows())]
+    p = gravar(tmp_path, "l.csv", ["time,temperature (°F),station pressure,wind speed,temperature flag", *linhas])
+    rel = AN.rodar("lcd", [p], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    v = fichas(tmp_path / "x")[1]["variaveis"]
+    assert v["atmos_pressure"]["de"] == "inHg" and "wspd_mean" not in v and any("unidade americana" in n for n in rel["notas"])
+    assert any(n.startswith("SEM VALOR") and "s'" in n for n in rel["notas"]) and any(n.startswith("MARCAS DO ARQUIVO") and "temperature flag" in n for n in rel["notas"])
+    rel = AN.rodar("lcd", [p], tmp_path / "y", "UTC; marca o fim do intervalo; vento em mph", **QUIETO)
+    confere(rel, "wspd_mean", d.vento, 0.05, 600)
+
+
+def test_a_legenda_do_cabecalho_diz_o_que_e_a_coluna(tmp_path):
+    d = clima(3600, 24 * 10)
+    cab = ["-BEGIN HEADER-", "T2M                   Temperature at 2 Meters (C) ", "PS                    Surface Pressure (kPa) ", "QQ                    Wind Speed at 10 Meters (m/s) ", "-END HEADER-", "YEAR,MO,DY,HR,T2M,PS,QQ"]
+    p = gravar(tmp_path, "n.csv", [*cab, *[f"{t.year},{t.month},{t.day},{t.hour},{x.temp},{x.pres / 10:.2f},{x.vento}" for t, x in d.iterrows()]])
+    rel = AN.rodar("nasa", [p], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    assert rel["aprovado"], rel["tentativas"]
+    for var, certo in (("temp_mean", d.temp), ("atmos_pressure", d.pres / 10), ("wspd_mean", d.vento)):
+        confere(rel, var, certo, 0.01, 3600)
+    m = clima(900, 48)
+    cab = ["#            TS   parameter     Description", "#         69928       00060     Discharge, cubic feet per second", "agency_cd\tsite_no\tdatetime\ttz_cd\t69928_00060\t69928_00060_cd", "5s\t15s\t20d\t6s\t14n\t10s"]
+    p = gravar(tmp_path, "u.txt", [*cab, *[f"X\t0164\t{t - pd.Timedelta(5, 'h'):%Y-%m-%d %H:%M}\tEST\t{x.ur * 90:.0f}\tP" for t, x in m.iterrows()]])
+    rel = AN.rodar("rio", [p], tmp_path / "y", "marca o fim do intervalo", **QUIETO)
+    v = fichas(tmp_path / "y")[1]["variaveis"]
+    assert rel["aprovado"] and v["discharge"]["para"] == "ft^3/s"
+    confere(rel, "discharge", (m.ur * 90).round(), 1.0, 900)
+
+
+def test_o_parametro_e_a_unidade_em_colunas(tmp_path):
+    d = clima(3600, 24 * 4)
+    p = gravar(tmp_path, "o.csv", ["location,utc,local,parameter,value,unit,latitude,longitude", *[
+        f"Embaixada,{t:%Y-%m-%dT%H:%M:%S}.000Z,{t - pd.Timedelta(5, 'h'):%Y-%m-%dT%H:%M:%S}-05:00,pm25,{x.vento * 9:.1f},µg/m³,-12.1,-76.97" for t, x in d.iterrows()]])
+    rel = AN.rodar("ar", [p], tmp_path / "x", "marca o fim do intervalo", **QUIETO)
+    assert rel["aprovado"] and fichas(tmp_path / "x")[1]["variaveis"]["pm25"]["para"] == "ug/m^3"
+    confere(rel, "pm25", d.vento * 9, 0.06, 3600)
+
+
 # ---------------------------------------------------------------- jeitos de escrever que aparecem em arquivos públicos
 
 def publicos():
@@ -562,6 +681,11 @@ def recusas():
     yield "blocos", ["time,height (m),wspd (m/s)", *[f"{h(a)},{z},{x.vento}" for a, x in d.iterrows() for z in range(100, 1100, 100)]], "perfil"
     yield "sem_unidade", _tab(d, "time,alpha,beta", lambda t, x: f"{h(t)},{x.temp},{x.ur}"), "nenhuma coluna é uma medida"
     yield "sem_hora", ["temp (°C),rh (%)", *[f"{x.temp},{x.ur}" for _, x in d.iterrows()]], "não achei a data e a hora"
+    cidades = [("Lima", -12.0, -77.0), ("Oslo", 59.9, 10.7), ("Perth", -31.9, 115.9), ("Quito", -0.2, -78.5), ("Tokyo", 35.7, 139.7)]
+    yield "cidades", ["city,lat,lon,time,temp (°C)", *[f"{c}{k},{a + k % 7},{o - k % 5},{h(d.index[k // 60])},{20 + k % 9}" for k in range(300) for c, a, o in [cidades[k % 5]]]], "lugar diferente"
+    yield "a_pe", ["time,latitude,longitude,CO2 (ppm)", *[f"{h(a)},{41.96256 + k * 1e-6:.5f},{-88.1244 - k * 4e-5:.5f},400" for k, a in enumerate(t)]], "se move"
+    yield "sol", ["city,temp (°C),sunrise,sunset", *[f"Lyon,{x.temp},{t:%Y-%m-%d} 04:{k % 60:02d}:11,{t:%Y-%m-%d} 18:{k % 60:02d}:22" for k, (t, x) in enumerate(d.iterrows())]], "o nascer e o pôr do sol"
+    yield "de_1970", ["time,temp (°C),rh (%)", *[f"1970-01-01 00:00:00.{k:09d},," for k in range(200)], *[f"{h(a)},{x.temp},{x.ur}" for a, x in d.iterrows()]], "datas de 1970"
     yield "so_a_data", ["date,temp (°C),rh (%)", *[f"{t:%Y-%m-%d},{x.temp},{x.ur}" for t, x in clima(86400, 24 * 90).iterrows()]], "um valor por dia"
     yield "prosa", ["isto não é um arquivo de dados,", "é um texto qualquer", *["linha sem nada de número"] * 20], "não achei uma tabela"
 

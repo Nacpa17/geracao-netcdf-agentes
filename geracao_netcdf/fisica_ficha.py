@@ -112,7 +112,7 @@ SO_COPIA = ("degF", "mph", "inHg", "psi", "in", "in/hr", "cm", "ft", "km", "mile
             "Hz", "kHz", "W", "kW", "MJ/m^2", "kJ/m^2", "J/m^2", "Wh/m^2", "NTU", "PSU", "Pa", "bar", "dbar", "hour", "min", "day", "L", "mL", "L/s", "m^3/s", "m^3",
             "um", "nm", "kg/m^3", "g", "kg", "N/m^2", "rpm", "lux", "kPa/hr", "ohm", "kohm", "cm/s", "ft/s", "count/s", "pA", "1/mm", "S", "nmi", "cfm", "mm/min",
             "Wh", "kWh", "MW", "VA", "kVA", "var", "J", "kJ", "MJ", "J/cm^2", "kJ/kg", "mW/cm^2", "uW/cm^2", "ug/L", "ng/L", "umol/L", "mmol/L", "mg/kg", "m^3/h", "ft^3/s", "g/m^2",
-            "kg/m^2", "kg/m^2/s", "m^2/s", "m^2", "1/s", "MHz", "GHz", "mm/day", "pH")
+            "kg/m^2", "kg/m^2/s", "m^2/s", "m^2", "1/s", "MHz", "GHz", "mm/day", "pH", "km/h", "knot", "Torr")
 CONVERSOES |= {(u, u): _IDENT for u in SO_COPIA}
 # como as unidades aparecem nos cabeçalhos -> nome canônico (udunits/CF)
 SINONIMOS = {
@@ -144,7 +144,8 @@ SINONIMOS = {
     "m3/m3": "m^3/m^3", "m³/m³": "m^3/m^3", "m^3/m^3": "m^3/m^3", "us/cm": "uS/cm", "µs/cm": "uS/cm", "ms/cm": "mS/cm", "s/m": "S/m",
     "umol/m2/s": "umol/m^2/s", "µmol/m2/s": "umol/m^2/s", "umol m-2 s-1": "umol/m^2/s", "µmol m-2 s-1": "umol/m^2/s", "µmol/m²/s": "umol/m^2/s", "umol/s/m2": "umol/m^2/s", "µmol/s/m²": "umol/m^2/s", "ue": "umol/m^2/s",
     "umol/mol": "umol/mol", "µmol/mol": "umol/mol", "mmol/mol": "mmol/mol", "nmol/mol": "nmol/mol", "#/cm3": "1/cm^3", "#/cm³": "1/cm^3", "cm-3": "1/cm^3", "1/cm3": "1/cm^3",
-    "dbz": "dBZ", "dbm": "dBm", "hz": "Hz", "ntu": "NTU", "psu": "PSU", "hr": "hour", "hours": "hour", "minutes": "min", "days": "day", "kg/m3": "kg/m^3", "deg from n": "degree", "deg from north": "degree", "degrees from north": "degree", "° from north": "degree", "m-1": "1/m", "km-1": "1/km", "s-1": "1/s", "cfm": "cfm", "m3/s": "m^3/s", "lux": "lux", "lx": "lux", "rpm": "rpm",
+    "dbz": "dBZ", "dbm": "dBm", "hz": "Hz", "ntu": "NTU", "psu": "PSU", "hr": "hour", "hours": "hour", "minutes": "min", "days": "day", "kg/m3": "kg/m^3", "deg from n": "degree", "deg from north": "degree", "degrees from north": "degree", "° from north": "degree", "m-1": "1/m", "km-1": "1/km", "s-1": "1/s", "cfm": "cfm", "m3/s": "m^3/s", "m3/sec": "m^3/s", "cumecs": "m^3/s", "cubic feet per second": "ft^3/s", "cubic meters per second": "m^3/s", "degrees celsius": "degC", "degrees fahrenheit": "degF", "millimeters": "mm", "millimetres": "mm",
+    "milligrams per liter": "mg/L", "microsiemens per centimeter": "uS/cm", "millimeters of mercury": "Torr", "miles per hour": "mph", "kilometers per hour": "km/h", "micrograms per cubic meter": "ug/m^3", "hectopascals": "hPa", "cfs": "ft^3/s", "ft3/s": "ft^3/s", "lux": "lux", "lx": "lux", "rpm": "rpm",
 }
 # as que mudam de sentido com a caixa: o decibel e o decibar, o picoampère e o pascal, o inverso do megametro e o do milímetro
 COM_CAIXA = {"dB": "dB", "db": "dbar", "Db": "dbar", "pA": "pA", "Mm-1": "1/Mm", "Mm^-1": "1/Mm", "1/Mm": "1/Mm", "mm-1": "1/mm", "1/mm": "1/mm", "S": "S", "NM": "nmi"}
@@ -178,7 +179,8 @@ _SEM_ENFEITE = {_sem_enfeite(u): u for u in dict.fromkeys(b for a in CONVERSOES 
 
 
 def unidade(texto: str) -> str:
-    t = " ".join(str(texto).split())
+    # o ° que passou por uma codificação errada
+    t = " ".join(str(texto).replace("\u252c\u2591", "°").replace("Â°", "°").replace("\ufffdC", "°C").replace("\ufffdF", "°F").split())
     return COM_CAIXA.get(t) or SINONIMOS.get(t.lower()) or _SEM_ENFEITE.get(_sem_enfeite(t), t)
 
 

@@ -73,13 +73,18 @@ def test_agente_de_aparelho_novo_sem_modelo(tmp_path):
     assert (tmp_path / "RELATORIO.md").read_text(encoding="utf-8").count("APROVADO") == 1
 
 
-def test_unidade_errada_e_reprovada(tmp_path):
+def test_unidade_errada_fica_de_fora_e_muitas_reprovam(tmp_path):
     leitura, cab, _ = AN.propor_leitura([MET], "met_teste")
     fisica, _ = AN.propor_fisica("met_teste", cab)
     assert AN.conferir(leitura, fisica, [MET], tmp_path / "a", AN.SITIO_ATTO)["ok"]
     fisica["variaveis"]["atmos_pressure"]["de"] = "kPa"             # 1002 kPa: fora da faixa
     res = AN.conferir(leitura, fisica, [MET], tmp_path / "b", AN.SITIO_ATTO)
-    assert not res["ok"] and res["etapa"] == "conferencia" and "atmos_pressure" in res["problemas"][0] and "fora de [50" in res["problemas"][0]
+    assert res["ok"] and "atmos_pressure" not in res["fisica"]["variaveis"] and "temp_mean" in res["fisica"]["variaveis"]
+    assert "atmos_pressure" in res["fora"][0] and "fora de [50" in res["fora"][0]
+    fisica["variaveis"]["temp_mean"]["de"] = "K"                    # e 34 K: duas de poucas, o erro é da leitura
+    fisica["variaveis"]["rh_mean"]["de"] = "1"
+    res = AN.conferir(leitura, fisica, [MET], tmp_path / "c", AN.SITIO_ATTO)
+    assert not res["ok"] and res["etapa"] == "conferencia" and any("atmos_pressure" in x and "fora de [50" in x for x in res["problemas"])
 
 
 def test_sensor_que_ja_esta_registrado_e_reconhecido(tmp_path):
