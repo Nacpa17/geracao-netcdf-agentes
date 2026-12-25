@@ -41,3 +41,15 @@ Regras escritas antes do sorteio:
 5. O agente roda uma vez. O que der é o resultado, e as correções que vierem depois não mudam o número.
 
 A busca foi refeita duas vezes, sempre com o agente congelado (commit `e63ecd2`) e antes de rodá-lo: a primeira quase só achava textos, porque faltava um horário na consulta, e a segunda trouxe uma lista de livros, porque misturava palavras de línguas diferentes. O que saiu na terceira está em [`terceira_medida.json`](terceira_medida.json), e as respostas, em [`gabarito_3.json`](gabarito_3.json): em oito casos o certo é entregar, e em sete, recusar.
+
+**4 de 15 certos.** Em `benchmarks/results/ineditos_2026-12-24/terceira_medida_e63ecd2.json`, com a leitura de cada mensagem.
+
+| Resultado | Casos |
+|---|---|
+| certo | 4: a estação de Darwin entregue, e o navio, a lista de palavras e a classificação recusados |
+| mensagem ruim | 3: recusou com razão, mas dando o motivo errado |
+| incompleto | 2: faltou a vazão do rio, em `cms`, e a temperatura do ar de um Arduino saiu sem o nome da ARM |
+| recusou | 3: a estação do MIT, a de uma estrada e o mastro alemão, cada uma por uma coisa à parte da medida (a tensão da bateria, o estado da pista, linhas vazias no fim) |
+| **errado em silêncio** | 3: a temperatura da água como a do ar (faltava o italiano), um medidor de mão que andou 2 km, e uma radiação de até 2,3 em W/m² |
+
+Nos arquivos escolhidos por marca ele acertou metade, e nos tirados por sorteio, um quarto. O número que vale para um aparelho qualquer é o do sorteio.
