@@ -397,7 +397,7 @@ O script de treino foi ensaiado de ponta a ponta com o modelo de 0,5B, na CPU, e
 
 ## Limites
 
-- **Só o RD-80 entra pelo `novo`.** Um tipo de aparelho novo precisa das dimensões e dos cálculos escritos e conferidos contra o manual antes. Os de física simples (estação, pluviômetro) entram pelo `aparelho-novo`, e o Parsivel² tem leitor próprio ([`docs/atto.md`](atto.md)). O comando recusa um aparelho sem física, com uma mensagem clara.
+- **Só o RD-80 entra pelo `novo`.** Um tipo de aparelho novo precisa das dimensões e dos cálculos escritos e conferidos contra o manual antes. Os que são uma série no tempo (estação, pluviômetro, gás, aerossol) entram pelo [`aparelho-novo`](atto.md#aparelho-novo-pelo-agente), e o Parsivel² tem leitor próprio ([`docs/atto.md`](atto.md)). O comando recusa um aparelho sem física, com uma mensagem clara.
 - Os detectores cobrem arquivos de texto em tabela. Formatos binários ou com vários registros por linha (como o telegrama do Parsivel²) precisam de um leitor próprio.
 - A coerência física e a correção existem para o RD-80 (coluna RI). Num aparelho sem uma grandeza calculada pelo próprio instrumento, essas camadas não existem e os pontos de controle pesam mais.
 - O que nenhum arquivo prova é o fuso e o início ou fim do intervalo: vêm da descrição ou dos pontos de controle. Regras e modelo erram em frases que nunca viram; dois ou três pontos de controle fecham a questão.

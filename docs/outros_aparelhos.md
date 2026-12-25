@@ -37,7 +37,7 @@ No radar de chuva a conta não fecha em todos os minutos porque cada bloco é a 
 
 A conta do MAAP decide três coisas de uma vez: qual coluna é qual, em que unidade está cada uma, e que o horário é o do **fim** dos 5 minutos.
 
-O agente de aparelho novo (`aparelho-novo`) agora procura essas contas sozinho: somas, produtos, colunas proporcionais, acumulados e relógios escondidos entre as colunas.
+O agente de aparelho novo (`aparelho-novo`) procura essas contas sozinho: somas, produtos, colunas proporcionais, acumulados e relógios escondidos entre as colunas. No etalômetro AE31 do sítio, foi assim que ele viu que o horário é o do fim dos 2 minutos. Quanto ele acerta em aparelhos que nunca viu está em [`benchmarks/ineditos/`](../benchmarks/ineditos/README.md).
 
 ## A auditoria do segundo agente
 

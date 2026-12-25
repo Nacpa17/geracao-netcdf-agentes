@@ -2,9 +2,10 @@
 
     python scripts/sortear_ineditos.py --n 15 --semente 20261224 --saida /tmp/leva3 --lista benchmarks/ineditos/terceira_medida.json
 
-Cada busca junta duas palavras de medida e uma extensão, tiradas por sorteio, e o arquivo também é tirado por sorteio entre os resultados. Um arquivo
-serve se passa nas contas de `serve`, que não olham o que ele mede nem como está escrito. Só vale depois de congelar o agente: o commit dele vai na
-lista, e o programa não roda com mudanças por gravar em geracao_netcdf/.
+Cada busca junta duas palavras de medida, da mesma língua, um horário (como 14:30) e uma extensão, tirados por sorteio, e o arquivo também é tirado por sorteio entre
+os resultados. O horário está ali porque, sem ele, a busca só traz dicionários de dados e textos sobre o assunto. Um arquivo serve se passa nas contas
+de `serve`, que não olham como ele está escrito. Só vale depois de congelar o agente: o commit dele vai na lista, e o programa não roda
+com mudanças por gravar em geracao_netcdf/.
 """
 from __future__ import annotations
 
@@ -21,17 +22,25 @@ from pathlib import Path
 
 import requests
 
-PALAVRAS = ["temperature", "humidity", "pressure", "wind speed", "wind direction", "rain", "precipitation", "solar radiation", "dew point", "soil moisture", "PM2.5", "PM10", "CO2", "ozone", "NO2",
-            "battery voltage", "water level", "discharge", "turbidity", "conductivity", "dissolved oxygen", "irradiance", "light intensity", "noise level", "gust", "evapotranspiration", "leaf wetness",
-            "black carbon", "particle concentration", "heat flux", "snow depth", "water temperature", "barometric pressure", "visibility", "PAR",
-            "Temperatur", "Luftfeuchtigkeit", "Luftdruck", "temperatura", "umidade", "humedad", "viento", "chuva", "lluvia", "précipitations", "humidité", "pression", "pressão", "presión", "radiação"]
+# as duas palavras de uma busca são da mesma língua; o inglês sai mais vezes, como nos arquivos
+PALAVRAS = {
+    "en": ["temperature", "humidity", "pressure", "wind speed", "wind direction", "rain", "precipitation", "solar radiation", "dew point", "soil moisture", "PM2.5", "PM10", "CO2", "ozone", "NO2",
+           "battery voltage", "water level", "discharge", "turbidity", "conductivity", "dissolved oxygen", "irradiance", "light intensity", "noise level", "gust", "evapotranspiration", "leaf wetness",
+           "black carbon", "particle concentration", "heat flux", "snow depth", "water temperature", "barometric pressure", "visibility", "PAR"],
+    "pt": ["temperatura", "umidade", "chuva", "vento", "pressão", "radiação", "precipitação", "orvalho"], "es": ["temperatura", "humedad", "lluvia", "viento", "presión", "radiación", "precipitación", "rocío"],
+    "de": ["Temperatur", "Luftfeuchtigkeit", "Luftdruck", "Niederschlag", "Windgeschwindigkeit", "Windrichtung", "Taupunkt"], "fr": ["température", "humidité", "pression", "pluie", "vent", "précipitations"]}
+LINGUAS = ["en"] * 6 + ["pt", "es", "de", "fr"]
+# o radical de uma medida, em qualquer das línguas: um dos primeiros 50 e poucos campos do arquivo tem de falar de alguma
+MEDIDA = re.compile(r"(?i)temp|hum|umid|feucht|press?|druck|baro|wind|vent|vient|rain|chuva|lluvi|plui|regen|niederschl|precip|pr[ée]cip|radia|solar|irrad|dew|orvalho|roc[ií]o|soil|solo|moist|pm ?_?\d|co2|o3|ozon|no2|volt|"
+                    r"level|n[ií]vel|discharge|flow|turbid|conduct|oxyg|light|lux|noise|gust|evapo|wet|carbon|partic|heat|flux|snow|visib|par\b|tair|wspd|wdir")
 EXTENSOES = ["csv", "csv", "csv", "txt", "txt", "dat", "tsv"]
 MENOR, MAIOR = 6_000, 6_000_000
 HORA = re.compile(rb"(?<!\d)\d{1,2}[:h]\d{2}(?!\d)")
 
 
 def serve(corpo: bytes) -> str:
-    """'' se o arquivo serve, ou por que não. São as contas de um registrador: linhas, algarismos e horas, e nada do que ele mede."""
+    """'' se o arquivo serve, ou por que não. São contas que não olham como ele está escrito: o tamanho, se é quase só número, se as linhas têm hora e se
+    o começo fala de alguma medida."""
     if not MENOR < len(corpo) < MAIOR:
         return "tamanho"
     if b"\0" in corpo[:4000]:
@@ -39,11 +48,12 @@ def serve(corpo: bytes) -> str:
     linhas = [x for x in re.split(rb"[\r\n]+", corpo) if x.strip()]
     if len(linhas) < 60:
         return "menos de 60 linhas"
-    amostra = b"".join(linhas[:2000])
-    if len(re.findall(rb"\d", amostra)) < 0.25 * len(amostra):
-        return "poucos algarismos"
-    com_hora = sum(bool(HORA.search(x)) for x in linhas[:2000])
-    return "" if com_hora >= 0.5 * min(len(linhas), 2000) else "poucas linhas com hora"
+    amostra = linhas[50:2050]
+    if len(re.findall(rb"[\d.,;:+\-/|\s]", b"\n".join(amostra))) < 0.7 * sum(len(x) + 1 for x in amostra):
+        return "tem mais texto que número"
+    if sum(bool(HORA.search(x)) for x in amostra) < 0.5 * len(amostra):
+        return "poucas linhas com hora"
+    return "" if MEDIDA.search(b"\n".join(linhas[:50]).decode("utf-8", "replace")[:20000]) else "não fala de nenhuma medida"
 
 
 def buscar(consulta: str, pausa: float) -> list[dict]:
@@ -52,8 +62,30 @@ def buscar(consulta: str, pausa: float) -> list[dict]:
         time.sleep(pausa)
         if r.ok:
             return r.json().get("items", [])
+        if r.status_code >= 500:                      # a busca deles caiu nesta consulta: fica para a próxima
+            break
         time.sleep(30)                                # o limite de buscas por minuto
-    raise SystemExit(f"a busca do GitHub não respondeu: {r.status_code} {r.text[:200]}")
+    print(f"  sem resposta ({r.status_code}) para {consulta}", flush=True)
+    return []
+
+
+def baixar(url: str) -> tuple[bytes, str]:
+    """(o arquivo, por que não serve). O começo diz quase sempre: não baixa 6 MB para jogar fora."""
+    try:
+        with requests.get(url, timeout=60, stream=True) as r:
+            if not r.ok:
+                return b"", f"http {r.status_code}"
+            corpo = b""
+            for pedaco in r.iter_content(65536):
+                primeiro = not corpo
+                corpo += pedaco
+                if primeiro and len(corpo) >= 65536 and (motivo := serve(corpo)):
+                    return b"", motivo
+                if len(corpo) > MAIOR:
+                    break
+    except requests.RequestException as e:
+        return b"", type(e).__name__
+    return corpo, serve(corpo)
 
 
 def cabeca(corpo: bytes) -> str:
@@ -76,32 +108,30 @@ def main():
     sorteio, saida = random.Random(a.semente), Path(a.saida)
     usados = {u.split("/")[4] + "/" + u.split("/")[3] for g in a.menos for c in json.loads(Path(g).read_text(encoding="utf-8"))["casos"] for u in c["arquivos"] if u.startswith("https://raw.")}
     vistos, sairam, tentados = set(), [], []
-    while len(sairam) < a.n and len(tentados) < 12 * a.n:
-        duas = sorteio.sample(PALAVRAS, 2)
-        consulta = " ".join(f'"{p}"' if " " in p or "." in p else p for p in duas) + f" extension:{sorteio.choice(EXTENSOES)}"
+    while len(sairam) < a.n and len(tentados) < 40 * a.n:
+        horario = f"{sorteio.randrange(24):02d}:{sorteio.choice(('00', '05', '10', '15', '20', '30', '45', '50'))}"
+        partes = [*sorteio.sample(PALAVRAS[sorteio.choice(LINGUAS)], 2), horario]
+        consulta = " ".join(p if p.isalnum() else f'"{p}"' for p in partes) + f" extension:{sorteio.choice(EXTENSOES)}"
         itens = buscar(consulta, a.pausa)
         sorteio.shuffle(itens)
-        for it in itens[:8]:
+        for it in itens[:15]:
             repo = it["repository"]["full_name"]
             url = it["html_url"].replace("https://github.com/", "https://raw.githubusercontent.com/", 1).replace("/blob/", "/", 1)
             if repo in usados:
                 continue
-            try:
-                r = requests.get(url, timeout=60)
-            except requests.RequestException:
-                continue
-            motivo = f"http {r.status_code}" if not r.ok else serve(r.content) or ("igual a outro" if cabeca(r.content) in vistos else "")
+            corpo, motivo = baixar(url)
+            motivo = motivo or ("igual a outro" if cabeca(corpo) in vistos else "")
             tentados.append({"busca": consulta, "url": url, "fora_porque": motivo})
             if motivo:
                 continue
             usados.add(repo)
-            vistos.add(cabeca(r.content))
+            vistos.add(cabeca(corpo))
             nome = f"s{len(sairam) + 1:02d}"
             destino = saida / nome / re.sub(r"[^\w.\- ]", "_", urllib.parse.unquote(url.rsplit("/", 1)[-1]))
             destino.parent.mkdir(parents=True, exist_ok=True)
-            destino.write_bytes(r.content)
-            sairam.append({"id": nome, "busca": consulta, "url": url, "bytes": len(r.content), "sha256": hashlib.sha256(r.content).hexdigest()})
-            print(f"{nome}: {len(r.content)} bytes, da busca {consulta}", flush=True)
+            destino.write_bytes(corpo)
+            sairam.append({"id": nome, "busca": consulta, "url": url, "bytes": len(corpo), "sha256": hashlib.sha256(corpo).hexdigest()})
+            print(f"{nome}: {len(corpo)} bytes, da busca {consulta} ({len(tentados)} olhados)", flush=True)
             break
     lista = {"agente": git("rev-parse", "HEAD"), "semente": a.semente, "criterios": serve.__doc__, "arquivos": sairam,
              "descartados": {m: sum(t["fora_porque"] == m for t in tentados) for m in sorted({t["fora_porque"] for t in tentados} - {""})}}

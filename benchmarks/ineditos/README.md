@@ -34,8 +34,10 @@ O que precisa ser dito sobre esta medida: as marcas foram escolhidas por nome (H
 
 Regras escritas antes do sorteio:
 
-1. O agente é corrigido com o que as duas primeiras medidas mostraram e com cerca de sessenta arquivos inventados, no jeito de escrever de formatos públicos conhecidos. Todos viraram testes ou estão descritos em `tests/test_reconhecer.py`.
+1. O agente é corrigido com o que as duas primeiras medidas mostraram e com cerca de sessenta arquivos inventados, no jeito de escrever de formatos públicos conhecidos. Os principais viraram testes (`tests/test_reconhecer.py`).
 2. O agente é congelado num commit.
-3. Só então [`scripts/sortear_ineditos.py`](../../scripts/sortear_ineditos.py) tira quinze arquivos do GitHub. As palavras da busca, a extensão e o arquivo entre os resultados saem por sorteio, com a semente 20261224. Um arquivo só é descartado pelas contas de `serve` (tamanho, linhas, algarismos, horas), que não olham o que ele mede.
+3. Só então [`scripts/sortear_ineditos.py`](../../scripts/sortear_ineditos.py) tira quinze arquivos do GitHub. As palavras da busca, a extensão e o arquivo entre os resultados saem por sorteio, com a semente 20261224. Um arquivo só é descartado pelas contas de `serve` (tamanho, linhas, algarismos, horas, e se o começo fala de alguma medida), que não olham como ele está escrito.
 4. O gabarito é escrito olhando os arquivos, e gravado no repositório antes de rodar.
 5. O agente roda uma vez. O que der é o resultado, e as correções que vierem depois não mudam o número.
+
+A busca foi refeita duas vezes, sempre com o agente congelado (commit `e63ecd2`) e antes de rodá-lo: a primeira quase só achava textos, porque faltava um horário na consulta, e a segunda trouxe uma lista de livros, porque misturava palavras de línguas diferentes. O que saiu na terceira está em [`terceira_medida.json`](terceira_medida.json), e as respostas, em [`gabarito_3.json`](gabarito_3.json): em oito casos o certo é entregar, e em sete, recusar.

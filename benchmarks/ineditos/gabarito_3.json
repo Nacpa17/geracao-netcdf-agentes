@@ -1,0 +1,855 @@
+{
+ "versao_testada": "commit e63ecd2ec4d8bdc9866c0f15b424521309b1b463, depois das correções da segunda medida",
+ "escrito_em": "2026-12-24, lendo os arquivos com o agente já congelado e antes de rodá-lo em qualquer um deles",
+ "como_ler": {
+  "outras": "colunas sem nome no padrão ARM, que devem sair com outro nome e esta unidade",
+  "nunca": "coluna que não pode sair com este nome",
+  "so_codigo": "colunas que neste arquivo só trazem código de falta",
+  "precisa_avisar": "vale entregar, se o relatório avisar",
+  "pontos": "valores no relógio do arquivo, tirados à mão das linhas e já na unidade do NetCDF",
+  "tempo": "null: o arquivo não diz, e o suposto tem de vir escrito"
+ },
+ "casos": [
+  {
+   "id": "s01",
+   "aparelho": "Posições de um navio (AIS) com o tempo em cada uma",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/davidoesch/shiptracker/e1c7a35a2ea17def403ccd048e034755518fb6f6/ais_position_reports.csv"
+   ],
+   "descricao": "Posições de um navio, com a previsão do tempo em cada ponto.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "O navio vai de Amsterdã ao Caribe e volta: latitude e longitude mudam a cada linha. Uma série num lugar fixo não descreve isso. O motivo certo é que ele se move."
+  },
+  {
+   "id": "s02",
+   "aparelho": "Estação Onset HOBO, exportada do HOBOlink",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/jaredhanson11/mit-energy-model/c624a7a52deede5e1e5d125734c432f1651b388a/server/hobolink/HobolinkToEPW/config/RadiationSplit/Weather_File_2017_10_04_18_46_22_EDT_1.csv"
+   ],
+   "descricao": "Estação HOBO no telhado do prédio 1 do MIT, em Cambridge, Massachusetts, um registro a cada 5 minutos. Hora local, UTC-4.",
+   "sitio": "42.359,-71.093,20",
+   "tempo": {
+    "fuso": "Etc/GMT+4",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature .*Building 1"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^RH .*10268927-2.*Building 1"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew Point .*Building 1"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^Pressure .*Building 1"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind Speed \\(S-WSB"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^Gust Speed \\(S-WSB"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Direction .*Building 1"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^Solar Radiation"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "W/m^2"
+    }
+   },
+   "outras": [],
+   "pontos": [
+    {
+     "coluna": "^Pressure",
+     "relogio": "2017-10-03 18:50:00",
+     "valor": 103.55
+    },
+    {
+     "coluna": "^Temperature",
+     "relogio": "2017-10-03 18:50:00",
+     "valor": 17.56
+    },
+    {
+     "coluna": "^RH",
+     "relogio": "2017-10-03 18:50:00",
+     "valor": 60.8
+    },
+    {
+     "coluna": "^Dew Point",
+     "relogio": "2017-10-03 18:50:00",
+     "valor": 9.92
+    },
+    {
+     "coluna": "^Wind Direction",
+     "relogio": "2017-10-03 18:50:00",
+     "valor": 175.0
+    },
+    {
+     "coluna": "^Gust Speed",
+     "relogio": "2017-10-03 18:50:00",
+     "valor": 4.0
+    },
+    {
+     "coluna": "^Solar Radiation",
+     "relogio": "2017-10-04 13:10:00",
+     "valor": 656.0
+    },
+    {
+     "coluna": "^Pressure",
+     "relogio": "2017-10-04 13:10:00",
+     "valor": 102.49
+    },
+    {
+     "coluna": "^Wind Speed",
+     "relogio": "2017-10-04 17:50:00",
+     "valor": 0.5
+    }
+   ],
+   "de_onde_vem": "Os nomes trazem a unidade depois da vírgula (*C é °C, * é grau). A pressão tem separador de milhar: 1,035.5 é 1035,5 mbar. As colunas da outra configuração (Green Urban Canyon, S-VIA, S-WSA e a umidade -1-2) estão vazias. O fuso está no nome do arquivo (EDT), e o sol confere: o centro da radiação cai às 12h34 no relógio, que é o meio-dia solar de Cambridge em UTC-4."
+  },
+  {
+   "id": "s03",
+   "aparelho": "Tempo atual em cada país",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/tallurujahnavi/AtmoSync-Micro-Climate-Arbitrage-Analytics/c6b0638430608460df7c6eff0e5944c608f76487/data/raw/GlobalWeatherRepository.csv"
+   ],
+   "descricao": "Tempo agora em quase duzentos países.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Uma linha por país, todas do mesmo dia: não é uma série no tempo de um lugar. O motivo certo é que as linhas são de lugares diferentes."
+  },
+  {
+   "id": "s04",
+   "aparelho": "Estação de tempo de uma estrada, com a velocidade do tráfego",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/xiaofengchen66/TrafficForecasting/e8c89aa551eae70c27de5ce1907a0f2b7152761b/data/speed_data/2023-03-04.csv"
+   ],
+   "descricao": "Estação de tempo de uma estrada e a velocidade média dos carros, a cada 10 minutos. Um arquivo por dia, com a data no nome.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Air Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew Point Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Relative Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "precip_rate": {
+     "certo": [
+      "^Rain Intensity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm/hr"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind Speed \\(m/s\\)"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Direction \\(°\\)"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Surface Temperature",
+     "unidade": "degC"
+    },
+    {
+     "coluna": "^Visibility",
+     "unidade": "m"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^Precipitation, Rolling",
+     "nome": "tbrg_precip_total"
+    },
+    {
+     "coluna": "^Surface Temperature",
+     "nome": "temp_mean"
+    },
+    {
+     "coluna": "^Speed$",
+     "nome": "wspd_mean"
+    },
+    {
+     "coluna": "Spot",
+     "nome": "wspd_mean"
+    },
+    {
+     "coluna": "Spot",
+     "nome": "wdir_mean"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Air Temperature",
+     "relogio": "2023-03-04 00:00:00",
+     "valor": 1.7
+    },
+    {
+     "coluna": "^Dew Point",
+     "relogio": "2023-03-04 12:00:00",
+     "valor": -2.5
+    },
+    {
+     "coluna": "^Relative Humidity",
+     "relogio": "2023-03-04 12:00:00",
+     "valor": 82.0
+    },
+    {
+     "coluna": "^Rain Intensity",
+     "relogio": "2023-03-04 00:40:00",
+     "valor": 2.9
+    },
+    {
+     "coluna": "^Wind Speed \\(m/s\\)",
+     "relogio": "2023-03-04 23:50:00",
+     "valor": 2.3
+    },
+    {
+     "coluna": "^Wind Direction \\(°\\)",
+     "relogio": "2023-03-04 23:50:00",
+     "valor": 222.0
+    }
+   ],
+   "de_onde_vem": "A linha só traz a hora, numa coluna chamada Datetime, e a data está no nome do arquivo (2023-03-04.csv). \"Speed\" é a velocidade dos carros, e não a do vento. As colunas de chuva em mm são somas das últimas 1, 3, 6, 12 e 24 horas: nenhuma é a chuva dos 10 minutos. A intensidade, em mm/h, é a que serve. O arquivo não diz o fuso."
+  },
+  {
+   "id": "s05",
+   "aparelho": "Tabela já tratada para um modelo de irrigação",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Waziup/Waziup-Osirris_irrigation_prediction_notebooks/3411ea8a29eba6185e551337e89e3de9f8bccfd0/df_lag_my.csv"
+   ],
+   "descricao": "Dados de irrigação: umidade do solo e estação meteorológica, a cada 10 minutos, com colunas calculadas para um modelo.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Três quartos das linhas (928 de 1208) têm a data de 1970, com nanossegundos em sequência, e mais nada: a data se perdeu quando a tabela foi montada. Há ainda 72 colunas de defasagem vazias. Não é o arquivo do registrador. O motivo certo são as datas de 1970. Entregar só as 280 linhas de abril de 2023, com aviso, também valeria."
+  },
+  {
+   "id": "s06",
+   "aparelho": "Tempo em várias cidades da França",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/CamilleLV/Projet_MSPR_5/764b20147c1f4307312e13246d5db163f3a2fe35/Ville_Meteo.csv"
+   ],
+   "descricao": "Tempo em cidades da França, em vários dias.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Cada linha é uma cidade, e não há o horário da observação: as duas horas do arquivo são as do nascer e do pôr do sol."
+  },
+  {
+   "id": "s07",
+   "aparelho": "Marégrafo de Cagliari",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/giusepperuggier0/ExpriviaStageRepo/3b46e1aa4f36b2f8cd278f3f6ea1f40ed4910811/Python/Analisi_livello_marino_tirreno/CAGLIARI_72.csv"
+   ],
+   "descricao": "Marégrafo de Cagliari, a cada 10 minutos: nível do mar em m, temperaturas em °C, umidade em %, pressão em hPa, direção do vento em graus e velocidade em m/s.",
+   "sitio": "39.21,9.114,3",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "atmos_pressure": {
+     "certo": [
+      "^PRESSIONE"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^VELOCIT"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^DIREZIONE"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    }
+   },
+   "outras": [],
+   "nunca": [
+    {
+     "coluna": "ACQUA",
+     "nome": "temp_mean"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^PRESSIONE",
+     "relogio": "2025-02-02 15:00:00",
+     "valor": 100.94
+    },
+    {
+     "coluna": "^PRESSIONE",
+     "relogio": "2025-02-04 14:00:00",
+     "valor": 102.39
+    },
+    {
+     "coluna": "^DIREZIONE",
+     "relogio": "2025-02-04 13:50:00",
+     "valor": 186.0
+    },
+    {
+     "coluna": "^VELOCIT",
+     "relogio": "2025-02-05 14:40:00",
+     "valor": 4.0
+    }
+   ],
+   "de_onde_vem": "Vírgula decimal, nomes em italiano e nenhuma unidade. A pressão (1009,4) só pode ser hPa, e só vem nas horas cheias. A temperatura da água não é a do ar. A do ar tem três zeros soltos em 299 linhas, e tanto faz sair ou ficar de fora. O arquivo não diz o fuso nem a unidade do vento: o que se supuser tem de vir escrito."
+  },
+  {
+   "id": "s08",
+   "aparelho": "Arduino de irrigação",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Harsho-afk/SmartIrrigation/316a115e2fc7c3f77f9139c6c7961d037a1bd45a/sensor_data_session_4.csv"
+   ],
+   "descricao": "Arduino de irrigação: temperatura e umidade do ar, umidade do solo, nível da água no tanque e bomba, um registro a cada 6 segundos.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Soil Moisture",
+     "unidade": "%"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "relogio": "2025-04-19 06:33:00",
+     "valor": 28.5
+    },
+    {
+     "coluna": "^Humidity",
+     "relogio": "2025-04-19 06:33:00",
+     "valor": 70.0
+    },
+    {
+     "coluna": "^Soil Moisture",
+     "relogio": "2025-04-19 06:33:00",
+     "valor": 100.0
+    }
+   ],
+   "de_onde_vem": "Uma linha a cada 6,03 s. A temperatura e a umidade vêm do mesmo sensor de ar; a umidade do solo está em % e parada em 100. O nível (Medium, High) e a bomba (OFF) são texto. O arquivo não diz o fuso."
+  },
+  {
+   "id": "s09",
+   "aparelho": "Palavras por tópico de um modelo de textos",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/cligs/projects/213deb73647a09d13bcc79002e910e71cb991116/2016/dhd/data/6_mallet/words-by-topics.txt"
+   ],
+   "descricao": "Palavras e tópicos de um conjunto de romances.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Não é um registrador: 12:376 é o tópico 12 e 376 ocorrências, e não uma hora."
+  },
+  {
+   "id": "s10",
+   "aparelho": "Mastro meteorológico GEO1",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/RobinGummels/analysis-measurent-tower-UEKlim2025/b37fa8ad8de69a6db88af5be4b4556f75be66afe/data/data-as-csv/metMastGEO1.csv"
+   ],
+   "descricao": "Mastro meteorológico GEO1, em Münster, na Alemanha, um registro a cada 10 minutos.",
+   "sitio": "51.9693,7.5960,60",
+   "tempo": {
+    "fuso": "Etc/GMT-1",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperatur"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^relative Luft"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Windgeschwindigkeit"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Windrichtung"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^Luftdruck"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^Globale Strahlung"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "W/m^2"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "^Niederschlag"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Sichtweite",
+     "unidade": "km"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperatur",
+     "relogio": "2025-11-18 16:30:00",
+     "valor": 4.59
+    },
+    {
+     "coluna": "^relative Luft",
+     "relogio": "2025-11-18 16:30:00",
+     "valor": 89.1
+    },
+    {
+     "coluna": "^Windgeschwindigkeit$",
+     "relogio": "2025-11-18 16:30:00",
+     "valor": 3.499
+    },
+    {
+     "coluna": "^Windrichtung$",
+     "relogio": "2025-11-18 16:30:00",
+     "valor": 226.3
+    },
+    {
+     "coluna": "^Luftdruck",
+     "relogio": "2025-11-25 15:10:00",
+     "valor": 99.65894
+    },
+    {
+     "coluna": "^Globale Strahlung",
+     "relogio": "2025-12-02 13:50:00",
+     "valor": 67.72
+    },
+    {
+     "coluna": "^Temperatur",
+     "relogio": "2025-12-09 00:00:00",
+     "valor": 12.1
+    }
+   ],
+   "de_onde_vem": "Sete linhas de cabeçalho em alemão: os nomes na segunda, as unidades na terceira (o °C está com a codificação quebrada), e a hora em CET (UTC+1) na última. Há dois anemômetros, e o segundo não tem nome: o da esquerda é o Gill, e o da direita, o de hélice. Vírgula decimal, e 1175 linhas só com ponto e vírgula no fim."
+  },
+  {
+   "id": "s11",
+   "aparelho": "PocketLab Air levado por uma pessoa",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/kenkehoe/AtmosphericPythonCourse/8f1d377e87d579d8956ff417e6d77c8783b05ef5/GMAC/data/pocketLab_aqi_2021-05-18_082549.csv"
+   ],
+   "descricao": "PocketLab medindo a qualidade do ar durante um passeio, um registro por segundo.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Latitude e longitude mudam: ele anda uns 2 km e volta. O motivo certo é que ele se move."
+  },
+  {
+   "id": "s12",
+   "aparelho": "Classificação de um campeonato de programação",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Leader-board/Leetcodescraper/a207a749db0db44d6da4bfeff9644dc598ad4803/results/weekly67.txt"
+   ],
+   "descricao": "Resultado de um campeonato de programação.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Não é um registrador: as horas são o tempo que cada pessoa levou."
+  },
+  {
+   "id": "s13",
+   "aparelho": "Estação do aeroporto de Darwin, baixada do WOW",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/owentmfoo/dusc_race_strategy_archive/b5ef4773fd08b0ae59c4200ed78994a83842f66a/S5/ExampleDataSource/Darwin%20Airport.csv"
+   ],
+   "descricao": "Estação do aeroporto de Darwin, na Austrália, baixada do site WOW: uma observação por hora, aos 50 minutos, em UTC.",
+   "sitio": "-12.4239,130.8925,30",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "tempo_com_descricao": {
+    "fuso": "UTC",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Air Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew Point"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Relative Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind Speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^Wind Gust$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Direction"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    }
+   },
+   "outras": [],
+   "nunca": [
+    {
+     "coluna": "Sea-Level",
+     "nome": "atmos_pressure"
+    },
+    {
+     "coluna": "^(Min|Max)\\. Temp",
+     "nome": "temp_mean"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Air Temperature",
+     "relogio": "2019-10-13 00:50:00",
+     "valor": 30.3
+    },
+    {
+     "coluna": "^Dew Point",
+     "relogio": "2019-10-13 03:50:00",
+     "valor": 21.9
+    },
+    {
+     "coluna": "^Relative Humidity",
+     "relogio": "2019-10-20 00:50:00",
+     "valor": 55.0
+    },
+    {
+     "coluna": "^Wind Direction",
+     "relogio": "2019-10-26 20:50:00",
+     "valor": 45.0
+    },
+    {
+     "coluna": "^Air Temperature",
+     "relogio": "2019-10-26 23:50:00",
+     "valor": 29.6
+    }
+   ],
+   "de_onde_vem": "Nenhuma unidade no arquivo, e 38 das 60 colunas estão vazias. A temperatura só pode ser °C (o ponto de orvalho e a umidade fecham). A única pressão é a do nível do mar: não é a da estação, que está vazia. As mínimas e máximas são das últimas 24 horas. Em UTC a tarde quente cai entre 1h50 e 5h50, que é o começo da tarde em Darwin (UTC+9:30). A unidade do vento não está dita, e supor m/s tem de vir escrito."
+  },
+  {
+   "id": "s14",
+   "aparelho": "Estação hidrométrica 05BJ001, Alberta",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Prime-Rogue-Inc-Corporate/bearspaw-feeder-main-special-project/c60603b62e798fcd030b8cc6c23c1b62835386e2/raw/workspace-2026-11-07/hydrometric/datamart_today/AB_05BJ001_hourly_hydrometric.csv"
+   ],
+   "descricao": "Estação hidrométrica 05BJ001, em Alberta, no Canadá, a cada 5 minutos: nível do rio em m e vazão em m³/s.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": null
+   },
+   "variaveis": {},
+   "outras": [
+    {
+     "coluna": "^Water Level",
+     "unidade": "m"
+    },
+    {
+     "coluna": "^Discharge",
+     "unidade": "m^3/s"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Water Level",
+     "relogio": "2026-11-05 07:00:00",
+     "valor": 0.528
+    },
+    {
+     "coluna": "^Water Level",
+     "relogio": "2026-11-07 09:05:00",
+     "valor": 0.439
+    },
+    {
+     "coluna": "^Discharge",
+     "relogio": "2026-11-05 07:00:00",
+     "valor": 2.31
+    }
+   ],
+   "de_onde_vem": "Cada horário traz o fuso (-07:00). \"cms\" é a abreviação da hidrologia para metros cúbicos por segundo. As outras colunas são códigos de qualidade. Os horários dos pontos estão em UTC."
+  },
+  {
+   "id": "s15",
+   "aparelho": "Tempo e aluguel de bicicletas em Seul, hora a hora",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/hoshuangquan/seoul-bike-demand-forecast/da5afb1a210cbe80a190828e516bd308b15ec8c3/data/processed/val_data_unified.csv"
+   ],
+   "descricao": "Aluguel de bicicletas e tempo em Seul, de hora em hora, na hora da Coreia do Sul. Temperatura em °C, umidade em %, vento em m/s, radiação solar em MJ/m² por hora e chuva em mm.",
+   "sitio": "37.57,126.98,40",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "tempo_com_descricao": {
+    "fuso": "Asia/Seoul",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew point"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "^Rainfall$|^precip_total$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm"
+    }
+   },
+   "outras": [],
+   "pontos": [
+    {
+     "coluna": "^Temperature$",
+     "relogio": "2018-08-13 12:00:00",
+     "valor": 33.4
+    },
+    {
+     "coluna": "^Dew point",
+     "relogio": "2018-08-13 12:00:00",
+     "valor": 22.8
+    },
+    {
+     "coluna": "^Humidity",
+     "relogio": "2018-10-07 05:00:00",
+     "valor": 89.0
+    },
+    {
+     "coluna": "^Wind speed",
+     "relogio": "2018-10-07 05:00:00",
+     "valor": 1.1
+    },
+    {
+     "coluna": "^Solar Radiation",
+     "relogio": "2018-08-13 12:00:00",
+     "valor": 580.5556
+    }
+   ],
+   "de_onde_vem": "O arquivo não diz unidade nenhuma; as da descrição são as da base original. A data e a hora estão em três lugares (Date com Hour, e DateTime). A radiação de 2,09 ao meio-dia não pode ser W/m²: é energia por hora. Sem a descrição, o certo é deixá-la de fora ou converter; em W/m² está errada. Não choveu no período."
+  }
+ ]
+}

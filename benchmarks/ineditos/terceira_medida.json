@@ -1,0 +1,118 @@
+{
+ "agente": "e63ecd2ec4d8bdc9866c0f15b424521309b1b463",
+ "semente": 20261224,
+ "criterios": "'' se o arquivo serve, ou por que não. São contas que não olham como ele está escrito: o tamanho, se é quase só número, se as linhas têm hora e se\no começo fala de alguma medida.",
+ "arquivos": [
+  {
+   "id": "s01",
+   "busca": "Windrichtung Luftdruck \"16:05\" extension:csv",
+   "url": "https://raw.githubusercontent.com/davidoesch/shiptracker/e1c7a35a2ea17def403ccd048e034755518fb6f6/ais_position_reports.csv",
+   "bytes": 207591,
+   "sha256": "4c6ce2e141e9f213d446b7125baeeb9f6583802032d7c2931e821fa5843b9864"
+  },
+  {
+   "id": "s02",
+   "busca": "\"solar radiation\" \"wind direction\" \"06:20\" extension:csv",
+   "url": "https://raw.githubusercontent.com/jaredhanson11/mit-energy-model/c624a7a52deede5e1e5d125734c432f1651b388a/server/hobolink/HobolinkToEPW/config/RadiationSplit/Weather_File_2017_10_04_18_46_22_EDT_1.csv",
+   "bytes": 24048,
+   "sha256": "a0f5130a41dda65ea9092bdfdd743871aafea8f2ba7d73f38bbfb268a91d96e4"
+  },
+  {
+   "id": "s03",
+   "busca": "gust ozone \"22:45\" extension:csv",
+   "url": "https://raw.githubusercontent.com/tallurujahnavi/AtmoSync-Micro-Climate-Arbitrage-Analytics/c6b0638430608460df7c6eff0e5944c608f76487/data/raw/GlobalWeatherRepository.csv",
+   "bytes": 50669,
+   "sha256": "0961c1be59c6a33f5c595fe6127ce6479c99a569740e4c7aa0242aea611ac702"
+  },
+  {
+   "id": "s04",
+   "busca": "\"wind direction\" visibility \"19:50\" extension:csv",
+   "url": "https://raw.githubusercontent.com/xiaofengchen66/TrafficForecasting/e8c89aa551eae70c27de5ce1907a0f2b7152761b/data/speed_data/2023-03-04.csv",
+   "bytes": 18686,
+   "sha256": "5f9eccbddc8695ee54bf0b4351fd1d8ba83b6651519d2b1a995fd1ac8b3ad1b0"
+  },
+  {
+   "id": "s05",
+   "busca": "température humidité \"00:50\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Waziup/Waziup-Osirris_irrigation_prediction_notebooks/3411ea8a29eba6185e551337e89e3de9f8bccfd0/df_lag_my.csv",
+   "bytes": 229830,
+   "sha256": "5983ae42753965c2d9a3915026af0f8fe6ae7a5ee1c2994936ed89148c78e328"
+  },
+  {
+   "id": "s06",
+   "busca": "température pluie \"04:10\" extension:csv",
+   "url": "https://raw.githubusercontent.com/CamilleLV/Projet_MSPR_5/764b20147c1f4307312e13246d5db163f3a2fe35/Ville_Meteo.csv",
+   "bytes": 66370,
+   "sha256": "a2810736356f4be0d027646873adb94ad85642072d0562107c2e25512c5658aa"
+  },
+  {
+   "id": "s07",
+   "busca": "temperatura vento \"11:00\" extension:csv",
+   "url": "https://raw.githubusercontent.com/giusepperuggier0/ExpriviaStageRepo/3b46e1aa4f36b2f8cd278f3f6ea1f40ed4910811/Python/Analisi_livello_marino_tirreno/CAGLIARI_72.csv",
+   "bytes": 10930,
+   "sha256": "1f56ca5172af0f31e7c7bb1afc7f77c535232c76cc63d583cdfdcb9289f53c36"
+  },
+  {
+   "id": "s08",
+   "busca": "\"water level\" \"soil moisture\" \"06:15\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Harsho-afk/SmartIrrigation/316a115e2fc7c3f77f9139c6c7961d037a1bd45a/sensor_data_session_4.csv",
+   "bytes": 337967,
+   "sha256": "483ca8d5101472deb4d81a3f381dfdd94e789d45b864e12f10fbb85026bf0df3"
+  },
+  {
+   "id": "s09",
+   "busca": "precipitación presión \"10:15\" extension:txt",
+   "url": "https://raw.githubusercontent.com/cligs/projects/213deb73647a09d13bcc79002e910e71cb991116/2016/dhd/data/6_mallet/words-by-topics.txt",
+   "bytes": 343747,
+   "sha256": "b50148644bdfa3e3e12fab047a24f0b2a5c338a6c5f6128b0326d8903f464e09"
+  },
+  {
+   "id": "s10",
+   "busca": "Luftdruck Windgeschwindigkeit \"08:10\" extension:csv",
+   "url": "https://raw.githubusercontent.com/RobinGummels/analysis-measurent-tower-UEKlim2025/b37fa8ad8de69a6db88af5be4b4556f75be66afe/data/data-as-csv/metMastGEO1.csv",
+   "bytes": 196746,
+   "sha256": "3dbe598da21aa2ded29876920028473bbbccd5f457d10f2ab0984ecf85f9b563"
+  },
+  {
+   "id": "s11",
+   "busca": "ozone \"light intensity\" \"07:10\" extension:csv",
+   "url": "https://raw.githubusercontent.com/kenkehoe/AtmosphericPythonCourse/8f1d377e87d579d8956ff417e6d77c8783b05ef5/GMAC/data/pocketLab_aqi_2021-05-18_082549.csv",
+   "bytes": 170861,
+   "sha256": "00c0f91f9386ad74304bd9510b71c270cef3c2677651a18074c2b5175a91daff"
+  },
+  {
+   "id": "s12",
+   "busca": "rain NO2 \"17:05\" extension:txt",
+   "url": "https://raw.githubusercontent.com/Leader-board/Leetcodescraper/a207a749db0db44d6da4bfeff9644dc598ad4803/results/weekly67.txt",
+   "bytes": 157538,
+   "sha256": "48d75a540105b76eb8d17065ec7bc5991f79b123ec526d1e24c78fa44f95efdb"
+  },
+  {
+   "id": "s13",
+   "busca": "PAR \"snow depth\" \"20:50\" extension:csv",
+   "url": "https://raw.githubusercontent.com/owentmfoo/dusc_race_strategy_archive/b5ef4773fd08b0ae59c4200ed78994a83842f66a/S5/ExampleDataSource/Darwin Airport.csv",
+   "bytes": 60579,
+   "sha256": "6f674aa5ebd162da5472ff8478ad0406a01e0b10a4a516ebf4b9965873c36fd1"
+  },
+  {
+   "id": "s14",
+   "busca": "discharge \"water level\" \"05:50\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Prime-Rogue-Inc-Corporate/bearspaw-feeder-main-special-project/c60603b62e798fcd030b8cc6c23c1b62835386e2/raw/workspace-2026-11-07/hydrometric/datamart_today/AB_05BJ001_hourly_hydrometric.csv",
+   "bytes": 32632,
+   "sha256": "f13b547db6bcf965d80f1784bc41ea82fcc810855cf6d04cb7299e954fc0f93b"
+  },
+  {
+   "id": "s15",
+   "busca": "visibility \"solar radiation\" \"02:00\" extension:csv",
+   "url": "https://raw.githubusercontent.com/hoshuangquan/seoul-bike-demand-forecast/da5afb1a210cbe80a190828e516bd308b15ec8c3/data/processed/val_data_unified.csv",
+   "bytes": 228003,
+   "sha256": "4e1a6f379f6ccb07ad186b7a343501f295f6aeeaea536e1d44990a4c9590e883"
+  }
+ ],
+ "descartados": {
+  "menos de 60 linhas": 12,
+  "poucas linhas com hora": 4,
+  "tamanho": 4,
+  "tem mais texto que número": 284
+ }
+}

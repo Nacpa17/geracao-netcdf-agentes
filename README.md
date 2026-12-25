@@ -202,7 +202,13 @@ Modelos aceitos (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<modelo>[@url]
 
 **Outro arquivo ou formato de um tipo de aparelho que já tem física validada (hoje, o RD-80):** basta o `geracao_netcdf.novo`, com os arquivos, uma descrição (separador, fuso, horário de início ou de fim, o que souber) e 2 ou 3 valores conhecidos para os pontos de controle. Se a conferência aprovar, a `ficha.json` serve para todos os arquivos seguintes daquele aparelho.
 
-**Tipo de aparelho novo:** a física vem antes, porque é ela que garante os números.
+**Aparelho novo que grava uma tabela no tempo (estação, pluviômetro, gás, aerossol):** o `aparelho-novo`, com os arquivos e uma ou duas frases. Ele acha a tabela, o relógio, as unidades e o que é cada coluna, escreve o que supôs no alto do relatório e recusa, dizendo por quê, o que não é uma série no tempo ([como funciona](docs/atto.md#aparelho-novo-pelo-agente), [quanto acerta no que nunca viu](benchmarks/ineditos/README.md)).
+
+```bash
+aparelho-novo --nome estacao_x --entrada dados/*.csv --saida novo --descricao "Relógio em UTC; o horário marca o fim do intervalo" --sitio -2.18,-59.02,60
+```
+
+**Aparelho com física própria (outro disdrômetro, um radar):** a física vem antes, porque é ela que garante os números.
 
 1. **Material**: 1 a 3 arquivos brutos, a descrição do formato, o manual com as fórmulas e 2 a 6 valores conhecidos para os pontos de controle.
 2. **Molde**: gere o esquema a partir de um NetCDF ou do DOD da ARM do mesmo tipo de aparelho e revise a lista `_revisar`.
