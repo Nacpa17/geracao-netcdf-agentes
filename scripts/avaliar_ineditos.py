@@ -76,7 +76,7 @@ def conferir_ponto(ponto: dict, ficha: dict, leitura: dict, pasta: Path) -> str 
     quando = ponto.get("utc") or ponto["relogio"]     # com "utc" o arquivo diz o instante, e tanto faz por qual das colunas ele foi lido
     hora = pd.Timestamp(quando).tz_localize("UTC" if "utc" in ponto else fuso).tz_convert("UTC").tz_localize(None)
     x = valores(pasta, nome)
-    perto = x[(x.index > hora - 2 * passo) & (x.index <= hora + pd.Timedelta(1, "s"))].dropna()
+    perto = x[(x.index > hora - 2 * passo) & (x.index <= hora + passo / 2)].dropna()      # 13:46:53 fica no passo mais perto, o das 13:47
     if ponto["valor"] is None:                        # só um código de falta: nada parecido com ele pode sair
         return f"{nome} em {quando}: o código de falta saiu como medida ({ponto['codigo']})" if len(perto) and (np.abs(perto - ponto["codigo"]) <= 1e-2 * abs(ponto["codigo"])).any() else None
     if len(perto) and (np.abs(perto - ponto["valor"]) <= 1e-3 * abs(ponto["valor"]) + 1e-4).any():

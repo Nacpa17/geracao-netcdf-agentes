@@ -76,3 +76,16 @@ Para este gabarito a conferência ganhou três coisas, também antes de rodar: o
 | **errado em silêncio** | 3: a sonda de um lago lida como estação, um código de falta de -17,8 °C que passou, e uma estação inteira com as datas em 2020 |
 
 As correções da terceira medida não mudaram o número: 4 de 15 antes, 3 de 15 depois. Cada arquivo sorteado traz um jeito novo de escrever, e consertar um de cada vez não faz o seguinte dar certo. Um vocabulário não chega: é a conclusão das quatro medidas.
+
+## 5ª medida: outra ideia, e não outro remendo
+
+A quarta medida mudou o agente no princípio, e não nos casos. Antes ele entregava tudo o que parecia dar, e supunha o que faltava. Agora, na dúvida, ele não entrega aquela medida, e pergunta:
+
+1. Uma palavra que ele não conhece no nome de uma coluna não é mais ignorada. A coluna sai com o nome e a unidade do arquivo, e o relatório pergunta o que ela é.
+2. Uma unidade que o arquivo não diz, e que os números não provam, não é mais suposta. A medida fica de fora, com a pergunta. Ficam duas exceções, escritas no alto do relatório: °C, para uma temperatura que pode ser °C, e % para a umidade.
+3. A data e a hora lidas são conferidas contra a própria linha, algarismo por algarismo, e uma coluna de hora que ele não soube ler não é esquecida.
+4. Nas linhas em que um sensor dá um valor impossível, o valor dos outros que só aparece ali também é tirado.
+
+As regras são as da terceira e da quarta, escritas antes do sorteio: agente congelado num commit, semente 20261230, quinze arquivos, gabarito gravado antes de rodar, uma rodada só. Muda o que se olha primeiro: quantos saem com alguma coisa errada. Um arquivo incompleto com a pergunta certa se resolve respondendo; um valor errado, não.
+
+Por isso há uma segunda conta. Depois da rodada, cada pergunta do relatório é respondida uma vez, na descrição, com o que está no gabarito, como faria quem usa o aparelho, e o caso roda de novo. O que o gabarito não sabe fica sem resposta. As duas contas saem separadas.

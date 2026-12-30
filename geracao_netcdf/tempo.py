@@ -34,14 +34,21 @@ ESPECIAIS = ("ISO8601", "unix", "unix_ms", "unix_us", "unix_ns", "excel", "matla
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}([.,]\d+)?)?\s?(Z|[+-]\d{2}(:?\d{2})?)?$")
 MESES = {"jan": "jan", "ene": "jan", "fev": "feb", "feb": "feb", "mar": "mar", "abr": "apr", "apr": "apr", "mai": "may",
          "may": "may", "jun": "jun", "jul": "jul", "ago": "aug", "aug": "aug", "set": "sep", "sep": "sep", "out": "oct",
-         "oct": "oct", "nov": "nov", "dez": "dec", "dec": "dec", "dic": "dec"}
-UM_MES = re.compile(r"(?<![a-z])(" + "|".join(MESES) + r")[a-zç]*\.?(?![a-z])", re.I)
+         "oct": "oct", "nov": "nov", "dez": "dec", "dec": "dec", "dic": "dec",
+         "fév": "feb", "avr": "apr", "juin": "jun", "juil": "jul", "aoû": "aug", "aou": "aug", "déc": "dec", "mär": "mar", "mae": "mar", "okt": "oct",
+         "gen": "jan", "mag": "may", "giu": "jun", "lug": "jul", "ott": "oct"}
+UM_MES = re.compile(r"(?<![a-z])(" + "|".join(MESES) + r")[a-zçéûä]*\.?(?![a-z])", re.I)
 EM_UTC = re.compile(r"(?:UTC|GMT|Z)$")
+DESVIO = re.compile(r"(\s?)[+-]\d{2}:?\d{2}$")          # "07:35:00 -0300": o fuso escrito em cada horário
 DATAS = ["%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d", "%d.%m.%Y", "%m.%d.%Y", "%d-%m-%Y", "%m-%d-%Y", "%Y%m%d", "%Y%j",
          "%Y-%j", "%Y/%j", "%d/%m/%y", "%m/%d/%y", "%y/%m/%d", "%d.%m.%y", "%d-%m-%y", "%m-%d-%y", "%y-%m-%d", "%y%m%d",
          "%Y.%m.%d", "%d%m%Y", "%m%d%Y", "%d%m%y", "%m%d%y", "%y%j", "%d:%m:%Y",
          "%d-%b-%Y", "%d %b %Y", "%d/%b/%Y", "%b %d %Y", "%b %d, %Y", "%d-%b-%y", "%d/%b/%y", "%d%b%Y", "%b-%d-%Y", "%Y-%b-%d"]
-HORAS = ["%H:%M:%S", "%H:%M", "%H:%M:%S.%f", "%H%M%S", "%H%M", "%I:%M:%S %p", "%I:%M %p", "%Hh%M", "%Hh%Mm%Ss", "%H.%M", "%H.%M.%S"]
+# e todas as outras ordens com todos os separadores, para nenhuma ficar esquecida: 03.16.26, 2023:07:25, 16.mar.2026
+DATAS += [d for o in ("%Y{0}%m{0}%d", "%d{0}%m{0}%Y", "%m{0}%d{0}%Y", "%d{0}%m{0}%y", "%m{0}%d{0}%y", "%y{0}%m{0}%d", "%d{0}%b{0}%Y", "%b{0}%d{0}%Y", "%Y{0}%b{0}%d", "%d{0}%b{0}%y", "%b{0}%d{0}%y")
+          for x in "-/._:" if (d := o.format(x)) not in DATAS] + ["%Y %b %d", "%d %b %y", "%b %d %y", "%b %d, %y", "%d. %b %Y"]
+HORAS = ["%H:%M:%S", "%H:%M", "%H:%M:%S.%f", "%H%M%S", "%H%M", "%I:%M:%S %p", "%I:%M %p", "%Hh%M", "%Hh%Mm%Ss", "%H.%M", "%H.%M.%S",
+         "%H:%M:%S,%f", "%H:%M:%S:%f", "%H-%M-%S", "%H_%M_%S", "%I:%M:%S.%f %p", "%I.%M.%S %p", "%I.%M %p", "%I %p", "%Hh%Mm", "%Hh"]
 MINUTOS = ["%M:%S:%f", "%M:%S.%f", "%M:%S"]
 MAX_TABELAS = 40
 
@@ -123,16 +130,18 @@ def ler_texto(texto: pd.Series, formato: str) -> tuple[pd.DatetimeIndex, bool]:
     if baixo == "matlab":
         return _numero_de_serie(texto, 719529.0), False
     if f.upper() == "ISO8601":
-        t = pd.to_datetime(texto, format="ISO8601", utc=True)
+        t = pd.to_datetime(texto.str.replace(",", ".", regex=False), format="ISO8601", utc=True)
         # se o texto já diz o fuso, não reaplicar o da ficha
         ja = bool(texto.str.contains(r"(?:Z|[+-]\d{2}(?::?\d{2})?)$", regex=True).all())
         return pd.DatetimeIndex(t).tz_localize(None) if t.dt.tz is None else pd.DatetimeIndex(t).tz_convert("UTC").tz_localize(None), ja
     if "%b" in f or "%B" in f:
         f = f.replace("%B", "%b")
-        texto = texto.str.replace(r"(?i)\s+d[eo]\s+", " ", regex=True).str.replace(UM_MES, lambda m: MESES[m[1].lower()], regex=True)
+        texto = texto.str.replace(r"(?i)\s+d[eo]\s+", " ", regex=True).str.replace(UM_MES, lambda m: MESES[m[1].lower()] + ("." if "%b." in f and m[0].endswith(".") else ""), regex=True)
     if "%p" in f:                                     # "1:00a", "1:00 p.m." e "1:00PM" são "1:00 AM" e "1:00 PM"
         f = re.sub(r"\s*%p", " %p", f)
         texto = texto.str.replace(r"\s*([AaPp])\.?\s?(?:[Mm]\.?)?$", lambda m: f" {m[1].upper()}M", regex=True)
+    if f.endswith("%z"):
+        return pd.DatetimeIndex(pd.to_datetime(texto, format=f, utc=True)).tz_localize(None), True
     return pd.DatetimeIndex(pd.to_datetime(texto, format=f)), bool(EM_UTC.search(f))
 
 
@@ -280,12 +289,12 @@ def _plausivel(t: pd.DatetimeIndex, limite: pd.Timestamp) -> bool:
 def _parece_tempo(s: pd.Series) -> bool:
     a = s.head(40)
     return bool((a.str.len() >= 4).all() and a.str.fullmatch(
-        r"[\d:/.,\-TZ+ h]+(?: ?[AaPp]\.?(?:[Mm]\.?)?)?(?: ?[A-Z]{1,4})?|(?i:.*(?:" + "|".join(MESES) + r")[a-zç]*.*)").all())
+        r"[\d:/.,\-_TZ+ h]+(?: ?[AaPp]\.?(?:[Mm]\.?)?)?(?: ?[A-Z]{1,4})?|(?i:.*(?:" + "|".join(MESES) + r")[a-zç]*.*)").all())
 
 
 UM_CAMPO = {"%Y": r"\d{4}", "%y": r"\d{2}", "%m": r"(?:0?[1-9]|1[0-2])", "%d": r"(?:0?[1-9]|[12]\d|3[01])", "%j": r"\d{1,3}",
             "%H": r"(?:[01]?\d|2[0-4])", "%I": r"(?:0?[1-9]|1[0-2])", "%M": r"[0-5]?\d", "%S": r"[0-5]?\d", "%f": r"\d{1,9}",
-            "%p": r"[AaPp]\.?(?:[Mm]\.?)?", "%b": r"[A-Za-zÇç]{3,}\.?"}
+            "%p": r"[AaPp]\.?(?:[Mm]\.?)?", "%b": r"[A-Za-zÇçäûéôÄ]{3,}\.?", "%z": r"[+-]\d{2}:?\d{2}"}
 
 
 @lru_cache(maxsize=None)
@@ -334,8 +343,11 @@ def _que_comecam(x: str) -> list[str]:
 
 
 def _sufixo(s: pd.Series) -> str:
-    """O que se repete depois da hora e não é número: ' UTC', ' BRT'."""
-    fins = s.head(40).str.extract(r"\d(\s?[A-Z]{3,4})$")[0]
+    """O que se repete depois da hora: ' UTC', ' BRT', ou o fuso em cada horário, ' -0300', que o strftime chama de %z."""
+    a = s.head(40)
+    if a.str.contains(r"\d:\d{2}(?::\d{2}(?:[.,]\d+)?)?\s?[+-]\d{2}:?\d{2}$", regex=True).all():
+        return DESVIO.search(a.iloc[0])[1] + "%z"
+    fins = a.str.extract(r"\d(\s?[A-Z]{3,4})$")[0]
     return fins.iloc[0] if fins.notna().all() and fins.nunique() == 1 and fins.iloc[0].strip() not in ("AM", "PM") else ""
 
 
@@ -572,6 +584,8 @@ def _candidatos(tabelas: list[Tabela], nomes: list[str]):
         for d in _que_comecam(s.iat[0]):
             for h in (*HORAS, "%H"):
                 for sep in (" ", "T", "", "_", "-", "  ", " / ", ", ", " - ", ":"):
+                    if not sep and not SO_DIGITOS.fullmatch(d):
+                        continue                      # 07/25/2023 é o dia, e não 25/07/20 às 23 h
                     f = f"{d}{sep}{h}{fim}"
                     if _le(s, f):
                         yield [j], f, False, None
@@ -582,8 +596,8 @@ def _candidatos(tabelas: list[Tabela], nomes: list[str]):
     datas = [(j, d) for j in pares for d in DATAS if _le(df[j], d)]
     horas = []
     for j in pares:
-        fim = _sufixo(df[j])                          # "0100 UTC"
-        so_hora_ = df[j].str.slice(stop=-len(fim)) if fim else df[j]
+        fim = _sufixo(df[j])                          # "0100 UTC", "07:35:00 -0300"
+        so_hora_ = df[j].str.replace(DESVIO, "", regex=True) if fim.endswith("%z") else df[j].str.slice(stop=-len(fim)) if fim else df[j]
         horas += [(j, h + fim) for h in HORAS if (not SO_DIGITOS.fullmatch(h) or _hora_compacta(so_hora_, h)) and _le(df[j], h + fim)]
     for jd, d in datas:
         for jh, h in horas:
@@ -740,6 +754,27 @@ def descobrir(tabelas: list[Tabela], nomes: list[str], preferido: str | None = N
                       "supus o primeiro: confira")
     bons[0].obs = motivo
     return bons + resto
+
+
+def algarismos_batem(a: Achado, tab: Tabela) -> bool:
+    """A prova da leitura: o ano, o mês, o dia, a hora e o minuto lidos têm de estar escritos na linha, cada um inteiro. Uma leitura que parte 2023 em
+    "20" e "23 horas" anda sem saltos, e está errada. Datas coladas, números de série e a data que vem de fora da linha não têm esta prova."""
+    if a.base or a.faixa or a.formato in (*UNIX, "excel", "matlab") or re.search(r"%j|%[HI]%M|%M%S|%[mdyY]%[mdyY]", a.formato) or not len(tab.dados):
+        return True
+    linhas = np.unique(np.linspace(0, len(tab.dados) - 1, 40).astype(int))
+    df = tab.dados.iloc[linhas]
+    h = horarios([df[c] for c in a.colunas], {"formato": a.formato}, tab.nome, tab.cabecalho)
+    vira = juntar([df[c] for c in a.colunas], a.formato)[1]                    # as linhas das 24:00, que são as 00:00 do dia seguinte
+    for k, t in enumerate(h.inicio):
+        texto = " ".join(str(df[c].iloc[k]) for c in a.colunas).strip()
+        if m := re.search(r"([+-])(\d{2}):?(\d{2})$", texto) if h.ja_utc and re.search(r"\d:\d{2}", texto) else None:
+            t, texto = t + (1 if m[1] == "+" else -1) * pd.Timedelta(int(m[2]) * 60 + int(m[3]), "min"), texto[:m.start()]
+        numeros, meia_noite = {int(g) for g in re.findall(r"\d+", texto)}, bool(vira[k])
+        dia = t - pd.Timedelta(1, "D") if meia_noite else t
+        if not ({dia.year, dia.year % 100} & numeros and dia.day in numeros and (dia.month in numeros or UM_MES.search(texto))
+                and (t.hour in numeros or meia_noite or (t.hour - 1) % 12 + 1 in numeros or a.formato == "ISO8601" and t.hour == 0) and (t.minute in numeros or t.minute == 0)):
+            return False
+    return True
 
 
 def _da_data(a: Achado) -> str:

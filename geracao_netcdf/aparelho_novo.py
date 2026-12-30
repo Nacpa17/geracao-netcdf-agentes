@@ -203,16 +203,23 @@ def _ler_a_tabela(arquivos: list[Path], amostra: Path, nome: str, descricao: str
             posicoes.add(outra.linha_dos_nomes)
     dito = DE.ler(descricao, nome)
     achados = T.descobrir(tabelas, tab.nomes, ordem=dito.get("ordem"), passo_maximo=86400) or T.descobrir_sem_passo(tabelas, tab.nomes, dito.get("ordem"))
+    achados = [a for a in achados if T.algarismos_batem(a, tabelas[0])]
     if not achados:
         raise R.NaoServe(R.sem_horario(tab, linhas))
     achados = _o_que_diz_utc(achados, tab.nomes)
     if notas and notas[-1].startswith("nomes das colunas: os que você deu") and (fora := R.tempo_fora_do_lugar(tab.nomes, achados[0].colunas)):
         raise R.NaoServe(f"os nomes das colunas não casam com o arquivo: {fora}. Confira a lista")
+    if esquecida := R.hora_esquecida(tab, achados[0].colunas, achados[0].formato):
+        raise R.NaoServe(f"a coluna {esquecida[0]!r} traz a hora (como {esquecida[1]!r}), e não sei juntá-la com a data de {' e '.join(repr(tab.nomes[c]) for c in achados[0].colunas)}. Escreva a data e a hora num formato comum e tente de novo")
+    if not re.search(r"%M|^\D", achados[0].formato) and (k := pd.Series(achados[0].tempos).value_counts().median()) > 100:
+        raise R.NaoServe(f"{k:.0f} linhas têm o mesmo horário ({achados[0].tempos[0]:%d/%m/%Y %H:%M:%S}): a coluna {' e '.join(repr(tab.nomes[c]) for c in achados[0].colunas)} não traz a hora de cada uma")
     tempo = achados[0].ficha(tab.nomes)
     notas.append(f"horário em {' e '.join(tempo['colunas'])}, no formato {tempo['formato']!r}: "
                  + ("é a leitura em que o relógio anda sem saltos" if achados[0].passo and not achados[0].saltos else "é a leitura em que o relógio não anda para trás")
                  + (f" ({achados[0].obs})" if achados[0].obs else ""))
     cabecalho_ = [x for i, x in enumerate(tab.cabecalho) if i != tab.linha_dos_nomes]
+    rodape = next((k for k, x in enumerate(reversed(linhas[-80:])) if len(F.nomes_da_linha(x, F.SEPARADORES[tab.separador])) == tab.largura), 0)
+    cabecalho_ += linhas[len(linhas) - rodape:] if tab.largura > 1 else []       # a legenda também pode vir depois da tabela
     fuso, marca, pistas = deteccao.pistas_de_tempo(cabecalho_, tempo["colunas"], tempo["formato"], achados[0].ja_utc)
     notas += pistas
     cols = R.interpretar(tab.nomes, tab.unidades, set(achados[0].colunas), tab.processamento)
@@ -222,6 +229,9 @@ def _ler_a_tabela(arquivos: list[Path], amostra: Path, nome: str, descricao: str
     if fuso is None and (do_cabecalho := R.fuso_no_cabecalho(cabecalho_, pd.Series(achados[0].tempos))):
         fuso = do_cabecalho[0]
         notas.append(f"fuso: {fuso}, porque o cabeçalho escreve o horário de uma das pontas do arquivo com a sigla {do_cabecalho[1]}")
+    if fuso is None and (desvio := R.desvio_no_cabecalho(cabecalho_)):
+        fuso = desvio[0]
+        notas.append(f"fuso: {fuso}, porque o cabeçalho diz {desvio[1]!r}")
     if fuso is None and (ao_lado := R.fuso_ao_lado(cabecalho_, tempo["colunas"])):
         fuso = ao_lado[0]
         notas.append(f"fuso: {fuso}, porque o arquivo escreve {ao_lado[1]} ao lado do nome do horário")
@@ -306,14 +316,29 @@ def olhar_as_colunas(leitura: dict, arquivos: list[Path], amostra: Amostra | Non
 # a física de cada coluna
 # --------------------------------------------------------------------------
 
-def propor_fisica(nome: str, cab: dict, titulo: str = "", amostras: list[Amostra] = (), descricao: str = "") -> tuple[dict, list[str]]:
+_EXEMPLO_DE_UNIDADE = {"temp_mean": "temperatura em °F", "dew_point_mean": "ponto de orvalho em °F", "atmos_pressure": "pressão em hPa", "wspd_mean": "vento em km/h", "wspd_max": "rajada em km/h",
+                       "tbrg_precip_total": "chuva em mm", "precip_rate": "intensidade da chuva em mm/h", "down_short_hemisp": "radiação em MJ/m²"}
+_DITO_ASSIM = {"temp_mean": "a temperatura do ar", "dew_point_mean": "o ponto de orvalho", "rh_mean": "a umidade relativa do ar", "atmos_pressure": "a pressão do ar", "wspd_mean": "a velocidade do vento", "wspd_max": "a rajada do vento",
+               "wdir_mean": "a direção do vento", "tbrg_precip_total": "a chuva", "precip_rate": "a intensidade da chuva", "down_short_hemisp": "a radiação solar global", "down_short_diffuse_hemisp": "a radiação difusa", "short_direct_normal": "a radiação direta", "co2": "o CO2", "ch4": "o CH4", "h2o": "o vapor de água",
+               "equivalent_black_carbon": "o carbono negro", "electric_field": "o campo elétrico", "logger_volt": "a tensão da bateria"}
+
+
+def propor_fisica(nome: str, cab: dict, titulo: str = "", amostras: list[Amostra] = (), descricao: str = "", alt: float | None = None) -> tuple[dict, list[str]]:
     """A ficha da física: as medidas que se reconhecem, no nome e na unidade da ARM, e as outras colunas que têm unidade, com o nome e a
-    unidade do arquivo. `amostras`: o começo de alguns arquivos, para o que só os números dizem."""
+    unidade do arquivo. `amostras`: o começo de alguns arquivos, para o que só os números dizem. `alt`: a altitude do aparelho, se a disseram."""
     nomes, notas = cab.get("nomes", []), []
     unidades = [*cab.get("unidades", []), *[""] * len(nomes)][:len(nomes)]
     do_tempo = {j for j, n in enumerate(nomes) if n == "TIMESTAMP" or amostras and n not in amostras[0].texto}
     cols = [c for c in R.interpretar(nomes, unidades, do_tempo, cab.get("processamento", [])) if R._simples(c.limpo) not in IGNORAR]
     ditas = R.unidades_da_descricao(descricao)
+    for outra, medida in (("wspd_max", "wspd_mean"), ("dew_point_mean", "temp_mean")):          # "vento em km/h" vale para a rajada também
+        if medida in ditas:
+            ditas.setdefault(outra, ditas[medida])
+    for outra in ("down_short_diffuse_hemisp", "short_direct_normal"):
+        if "down_short_hemisp" in ditas:
+            ditas.setdefault(outra, ditas["down_short_hemisp"])
+    if ditas.get("tbrg_precip_total") in ("mm", "in"):
+        ditas.setdefault("precip_rate", ditas["tbrg_precip_total"] + "/hr")
     notas += R.da_legenda(cab.get("cabecalho", []), cols)
     if amostras and (com_unidade := R.unidade_numa_coluna(cols, amostras[0].texto, amostras[0].numeros)):
         notas.append("a unidade está numa coluna, igual em todas as linhas: " + ", ".join(f"{c.nome!r} em {c.unidade}" for c in com_unidade))
@@ -348,48 +373,61 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "", amostras: list[Amostra
         cols = [c for c in cols if c is evento]
     escolhidas, repetidas, resto = R.escolher(cols)
     variaveis: dict[str, dict] = {}
-    sem_unidade, supostas = [], []
+    sem_unidade, supostas, com_nome_estranho = [], [], []
     if evento:
         notas += _por_evento(variaveis, evento, cab, descricao)
         escolhidas, resto = {}, []
     pelo_orvalho = _unidade_pelo_orvalho(escolhidas, amostras)
-    for arm, c in escolhidas.items():
-        para, ln, sn, vmin, vmax = R.DAS_MEDIDAS[arm][1:6]
-        x = _numeros_da(c, amostras)
-        rumo = arm == "wdir_mean" and _e_rumo(c, amostras)
-        if x is not None and not rumo and (not len(x.dropna()) or R.so_falta(x, vmin, vmax) is not None):
-            vazias.append(c.nome)
-            continue
-        de, como = c.unidade, ""
-        if not de and arm in ditas:
-            de, como = ditas[arm], "da descrição"
-        elif not de:
-            de, como = R.unidade_pelo_valor(arm, x) if x is not None else (para, "suposta")
-        if pelo_orvalho and arm in ("temp_mean", "dew_point_mean") and de != pelo_orvalho and de in ("degC", "degF", None):
-            notas.append(f"{c.nome!r} está em {pelo_orvalho}{f', e não em {de}' if de else ''}: só assim a temperatura, a umidade e o ponto de orvalho fecham a conta")
-            de, como = pelo_orvalho, "pela conta do ponto de orvalho"
-        if de is None:
-            notas.append(f"{c.nome!r} parece {ln.lower()}, mas o arquivo não diz a unidade, e {como}: ficou de fora. Diga na descrição")
-            continue
-        v = {"coluna": c.nome, "de": de, "para": para, "long_name": ln, "valid_min": vmin, "valid_max": vmax}
-        if sn:
-            v["standard_name"] = sn
-        if rumo:
-            v["operacao"] = "rumo"
-        elif de in FF.ENERGIA:
-            v["operacao"] = "taxa"
-        if como == "suposta" and para not in ("%", "degree"):       # a umidade e a direção não têm outra unidade de uso
-            supostas.append(f"{arm} em {de}")
-            v["comment"] = f"The raw file does not give the unit of this column: {de} assumed."
-        elif como and como != "suposta":
-            notas.append(f"{c.nome!r}: unidade {de}, {como}")
-        if x is not None and (codigos := R.codigos_de_falta(x, vezes)):
-            v["ausentes"] = codigos
-        variaveis[arm] = v
-    # °F ou polegadas de mercúrio numa coluna: as outras também devem estar em unidades americanas, e supor m/s ou mm seria contradizer o arquivo
+    tentadas = []
+    for arm, primeira in escolhidas.items():
+        # se a melhor coluna da medida está vazia, ou não se sabe a unidade dela, vale a seguinte
+        candidatas = [primeira, *sorted((c for c in resto if c.arm == arm and c.estatistica not in ("minimo", "maximo", "desvio")), key=R._ordem)]
+        motivos = []
+        for c in candidatas:
+            para, ln, sn, vmin, vmax = R.DAS_MEDIDAS[arm][1:6]
+            x = _numeros_da(c, amostras)
+            rumo = arm == "wdir_mean" and _e_rumo(c, amostras)
+            if x is not None and not rumo and (not len(x.dropna()) or R.so_falta(x, vmin, vmax) is not None):
+                vazias.append(c.nome)
+                continue
+            de, como = c.unidade, ""
+            if not de and arm in ditas:
+                de, como = ditas[arm], "da descrição"
+            elif not de:
+                de, como = R.unidade_pelo_valor(arm, x, alt) if x is not None else (para, "suposta")
+            if pelo_orvalho and arm in ("temp_mean", "dew_point_mean") and not c.unidade and de in ("degC", "degF", None) and como != "da descrição":
+                if de != pelo_orvalho:
+                    notas.append(f"{c.nome!r} está em {pelo_orvalho}{f', e não em {de}' if de else ''}: só assim a temperatura, a umidade e o ponto de orvalho fecham a conta")
+                de, como = pelo_orvalho, "pela conta do ponto de orvalho"
+            if de is None:
+                motivos.append((c, como))
+                continue
+            v = {"coluna": c.nome, "de": de, "para": para, "long_name": ln, "valid_min": vmin, "valid_max": vmax}
+            if sn:
+                v["standard_name"] = sn
+            if rumo:
+                v["operacao"] = "rumo"
+            elif de in FF.ENERGIA:
+                v["operacao"] = "taxa"
+            if como == "suposta" and para not in ("%", "degree"):       # a umidade e a direção não têm outra unidade de uso
+                supostas.append(f"{arm} em {de}")
+                v["comment"] = f"The raw file does not give the unit of this column: {de} assumed."
+            elif como and como != "suposta":
+                notas.append(f"{c.nome!r}: unidade {de}, {como}")
+            if x is not None and (codigos := R.codigos_de_falta(x, vezes)):
+                v["ausentes"] = codigos
+            variaveis[arm] = v
+            tentadas.append(c)
+            break
+        else:
+            tentadas += [c for c, _ in motivos]
+            for c, porque in motivos[:1]:
+                notas.append(f"PERGUNTA: em que unidade está {c.nome!r}? Parece {_DITO_ASSIM.get(arm, arm)}, mas o arquivo não diz, e {porque}. Ficou de fora. Escreva, por exemplo, \"{_EXEMPLO_DE_UNIDADE.get(arm, 'temperatura em °C')}\"")
+    resto = [c for c in resto if not any(c is t for t in tentadas)] + [c for c in escolhidas.values() if not any(c is t for t in tentadas) and c.nome not in vazias]
+    # °F ou polegadas de mercúrio numa coluna: as outras também devem estar em unidades americanas, e supor outra seria contradizer o arquivo
     if americana := next((v["coluna"] for v in variaveis.values() if v["de"] in ("degF", "inHg", "mph", "in") and "coluna" in v), None):
-        for arm in [n for n, v in variaveis.items() if n in ("wspd_mean", "wspd_max", "tbrg_precip_total", "precip_rate") and "assumed" in v.get("comment", "")]:
-            notas.append(f"{variaveis[arm]['coluna']!r}: o arquivo não diz a unidade, e {americana!r} está em unidade americana; ficou de fora. Diga na descrição (por exemplo, \"vento em mph, chuva em polegadas\")")
+        for arm in [n for n, v in variaveis.items() if n in ("temp_mean", "dew_point_mean", "wspd_mean", "wspd_max", "tbrg_precip_total", "precip_rate") and "assumed" in v.get("comment", "")]:
+            notas.append(f"PERGUNTA: em que unidade está {variaveis[arm]['coluna']!r}? O arquivo não diz, e {americana!r} está em unidade americana. Ficou de fora. Escreva, por exemplo, \"temperatura em °F, vento em mph, chuva em polegadas\"")
             del variaveis[arm]
             supostas = [x for x in supostas if not x.startswith(arm + " ")]
     if "tbrg_precip_total" in variaveis and not evento:
@@ -397,13 +435,16 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "", amostras: list[Amostra
     usados = set(variaveis) | RESERVADOS
     for c in resto:
         x = _numeros_da(c, amostras)
+        if not c.unidade and (dita := R.unidade_dita_da_coluna(c, descricao)):
+            c.unidade = dita
+            notas.append(f"{c.nome!r}: unidade {dita}, da descrição")
         # sem unidade no arquivo, só a umidade e a direção entram: elas não têm outra unidade de uso
-        u = c.unidade or (R.DAS_MEDIDAS[c.familia][1] if c.familia in ("rh_mean", "wdir_mean") else "")
+        u = c.unidade or (R.DAS_MEDIDAS[c.familia][1] if c.familia in ("rh_mean", "wdir_mean") and not c.estranhas else "")
         if c.de_dentro:
             continue
         if x is not None and (not len(x.dropna()) or R.so_falta(x, unidade=u) is not None):
             vazias.append(c.nome)
-        elif not cab.get("tem_nomes", True) or (u, u) not in FF.CONVERSOES:
+        elif not cab.get("tem_nomes", True) or (u, u) not in FF.CONVERSOES and not R._parece_unidade(u):
             sem_unidade.append(c.nome)
         else:
             # uma coluna "Value" em °C é uma temperatura, que o arquivo não diz do quê
@@ -412,8 +453,20 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "", amostras: list[Amostra
             usados.add(n)
             variaveis[n] = {"coluna": c.nome, "de": u, "para": u, "long_name": "Temperature" if generica else c.limpo or c.nome,
                             "comment": "Name and unit as in the raw file." if c.unidade else f"The raw file does not give the unit of this column: {u} assumed."}
+            if (u, u) not in FF.CONVERSOES:
+                variaveis[n]["copia"] = True          # uma unidade que não conheço, mas que o arquivo diz
+            if c.estranhas and c.familia in R.DAS_MEDIDAS:
+                com_nome_estranho.append(c)
             if x is not None and (codigos := R.codigos_de_falta(x, vezes)):
                 variaveis[n]["ausentes"] = codigos
+    if com_nome_estranho := [c for c in com_nome_estranho if c.familia not in variaveis]:
+        c = com_nome_estranho[0]
+        notas.append(f"PERGUNTA: o que é {c.nome!r}? Parece {_DITO_ASSIM.get(c.familia, c.familia)}, mas não sei o que quer dizer {', '.join(repr(p) for p in c.estranhas[:4])}. Saiu com o nome e a unidade do arquivo"
+                     + (f", como {len(com_nome_estranho) - 1} outra(s): {[x.nome for x in com_nome_estranho[1:9]]}" if len(com_nome_estranho) > 1 else "") + f". Se é a do ar de fora, escreva \"{c.nome} é {_DITO_ASSIM.get(c.familia, 'a temperatura do ar')}\"")
+    ditos: dict[str, int] = {}
+    for n, v in variaveis.items():                    # dois sensores com o mesmo nome no arquivo: o padrão quer nomes diferentes
+        k = ditos[v["long_name"]] = ditos.get(v["long_name"], 0) + 1
+        v["long_name"] += f" ({k})" if k > 1 else ""
     a_mais = [n for n, v in variaveis.items() if n not in R.DAS_MEDIDAS and n != "tbrg_precip_rate"]
     if a_mais:
         notas.append(f"colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: {[variaveis[n].get('coluna') for n in a_mais]}")
@@ -421,7 +474,7 @@ def propor_fisica(nome: str, cab: dict, titulo: str = "", amostras: list[Amostra
         notas.append(f"UNIDADE SUPOSTA, porque o arquivo não diz: {', '.join(supostas)}. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")")
     if sem_unidade:
         notas.append(f"colunas sem variável conhecida nem unidade, deixadas de fora: {sem_unidade}")
-    if vazias:
+    if vazias := list(dict.fromkeys(vazias)):
         notas.append(f"colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: {vazias}")
     if amostras and (marcas := R.de_qualidade(todas, amostras[0].texto)):
         notas.append(f"MARCAS DO ARQUIVO, que não entraram: {marcas}. Veja se elas marcam dado ruim, porque os valores marcados entraram")
@@ -592,6 +645,27 @@ def codigos_fora_da_faixa(fisica: dict, tabela: pd.DataFrame, calc: dict) -> dic
     return fora
 
 
+def codigos_em_conjunto(fisica: dict, tabela: pd.DataFrame, calc: dict) -> dict[str, list[float]]:
+    """{coluna: códigos}: nas linhas em que uma medida é impossível (umidade 255, vento 408), o valor que outra só tem ali, e sempre o mesmo (-17,8 °C), também
+    é o de um sensor que falhou."""
+    if fisica.get("agregar"):
+        return {}
+    medidas = {n: v for n, v in fisica["variaveis"].items() if v.get("coluna") in tabela and v.get("operacao") != "rumo" and not v.get("acumulada")}
+    ruim = np.zeros(len(tabela), dtype=bool)
+    for n, v in medidas.items():
+        x = np.asarray(calc[n], dtype=float)
+        ruim |= (x < (v["valid_min"] if v.get("valid_min") is not None else -np.inf)) | (x > (v["valid_max"] if v.get("valid_max") is not None else np.inf))
+    if not 2 <= ruim.sum() <= 0.2 * len(tabela):
+        return {}
+    fora = {}
+    for n, v in medidas.items():
+        x = pd.to_numeric(tabela[v["coluna"]], errors="coerce").to_numpy(dtype=float)
+        ali = x[ruim & np.isfinite(x)]
+        if len(ali) >= 2 and len(set(ali)) == 1 and not np.any(x[~ruim] == ali[0]) and ali[0] not in (v.get("ausentes") or []):
+            fora[v["coluna"]] = [float(ali[0])]
+    return fora
+
+
 def pelo_sol(calc: dict, horas: pd.DatetimeIndex, fisica: dict, sitio: dict) -> float | None:
     """Quantas horas o relógio já lido como UTC está adiantado, pela radiação solar, se o aparelho mede e se sabe onde ele está."""
     if "down_short_hemisp" not in fisica["variaveis"] or sitio.get("lon") is None:
@@ -601,7 +675,7 @@ def pelo_sol(calc: dict, horas: pd.DatetimeIndex, fisica: dict, sitio: dict) -> 
 
 
 def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sitio: dict,
-             referencia: pd.Series | None = None, log=print, registrados: str | Path | None = None) -> dict:
+             referencia: pd.Series | None = None, log=print, registrados: str | Path | None = None, certo_o_fuso: bool = False) -> dict:
     from geracao_netcdf.esquema import carregar_esquema
     from geracao_netcdf.gerar import gerar
     from geracao_netcdf.validador import validar
@@ -630,6 +704,8 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
     if idx.min() < pd.Timestamp("1990-01-01") or idx.max() > pd.Timestamp.now() + pd.Timedelta(2, unit="D"):
         res["problemas"].append(f"datas fora do plausível ({idx.min()} a {idx.max()}): formato da data?")
     passos = pd.Series(np.unique(idx)).diff().dt.total_seconds().dropna()
+    if len(passos) >= 3 and passos.median() > 100 * const["integration_time"] and not fisica.get("agregar") and passos.median() >= 43200:
+        res["problemas"].append(f"o arquivo tem um horário a cada {passos.median() / 86400:.3g} dia(s), e {len(tabela) / len(passos):.0f} linhas para cada um: a hora de cada linha não foi lida")
     if len(passos) and passos.mode().iloc[0] != const["integration_time"]:
         res["avisos"].append(f"passo de tempo mais comum {passos.mode().iloc[0]:.0f} s; a ficha supõe "
                              f"{const['integration_time']} s (use 'passo_s' na ficha da física)")
@@ -645,6 +721,13 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
         rec = FF.receita(fisica_n)
         calc = {n: FF.valores(fisica_n, n, tabela, dur) for n in fisica_n["variaveis"]}
         res["avisos"] += [f"{c!r}: {', '.join(f'{x:g}' for x in xs)} não pode ser medida e é um código de falta conhecido: ficou sem valor" for c, xs in codigos.items()]
+    if juntos := codigos_em_conjunto(fisica_n, tabela, calc):
+        for v in fisica_n["variaveis"].values():
+            if v.get("coluna") in juntos:
+                v["ausentes"] = sorted({*(v.get("ausentes") or []), *juntos[v["coluna"]]})
+        rec = FF.receita(fisica_n)
+        calc = {n: FF.valores(fisica_n, n, tabela, dur) for n in fisica_n["variaveis"]}
+        res["avisos"].append("há linhas em que os sensores falham juntos, com valores que só aparecem ali: " + ", ".join(f"{xs[0]:g} em {c!r}" for c, xs in juntos.items()) + ". Ficaram sem valor")
     achados = AC.faixas(fisica_n["aparelho"], calc, fisica_n)
     ruins = {a.detalhes["variavel"]: a.mensagem for a in achados if a.nivel == AC.ALERTA and "variavel" in a.detalhes}
     com_faixa = [n for n, v in fisica_n["variaveis"].items() if v.get("valid_max") is not None and np.isfinite(np.asarray(calc[n], dtype=float)).any() and n != "tbrg_precip_rate"]
@@ -668,12 +751,16 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
         s = pd.Series(calc[fisica_n["chuva"]], index=tabela.index).dropna()
         rel = AC.relogios(s, referencia, a=fisica_n["aparelho"], b="rd80", tolerancia_min=2)
         (res["problemas"] if rel.nivel == AC.ALERTA else res["avisos"]).append(rel.mensagem)
-    if (sol := pelo_sol(calc, tabela.index, fisica_n, sitio)) is not None:
+    sol = pelo_sol(calc, tabela.index, fisica_n, sitio)
+    if sol is not None and abs(sol) > 1.5 and sitio.get("suposto") and certo_o_fuso:
+        res["problemas"].append(f"não sei onde o aparelho está, e no ATTO-Campina ele não está: o arquivo diz o fuso, e pelo sol o lugar fica perto da longitude {(float(sitio['lon']) - 15 * sol + 180) % 360 - 180:.0f}. "
+                                "Diga onde é com --sitio latitude,longitude,altitude")
+    elif sol is not None:
         (res["avisos"] if abs(sol) <= 1.5 else res["problemas"]).append(
             f"pelo sol, o relógio está certo em UTC (o meio do dia cai a {abs(sol):.1f} h do meio-dia solar do sítio)" if abs(sol) <= 1.5 else
             f"pelo sol, o relógio está {abs(sol):.1f} h {'adiantado' if sol > 0 else 'atrasado'} em relação ao UTC que a ficha supõe: o fuso ou o lugar do aparelho está errado")
     if "atmos_pressure" in calc and np.isfinite(calc["atmos_pressure"]).any() and sitio.get("alt") is not None:
-        medida, esperada = float(np.nanmedian(calc["atmos_pressure"])), 101.325 * (1 - 2.25577e-5 * float(sitio["alt"])) ** 5.25588
+        medida, esperada = float(np.nanmedian(calc["atmos_pressure"])), R.pressao_na_altitude(float(sitio["alt"]))
         if abs(medida - esperada) > 2.5:              # 25 hPa: mais que o tempo muda, e menos que 250 m de altura
             res["avisos"].append(f"a pressão ({medida:.1f} kPa) não é a de um lugar a {sitio['alt']:g} m ({esperada:.1f} kPa): pode ser a reduzida ao nível do mar, ou o lugar do aparelho está errado")
     if registrados is not None:
@@ -701,10 +788,27 @@ def conferir(leitura: dict, fisica: dict, arquivos: list[Path], pasta: Path, sit
         if v.erros:
             res["problemas"] += [f"{Path(r['arquivo']).name}: {p.mensagem}" for p in v.erros[:5]]
         res["netcdfs"].append(r["arquivo"])
+    if (chegou := quantas_chegaram(res["netcdfs"], calc, fisica_n)) is not None and chegou[0] < 0.95:
+        res["avisos"].append(f"só {chegou[0]:.0%} dos valores de {chegou[1]} que estão no arquivo chegaram ao NetCDF: há mais de uma linha em cada passo de {const['integration_time']} s, ou horários repetidos")
     res["etapa"] = "validador" if res["problemas"] else "ok"
     res["ok"] = not res["problemas"]
     res["leitura"], res["fisica"], res["esquema"], res["const"] = leitura, fisica_n, esq_dict, const
     return res
+
+
+def quantas_chegaram(netcdfs: list, calc: dict, fisica: dict) -> tuple[float, str] | None:
+    """(fração, variável) dos valores do arquivo que estão nos NetCDFs. Onde várias linhas viram uma média, ou uma diferença, a conta não se aplica."""
+    if fisica.get("agregar"):
+        return None
+    contam = {n: int(np.isfinite(np.asarray(calc[n], dtype=float)).sum()) for n, v in fisica["variaveis"].items() if v.get("operacao", "valor") == "valor" and not v.get("acumulada") and n in calc}
+    if not contam or not max(contam.values()):
+        return None
+    n = max(contam, key=contam.get)
+    dentro = 0
+    for nc in netcdfs:
+        with abrir_nc(nc) as ds:
+            dentro += int(np.isfinite(np.ma.filled(ds[n][:].astype(float), np.nan)).sum())
+    return dentro / contam[n], n
 
 
 def FF_plugin(leitura, fisica, rec):
@@ -774,7 +878,7 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
             n1 = [n for n in n1 if not n.startswith("nomes das colunas: os que você deu")]       # quem fez a lista foi o modelo, e ele diz
         notas += n1
         amostras = _amostras(leitura, arquivos, log)
-        fisica, n2 = propor_fisica(nome, cab, titulo, amostras, descricao)
+        fisica, n2 = propor_fisica(nome, cab, titulo, amostras, descricao, (sitio or R.sitio_no_cabecalho(cab.get("cabecalho", [])) or {}).get("alt"))
         notas += n2
         if amostras:                                  # a forma da tabela, depois de saber os horários e as unidades
             posicao = {c: j for j, c in enumerate(cab["nomes"])}
@@ -795,6 +899,7 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
             sitio = {**do_arquivo, "alt": do_arquivo.get("alt", 0.0)}
             notas.append(f"lugar do aparelho, do cabeçalho do arquivo: {sitio['lat']:g}, {sitio['lon']:g}, {sitio['alt']:g} m")
         else:
+            sitio = {**SITIO_ATTO, "suposto": True}
             notas.append("lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio")
     eventos = "agregar" in fisica                     # um registrador de eventos: já diz como juntar as linhas, e o horário é o da basculada
     if eventos:
@@ -840,7 +945,7 @@ def _laco(nome, arquivos, pasta, descricao, cliente, referencia, sitio, max_iter
     if not set(fisica["variaveis"]) - {"logger_volt"}:
         perguntas.notas = []
         return recusar("colunas", _nada_a_entregar(cab, amostras, notas))
-    res = conferir(leitura, fisica, arquivos, pasta / "conferencia", sitio, referencia, log, registrados)
+    res = conferir(leitura, fisica, arquivos, pasta / "conferencia", sitio, referencia, log, registrados, certo_o_fuso=not any("suposto UTC" in pt for pt, _ in supostas) and not any(n.startswith("fuso tirado do sol") for n in notas))
     if any(n.startswith("o relógio não tem um passo que sirva") for n in notas):      # já está dito nas notas
         res["avisos"] = [a for a in res["avisos"] if not a.startswith("passo de tempo mais comum")]
     res["avisos"] += perguntas.avisos
@@ -911,6 +1016,9 @@ def _suposicoes(leitura: dict, fisica: dict, notas: list[str], dito: dict) -> li
     t, fora = leitura["leitura"]["tempo"], []
     if FUSO_SUPOSTO in notas and "fuso" not in dito:
         fora.append(("o fuso do relógio: suposto UTC", "time zone of the raw file not given, UTC assumed"))
+    no_atto = any(n.startswith("lugar do aparelho: o do ATTO-Campina") for n in notas)
+    if no_atto and any(n.startswith(("fuso tirado do sol", "fuso: UTC, porque o meio do dia")) for n in notas) and "fuso" not in dito:
+        fora.append((f"o fuso do relógio: {t['fuso']}, tirado do sol como se o aparelho estivesse no ATTO-Campina", f"time zone of the raw file not given, {t['fuso']} inferred from solar noon at ATTO-Campina"))
     if any(re.match(_MARCA_SUPOSTA, n) for n in notas) and "marca" not in dito:
         fora.append((f"o horário marca o {'fim' if t['marca'] == 'fim' else 'começo'} do intervalo", f"time stamps assumed to mark the {'end' if t['marca'] == 'fim' else 'start'} of the interval"))
     unidades = [(n, v["de"]) for n, v in fisica["variaveis"].items() if "assumed" in v.get("comment", "")]
@@ -1008,6 +1116,8 @@ def _nada_a_entregar(cab: dict, amostras: list[Amostra], notas: list[str]) -> st
     """Por que não saiu nenhuma medida, e o que falta para sair."""
     if falta := next((n for n in notas if n.startswith("FALTA DIZER")), None):
         return falta.removeprefix("FALTA DIZER: ")
+    if perguntas := [n.removeprefix("PERGUNTA: ") for n in notas if n.startswith("PERGUNTA: ")]:
+        return " ".join(perguntas[:3])
     linha = amostras[0].texto.iloc[0] if amostras and len(amostras[0].texto) else {}
     amostra = ", ".join(f"{k}={str(v).strip()!r}" for k, v in list(linha.items())[:10]) + ("..." if len(linha) > 10 else "")
     if not cab.get("tem_nomes", True):
@@ -1018,8 +1128,9 @@ def _nada_a_entregar(cab: dict, amostras: list[Amostra], notas: list[str]) -> st
 
 def _relatar(pasta: Path, nome: str, res: dict, tentativas: list[dict], notas: list[str], supostas: list[tuple[str, str]] = ()) -> dict:
     iguais = [a for a in res["avisos"] if a.startswith("MESMO SENSOR")]
+    perguntas = [n.removeprefix("PERGUNTA: ") for n in notas if n.startswith("PERGUNTA: ")]
     relatorio = {"nome": nome, "aprovado": res["ok"], "tentativas": tentativas, "notas": notas,
-                 "netcdfs": res["netcdfs"], "mesmo_sensor": iguais, "fora": res.get("fora", [])}
+                 "netcdfs": res["netcdfs"], "mesmo_sensor": iguais, "fora": res.get("fora", []), "perguntas": perguntas}
     if res["ok"]:
         relatorio["aparelho"] = str(salvar_aparelho(pasta, res))
         for nc in res["netcdfs"]:
@@ -1031,6 +1142,8 @@ def _relatar(pasta: Path, nome: str, res: dict, tentativas: list[dict], notas: l
         md += [f"> **{a}**" for a in iguais] + [""]
     if not relatorio["aprovado"] and res["problemas"]:
         md += [f"> {p}" for p in res["problemas"][:5]] + [""]
+    if perguntas and relatorio["aprovado"]:
+        md += ["## Perguntas", "", "Responda na descrição (`--descricao`) e rode de novo:", "", *[f"- {p}" for p in perguntas], ""]
     if supostas and relatorio["aprovado"]:
         md += ["## Confira antes de usar", "", "Nem o arquivo nem a descrição dizem, e ficou suposto:", "", *[f"- {pt}" for pt, _ in supostas], "",
                "O que estiver certo ou errado, diga na descrição (`--descricao`) e rode de novo. Enquanto não disser, a suposição fica escrita no NetCDF, no atributo `assumptions`.", ""]
@@ -1040,7 +1153,7 @@ def _relatar(pasta: Path, nome: str, res: dict, tentativas: list[dict], notas: l
         md += [f"- Aparelho gravado em `{relatorio['aparelho']}`: copie para `geracao_netcdf/aparelhos/`.",
                f"- Variáveis: {', '.join(res['fisica']['variaveis'])}",
                f"- NetCDFs: {', '.join(Path(x).name for x in res['netcdfs'])}"]
-    md += ["", "## Como o arquivo foi lido", *[f"- {x}" for x in notas], "", "## Tentativas"]
+    md += ["", "## Como o arquivo foi lido", *[f"- {x}" for x in notas if not (relatorio["aprovado"] and x.startswith("PERGUNTA: "))], "", "## Tentativas"]
     for t in tentativas:
         md.append(f"- {t['n']}: {t['etapa']}" + "".join(f"\n  - {p}" for p in t["problemas"]))
         md += [f"  - (aviso) {a}" for a in t.get("avisos", [])]

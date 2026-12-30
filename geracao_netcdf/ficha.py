@@ -85,7 +85,7 @@ MARCAS = ("inicio", "fim")
 LIMPEZAS = ("prefixo_entre_colchetes", "menos_colado", "campos_a_mais_na_frente", "unidade_na_celula")
 _VIRGULA_DECIMAL = re.compile(r"virgula_decimal_([1-9]\d?)")
 # a unidade dentro da célula, com um espaço ou nenhum antes dela; a tabulação separa colunas, e não o número da unidade
-UNIDADE_NA_CELULA = re.compile(r"(?<![^\t;,|\"])( *[-+]?\d+(?:[.,]\d+)?)[ \u00a0]?(° ?[CF]|º[CF]|[CF]|° ?%|°|º|%(?: ?RH)?|hPa|mbar|mb|kPa|inHg|in|mm/hr?|mm|m/s|km/h|kph|mph|kts?|W/m²|W/m2|ppm|ppb|[µμu]g/m³|[µμu]g/m3|mV|V|mA|A|"
+UNIDADE_NA_CELULA = re.compile(r"(?<![^\t;,|\"])( *[-+]?\d+(?:[.,]\d+)?)[ \u00a0]?(° ?[CF]|º[CF]|[CF]|° ?%|°|º|%(?: ?RH)?|hPa|mbar|mb|kPa|inHg|in|mm/hr?|mm|m/s|km/h|kph|mph|kts?|[Ww]/m²|[Ww]/m2|ppm|ppb|[µμu]g/m³|[µμu]g/m3|mV|V|mA|A|"
                                r"lux|lx|dB|cm|m) *(?=[\t;,|\"]|$)")
 SERIES = ("toa5",)
 _PREFIXO = re.compile(r"^\s*\[([^\]]*)\]\s*")
@@ -509,6 +509,10 @@ def tabela_bruta(L: dict, arquivo: Path, linhas: list[str] | None = None) -> tup
         sobra = [k == certo + 1 and x.rstrip(" ").endswith(sep) for x, k in zip(linhas_dados, campos)]
         linhas_dados = [x.rstrip(" ")[:-1] if s else x for x, s in zip(linhas_dados, sobra)]
         campos = [certo if s else k for k, s in zip(campos, sobra)]
+    fim = len(campos)                                 # o texto depois da tabela (a legenda, a licença) não é dado, por mais curta que ela seja
+    while fim > 1 and campos[fim - 1] != certo and re.search(r"[^\W\d_]{3}", linhas_dados[fim - 1]):
+        fim -= 1
+    linhas_dados, campos = linhas_dados[:fim], campos[:fim]
     fora = [j for j, k in enumerate(campos) if k != certo]
     if fora and poucas(len(fora), len(campos)):
         linhas_dados = [x for x, k in zip(linhas_dados, campos) if k == certo]

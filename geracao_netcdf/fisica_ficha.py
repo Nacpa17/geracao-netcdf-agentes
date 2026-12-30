@@ -101,6 +101,7 @@ CONVERSOES = {
     ("degF", "degC"): lambda x: (x - 32.0) / 1.8, ("degF", "K"): lambda x: (x - 32.0) / 1.8 + 273.15,
     ("mph", "m/s"): lambda x: x * 0.44704, ("inHg", "kPa"): lambda x: x * 3.38638867, ("inHg", "hPa"): lambda x: x * 33.8638867,
     ("psi", "kPa"): lambda x: x * 6.89475729, ("bar", "kPa"): lambda x: x * 100.0, ("atm", "kPa"): lambda x: x * 101.325,
+    ("W/ft^2", "W/m^2"): lambda x: x * 10.7639104, ("ly/min", "W/m^2"): lambda x: x * 697.33, ("Btu/hr/ft^2", "W/m^2"): lambda x: x * 3.15459,
     ("in", "mm"): lambda x: x * 25.4, ("in", "mm/hr"): lambda x: x * 25.4, ("in/hr", "mm/hr"): lambda x: x * 25.4, ("cm", "mm"): lambda x: x * 10.0, ("ft", "m"): lambda x: x * 0.3048,
     # energia por intervalo: em J/m^2, e a operação "taxa" divide pelos segundos do intervalo
     ("J/m^2", "W/m^2"): _IDENT, ("kJ/m^2", "W/m^2"): lambda x: x * 1e3, ("MJ/m^2", "W/m^2"): lambda x: x * 1e6, ("Wh/m^2", "W/m^2"): lambda x: x * 3.6e3,
@@ -112,7 +113,9 @@ SO_COPIA = ("degF", "mph", "inHg", "psi", "in", "in/hr", "cm", "ft", "km", "mile
             "Hz", "kHz", "W", "kW", "MJ/m^2", "kJ/m^2", "J/m^2", "Wh/m^2", "NTU", "PSU", "Pa", "bar", "dbar", "hour", "min", "day", "L", "mL", "L/s", "m^3/s", "m^3",
             "um", "nm", "kg/m^3", "g", "kg", "N/m^2", "rpm", "lux", "kPa/hr", "ohm", "kohm", "cm/s", "ft/s", "count/s", "pA", "1/mm", "S", "nmi", "cfm", "mm/min",
             "Wh", "kWh", "MW", "VA", "kVA", "var", "J", "kJ", "MJ", "J/cm^2", "kJ/kg", "mW/cm^2", "uW/cm^2", "ug/L", "ng/L", "umol/L", "mmol/L", "mg/kg", "m^3/h", "ft^3/s", "g/m^2",
-            "kg/m^2", "kg/m^2/s", "m^2/s", "m^2", "1/s", "MHz", "GHz", "mm/day", "pH", "km/h", "knot", "Torr")
+            "kg/m^2", "kg/m^2/s", "m^2/s", "m^2", "1/s", "MHz", "GHz", "mm/day", "pH", "km/h", "knot", "Torr",
+            "W/ft^2", "ly/min", "Btu/hr/ft^2", "ppt", "RFU", "FNU", "FTU", "g/cm^3", "ohm cm", "ohm m", "mL/L", "g/L", "Bq/m^3", "Bq/L", "pCi/L", "uSv/h", "nSv/h", "mSv", "umol/m^3", "mmol/m^3", "umol/kg", "mol/m^2/s", "mol/m^2/day", "kg/ha", "ft^3", "gal", "gal/min", "yd", "acre ft", "deg/s", "T", "mT", "uT", "nT", "gauss",
+            "m/s^2", "cd", "mV/m", "1/d", "%/hr", "degC/hr", "hPa/hr", "ug/m^2/s", "nmol/m^2/s", "mg/m^2/s", "W/m^2/sr", "W/m^2/nm", "W/m^2/um", "g/m^2/s", "mm/s", "um/s", "cm^3/s", "L/s/m^2")
 CONVERSOES |= {(u, u): _IDENT for u in SO_COPIA}
 # como as unidades aparecem nos cabeçalhos -> nome canônico (udunits/CF)
 SINONIMOS = {
@@ -145,6 +148,12 @@ SINONIMOS = {
     "umol/m2/s": "umol/m^2/s", "µmol/m2/s": "umol/m^2/s", "umol m-2 s-1": "umol/m^2/s", "µmol m-2 s-1": "umol/m^2/s", "µmol/m²/s": "umol/m^2/s", "umol/s/m2": "umol/m^2/s", "µmol/s/m²": "umol/m^2/s", "ue": "umol/m^2/s",
     "umol/mol": "umol/mol", "µmol/mol": "umol/mol", "mmol/mol": "mmol/mol", "nmol/mol": "nmol/mol", "#/cm3": "1/cm^3", "#/cm³": "1/cm^3", "cm-3": "1/cm^3", "1/cm3": "1/cm^3",
     "dbz": "dBZ", "dbm": "dBm", "hz": "Hz", "ntu": "NTU", "psu": "PSU", "hr": "hour", "hours": "hour", "minutes": "min", "days": "day", "kg/m3": "kg/m^3", "deg from n": "degree", "deg from north": "degree", "degrees from north": "degree", "° from north": "degree", "m-1": "1/m", "km-1": "1/km", "s-1": "1/s", "cfm": "cfm", "m3/s": "m^3/s", "m3/sec": "m^3/s", "cumecs": "m^3/s", "cubic feet per second": "ft^3/s", "cubic meters per second": "m^3/s", "degrees celsius": "degC", "degrees fahrenheit": "degF", "millimeters": "mm", "millimetres": "mm",
+    "w/ft2": "W/ft^2", "w/ft²": "W/ft^2", "w/sf": "W/ft^2", "w/sqft": "W/ft^2", "w/sq ft": "W/ft^2", "w/sq.ft": "W/ft^2", "btu/hr/ft2": "Btu/hr/ft^2", "ly/min": "ly/min", "langley/min": "ly/min", "cal/cm2/min": "ly/min", "cal/cm²/min": "ly/min",
+    "ppt": "ppt", "pptv": "ppt", "ppth": "ppt", "psal": "PSU", "pss": "PSU", "rfu": "RFU", "fnu": "FNU", "ftu": "FTU", "%sat": "%", "% sat": "%", "%satn": "%", "% air sat": "%", "% saturation": "%", "g/cm3": "g/cm^3", "g/cm³": "g/cm^3", "g/cc": "g/cm^3",
+    "ohm-cm": "ohm cm", "ohm*cm": "ohm cm", "ω⋅cm": "ohm cm", "ω·cm": "ohm cm", "ωcm": "ohm cm", "ohm.cm": "ohm cm", "ohm-m": "ohm m", "ω·m": "ohm m", "ω": "ohm", "kω": "kohm", "ohms": "ohm",
+    "gpm": "gal/min", "gal": "gal", "gallons": "gal", "cf": "ft^3", "cubic feet": "ft^3", "usv/h": "uSv/h", "µsv/h": "uSv/h", "μsv/h": "uSv/h", "bq/m3": "Bq/m^3", "bq/m³": "Bq/m^3",
+    "degree celsius": "degC", "deg celsius": "degC", "degree fahrenheit": "degF", "degc.": "degC", "deg.c": "degC", "degree kelvin": "K",
+    "kmph": "km/h", "km/hour": "km/h", "kilometers/hour": "km/h", "miles/hour": "mph", "mi/hr": "mph", "meter/sec": "m/s", "metres/sec": "m/s", "m/sec.": "m/s",
     "milligrams per liter": "mg/L", "microsiemens per centimeter": "uS/cm", "millimeters of mercury": "Torr", "miles per hour": "mph", "kilometers per hour": "km/h", "micrograms per cubic meter": "ug/m^3", "hectopascals": "hPa", "cfs": "ft^3/s", "ft3/s": "ft^3/s", "lux": "lux", "lx": "lux", "rpm": "rpm",
 }
 # as que mudam de sentido com a caixa: o decibel e o decibar, o picoampère e o pascal, o inverso do megametro e o do milímetro
@@ -154,7 +163,7 @@ ESTADOS = ("estado", "codigo", "hexadecimal")
 OPERACOES = MEDIDAS + ESTADOS
 CAMPOS_VAR = {"coluna", "expressao", "de", "para", "operacao", "codigos", "long_name", "standard_name", "valid_min",
               "valid_max", "comment", "fora_da_faixa_porque", "alerta_abaixo", "alerta_acima", "alerta_porque", "depende_de",
-              "acumulada", "ausentes", "ao_agregar"}
+              "acumulada", "ausentes", "ao_agregar", "copia"}      # copia: a unidade do arquivo, que não conheço, sai como está
 
 
 class FichaFisicaInvalida(ValueError):
@@ -222,7 +231,7 @@ def normalizar(ficha: dict) -> dict:
             v["de"] = v["para"] = "degree"
         de, para = unidade(v.get("de", "")), unidade(v.get("para", ""))
         v["de"], v["para"] = de, para
-        if (de, para) not in CONVERSOES:
+        if (de, para) not in CONVERSOES and not (v.get("copia") and de and de == para and v["operacao"] == "valor"):
             possiveis = sorted(b for a, b in CONVERSOES if a == de)
             if possiveis:
                 p.append(f"{nome}: não sei converter {de!r} em {para!r}; de {de!r} sei ir para {possiveis}")
@@ -331,7 +340,7 @@ def valores(ficha: dict, nome: str, tabela, duracao_s) -> np.ndarray:
     x = ID.avaliar(v["expressao"], tabela).astype(float) if v.get("expressao") else tabela[coluna].to_numpy(dtype=float)
     if v.get("ausentes"):
         x = np.where(np.isin(x, np.asarray(v["ausentes"], dtype=float)), np.nan, x)
-    y = CONVERSOES[(v["de"], v["para"])](x)
+    y = (CONVERSOES.get((v["de"], v["para"])) or _IDENT)(x)
     if v["operacao"] == "taxa":
         dur = np.asarray(duracao_s, dtype=float)
         por = 1.0 if v["de"] in ENERGIA else 3600.0       # J/m^2 no intervalo -> W/m^2; mm no intervalo -> mm/hr
