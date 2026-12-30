@@ -68,6 +68,7 @@ Situação em 24/12/2026, com os dados do ATTO-Campina, os formatos sintéticos 
 | **Ceilômetro e radar de chuva** (versão 1.18.0) | os dois que medem perfis, com 37 dias iguais ao bruto para o segundo agente. No ceilômetro, o detector está sem resfriamento desde 2021, o relógio esteve 36 h atrasado por 50 dias e, com a janela suja, ele dizia que chovia sem parar. O radar de chuva só mediu até outubro de 2020, e o arquivo marca o que é ruído ([detalhes](docs/outros_aparelhos.md#o-que-cada-um-mostrou)) |
 | **De onde vem a falsa chuva do RD-80** (versão 1.18.0) | o ceilômetro e as notas semanais do grupo, que não entraram no ajuste, mostram dois casos: a de um minuto acompanha as quedas do gerador, e a longa, com 94% dos 458,5 mm, acontece com o sítio ligado, o que aponta para a alimentação dos disdrômetros e da estação ([detalhes](docs/validacao.md#duas-testemunhas-de-fora)) |
 | **ATTO-Campina com a estação meteorológica** (versão 1.7.0) | estação criada só por fichas (leitura + física), NetCDF com nota 100; o agente de aparelho novo a recria sem modelo; e-mail de alerta, figuras e painel com chat ([detalhes](docs/atto.md)) |
+| **Aparelhos que o agente nunca viu** (versão 1.20.0) | 68 arquivos em cinco rodadas, com a resposta escrita antes de rodar. Nos 45 sorteados no GitHub, o agente acerta 11 sozinho e em 12 entrega alguma coisa errada; consertar o que cada rodada mostrou não mudou a conta. Agora ele pergunta em vez de supor, e quem usa confere ([detalhes](benchmarks/ineditos/README.md)) |
 
 > **Achado.** Um arquivo com o horário deslocado em 4 h passa na validação dos metadados; só os pontos de controle (valores conhecidos) pegam o erro. Validar o metadado não basta para validar o dado.
 
@@ -202,7 +203,7 @@ Modelos aceitos (`--llm`): `hf:<modelo>` (local, na GPU), `openai:<modelo>[@url]
 
 **Outro arquivo ou formato de um tipo de aparelho que já tem física validada (hoje, o RD-80):** basta o `geracao_netcdf.novo`, com os arquivos, uma descrição (separador, fuso, horário de início ou de fim, o que souber) e 2 ou 3 valores conhecidos para os pontos de controle. Se a conferência aprovar, a `ficha.json` serve para todos os arquivos seguintes daquele aparelho.
 
-**Aparelho novo que grava uma tabela no tempo (estação, pluviômetro, gás, aerossol):** o `aparelho-novo`, com os arquivos e uma ou duas frases. Ele acha a tabela, o relógio, as unidades e o que é cada coluna, escreve o que supôs no alto do relatório e recusa, dizendo por quê, o que não é uma série no tempo ([como funciona](docs/atto.md#aparelho-novo-pelo-agente), [quanto acerta no que nunca viu](benchmarks/ineditos/README.md)).
+**Aparelho novo que grava uma tabela no tempo (estação, pluviômetro, gás, aerossol):** o `aparelho-novo`, com os arquivos e uma ou duas frases. Ele acha a tabela, o relógio, as unidades e o que é cada coluna, pergunta o que não dá para saber, escreve o que supôs e recusa, dizendo por quê, o que não é uma série no tempo ([como funciona](docs/atto.md#aparelho-novo-pelo-agente)). Em arquivos que nunca viu, acerta sozinho cerca de um em cada quatro ([medida](benchmarks/ineditos/README.md)): leia o alto do relatório e confira umas linhas antes de usar.
 
 ```bash
 aparelho-novo --nome estacao_x --entrada dados/*.csv --saida novo --descricao "Relógio em UTC; o horário marca o fim do intervalo" --sitio -2.18,-59.02,60
@@ -318,6 +319,8 @@ Os dados brutos e os NetCDFs gerados não entram no repositório (veja o `.gitig
 - [x] Correção da ficha pela física e descrição lida por regras, sem modelo (versão 1.9.0, [`docs/ficha.md`](docs/ficha.md)).
 - [x] Teste com arquivos reais de RD-80 de outras estações (versão 1.10.0): 31 de 31, sem modelo.
 - [x] Aparelho novo pelo agente para física simples: ficha da física conferida (versão 1.7.0).
+- [x] O agente em 68 arquivos de aparelhos que nunca viu, com a resposta escrita antes (versão 1.20.0, [`benchmarks/ineditos/`](benchmarks/ineditos/README.md)): acerta sozinho cerca de um em cada quatro.
+- [ ] Um modelo de linguagem lendo as colunas, com o programa conferindo cada resposta nos números, medido do mesmo jeito.
 - [x] Treino do modelo da ficha no SDumont2nd (09/12/2026): o 7B treinado chega ao nível do 14B.
 - [x] O 7B treinado sem GPU: comprimido (Q8_0) no Ollama, o mesmo resultado num PC comum (16/12/2026).
 - [x] Exemplos de correção no treino, mais variedade no gerador e cinco formatos inéditos para a avaliação (versão 1.8.0, [`docs/ficha.md`](docs/ficha.md)).

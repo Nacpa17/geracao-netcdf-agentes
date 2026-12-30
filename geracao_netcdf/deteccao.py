@@ -189,12 +189,28 @@ def dito_no_cabecalho(notas: list[str]) -> dict[str, str]:
     return {campo: n[len(inicio):] for campo, inicio in NO_CABECALHO.items() for n in notas if n.startswith(inicio)}
 
 
+# "Hora final: 23:59", "End of period: 2020-02-01": diz quando o arquivo acaba, e não o que cada horário marca
+_SO_UMA_DATA = re.compile(r"^\W*[^:=;,\t]{2,60}[:=;,\t]\s*[\"']?(?=[^A-Za-z]*\d)[\d:/.\-T Z+]{4,}(?: ?[AaPp][Mm])?(?: ?[A-Z]{3,4})?[\"',;\s]*$")
+
+
+def _marca_do_cabecalho(cabecalho: list[str]) -> str | None:
+    """O começo ou o fim do intervalo, se o cabeçalho diz numa linha, ou numa frase que passa de uma linha para a outra."""
+    linhas = [x for x in cabecalho if not _SO_UMA_DATA.match(x)]
+    if junto := DE.ler("\n".join(linhas)).get("marca"):
+        return junto
+    cada = {m for x in linhas if (m := DE.ler(x).get("marca"))}
+    return cada.pop() if len(cada) == 1 else None
+
+
 def pistas_de_tempo(cabecalho: list[str], nomes_tempo: list[str], formato: str | None,
                     com_fuso: bool = False) -> tuple[str | None, str | None, list[str]]:
     """Fuso e início/fim que o próprio arquivo diz: nas linhas de cabeçalho, com as mesmas regras da
     descrição (`descricao.ler`), no nome da coluna de tempo e no "Z" da data (`com_fuso`)."""
     notas = []
     dito = DE.ler("\n".join(cabecalho))
+    dito.pop("marca", None)
+    if marca := _marca_do_cabecalho(cabecalho):
+        dito["marca"] = marca
     # "Hora (UTC-4)", "time_utc": cada nome é uma frase
     for nome in nomes_tempo:
         for campo, valor in DE.ler(re.sub(r"[_.]+", " ", nome)).items():

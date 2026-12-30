@@ -21,8 +21,8 @@ where ollama >nul 2>nul || (
 )
 echo Este atalho da ao agente de aparelho novo os arquivos de aparelhos que ele nunca tinha visto,
 echo sem modelo e com o Qwen2.5-Coder 7B sem treino, e mostra o que o modelo muda. O modelo so le a
-echo descricao de cada aparelho. Leva uns 20 minutos e nao precisa da VPN. Na primeira vez, baixa os
-echo arquivos, uns 30 MB, e o modelo, 4,7 GB, se ele ainda nao estiver no Ollama. Fechar a janela
+echo descricao de cada aparelho. Leva uns 30 minutos e nao precisa da VPN. Na primeira vez, baixa os
+echo arquivos, uns 16 MB, e o modelo, 4,7 GB, se ele ainda nao estiver no Ollama. Fechar a janela
 echo interrompe o teste.
 echo.
 echo Atualizando o pacote...

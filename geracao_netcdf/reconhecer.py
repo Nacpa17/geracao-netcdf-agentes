@@ -53,7 +53,7 @@ def binario(arquivo: str | Path) -> str | None:
 
 
 NUMERO = re.compile(r"[-+]?(?:\d+(?:[.,]\d+)*|[.,]\d+)(?:[eE][-+]?\d+)?%?")
-HORARIO = re.compile(r"(?=.*\d)[\d:/.\-T Z+]*[:/\-][\d:/.\-T Z+]*(?: ?(?:[AaPp]\.?[Mm]?\.?|UTC|GMT))?")
+HORARIO = re.compile(r"(?=.*\d)[\d:/.\-T Zz+]*[:/\-][\d:/.\-T Zz+]*(?: ?(?:[AaPp]\.?[Mm]?\.?|UTC|GMT))?")
 FALTA = {"nan", "na", "n/a", "null", "none", "-", "--", "---", "no answer", "no data", "inf", "-inf", "mm", "///", "*", "#n/a", "nodata", "missing", "m"}
 
 
@@ -83,6 +83,7 @@ class Tabela:
     dados: pd.DataFrame                             # as linhas da tabela, como texto, com as colunas 0, 1, 2...
     cabecalho: list[str]
     de_fora: int                                    # linhas depois da primeira com outro número de campos
+    aviso: str = ""                                 # o que se supôs para dar nome às colunas
 
 
 SEPARADORES = (("\t", "\t"), (";", ";"), (",", ","), ("|", "|"), ("espacos", r"\s+"))
@@ -153,8 +154,15 @@ def achar_tabela(linhas: list[str], maximo: int = 20000) -> Tabela:
         if T._parece_tempo(dados[j]) and (sem := ~dados[j].str.contains(r"\d")).any() and poucas(int(sem.sum()), len(dados)):
             dados = dados[~sem].reset_index(drop=True)
     linha, nomes, unidades, processamento = _nomes_e_unidades(campos, linhas, primeira, largura, dados)
+    aviso = ""
+    if nomes is None and primeira and (com_sobra := _nomes_com_sobra(campos[primeira - 1], dados)):
+        nomes, aviso = com_sobra
+    if nomes is not None and linha is None:           # um cabeçalho de muitas linhas: "lat" só está na primeira
+        de_cima = [c for c in campos[max(0, primeira - 15):primeira] if len(c) == largura]
+        nomes = [next((c[j].strip() for c in de_cima if 0 < len(c[j].strip()) <= 40 and _de_letras([c[j]])), n) if re.fullmatch(rf"c{j}", n) else n for j, n in enumerate(nomes)]
+        nomes = nomear(nomes) if len(set(nomes)) < len(nomes) else nomes
     return Tabela(nome, largura, primeira, linha, nomes or [f"c{j}" for j in range(largura)], nomes is not None, unidades, processamento, dados, linhas[:primeira],
-                  int(len(campos) - primeira - sum(certo[primeira:])))
+                  int(len(campos) - primeira - sum(certo[primeira:])), aviso)
 
 
 def _so_processamento(campos: list[str]) -> bool:
@@ -169,6 +177,8 @@ def _nomes_e_unidades(campos: list[list[str]], linhas: list[str], primeira: int,
     for i in range(primeira - 1, max(-1, primeira - 8), -1):
         c = campos[i]
         if re.fullmatch(r"[\s\-=_*+|#;,]*", linhas[i]) or len(c) >= 3 and all(re.fullmatch(r"\d{1,3}[sdnf]", x.strip()) for x in c):    # um traço, ou o tamanho de cada campo ("5s 20d 14n")
+            continue
+        if nomes is None and largura >= 4 and len(c) == largura and sum(bool(x.strip()) for x in c) == 1:       # "phenomenonTime,,,,": só o nome do horário, embaixo dos outros
             continue
         sobra = len(c) == largura + 1 and not c[-1]   # o separador que sobra no fim da linha
         if sobra:
@@ -206,8 +216,65 @@ def _nomes_e_unidades(campos: list[list[str]], linhas: list[str], primeira: int,
             de_unidades = max(acima, key=lambda c: sum(FF.unidade(x.strip(" #()[]")) in CONHECIDAS_UNIDADES for x in c))
             tem = [x.strip(" #()[]") if FF.unidade(x.strip(" #()[]")) in CONHECIDAS_UNIDADES else "" for x in de_unidades]
             ditas = [bool(_unidade_no_nome(x)[1]) for x in melhor]
-            return None, nomear([x.strip() for x in melhor]), ["" if d else u for d, u in zip(ditas, tem)] if sum(map(bool, tem)) >= 2 and de_unidades is not melhor else [""] * largura, processamento
+            return None, nomear(_das_outras_linhas(melhor, [c for c in acima if c is not melhor and c is not de_unidades])), ["" if d else u for d, u in zip(ditas, tem)] if sum(map(bool, tem)) >= 2 and de_unidades is not melhor else [""] * largura, processamento
     return linha, nomear(nomes) if nomes is not None else None, unidades, processamento
+
+
+def _das_outras_linhas(nomes: list[str], outras: list[list[str]]) -> list[str]:
+    """Um cabeçalho de muitas linhas: "lat" só está na primeira, e as quatro "water temperature" se separam pela que diz "result" e "resultQuality"."""
+    nomes = [x.strip() for x in nomes]
+    for j, n in enumerate(nomes):
+        nomes[j] = n or next((c[j].strip() for c in outras if 0 < len(c[j].strip()) <= 40), "")
+    for n in {x for x in nomes if x and nomes.count(x) > 1}:
+        iguais = [j for j, x in enumerate(nomes) if x == n]
+        for c in outras:
+            ao_lado = [c[j].strip() for j in iguais]
+            if len(set(ao_lado)) > 1 and all(len(x) <= 30 for x in ao_lado):
+                for j, x in zip(iguais, ao_lado):
+                    nomes[j] = f"{nomes[j]} {x}".strip()
+    return nomes
+
+
+def _nomes_com_sobra(c: list[str], dados: pd.DataFrame) -> tuple[list[str], str] | None:
+    """A linha dos nomes com mais campos do que as de dados: (os nomes, o que se supôs). None: não dá para saber de quem é cada nome."""
+    largura = dados.shape[1]
+    c = [x.strip() for x in c]
+    nomes = 0
+    while nomes < len(c) and re.search(r"[^\W\d_]", c[nomes]) and not _e_dado(c[nomes]):
+        nomes += 1
+    if not largura < len(c) <= largura + 3 or nomes < 3:
+        return None
+    com_hora = [bool(dados[j].head(20).map(lambda v: bool(re.search(r"\d[:h]\d", v) and HORARIO.fullmatch(v.strip()))).all()) for j in (0, 1)]
+    if len(c) == largura + 1 and re.fullmatch(r"(?i)\W*(?:date|data|fecha|datum|day|dia)\W*", c[0]) and re.fullmatch(r"(?i)\W*(?:time|hora|hour|zeit|uhrzeit|heure)\W*", c[1]) and com_hora[0] and not com_hora[1]:
+        return nomear([f"{c[0]} {c[1]}", *c[2:]]), ""                               # "Date,Time" em cima de "2023-01-01 10:00"
+    if not com_hora[0] or not re.search(r"(?i)date|time|data|hora|fecha|datum|zeit|stamp|utc", c[0]):
+        return None
+    if nomes <= largura and not any(re.search(r"[^\W\d_]{2}", x) for x in c[nomes:]):       # "DATE,T,RH,RAW,114,32,2": o que sobra no fim não é nome
+        return nomear(c[:nomes] + [""] * (largura - nomes)), f"a linha dos nomes tem {len(c)} campos e as de dados, {largura}: valem os {nomes} nomes do começo, e as outras colunas ficaram sem nome"
+    # todos são nomes, e um não tem coluna. Se os do começo casam com os números, falta o último, como leem os outros programas
+    casam = [x for x in map(lambda j: _casa(c[j], dados[j]), range(largura)) if x is not None]
+    if len(c) == largura + 1 and _de_letras(c) and casam.count(True) >= 3 and all(casam):
+        return nomear(c[:largura]), f"a linha dos nomes tem {len(c)} nomes e as de dados, {largura} campos: supus que o último, {c[-1]!r}, é o que ficou sem coluna"
+    return None
+
+
+def _casa(nome: str, coluna: pd.Series) -> bool | None:
+    """Se os números cabem na medida que o nome diz, na unidade que ele diz. None: o nome não diz."""
+    limpo, u = _unidade_no_nome(nome)
+    arm = _o_que_e(_simples(limpo), u)
+    if arm not in ("temp_mean", "dew_point_mean", "rh_mean", "atmos_pressure"):
+        return None
+    para, _, _, vmin, vmax = DAS_MEDIDAS[arm][1:6]
+    x = pd.to_numeric(coluna, errors="coerce").dropna()
+    x = x.rename(None)
+    if len(x) < 5:
+        return None
+    if not u and arm != "rh_mean":
+        if arm != "atmos_pressure":
+            return None
+        return bool(any(vmin <= x.median() * k <= vmax for k in (1, 0.1, 1e-3)))
+    v = FF.CONVERSOES[(u or para, para)](x.quantile([0.1, 0.5, 0.9]))
+    return bool(v.between(vmin, vmax).all())
 
 
 def _quantas_medidas(campos: list[str]) -> int:
@@ -375,6 +442,11 @@ def sem_horario(tab: Tabela, linhas: list[str]) -> str:
             if T._le(x, f) and x.nunique() > 0.9 * len(x) and (dias := T.ler_texto(x, f)[0]).is_monotonic_increasing and (dias[-1] - dias[0]).days >= len(x) - 1:
                 return (f"as linhas só trazem a data ({tab.nomes[j]!r}, {x.iloc[0]!r}), sem a hora: é um valor por dia, ou mais espaçado ainda, e o NetCDF do grupo é de passos dentro do dia. "
                         f"{CODIGO_PROPRIO}")
+    so_hora = [j for j in list(tab.dados.columns)[:12] if tab.dados[j].head(200).str.strip().str.fullmatch(r"\d{1,2}[:h]\d{2}(?::\d{2}(?:[.,]\d+)?)?(?: ?[AaPp]\.?[Mm]\.?)?").all()]
+    if so_hora:
+        n, v = tab.nomes[so_hora[0]], tab.dados[so_hora[0]].iloc[0].strip()
+        return (f"as linhas só trazem a hora ({n!r}, {v!r}), sem a data. Se o arquivo é de um dia só, acrescente a data em cada linha, ao lado da hora, e tente de novo. "
+                "Sem ela não há como fazer uma série no tempo")
     for c in cols:
         x = _numero(tab.dados[c.posicao], ".").dropna()
         if len(x) >= 10 and _muda_de_altura(c, x):
@@ -446,6 +518,7 @@ SUFIXOS = {"%": "%", "c": _DE_TEMP, "f": _DE_TEMP, "k": r"\w*temp\w*|t", "degc":
            "hpa": "", "kpa": "", "mbar": "", "mb": r"pres\w*|baro\w*|bp|slp", "pa": r"pres\w*|baro\w*", "inhg": "", "mmhg": "", "mm": _DE_CHUVA, "in": _DE_CHUVA + r"|pres\w*|baro\w*",
            "mph": "", "kmh": "", "kph": "", "knots": "", "kts": "", "kt": r"wind\w*|gust|ws|wspd", "mps": "", "ms": r"wind\w*|gust\w*|ws|wspd|vento|vel\w*", "m/s": "", "km/h": "", "deg": r"wind\w*|dir\w*|wd|wdir",
            "w/m2": "", "wm2": "", "w/m^2": "", "ppm": "", "ppb": "", "ug/m3": "", "ug/m^3": "", "ugm3": "", "ng/m3": "", "mg/m3": "", "v": r"bat\w*|vbat|volt\w*", "volts": "", "lpm": "", "mm/hr": "", "mm/h": "", "in/hr": "",
+           "m": r"visib\w*|height|altura|depth|profundidade|level|nivel|stage|gage|gauge|distance|distancia|snow|elev\w*", "cm": r"depth|profundidade|level|nivel|stage|snow|neve|height|altura", "km": r"visib\w*|distance|distancia",
            "pct": "", "percent": "", "perc": r"hum\w*|rh|umid\w*", "lux": "", "hz": "", "dba": "", "kwh": "", "kw": ""}
 NO_SUFIXO = {"ms": "m/s", "ugm3": "ug/m^3", "perc": "%"}
 # "wind_speed_m_s", "press_mm_hg", "pm25_ug_m3", "temp_deg_c": a unidade partida pelo mesmo traço que separa as palavras
@@ -457,7 +530,7 @@ _PARTIDAS = [(re.compile(rf"(?i)(?<=[a-z\d])[_ ](?:{x})$"), y) for x, y in ((r"m
 # tem ppt, e nem por isso é chuva; "Concrete Temp" é uma temperatura, e não a do ar. A coluna fica com o nome dela, e o relatório pergunta
 _ACOMPANHA = (r"of|the|at|in|on|from|and|for|de|da|do|das|dos|ao|aos|del|della|dell|di|du|des|au|aux|la|le|les|il|el|em|na|no|der|die|im|am|von|et|und|por|per|"
               r"air|aire|aria|ar|luft|ambient\w*|ambiant\w*|outdoor|outside|out|ext|external|exterior|externa|externo|esterna|esterno|exterieur\w*|aussen\w*|atmos\w*|"
-              r"sensor|station|estacao|estacion|stazione|weather\w*|meteo\w*|met|wx|aws|tower|torre|mast|data|dato|dado|reading|value|valor|valore|wert|messwert|leitura|medida|measured|measurement|measure|observed|observation|obs|current|now|"
+              r"sensor|station|estacao|estacion|stazione|results?|resultado|weather\w*|meteo\w*|met|wx|aws|tower|torre|mast|data|dato|dado|reading|value|valor|valore|wert|messwert|leitura|medida|measured|measurement|measure|observed|observation|obs|current|now|"
               r"raw|corrected|corr|compensated|calibrated|cal|final|main|primary|mean|average|avg|media|medio|hour|hourly|hora|horari[oa]s?|horaire|orari[oa]|minute|interval|height|altura|metre|metres|meter|meters|level|levels|nivel|niveau|port|channel|canal|"
               r"dht|bme|bmp|sht|hmp|hdc|aht|vaisala|davis|vantage|onset|hobo|lufft|gill|campbell|young|kestrel|thies|wxt|netatmo|ecowitt|ambientweather|celsius|centigrade|fahrenheit|kelvin|degrees?|percent|percentage")
 _ACOMPANHA_A = {
@@ -470,7 +543,7 @@ _ACOMPANHA_A = {
     "wdir_mean": rf"{_VENTO}|direc\w*|direz\w*|dir|vane|true|north|norte|richtung|deg|bearing|heading|angle|azimuth|vector\w*|resultant|anemom\w*|veleta",
     "precip_rate": r"rain\w*|precip\w*|chuva|lluvia|pluie|pioggia|liquid|hour|hora|gauge|instant\w*",
     "tbrg_precip_total": r"accum\w*|acum\w*|cumul\w*|absol|amount|quantity|quantidade|menge|sum\w*|gauge|bucket|tipping|tips?|tb|tbrg|increment\w*|liquid|depth|fall|counter|contador|precip\w*|rain\w*|bascula\w*|pluvio\w*|total\w*|since|midnight|instant\w*",
-    "down_short_hemisp": r"short|wave|shortwave|global\w*|globale|solar\w*|radia\w*|irradia\w*|strahlung\w*|horizontal|hemispher\w*|downwelling|downward|down|dn|incoming|incident\w*|flux|pyran\w*|piran\w*|kipp|zonen|total|broadband|solare|sun|surface|light",
+    "down_short_hemisp": r"short|wave|shortwave|global\w*|globale|solar\w*|radia\w*|irradia\w*|strahlung\w*|horiz\w*|hemispher\w*|downwelling|downward|down|dn|incoming|incident\w*|flux|pyran\w*|piran\w*|kipp|zonen|total|broadband|solare|sun|surface|light",
     "down_short_diffuse_hemisp": r"short|wave|shortwave|solar\w*|radia\w*|irradia\w*|strahlung\w*|horizontal|hemispher\w*|downwelling|down|flux|diffuse|difusa|component",
     "short_direct_normal": r"short|wave|shortwave|solar\w*|radia\w*|irradia\w*|strahlung\w*|normal|beam|flux|direct|direta|incidence|component",
     "equivalent_black_carbon": r"equivalent|black|carbon\w*|mass|conc\w*|negro|channel|canal|babs|ae",
@@ -487,6 +560,7 @@ def palavras_estranhas(simples: str, arm: str) -> list[str]:
     resto = re.sub(rf"(?:^|(?<= ))(?:{DAS_MEDIDAS[arm][6]})\d*(?= |$)", " ", simples)
     acompanha = re.compile(rf"(?:{_ACOMPANHA}|{_ACOMPANHA_A.get(arm, '$^')}|{sigla})")
     conta = ["x"] if re.search(r"\w x \w", simples) else []                    # "temp_x_hour": uma conta entre colunas
+    conta += re.findall(r"\b\d+(?:h|hrs?|hours?|horas?|d|days?|dias?|mins?|minutes?|minutos?)\b", simples)      # "temperature_24h_mean", "rain_1h": de outro prazo
     return conta + [p for p in resto.split() if len(p) > 1 and not re.search(r"\d", p) and not acompanha.fullmatch(p) and not any(p in e for e in ESTATISTICAS.values())
             and p not in SUFIXOS and FF.unidade(p) not in CONHECIDAS_UNIDADES]
 
@@ -597,6 +671,8 @@ def _o_que_e(simples: str, unidade: str) -> str:
         if not unidade and re.fullmatch(r"[a-z]{1,2}\d*", miolo) and miolo.rstrip("0123456789") not in SEM_UNIDADE_SERVE:
             continue
         return arm
+    if unidade == "degree" and re.fullmatch(rf"(?:{_VENTO})(?: \w*\d\w*)*", simples):
+        return "wdir_mean"                            # "wind_deg"
     if unidade in ("mm/hr", "in/hr") and re.search(rf"(?:^| )(?:{DAS_MEDIDAS['tbrg_precip_total'][6]})(?: |$)", simples) and not re.search(r"\b(?:max|hi|high)\b", simples):
         return "precip_rate"                          # "Hourly Rain (in/hr)"
     return ""
@@ -1027,16 +1103,35 @@ def mm_por_evento(cabecalho: list[str], descricao: str = "") -> tuple[float, str
 def sitio_no_cabecalho(cabecalho: list[str]) -> dict | None:
     """Latitude, longitude e altitude, se o cabeçalho diz as duas primeiras e elas fazem sentido."""
     achado = {}
-    for chave, nome in (("lat", r"lat(?:itude)?"), ("lon", r"lon(?:g(?:itude)?)?"), ("alt", r"alt(?:itude)?|elev(?:ation|a[cç][aã]o)?")):
-        for x in cabecalho:
-            m = re.search(rf'(?i)(?<![a-z])(?:{nome})(?![a-z])[^\d\-+]{{0,12}}{_NUM}', x)
-            if m:
-                achado[chave] = float(m[1].replace(",", "."))
+    nomes = {"lat": r"lat(?:itude)?", "lon": r"lon(?:g(?:itude)?)?", "alt": r"alt(?:itude)?|elev(?:ation|a[cç][aã]o)?"}
+    for x in cabecalho:                               # "Lat/Lon: -2.14, -59.00"
+        m = re.search(rf'(?i)(?<![a-z])(?:{nomes["lat"]})\s*[/,;&]\s*(?:{nomes["lon"]})(?![a-z])\s*(?:\([^)]*\))?\s*[:=]\s*[(\[]?\s*([-+]?\d+\.\d+)[\s,;/]+([-+]?\d+\.\d+)', x)
+        if m:
+            achado = {"lat": float(m[1]), "lon": float(m[2])}
+            break
+    for chave, nome in nomes.items():
+        for x in cabecalho if chave not in achado else ():
+            m = re.search(rf'(?i)(?<![a-z])(?:{nome})(?![a-z])(?:\s*\([^)]*\))?([^\d\-+]{{0,12}}){_NUM}', x)
+            # ",lat,long,11,11": entre o nome e o número há outro nome, e a linha é a dos nomes das colunas
+            if m and not re.search(r"(?i)(?<![a-z])(?:lat|lon|alt|elev)", m[1]) and not re.search(rf"(?i)(?:{nomes['lat']})[\"']?\s*[,;\t|/]\s*[\"']?(?:{nomes['lon']})(?![a-z])", x):
+                achado[chave] = float(m[2].replace(",", "."))
                 break
     lat, lon = achado.get("lat"), achado.get("lon")
     if lat is None or lon is None or abs(lat) > 89.9 or abs(lon) >= 180 or lat == lon == 0:
         return None
     return achado
+
+
+def sitio_nas_colunas(cols: list["Coluna"], numeros: pd.DataFrame) -> dict | None:
+    """O lugar de um aparelho parado que escreve a latitude e a longitude em cada linha."""
+    lugar = _onde(cols, numeros)
+    if lugar is None or len(lugar := lugar.dropna()) < 5:
+        return None
+    lat, lon = float(lugar.lat.median()), float(lugar.lon.median())
+    if (lugar.lat - lat).abs().quantile(0.98) > 0.003 or (lugar.lon - lon).abs().quantile(0.98) > 0.003 or lat == lon == 0 or lat == lon or abs(lat) > 89.9:
+        return None
+    alt = next((float(numeros[c.posicao].median()) for c in cols if c.posicao in numeros and c.unidade in ("", "m") and re.fullmatch(r"alt|altitude|elev|elevation|elevacao", _simples(c.limpo)) and -100 < numeros[c.posicao].median() < 9000), 0.0)
+    return {"lat": round(lat, 5), "lon": round(lon - 360 if lon > 180 else lon, 5), "alt": alt}
 
 
 # "temperatura em °F", "chuva (polegadas)", "wind speed in mph"
@@ -1057,18 +1152,75 @@ def unidades_da_descricao(descricao: str) -> dict[str, str]:
     return fora
 
 
+# "material particulado em µg/m³" vale para PM2.5 e PM10; "poluentes em ppb", para os gases também
+_PARTICULAS = r"pm ?\d+(?: \d+)?(?: (?:cf|atm|env|st|std|[ab]|\d+))*"
+_CLASSES = ((r"material particulado|particulados?|particulate matter|particulates?|particulas|particles|poeira|dust", _PARTICULAS),
+            (r"poluentes|pollutants|contaminantes", rf"{_PARTICULAS}|no|no2|nox|o3|so2|co|nh3|ozone|ozonio"), (r"gases", r"no|no2|nox|o3|so2|co|nh3|h2s"))
+
+
+# a descrição em português e as colunas em inglês: "vazão em ft³/s" é a unidade de Discharge
+_MESMA_COISA = {r: k for k, v in {
+    "vazao": "discharge streamflow flow caudal descarga", "oxigenio": "oxygen oxigeno", "dissolvido": "dissolved dissolvida disuelto", "condutividade": "conductivity conductance condutancia conductividad",
+    "especifica": "specific especifico", "eletrica": "electrical electrica", "turbidez": "turbidity", "salinidade": "salinity salinidad", "nivel": "level stage gage gauge cota", "altura": "height",
+    "profundidade": "depth profundidad", "agua": "water", "solo": "soil suelo", "umidade": "humidity moisture humedad humidade", "temperatura": "temperature temp", "ar": "air aire", "visibilidade": "visibility visibilidad",
+    "luz": "light luminosidade illuminance iluminancia", "ruido": "noise", "corrente": "current corriente", "tensao": "voltage voltaje voltagem", "potencia": "power", "energia": "energy", "pressao": "pressure presion",
+    "vapor": "vapour", "nuvens": "cloud clouds nubes", "neve": "snow nieve", "chuva": "rain rainfall precipitation precipitacao lluvia", "vento": "wind viento", "velocidade": "speed velocidad",
+    "radiacao": "radiation radiacion irradiance irradiancia", "fluxo": "flux flujo", "calor": "heat", "metano": "methane ch4", "ozonio": "ozone ozono o3", "clorofila": "chlorophyll clorofila"}.items() for r in v.split()}
+
+
+def _palavras(texto: str) -> set[str]:
+    return {_MESMA_COISA.get(p, p) for p in _simples(texto).split()}
+
+
 def unidade_dita_da_coluna(c: Coluna, descricao: str) -> str:
-    """"umidade do solo e do ar em %" dá a unidade de Umidade_Solo: todas as palavras do nome estão na mesma frase, antes da unidade."""
-    palavras = {p for p in _simples(c.limpo).split() if len(p) > 2 and not re.search(r"\d", p)}
+    """"umidade do solo e do ar em %" dá a unidade de Umidade_Solo, e "CO, NO e O3 em ppb", a das três: todas as palavras do nome estão antes da unidade, na
+    mesma parte da frase, ou numa lista de nomes curtos que acaba nela."""
+    palavras = {p for p in _palavras(c.limpo) if len(p) > 1}
+    palavras = {p for p in palavras if not re.search(r"\d", p)} or palavras
     if not palavras:
         return ""
-    for frase in re.split(r"[.;:\n]", descricao):
-        for m in re.finditer(r"(?i)(?:\bem\b|\bin\b|\()\s*([^\s,;.()]+)", frase):
+    for frase in re.split(r"[;:\n]|\.(?=\s|$)", descricao):
+        antes_dela = 0
+        for m in re.finditer(r"(?i)(?:\bem\b|\bin\b|\()\s*([^\s,;()]+?)\.?(?=[\s,;()]|$)", frase):
             u = _POR_EXTENSO.get(m[1].lower()) or FF.unidade(m[1])
-            antes = re.split(r",", frase[:m.start()])[-1]
-            if u in CONHECIDAS_UNIDADES and palavras <= set(_simples(antes).split()):
+            if u not in CONHECIDAS_UNIDADES:
+                continue
+            partes = frase[antes_dela:m.start()].split(",")
+            antes_dela = m.end()
+            lista = [partes[-1]]
+            for x in reversed(partes[:-1]):
+                if len(x.split()) > 2 or not x.strip():
+                    break
+                lista.append(x)
+            if any(re.search(rf"\b(?:{classe})\b", _simples(partes[-1])) and re.fullmatch(membros, _simples(c.limpo)) for classe, membros in _CLASSES):
+                return u
+            if any(palavras <= _palavras(y) for x in lista for y in [x, *re.split(r"\se\s|\sand\s", x)]):
                 return u
     return ""
+
+
+def siglas_da_descricao(ditas: dict[str, str], cols: list[Coluna], numeros) -> list[str]:
+    """Uma coluna "T" é a temperatura se a descrição fala de "temperatura em °C", ou se há uma "RH" ao lado, nenhuma outra coluna é e os números cabem numa.
+    `numeros`: coluna -> valores."""
+    lidas = []
+    if "temp_mean" not in ditas and any(c.arm == "rh_mean" and re.fullmatch(r"rh|ur|hr", _simples(c.limpo)) for c in cols) and not any(c.arm == "temp_mean" for c in cols):
+        so_t = [c for c in cols if not c.arm and not c.unidade and _simples(c.limpo) in ("t", "ta")]
+        if len(so_t) == 1:
+            so_t[0].arm = so_t[0].familia = "temp_mean"
+            lidas.append(f"{so_t[0].nome!r}: temperatura do ar, pela sigla ao lado da umidade")
+    for arm, u in ditas.items():
+        if arm not in SIGLAS or any(c.arm == arm for c in cols):
+            continue
+        servem = [c for c in cols if not c.arm and not c.unidade and re.fullmatch(rf"(?:{SIGLAS[arm]})", _simples(c.limpo))]
+        x = numeros(servem[0]) if len(servem) == 1 else None
+        if x is None or len(x := x.dropna()) < 5:
+            continue
+        para, _, _, vmin, vmax = DAS_MEDIDAS[arm][1:6]
+        if FF.CONVERSOES[(u, para)](x.quantile([0.1, 0.9])).between(vmin, vmax).all():
+            servem[0].arm = servem[0].familia = arm
+            servem[0].unidade, servem[0].estranhas = u, ()
+            lidas.append(f"{servem[0].nome!r}: {DAS_MEDIDAS[arm][2]}, em {u}, pela sigla e pela descrição")
+    return lidas
 
 
 def colunas_da_descricao(descricao: str, cols: list[Coluna]) -> list[str]:
@@ -1082,6 +1234,7 @@ def colunas_da_descricao(descricao: str, cols: list[Coluna]) -> list[str]:
         dito, u = m[1].strip(" ,"), ""
         if (fim := re.search(r"(?:,|\(|\bem\b|\bin\b)\s*([^\s,;()]+)\)?$", dito)) and (_POR_EXTENSO.get(fim[1].lower()) or FF.unidade(fim[1])) in CONHECIDAS_UNIDADES:
             u, dito = _POR_EXTENSO.get(fim[1].lower()) or FF.unidade(fim[1]), dito[:fim.start()].strip(" ,(")
+        dito = dito or c.limpo
         u, simples = c.unidade or u, _simples(dito)
         arm = _o_que_e(simples, u)
         de_dentro = not arm and bool(re.search(rf"\b(?:{DE_DENTRO})\b", simples))
@@ -1093,11 +1246,21 @@ def colunas_da_descricao(descricao: str, cols: list[Coluna]) -> list[str]:
 
 def da_legenda(cabecalho: list[str], cols: list[Coluna]) -> list[str]:
     """"T2M    MERRA-2 Temperature at 2 Meters (C)" no cabeçalho diz o que é a coluna T2M, e em que unidade."""
-    frases = []
+    frases, lidas = [], []
     for c in cols:
         if len(c.nome) < 2 or re.fullmatch(r"c\d+", c.nome):
             continue
         ditas = [m[1].strip() for x in cabecalho if (m := re.match(rf"[#\s\"'*;,-]*{re.escape(c.nome)}[\"']?\s*(?:[:=\t,;-]|\s{{2,}}|\s(?=[A-Z(]))\s*(.*[A-Za-z]{{3}}.*)$", x.strip()))]
+        com_unidade = [(m[1].strip(), m[2].strip(" .;,")) for x in cabecalho if (m := re.match(rf"[#\s\"'*;,-]*{re.escape(c.nome)}\s*[(\[]([^()\[\]]{{1,20}})[)\]]\s*[;:,\t|-]\s*(.*[A-Za-z]{{3}}.*)$", x.strip()))
+                       and FF.unidade(m[1].strip()) in CONHECIDAS_UNIDADES]
+        if len(com_unidade) == 1:                     # "# Temperature (K);Temperature at 2 m above ground"
+            if not c.unidade:
+                c.unidade = FF.unidade(com_unidade[0][0])
+                c.arm = c.familia = _o_que_e(_simples(c.limpo), c.unidade)
+                c.estranhas = tuple(palavras_estranhas(_simples(c.limpo), c.arm)) if c.arm else ()
+                c.arm = "" if c.estranhas else c.arm
+                lidas.append(f"{c.nome!r} em {c.unidade}")
+            continue
         if not ditas and re.fullmatch(r"\d+(?:_\d+)+", c.nome):
             ditas = [m[1] for x in cabecalho if (m := re.match(r"[#\s]*" + r"\s+".join(c.nome.split("_")) + r"\s+(.*[A-Za-z]{3}.*)$", x))]
         if len(ditas) == 1 and len(ditas[0]) <= 160:
@@ -1105,7 +1268,20 @@ def da_legenda(cabecalho: list[str], cols: list[Coluna]) -> list[str]:
             if (fim := re.search(r",\s*([^,]+)$", dita)) and FF.unidade(fim[1]) in CONHECIDAS_UNIDADES:      # "Discharge, cubic feet per second"
                 dita = f"{dita[:fim.start()]} ({FF.unidade(fim[1])})"
             frases.append(f"{c.nome}: {dita}")
-    return [n.replace(": da descrição", ": da legenda no cabeçalho do arquivo") for n in colunas_da_descricao("; ".join(frases), cols)] if frases else []
+    da_medida = {}
+    for x in cabecalho:
+        m = re.match(r"[#\s\"'*;,-]*([A-Za-z][\w -]{2,40}?)\s*[(\[]([^()\[\]]{1,20})[)\]]\s*[;:,\t|-]\s*.*[A-Za-z]{3}", x)
+        if m and (u := FF.unidade(m[2].strip())) in CONHECIDAS_UNIDADES and (arm := _o_que_e(_simples(m[1]), u)) and _simples(m[1]) not in {_simples(c.limpo) for c in cols}:
+            da_medida.setdefault(arm, set()).add(u)
+    if "down_short_hemisp" in da_medida:              # a da radiação vale para a difusa e a direta
+        for outra in ("down_short_diffuse_hemisp", "short_direct_normal"):
+            da_medida.setdefault(outra, da_medida["down_short_hemisp"])
+    for c in cols:
+        if c.arm and not c.unidade and len(da_medida.get(c.arm, ())) == 1:
+            c.unidade = next(iter(da_medida[c.arm]))
+            lidas.append(f"{c.nome!r} em {c.unidade}")
+    notas = [n.replace(": da descrição", ": da legenda no cabeçalho do arquivo") for n in colunas_da_descricao("; ".join(frases), cols)] if frases else []
+    return notas + ([f"unidades da legenda no cabeçalho do arquivo: {', '.join(lidas)}"] if lidas else [])
 
 
 _DE_QUALIDADE = re.compile(r"\b(?:flags?|qc|qa|qual|quality|qualidade|calidad|valid\w*|approv\w*|cd|grade|symbol)\b")
@@ -1113,7 +1289,13 @@ _DE_QUALIDADE = re.compile(r"\b(?:flags?|qc|qa|qual|quality|qualidade|calidad|va
 
 def de_qualidade(cols: list[Coluna], texto: pd.DataFrame) -> list[str]:
     """As colunas em que o próprio arquivo marca o dado ruim: poucos códigos que mudam de uma linha para a outra."""
-    return [c.nome for c in cols if c.nome in texto and _DE_QUALIDADE.search(_simples(c.nome)) and 2 <= texto[c.nome].nunique() <= 20]
+    return [c.nome for c in cols if c.nome in texto and _DE_QUALIDADE.search(_simples(c.nome)) and not re.search(r"\b(?:tz|time ?zone|agency|site)\b", _simples(c.nome)) and 2 <= texto[c.nome].nunique() <= 20]
+
+
+def e_marca(c: Coluna, x: pd.Series | None) -> bool:
+    """"resultQuality" ao lado de "water temperature": poucos números inteiros, que a unidade da linha de cima não faz virar medida."""
+    x = x.dropna() if x is not None else pd.Series(dtype=float)
+    return bool(_DE_QUALIDADE.search(_simples(c.nome)) and len(x) and x.nunique() <= 20 and (x == x.round()).all())
 
 
 def nao_sao_numeros(texto: pd.Series, numeros: pd.Series) -> tuple[int, list[str]]:
@@ -1224,6 +1406,8 @@ def desvio_no_cabecalho(cabecalho: list[str]) -> tuple[str, str] | None:
     achados = {}
     for x in cabecalho:
         x = x.strip().strip(",;\t")
+        if m := re.search(r"(?i)\btime (?:reference|standard|system|base)(?: *\([^)]*\))?[\"']?\s*[:=,;\t]\s*[\"']?(?:utc?|gmt|universal time)\b", x):
+            achados["UTC"] = m[0].strip(" ,;\t")
         if m := re.search(rf'(?i)\b{_CHAVE_DO_FUSO}(?:[ _]*\(?(s|sec\w*|seg\w*|h|hours?|horas?)\)?)?["\']?\s*[:=,;\t]\s*["\']?((?:utc|gmt)?\s*[-+]?\s*\d{{1,5}}(?:[.,]\d+)?(?::\d{{2}}){{0,2}})\s*(?:h|hours?|horas?|hrs?)?["\']?\s*(?:$|[,;\t#])', x):
             n = re.fullmatch(r"(?i)(?:utc|gmt)?\s*([-+]?)\s*(\d{1,5}(?:[.,]\d+)?)(?::(\d{2}))?(?::\d{2})?", m[2].strip())
             v = float(n[2].replace(",", ".")) + int(n[3] or 0) / 60

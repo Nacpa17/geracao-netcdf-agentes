@@ -916,3 +916,157 @@ def test_rumo_do_vento_com_outros_nomes():
     for nome in ("Wind Bearing (degrees)", "wind_degree", "wind_from_direction", "Wind Heading (°)", "winddeg", "wind_dirn"):
         assert R.interpretar([nome], [""])[0].arm == "wdir_mean", nome
 
+
+
+# ---------------------------------------------------------------- o que a quinta medida mostrou
+
+def _problema(rel: dict) -> str:
+    assert not rel["aprovado"]
+    return rel["tentativas"][0]["problemas"][0]
+
+
+def test_nomes_com_um_campo_a_mais(tmp_path):
+    d = clima(600, 24)
+    linhas = [f"{t:%Y-%m-%d %H:%M:%S},{x.temp * 1.8 + 32:.2f},{x.ur},{x.orvalho * 1.8 + 32:.2f},{x.pres}" for t, x in d.iterrows()]
+    rel = AN.rodar("mai", [gravar(tmp_path, "a.csv", ["time,temp_f,humidity,dewpoint_f,pressure,gas", *linhas])], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    confere(rel, "temp_mean", d.temp, 0.01, 600)
+    confere(rel, "atmos_pressure", d.pres / 10, 0.001, 600)
+    texto = (tmp_path / "x" / "RELATORIO.md").read_text(encoding="utf-8")
+    assert "supus que o último, 'gas', é o que ficou sem coluna" in texto.split("## Como")[0]
+    # a que falta é a primeira medida: os números não casam com os nomes, e não se entrega nada trocado
+    rel = AN.rodar("mei", [gravar(tmp_path, "b.csv", ["time,gas,temp_f,humidity,dewpoint_f,pressure", *linhas])], tmp_path / "y", "UTC", **QUIETO)
+    assert "--nomes" in _problema(rel)
+
+
+def test_nomes_no_comeco_e_numeros_no_resto_do_cabecalho(tmp_path):
+    d = clima(600, 24)
+    linhas = [f"{t:%m/%d/%y %H:%M:%S},{x.temp},{x.ur},0.00,0.00,16,2,STAT,60,LAT" for t, x in d.iterrows()]
+    p = gravar(tmp_path, "9_2026-03-02.csv", ["DATE,T,RH,WD,WS,114,32,2,-3,6,0", *linhas])
+    rel = AN.rodar("sob", [p], tmp_path / "x", "Monitor em UTC; marca o fim do intervalo; temperatura em °C, umidade em %.", **QUIETO)
+    confere(rel, "temp_mean", d.temp, 0.01, 600)
+    assert not {"wspd_mean", "wdir_mean"} & set(fichas(tmp_path / "x")[1]["variaveis"]) and any("há anemômetro?" in x for x in rel["perguntas"])
+    texto = (tmp_path / "x" / "RELATORIO.md").read_text(encoding="utf-8").split("## Como")[0]
+    assert "valem os 5 nomes do começo" in texto and "a ordem do dia e do mês" not in texto        # o nome do arquivo decide
+
+
+def test_data_e_hora_separadas_so_nos_nomes(tmp_path):
+    d = clima(600, 24)
+    linhas = [f"{t:%Y-%m-%d %H:%M:%S},{x.temp},{x.ur}" for t, x in d.iterrows()]
+    rel = AN.rodar("sep", [gravar(tmp_path, "a.csv", ["Date,Time,Temperature (°C),RH (%)", *linhas])], tmp_path / "x", "UTC; marca o fim do intervalo", **QUIETO)
+    confere(rel, "temp_mean", d.temp, 0.01, 600)
+    confere(rel, "rh_mean", d.ur, 0.05, 600)
+
+
+@pytest.mark.parametrize("anda", [True, False])
+def test_cabecalho_de_muitas_linhas(tmp_path, anda):
+    n = 300
+    t = pd.date_range("2026-03-01 10:00", periods=n, freq="1min")
+    lat = 51.41 + (np.arange(n) * 4e-4 if anda else 0)
+    cab = [",lat,long,11,11,12,12", ",,,result,resultQuality,result,resultQuality", "description,,,Weather mast,Weather mast,Weather mast,Weather mast",
+           "observation_type,,,Air temperature,Air temperature,Relative humidity,Relative humidity", "units,,,Degrees Celsius,Degrees Celsius,Percent,Percent", "phenomenonTime,,,,,,"]
+    linhas = [f"{h:%Y-%m-%d %H:%M:%S},{a:.5f},3.03,{20 + k % 7 / 10},{1 + k % 2},{80 + k % 9},2" for k, (h, a) in enumerate(zip(t, np.broadcast_to(lat, n)))]
+    rel = AN.rodar("nav", [gravar(tmp_path, "a.csv", [*cab, *linhas])], tmp_path / "x", **QUIETO)
+    if anda:
+        assert "o aparelho se move" in _problema(rel)
+        return
+    v = fichas(tmp_path / "x")[1]["variaveis"]
+    assert rel["aprovado"] and not [n for n, x in v.items() if "uality" in x["coluna"]], v
+    x = lido(rel, "temp_mean").dropna()
+    assert len(x) == n and x.between(19.9, 20.7).all() and any("das colunas de latitude e longitude: 51.41, 3.03" in y for y in rel["notas"])
+
+
+def test_o_prazo_no_nome_nao_e_a_medida_da_linha():
+    nomes = ["temperature_24h_mean", "humidity_24h_mean", "rain_1h_mm", "temperature_c", "wind_deg", "visibility_m", "rain_30min (mm)", "Wind Speed 10m (m/s)"]
+    c = {x.nome: x for x in R.interpretar(nomes, [""] * len(nomes))}
+    assert not any(c[n].arm for n in ("temperature_24h_mean", "humidity_24h_mean", "rain_1h_mm", "visibility_m", "rain_30min (mm)"))
+    assert (c["temperature_c"].arm, c["wind_deg"].arm, c["Wind Speed 10m (m/s)"].arm, c["visibility_m"].unidade) == ("temp_mean", "wdir_mean", "wspd_mean", "m")
+
+
+def test_legenda_com_a_unidade_ao_lado_do_nome(tmp_path):
+    d = clima(900, 24)
+    cab = ["# Servico de irradiacao", "# Site latitude (positive means North);-2.145", "# Site longitude (positive means East);-59.0", "# Elevation (m);130", f"# Date beginning;{d.index[0]:%Y-%m-%d}",
+           f"# Date end;{d.index[-1]:%Y-%m-%d}", "# Time reference (hour);UT", "# Date - Instant;The date or instant given for each value corresponds to the end of the summarization",
+           "# Irradiation (Wh/m2);Irradiation over the period (-999 if no data)", "# Clear-Sky (Wh/m2);Irradiation over the period if the sky were clear", "# Temperature (K);Temperature at 2 m above ground",
+           "# Relative humidity (%);Relative humidity at 2 m above ground", "# Rainfall (kg/m2);Rainfall (= rain depth in mm)", "# Date;Time;Global Horiz;Clear-Sky;Temperature;Relative Humidity;Rainfall"]
+    linhas = [f"{(t - pd.Timedelta(1, 's')):%Y-%m-%d};{'24:00' if t.hour == t.minute == 0 else f'{t:%H:%M}'};{x.rad / 4:.4f};{x.rad / 3:.4f};{x.temp + 273.15:.2f};{x.ur};{x.chuva:.6f}" for t, x in d.iterrows()]
+    rel = AN.rodar("sol", [gravar(tmp_path, "a.csv", [*cab, *linhas])], tmp_path / "x", **QUIETO)
+    assert rel["aprovado"], rel["tentativas"]
+    L, f = fichas(tmp_path / "x")
+    assert (L["leitura"]["tempo"]["fuso"], L["leitura"]["tempo"]["marca"]) == ("UTC", "fim") and f["variaveis"]["tbrg_precip_total"]["de"] == "kg/m^2" and "clear_sky" in f["variaveis"]
+    for var, certo, folga in (("temp_mean", d.temp, 0.01), ("down_short_hemisp", d.rad, 0.01), ("rh_mean", d.ur, 0.05), ("tbrg_precip_total", d.chuva, 1e-3)):
+        confere(rel, var, certo, folga, 900)
+    with netCDF4.Dataset(rel["netcdfs"][0]) as ds:
+        assert float(ds["lat"][...]) == pytest.approx(-2.145)
+
+
+def test_sem_a_data_e_tabelas_com_titulo(tmp_path):
+    d = clima(60, 6)
+    rel = AN.rodar("hor", [gravar(tmp_path, "medidor.csv", ["Zeit [hh:mm:ss];Temperatur [°C]", *[f"{t:%H:%M:%S};{x.temp}" for t, x in d.iterrows()]])], tmp_path / "x", **QUIETO)
+    assert "as linhas só trazem a hora" in _problema(rel) and "sem a data" in _problema(rel)
+    h, linhas = clima(3600, 72), ["=== PREVISAO ===", "Vento: km/h", ""]
+    for dia, x in h.groupby((h.index - pd.Timedelta(1, "s")).normalize()):
+        linhas += ["=" * 60, f"DIA {dia:%d.%m.%Y}", "=" * 60, "", "Hora  | Temp °C | Vento | Tempo", "-" * 40, *[f"{t:%H:%M} | {y.temp} | 167 S/{y.vento:.0f} | 61 Chuva" for t, y in x.iterrows()], ""]
+    problema = _problema(AN.rodar("pre", [gravar(tmp_path, "previsao_20260302.txt", linhas)], tmp_path / "y", **QUIETO))
+    assert "a data está só nos títulos" in problema and "strftime" not in problema and "format=" not in problema
+
+
+def test_utc_com_z_minusculo(tmp_path):
+    d = clima(120, 12)
+    linhas = [f"{t:%Y/%m/%dT%H:%M:%S}z,{x.temp},{x.ur}" for t, x in d.iterrows()]
+    rel = AN.rodar("zed", [gravar(tmp_path, "a.csv", ["UTCDateTime,Temperature (°C),RH (%)", *linhas])], tmp_path / "x", "marca o fim do intervalo", **QUIETO)
+    confere(rel, "temp_mean", d.temp, 0.01, 120)
+    assert "o fuso do relógio" not in (tmp_path / "x" / "RELATORIO.md").read_text(encoding="utf-8").split("## Como")[0]
+    assert T.ler_texto(pd.Series(["2025-05-12T00:01:55z"]), "ISO8601")[1]
+
+
+def test_unidades_da_descricao_para_colunas_noutra_lingua():
+    d = ("Estação num rio: vazão em ft³/s, temperatura da água em °C, oxigênio dissolvido em mg/L e pH. PM2.5 e PM10 em µg/m³; CO, NO e O3 em ppb; "
+         "umidade do solo e do ar em %, pressão em hPa. Visibilidade em m.")
+    dita = lambda nome: R.unidade_dita_da_coluna(R.interpretar([nome], [""])[0], d)     # noqa: E731
+    certo = {"Discharge": "ft^3/s", "Temperature": "degC", "Dissolved oxygen": "mg/L", "PM2.5": "ug/m^3", "PM10": "ug/m^3", "CO": "ppb", "NO": "ppb", "O3": "ppb", "Soil_Moisture": "%", "visibility": "m",
+             "pH": "", "Soil_Temperature": "", "Conductivity": "", "CO2": ""}
+    assert {n: dita(n) for n in certo} == certo
+    classe = "Poluentes em µg/m³ e vento em m/s, material particulado em ng/m³"
+    assert [R.unidade_dita_da_coluna(R.interpretar([n], [""])[0], classe) for n in ("no2", "so2", "pm2_5_cf_1", "pm2.5_aqi", "p_0_3_um", "wind")] == ["ug/m^3", "ug/m^3", "ug/m^3", "", "", "m/s"]
+
+
+def test_t_ao_lado_da_umidade_e_no_ao_lado_do_no2(tmp_path):
+    d = clima(600, 24)
+    linhas = [f"{t:%Y-%m-%d %H:%M:%S},{x.temp + 9},{x.temp},{x.ur},{x.vento * 10:.1f},{x.vento * 4:.1f}" for t, x in d.iterrows()]
+    p = gravar(tmp_path, "a.csv", ["DATE,TE,T,RH,NO,NO2", *linhas])
+    rel = AN.rodar("sig", [p], tmp_path / "x", "UTC; marca o fim do intervalo; NO e NO2 em ppb", **QUIETO)
+    confere(rel, "temp_mean", d.temp, 0.01, 600)
+    confere(rel, "no", (d.vento * 10).round(1), 0.01, 600)
+    assert "a unidade de temp_mean (degC)" in (tmp_path / "x" / "RELATORIO.md").read_text(encoding="utf-8").split("## Como")[0]
+
+
+def test_o_numero_da_etiqueta_nao_e_a_hora(tmp_path):
+    r = np.random.default_rng(3)
+    dias = pd.date_range("2024-02-20", periods=40, freq="9D")
+    linhas = [f"M{k % 9},{d:%m/%d/%Y},{tag},{1 + r.random():.3f}" for k, d in enumerate(dias) for tag in (*range(1, 13), *range(101, 113))]
+    problema = _problema(AN.rodar("tag", [gravar(tmp_path, "a.csv", ["sample,measurement_day,tag,CH4 (ppm)", *linhas])], tmp_path / "x", **QUIETO))
+    assert "não achei a data e a hora" in problema or "só trazem a data" in problema
+
+
+def test_o_lugar_no_cabecalho():
+    certo = {("Lat/Lon: 51.41, 3.03",): (51.41, 3.03), ("Latitude: 51,41", "Longitude: 3,03"): (51.41, 3.03), ("Lat: -2.1 Lon: -59.0 Alt: 130 m",): (-2.1, -59.0), (",lat,long,11,11,12,12",): None,
+             ("# Site latitude (positive means North);41.006", "# Site longitude (positive means East);28.976"): (41.006, 28.976)}
+    for linhas, lugar in certo.items():
+        x = R.sitio_no_cabecalho(list(linhas))
+        assert (x and (x["lat"], x["lon"])) == lugar, linhas
+
+
+def test_a_hora_final_do_arquivo_nao_e_a_marca():
+    from geracao_netcdf import deteccao
+    assert deteccao._marca_do_cabecalho(["Hora final: 23:59", "Hora inicial: 00:00"]) is None
+    assert deteccao._marca_do_cabecalho(["End of period: 2020-02-01", "Estação 3"]) is None
+    assert deteccao._marca_do_cabecalho(["# Date beginning;2004-04-01", "# Date end;2004-04-01", "# Note;Each time stamp marks the end of the interval"]) == "fim"
+
+
+def test_o_comando_aceita_um_lugar_ao_sul(tmp_path, capsys):
+    d = clima(600, 24)
+    p = gravar(tmp_path, "a.csv", ["time,Temperature (°C),RH (%)", *[f"{t:%Y-%m-%d %H:%M:%S},{x.temp},{x.ur}" for t, x in d.iterrows()]])
+    assert AN.main(["--nome", "sul", "--entrada", str(p), "--saida", str(tmp_path / "x"), "--sitio", "-2.18,-59.02,60", "--descricao", "UTC; marca o fim do intervalo"]) == 0
+    with netCDF4.Dataset(next((tmp_path / "x").glob("*.nc"))) as ds:
+        assert float(ds["lat"][...]) == pytest.approx(-2.18) and float(ds["alt"][...]) == pytest.approx(60)
+    assert "o lugar do aparelho" not in capsys.readouterr().out.split("## Como")[0]

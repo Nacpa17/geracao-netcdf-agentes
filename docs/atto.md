@@ -1,6 +1,6 @@
 # ATTO-Campina: dois agentes, um que gera e outro que audita
 
-Versão 1.19.0, 24/12/2026.
+Versão 1.20.0, 30/12/2026.
 
 ## O que o orientador pediu (reunião de 03/12/2026)
 
@@ -216,18 +216,22 @@ aparelho-novo --nome met_x --entrada DADOS_*.dat --saida novo_met \
     [--llm openai:qwen2.5-coder:7b@http://localhost:11434/v1]
 ```
 
-Você dá o arquivo e uma ou duas frases. O programa acha sozinho o que o arquivo e os números dizem, escreve o que supôs e, se o arquivo não é uma série no tempo, recusa e diz por quê. O modelo, se houver um, só lê a sua descrição: ele não vê os dados nem escreve ficha.
+Você dá o arquivo e uma ou duas frases. O programa acha sozinho o que o arquivo e os números dizem, pergunta o que não dá para saber, escreve o que supôs e, se o arquivo não é uma série no tempo, recusa e diz por quê. O modelo, se houver um, só lê a sua descrição: ele não vê os dados nem escreve ficha.
 
 1. **Onde está a tabela:** o separador, a linha dos nomes (às vezes duas ou três), a das unidades, o que é cabeçalho e o que é lixo no meio. Lê vírgula decimal, unidade dentro da célula ("23.4 °C") e o TOA5 da Campbell, mesmo regravado pelo Excel.
 2. **O horário:** entre todas as leituras possíveis, fica a que faz o relógio andar em todos os arquivos. Assim se decide entre 03/05 e 05/03, e entre a hora 13 e o 00:13. O fuso sai de onde houver prova: uma coluna em UTC, uma sigla, os segundos desde 1970, o cabeçalho ou o sol, se o aparelho mede radiação. Quem diz "hora de Nova York" e tem um registrador que não segue o horário de verão recebe a hora certa, porque o arquivo mostra.
 3. **O que é cada coluna:** o nome (em seis línguas) e a unidade dizem a medida, com o nome da ARM. O que só parece uma medida fica de fora do nome dela: temperatura do solo ou de dentro da caixa não é a do ar, e potência não é radiação. Colunas com unidade e sem nome conhecido entram com o nome e a unidade do arquivo.
 4. **O que só os números dizem:** se a chuva é acumulada ou a do intervalo, se a pressão está em hPa ou em polegadas, se a temperatura está em °F (o ponto de orvalho tem de fechar com ela e com a umidade), quais 9999 são falta de medição e se o horário marca o começo ou o fim da linha.
 5. **Conferência:** faixas físicas, o sol contra o relógio, a pressão contra a altitude, o validador ARM e, com `--registrados` (a pasta da rotina diária), o relógio contra o RD-80.
-6. **Aprovado:** o relatório começa pelo que ficou suposto, e o NetCDF leva o mesmo no atributo `assumptions`. O aparelho fica em `<saida>/aparelho/<nome>/`, com fichas, esquema, constantes e `__init__.py`. Copiado para `geracao_netcdf/aparelhos/`, ele vira um aparelho registrado.
+6. **Aprovado:** o relatório começa pelas perguntas (uma palavra que ele não conhece, uma unidade que ninguém disse) e pelo que ficou suposto, e o NetCDF leva o mesmo no atributo `assumptions`. Responda na descrição e rode de novo. O aparelho fica em `<saida>/aparelho/<nome>/`, com fichas, esquema, constantes e `__init__.py`. Copiado para `geracao_netcdf/aparelhos/`, ele vira um aparelho registrado.
 
 **O que ele recusa.** Perfis e sondagens, espectros, aparelhos que se movem, arquivos binários, linhas de vários sensores misturados, um valor por dia e tabelas sem a data e a hora. Também recusa o que falta dizer: a hora é local, mas de onde; quantos milímetros vale cada basculada; quais são as colunas de um arquivo sem nomes (`--nomes`, ou a lista na descrição).
 
-**Quanto ele acerta em aparelhos que nunca viu** foi medido três vezes, sempre com a resposta escrita antes: [`benchmarks/ineditos/`](../benchmarks/ineditos/README.md).
+**Quanto ele acerta em aparelhos que nunca viu** foi medido cinco vezes, sempre com a resposta escrita antes ([`benchmarks/ineditos/`](../benchmarks/ineditos/README.md)). Em arquivos sorteados, ele acerta sozinho cerca de um em cada quatro (11 de 45), e em outro tanto entrega alguma coisa errada. Antes de usar um NetCDF de aparelho novo, confira:
+
+- as perguntas e as suposições no alto do `RELATORIO.md`;
+- três ou quatro linhas do NetCDF contra o arquivo: o horário, o valor e a unidade de cada medida;
+- os nomes: se a temperatura do ar é mesmo a do ar, e a chuva é a do intervalo.
 
 **O aparelho novo é mesmo novo?** Com `--registrados`, cada medida é comparada, minuto a minuto, com as dos aparelhos que já existem. Dois sensores no mesmo lugar nunca dão os mesmos valores todo minuto; se dão, é um sensor só. Foi assim com o pluviômetro da `Curadoria_Pluviometro/` do FTP: o agente leu os arquivos na 1ª tentativa, sem modelo, e avisou que a coluna `chuva_mm` é a chuva da estação em 100% dos minutos com chuva de 5 a 9/11/2026. Ele não virou outro aparelho, porque não serviria para conferir a estação. O pluviômetro isolado de verdade (`Pluviometro/pluv_*.csv`) parou em 02/12/2022.
 

@@ -604,8 +604,11 @@ def _tempos(df: pd.DataFrame, nomes: list[str], t: dict, arquivo: Path, cabecalh
             h = ler_linhas()
     except (ValueError, TypeError, OverflowError) as e:
         junto = " ".join(str(df[c].iloc[0]).strip() for c in reais)
+        porque = str(e).split("\n")[0]
+        if m := re.match(r'time data "(.*)" doesn\'t match format|unconverted data remains', porque):       # a mensagem do pandas, em inglês e com conselhos de programador
+            junto, porque = m[1] or junto, "está na coluna do horário, e não é um"
         raise FichaInvalida([f"{arquivo.name}: o formato de tempo {t['formato']!r} não lê "
-                             f"{junto!r} (colunas {reais}): {e}"]) from e
+                             f"{junto[:60]!r} (colunas {reais}): {porque}"]) from e
     return h, fica
 
 

@@ -41,6 +41,7 @@ Opcionais de cada variável:
 - `ausentes`: códigos de falta de medição só desta coluna, como [999.0]. Os que valem para o arquivo todo
   ficam na ficha de leitura.
 - `ao_agregar`: "soma" para uma quantidade por linha, como a chuva; o padrão é a média.
+- `copia`: true para uma unidade que o arquivo diz e que não está na tabela de conversões: sai como está, com `de` igual a `para`.
 
 Opcionais da ficha inteira:
 
@@ -88,7 +89,7 @@ CONVERSOES = {
     ("m/s", "m/s"): _IDENT, ("km/h", "m/s"): lambda x: x / 3.6, ("knot", "m/s"): lambda x: x * 0.514444,
     ("degree", "degree"): _IDENT,
     ("mm", "mm"): _IDENT, ("mm", "mm/hr"): _IDENT,      # mm/hr só com operacao "taxa"
-    ("mm/hr", "mm/hr"): _IDENT,
+    ("mm/hr", "mm/hr"): _IDENT, ("kg/m^2", "mm"): _IDENT,      # 1 kg de água em 1 m² tem 1 mm
     ("W/m^2", "W/m^2"): _IDENT, ("V", "V"): _IDENT, ("count", "count"): _IDENT, ("1", "1"): _IDENT,
     ("V/m", "V/m"): _IDENT, ("kV/m", "V/m"): lambda x: x * 1e3, ("nA", "nA"): _IDENT,
     ("ppm", "ppm"): _IDENT, ("ppb", "ppb"): _IDENT, ("ppb", "ppm"): lambda x: x * 1e-3, ("ppm", "ppb"): lambda x: x * 1e3,

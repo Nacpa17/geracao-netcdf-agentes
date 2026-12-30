@@ -119,3 +119,7 @@ Depois de uma resposta a cada pergunta ([`respostas_5.json`](respostas_5.json)),
 Num arquivo qualquer, o agente acerta sozinho cerca de um em cada quatro (11 de 45 nos três sorteios), e em outro tanto (12 de 45) sai alguma coisa errada. Duas correções seguidas, uma de casos e outra de princípio, não mudaram esse número. Nos aparelhos em que foi desenvolvido ele acerta quase todos, e isso não diz nada sobre o próximo.
 
 A conta que se tira: quem entrega o arquivo tem de conferir o alto do relatório e as primeiras linhas do NetCDF contra o arquivo, sempre. E o que falta não é mais uma regra. As falhas são de leitura: um cabeçalho escrito de outro jeito, uma palavra, uma linha com um campo a mais, coisas que uma pessoa entende de relance. Quem pode ler assim é um modelo de linguagem, com o programa conferindo cada resposta nos números, e essa é a próxima coisa a medir.
+
+## O que mudou depois da quinta (versão 1.20.0)
+
+O que era geral foi corrigido, com testes em arquivos inventados: a legenda que traz a unidade ao lado do nome, o relógio e o lugar escritos no cabeçalho em inglês, 24h e 1h no nome de uma coluna, cabeçalhos de muitas linhas, uma linha de nomes com um campo a mais, a descrição em português para colunas em inglês. Rodados de novo, os 15 arquivos da quinta saem todos no lugar certo, com a descrição. Isso só mostra que os consertos fazem o que deviam: esses arquivos já não são novidade, e a medida que vale continua a de cima. A versão 1.20.0 não foi medida às cegas.

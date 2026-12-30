@@ -2,6 +2,29 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.20.0] - 2026-12-30
+
+**Aparelhos que o agente nunca viu.** O `aparelho-novo` foi testado em 68 arquivos que ninguém tinha dado a ele, em cinco rodadas, sempre com a resposta escrita e gravada no repositório antes de rodar. Num arquivo qualquer, sorteado, ele acerta sozinho cerca de um em cada quatro (11 de 45), e consertar o que cada rodada mostrou não mudou isso ([`benchmarks/ineditos`](benchmarks/ineditos/README.md)). Por isso agora ele pergunta em vez de supor, e quem usa tem de conferir o alto do relatório.
+
+### Adicionado
+
+- O agente acha sozinho a tabela, a linha dos nomes e a das unidades, o relógio e o que é cada coluna, em português, inglês, espanhol, francês, alemão e italiano (`reconhecer.py`). Antes dependia do TOA5 da Campbell ou de um modelo escrevendo a ficha.
+- **Perguntas no lugar de suposições.** Uma palavra que ele não conhece no nome da coluna, uma unidade que nem o arquivo nem os números dizem ou um vento que é zero o dia todo viram uma pergunta no alto do relatório, e a medida fica com o nome do arquivo ou de fora. Quem responde na descrição e roda de novo recebe o resto.
+- O que ainda se supõe (o fuso, o começo ou o fim do intervalo, °C numa temperatura plausível, o lugar) vem logo abaixo e vai no NetCDF, no atributo `assumptions`.
+- O que só os números dizem: chuva acumulada ou do intervalo, °F pelo ponto de orvalho, hPa ou polegadas de mercúrio, 9999 como falta de medição, o começo ou o fim do intervalo, e o fuso pelo sol, por uma coluna em UTC ou por um registrador que não segue o horário de verão.
+- A data lida é conferida algarismo por algarismo contra a linha, e uma coluna de hora que não entrou na leitura nunca é esquecida.
+- Recusa com o motivo: perfil, espectro, aparelho que se move, sonda que desce na água, linhas de lugares diferentes, arquivo binário, um valor por dia, só a hora sem a data, hora local sem dizer de onde, e o sol desmentindo o lugar suposto.
+- `--sitio lat,lon,alt`, para as contas com o sol e com a pressão, e `--nomes`, para o arquivo que não traz os nomes das colunas. Um registrador de basculadas, uma linha por evento, vira chuva por minuto.
+- O modelo, se houver, só lê a descrição, em duas perguntas curtas que o programa confere: os nomes das colunas e o horário. Ele não vê os dados nem escreve ficha.
+- `scripts/avaliar_ineditos.py` e `scripts/sortear_ineditos.py`: o teste às cegas e o sorteio dos arquivos no GitHub. No PC, [`13-aparelhos-ineditos-no-pc.cmd`](sdumont/windows/13-aparelhos-ineditos-no-pc.cmd) mostra o que o modelo muda.
+
+### Corrigido
+
+- Vale para todos os leitores: uma linha só com separadores é uma linha vazia; "1,035.5" é um número com separador de milhar; um separador a mais no fim de umas linhas não as tira do arquivo; e uma linha de resumo no fim da tabela ("Average,24.1,80") não é uma medida.
+- A grade do dia pode começar fora da hora cheia: um aparelho que grava sempre aos 50 minutos ficava na hora seguinte.
+- As descrições entendem a hora de um país, de um estado ou de uma cidade fora do Brasil ("hora local da Alemanha").
+- "Hora final: 23:59" no cabeçalho diz quando o arquivo acaba. Era lido como se cada horário marcasse o fim do intervalo.
+
 ## [1.19.0] - 2026-12-24
 
 **A rotina sem máquina própria.** O GitHub roda os dois agentes todo dia e guarda os arquivos num repositório privado.

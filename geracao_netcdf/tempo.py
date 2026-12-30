@@ -31,14 +31,14 @@ LARGURA = {"Y": 4, "y": 2, "m": 2, "d": 2, "H": 2, "I": 2, "M": 2, "S": 2, "j": 
 SO_DIGITOS = re.compile(r"(?:%[YymdHIMSj])+")
 UNIX = {"unix": 1.0, "epoch": 1.0, "unix_ms": 1e3, "unix_us": 1e6, "unix_ns": 1e9}      # quantos cabem num segundo
 ESPECIAIS = ("ISO8601", "unix", "unix_ms", "unix_us", "unix_ns", "excel", "matlab")
-ISO = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}([.,]\d+)?)?\s?(Z|[+-]\d{2}(:?\d{2})?)?$")
+ISO = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}([.,]\d+)?)?\s?([Zz]|[+-]\d{2}(:?\d{2})?)?$")
 MESES = {"jan": "jan", "ene": "jan", "fev": "feb", "feb": "feb", "mar": "mar", "abr": "apr", "apr": "apr", "mai": "may",
          "may": "may", "jun": "jun", "jul": "jul", "ago": "aug", "aug": "aug", "set": "sep", "sep": "sep", "out": "oct",
          "oct": "oct", "nov": "nov", "dez": "dec", "dec": "dec", "dic": "dec",
          "fév": "feb", "avr": "apr", "juin": "jun", "juil": "jul", "aoû": "aug", "aou": "aug", "déc": "dec", "mär": "mar", "mae": "mar", "okt": "oct",
          "gen": "jan", "mag": "may", "giu": "jun", "lug": "jul", "ott": "oct"}
 UM_MES = re.compile(r"(?<![a-z])(" + "|".join(MESES) + r")[a-zçéûä]*\.?(?![a-z])", re.I)
-EM_UTC = re.compile(r"(?:UTC|GMT|Z)$")
+EM_UTC = re.compile(r"(?:UTC|GMT|(?<!%)[Zz])$")
 DESVIO = re.compile(r"(\s?)[+-]\d{2}:?\d{2}$")          # "07:35:00 -0300": o fuso escrito em cada horário
 DATAS = ["%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d", "%d.%m.%Y", "%m.%d.%Y", "%d-%m-%Y", "%m-%d-%Y", "%Y%m%d", "%Y%j",
          "%Y-%j", "%Y/%j", "%d/%m/%y", "%m/%d/%y", "%y/%m/%d", "%d.%m.%y", "%d-%m-%y", "%m-%d-%y", "%y-%m-%d", "%y%m%d",
@@ -130,7 +130,8 @@ def ler_texto(texto: pd.Series, formato: str) -> tuple[pd.DatetimeIndex, bool]:
     if baixo == "matlab":
         return _numero_de_serie(texto, 719529.0), False
     if f.upper() == "ISO8601":
-        t = pd.to_datetime(texto.str.replace(",", ".", regex=False), format="ISO8601", utc=True)
+        texto = texto.str.replace(",", ".", regex=False).str.replace(r"z$", "Z", regex=True)
+        t = pd.to_datetime(texto, format="ISO8601", utc=True)
         # se o texto já diz o fuso, não reaplicar o da ficha
         ja = bool(texto.str.contains(r"(?:Z|[+-]\d{2}(?::?\d{2})?)$", regex=True).all())
         return pd.DatetimeIndex(t).tz_localize(None) if t.dt.tz is None else pd.DatetimeIndex(t).tz_convert("UTC").tz_localize(None), ja
@@ -289,7 +290,7 @@ def _plausivel(t: pd.DatetimeIndex, limite: pd.Timestamp) -> bool:
 def _parece_tempo(s: pd.Series) -> bool:
     a = s.head(40)
     return bool((a.str.len() >= 4).all() and a.str.fullmatch(
-        r"[\d:/.,\-_TZ+ h]+(?: ?[AaPp]\.?(?:[Mm]\.?)?)?(?: ?[A-Z]{1,4})?|(?i:.*(?:" + "|".join(MESES) + r")[a-zç]*.*)").all())
+        r"[\d:/.,\-_TZz+ h]+(?: ?[AaPp]\.?(?:[Mm]\.?)?)?(?: ?[A-Z]{1,4})?|(?i:.*(?:" + "|".join(MESES) + r")[a-zç]*.*)").all())
 
 
 UM_CAMPO = {"%Y": r"\d{4}", "%y": r"\d{2}", "%m": r"(?:0?[1-9]|1[0-2])", "%d": r"(?:0?[1-9]|[12]\d|3[01])", "%j": r"\d{1,3}",
@@ -347,6 +348,8 @@ def _sufixo(s: pd.Series) -> str:
     a = s.head(40)
     if a.str.contains(r"\d:\d{2}(?::\d{2}(?:[.,]\d+)?)?\s?[+-]\d{2}:?\d{2}$", regex=True).all():
         return DESVIO.search(a.iloc[0])[1] + "%z"
+    if a.str.contains(r"\d:\d{2}(?::\d{2}(?:[.,]\d+)?)?[Zz]$", regex=True).all() and a.str[-1].nunique() == 1:
+        return a.iloc[0][-1]                          # 2025/05/12T00:01:55z
     fins = a.str.extract(r"\d(\s?[A-Z]{3,4})$")[0]
     return fins.iloc[0] if fins.notna().all() and fins.nunique() == 1 and fins.iloc[0].strip() not in ("AM", "PM") else ""
 
@@ -598,7 +601,7 @@ def _candidatos(tabelas: list[Tabela], nomes: list[str]):
     for j in pares:
         fim = _sufixo(df[j])                          # "0100 UTC", "07:35:00 -0300"
         so_hora_ = df[j].str.replace(DESVIO, "", regex=True) if fim.endswith("%z") else df[j].str.slice(stop=-len(fim)) if fim else df[j]
-        horas += [(j, h + fim) for h in HORAS if (not SO_DIGITOS.fullmatch(h) or _hora_compacta(so_hora_, h)) and _le(df[j], h + fim)]
+        horas += [(j, h + fim) for h in HORAS if (not SO_DIGITOS.fullmatch(h) or _hora_compacta(so_hora_, h, str(nomes[j]))) and _le(df[j], h + fim)]
     for jd, d in datas:
         for jh, h in horas:
             if jd != jh:
@@ -636,7 +639,7 @@ def _candidatos(tabelas: list[Tabela], nomes: list[str]):
             yield cols, f, faixa, b, pista
 
 
-def _hora_compacta(s: pd.Series, formato: str) -> bool:
+def _hora_compacta(s: pd.Series, formato: str, nome: str = "hora") -> bool:
     """1353 pode ser 13:53: só se os números andam como um relógio, e não como uma contagem."""
     a = s.head(200)
     if not a.str.fullmatch(r"\d{1,6}").all():
@@ -645,6 +648,8 @@ def _hora_compacta(s: pd.Series, formato: str) -> bool:
     if casas > 4 if formato == "%H%M" else casas < 5:  # 0001 é 00:01, e não um segundo depois da meia-noite
         return False
     x = pd.to_numeric(a)
+    if _papel(nome) in ("%Y", "%m", "%d", "%j") or x.max() < 1000 and not re.fullmatch(r"c\d+", nome) and not _papel(nome) and not re.search(r"(?i)time|hora|hour|zeit|heure|hhmm|clock|ora\b", nome):
+        return False                                  # 1, 2, 3... numa coluna que não diz ser a hora não são 00:01, 00:02, 00:03
     minutos = x % 100 if formato == "%H%M" else (x // 100) % 100
     return bool((minutos < 60).all() and x.nunique() >= min(3, len(a)) and (len(a) < 5 or x.diff().abs().max() > 0))
 
@@ -813,10 +818,11 @@ def descobrir_sem_passo(tabelas: list[Tabela], nomes: list[str], ordem: str | No
     if not achados:
         return []
     # uma contagem de segundos pode ter outra época que não a do Unix: a data escrita por extenso vem antes
-    achados.sort(key=lambda a: (a.saltos, not a.passo, a.formato in UNIX, -_data_no_cabecalho(tabelas, a), "%y" in a.formato, "%j" in a.formato, "%S" not in a.formato and a.formato not in ESPECIAIS,
+    achados.sort(key=lambda a: (a.saltos, not a.passo, a.formato in UNIX, -_data_no_cabecalho(tabelas, a), -_data_no_nome(tabelas, a), "%y" in a.formato, "%j" in a.formato, "%S" not in a.formato and a.formato not in ESPECIAIS,
                                 len(a.colunas), a.tempos[-1] - a.tempos[0], ordem_do_formato(a.formato) != (ordem or "dia") if ordem_do_formato(a.formato) else False))
     melhor = achados[0]
-    outra = next((a for a in achados[1:] if a.saltos == melhor.saltos and bool(a.passo) == bool(melhor.passo) and _data_no_cabecalho(tabelas, a) == _data_no_cabecalho(tabelas, melhor) and ordem_do_formato(a.formato)
+    outra = next((a for a in achados[1:] if a.saltos == melhor.saltos and bool(a.passo) == bool(melhor.passo) and _data_no_cabecalho(tabelas, a) == _data_no_cabecalho(tabelas, melhor)
+                  and _data_no_nome(tabelas, a) == _data_no_nome(tabelas, melhor) and ordem_do_formato(a.formato)
                   and ordem_do_formato(a.formato) != ordem_do_formato(melhor.formato) and not a.tempos.equals(melhor.tempos)), None)
     if outra is not None and ordem is None:
         melhor.obs = f"os dados não decidem entre {melhor.formato!r} e {outra.formato!r}; supus o primeiro: confira"

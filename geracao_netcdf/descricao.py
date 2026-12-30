@@ -78,7 +78,7 @@ SIGLAS = {"PST": 8, "PDT": 7, "EDT": 4, "MDT": 6, "CDT": 5}
 _RELOGIO = (r"\b(?:horas?|horarios?|relogio|fuso|time|clock|timezone)\b"
             r"(?:[\s(:,=]+(?:local|oficial|legal|d[eoa]|del|n[oa]|em|en|e|[oa]|l[ao]|el|para|esta|estava|computador|logger|"
             r"datalogger|pc|sistema|configurado|ajustado|horario|hora|sao|segue|is|was|in|the|of|at|set|to|zone))*[\s(:,=]+")
-_INTERVALO = (r"(?:minutos?|intervalos?|integracao|acumulacao|accumulation|amostra(?:s|gem)?|media|minutes?|intervals?|integration|averaging|"
+_INTERVALO = (r"(?:minutos?|intervalos?|integracao|acumulacao|accumulation|amostra(?:s|gem)?|media|minutes?|intervals?|integration|averaging|summari[sz]ation|"
               r"samples?|muestras?|\d+\s*(?:s|seg|segundos|seconds|min|minutos)(?=\b))")
 # o que uma linha guarda; "fim do registro" pode ser o fim da linha, e por isso só vale com "cada"
 _LINHA = r"(?:registros?|linhas?|medidas?|medic(?:ao|oes)|leituras?|valor(?:es)?|records?|rows?|measurements?|readings?)"
@@ -453,7 +453,7 @@ def _marca(descricao: str) -> str | None:
     # num arquivo de hora em hora, "o fim da hora" é o fim do intervalo; "o fim da hora de verão", não
     texto = re.sub(r"\b(fim|final|termino|inicio|comeco|end|start|beginning) (d[ae]|of) (cada |each |the |every )?(?:hora|hour)\b(?! (?:de|do|da|local|legal|oficial|of)\b)", r"\1 \2 \3intervalo", texto)
     marca_o = (rf"\b(?:{_TEMPO}|carimbo de tempo|registro|record|it|they|minute|minuto)\b[^.;]{{0,30}}?\b(?:marcam?|indican?|indicam?|"
-               r"representam?|correspondem?|refere(?:m-se|-se|m)?|marks?|indicates?|represents?|refers?)\b[^.;]{0,12}?\b(?:%s)\b")
+               r"representam?|correspondem?|corresponds?|refere(?:m-se|-se|m)?|marks?|indicates?|represents?|refers?)\b[^.;]{0,12}?\b(?:%s)\b")
     e_o = (r"\b(?:horario|hora|carimbo|time ?stamps?)\s+(?:(?:e|eh|is|are|at)\s+)?(?:o\s+|the\s+|no\s+)?(?:d[oe]\s+)?\b(?:%s)\b"
            r"(?!\s+(?:d[aeo]s?|of)\b)")
     de_cada = (rf"\b{_TEMPO}\s+(?:d[eo]\s+|del\s+|of\s+)?(?:%s|%s)\s+(?:de|of|for)\s+(?:cada|each|every)\s+(?:{_LINHA}|{_INTERVALO})\b")
@@ -520,7 +520,7 @@ def _fala_do_horario(m: re.Match, texto: str) -> bool:
     de = max(texto.rfind(x, 0, m.start()) for x in ".;,(\n") + 1
     ate = min((i for i in (texto.find(x, m.end()) for x in ".;,)\n") if i >= 0), default=len(texto))
     oracao = texto[de:ate]
-    return bool(re.search(rf"\b(?:{_TEMPO}|{_LINHA}|marca\w*|carimb\w+|stamp\w*|label\w*|rotul\w*|acumul\w+|accumul\w+|integra\w+|mean|"
+    return bool(re.search(rf"\b(?:{_TEMPO}|{_LINHA}|instante?s?|marca\w*|carimb\w+|stamp\w*|label\w*|rotul\w*|acumul\w+|accumul\w+|integra\w+|mean|"
                           rf"media|total|soma|gotas|drops|utc|gmt)\b", oracao)) or len(oracao.split()) <= 8
 
 
