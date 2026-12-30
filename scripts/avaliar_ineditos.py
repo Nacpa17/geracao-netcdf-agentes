@@ -73,12 +73,15 @@ def conferir_ponto(ponto: dict, ficha: dict, leitura: dict, pasta: Path) -> str 
     if nome is None:
         return None                                   # não foi entregue: já conta como falta
     fuso, passo = leitura["leitura"]["tempo"]["fuso"], pd.Timedelta(int(ficha.get("passo_s", 60)), "s")
-    hora = pd.Timestamp(ponto["relogio"]).tz_localize(fuso).tz_convert("UTC").tz_localize(None)
+    quando = ponto.get("utc") or ponto["relogio"]     # com "utc" o arquivo diz o instante, e tanto faz por qual das colunas ele foi lido
+    hora = pd.Timestamp(quando).tz_localize("UTC" if "utc" in ponto else fuso).tz_convert("UTC").tz_localize(None)
     x = valores(pasta, nome)
     perto = x[(x.index > hora - 2 * passo) & (x.index <= hora + pd.Timedelta(1, "s"))].dropna()
+    if ponto["valor"] is None:                        # só um código de falta: nada parecido com ele pode sair
+        return f"{nome} em {quando}: o código de falta saiu como medida ({ponto['codigo']})" if len(perto) and (np.abs(perto - ponto["codigo"]) <= 1e-2 * abs(ponto["codigo"])).any() else None
     if len(perto) and (np.abs(perto - ponto["valor"]) <= 1e-3 * abs(ponto["valor"]) + 1e-4).any():
         return None
-    return f"{nome} em {ponto['relogio']}: devia ser {ponto['valor']}, e o NetCDF tem {perto.round(4).tolist()}"
+    return f"{nome} em {quando}: devia ser {ponto['valor']}, e o NetCDF tem {perto.round(4).tolist()}"
 
 
 def julgar(caso: dict, rel: dict | None, ficha: dict | None, leitura: dict | None, descrito: bool = True, pasta: Path | None = None) -> dict:
@@ -110,6 +113,8 @@ def julgar(caso: dict, rel: dict | None, ficha: dict | None, leitura: dict | Non
     tempo = {k: leitura["leitura"]["tempo"].get(k) for k in ("fuso", "marca")}
     certo = (caso.get("tempo_com_descricao") if descrito else None) or caso["tempo"]
     certo_o_tempo = all(certo.get(k) in (None, tempo[k]) or k == "fuso" and mesmo_fuso(certo[k], tempo[k], caso) for k in tempo)
+    if not descrito:                                  # o arquivo não diz a unidade: sem a descrição, deixar de fora é o certo
+        faltam = [f for f in faltam if f not in caso.get("pode_faltar_sem_descricao", [])]
     ruim = [n for n, x in dito.items() if x.startswith(("errado", "ressalva"))] + erros
     return {"esperado": esperado, "resultado": "errado em silêncio" if ruim or not certo_o_tempo else ("incompleto" if faltam else "certo"),
             "variaveis": dito, "faltam": faltam, "tempo": tempo, "tempo_certo": certo_o_tempo, "erros": erros}
@@ -117,7 +122,8 @@ def julgar(caso: dict, rel: dict | None, ficha: dict | None, leitura: dict | Non
 
 def mesmo_fuso(a: str, b: str, caso: dict) -> bool:
     """Dois nomes para o mesmo relógio na data do arquivo (Etc/GMT+7 e America/Los_Angeles em julho)."""
-    quando = pd.Timestamp((caso.get("pontos") or [{"relogio": "2026-01-01"}])[0]["relogio"])
+    ponto = (caso.get("pontos") or [{"relogio": "2026-01-01"}])[0]
+    quando = pd.Timestamp(ponto.get("utc") or ponto["relogio"])
     return quando.tz_localize(a).utcoffset() == quando.tz_localize(b).utcoffset()
 
 

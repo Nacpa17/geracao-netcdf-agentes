@@ -1,0 +1,118 @@
+{
+ "agente": "d145340ef239bef97b8b8912422a717b28caba97",
+ "semente": 20261225,
+ "criterios": "'' se o arquivo serve, ou por que não. São contas que não olham como ele está escrito: o tamanho, se é quase só número, se as linhas têm hora e se\no começo fala de alguma medida.",
+ "arquivos": [
+  {
+   "id": "s01",
+   "busca": "\"wind direction\" ozone \"07:45\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Minahilasif12/SRE-A1/39867da0c6d3738cf2d83f230961d59458c68e33/tests/data/test_psm4_2023_5min.csv",
+   "bytes": 36974,
+   "sha256": "6c068f09421c286c78f425778c92e777fa7f5730de6f3c152ea11a33c0d05b6b"
+  },
+  {
+   "id": "s02",
+   "busca": "Windgeschwindigkeit Windrichtung \"08:20\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Redrum13/Cartography_thesis/9b4e9d6f5622734481e1a167cd16064809850fac/data/processed/Weatherstation_SOS_1_West_March_2026.csv",
+   "bytes": 339995,
+   "sha256": "6aeb60cbbd01a6fdd0e0ae15e3994394a17bcf7f03f5a1cd5af9a5c3b8abd88d"
+  },
+  {
+   "id": "s03",
+   "busca": "\"solar radiation\" rain \"00:15\" extension:csv",
+   "url": "https://raw.githubusercontent.com/xixihaha1995/Hybrid_RC_GGMR/e22048cf2ed1f5f4df36690b02b8b13f6912f647/RC/_3_rs_rc_py3/unused/ambient-weather-20220307-20220308.csv",
+   "bytes": 70887,
+   "sha256": "a9febb7cf2eae789452f0fde9ef65da29beaf882b19d29ef95b9666145126281"
+  },
+  {
+   "id": "s04",
+   "busca": "turbidity \"barometric pressure\" \"10:05\" extension:csv",
+   "url": "https://raw.githubusercontent.com/upstatefreshwater/ImportUtils/c62a4776aecc60a78cc6495f1d907e17616b03d9/inst/MEMOs/2025-10-07_QL1.csv",
+   "bytes": 95403,
+   "sha256": "791505e292c41f85ed7c2e82b7b04bd613301d30be6ed7f30768494b3a50e0d1"
+  },
+  {
+   "id": "s05",
+   "busca": "vent pression \"21:30\" extension:csv",
+   "url": "https://raw.githubusercontent.com/todogroup/osposurvey/5d0502632179bf050fe96349f66afd955978ee66/2023/RawData.csv",
+   "bytes": 358142,
+   "sha256": "489a1142e9500397108994a0f0b878fd3677e475a351a9967b66de1565917591"
+  },
+  {
+   "id": "s06",
+   "busca": "evapotranspiration \"wind speed\" \"03:45\" extension:csv",
+   "url": "https://raw.githubusercontent.com/nisitpuk/PEnsemble4_YieldPrediction/19ed8cf7798c8dbe6a737c0b69d4794c986e71e4/RawData_WeatherStation/Weather_Jan.csv",
+   "bytes": 347045,
+   "sha256": "77b9351a3a1bce5506de186c5678e07d0a59c5a6d76f05226eb48b3753bebebc"
+  },
+  {
+   "id": "s07",
+   "busca": "PM10 PAR \"07:10\" extension:csv",
+   "url": "https://raw.githubusercontent.com/diegomirandap/SMF/7cbcee92b97e8b7fea8a3fa08943420dad35730d/analise/files/ag_files/export.csv",
+   "bytes": 68945,
+   "sha256": "a407a71d266e42b3a00a8bdb208651f9bba10f34f7139830dd058e7b4c71a678"
+  },
+  {
+   "id": "s08",
+   "busca": "turbidity \"water temperature\" \"01:15\" extension:csv",
+   "url": "https://raw.githubusercontent.com/ktarbet/Pisces/26fd4ea1e4bf8f9bf4cd4a5b245f2d209abc99d6/Applications/cfg/yak/pcode.csv",
+   "bytes": 246214,
+   "sha256": "832ca92a3163612d991202da0603f4768793f268b92b5eb8b94e4acc9a479dfe"
+  },
+  {
+   "id": "s09",
+   "busca": "precipitation PAR \"22:50\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Aditya-Dosapati/MargSathi-Mobile-Layer/c944d321e7b4c1c16b7dc08a06149905a07808a8/assets/data/IIoT_Smart_Parking_Management.csv",
+   "bytes": 307654,
+   "sha256": "3c2c1a2f3366566f1a21df3e6f9ad907d2b9703c516775f2d8b8676c71db9202"
+  },
+  {
+   "id": "s10",
+   "busca": "humidity pressure \"09:50\" extension:dat",
+   "url": "https://raw.githubusercontent.com/Yuanliang-Li/PEMT-CoSim/d1e9b3c2fae51c60dc964c767f68565c89f28772/demo-PEM/fed_weather/weather.dat",
+   "bytes": 38403,
+   "sha256": "286a43b4e9f2517fff3f10b2879e96a3fc85829fead5a6d8d8de364411c33801"
+  },
+  {
+   "id": "s11",
+   "busca": "temperatura orvalho \"16:05\" extension:csv",
+   "url": "https://raw.githubusercontent.com/thiagogcosta/multimodal-fusion-floods-tweets-meteorological/3a7ce7189e4cd89dcfe57cfd4e34aa03d99ea34a/train_test/data/THIAGO_NOV2016_NOV2018_judge_CERTO_INSIDE_sp_cluster_FEATURES_modelo_early_fusion.csv",
+   "bytes": 130007,
+   "sha256": "401781a80c1132a96ada432cf201beace990cc2a94c04079b9d6d7addce2e68e"
+  },
+  {
+   "id": "s12",
+   "busca": "\"wind direction\" \"water temperature\" \"01:30\" extension:csv",
+   "url": "https://raw.githubusercontent.com/ravelaakhil/Parks-Metro-Optimization/a717e181cd3efbc4c79d78186cf91528d23c5736/data/PEINP Weather Station Data 2022-2025/Stanley Bridge Wharf/2023/PEINP_SB_WeatherStn_Jul2023.csv",
+   "bytes": 308855,
+   "sha256": "471d90dd478d97970b37f6710d8eac428517ef87cf555ec1f6702dc0f977bc60"
+  },
+  {
+   "id": "s13",
+   "busca": "chuva temperatura \"15:50\" extension:csv",
+   "url": "https://raw.githubusercontent.com/BernardoLannes/Agrometeorological-Station/2e852e589269c04b4ff07d96eccc74bb6ae48acf/csv-files/2024-10-09.csv",
+   "bytes": 111593,
+   "sha256": "ad1c21daf6ef43771c00251a754507974b4e33c4dd2ff3dc37f38fb8c3a1e394"
+  },
+  {
+   "id": "s14",
+   "busca": "température humidité \"19:10\" extension:csv",
+   "url": "https://raw.githubusercontent.com/albenoit/DeepLearningTools/75d0fe6abe1c2e01760a8d9379e844b81f723dd5/datasamples/timeseries/House1_bid-data_128.csv",
+   "bytes": 106881,
+   "sha256": "58ed975cb2278f312492a006343e27d9220f5a21ecbc7cf977c60fc1c1930a8d"
+  },
+  {
+   "id": "s15",
+   "busca": "\"wind speed\" \"solar radiation\" \"15:05\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Cstewart-HC/pei-parks-fwi/c725ac07bdc6a1b3cad48b0b49295211c7da8d47/data/raw/peinp/Greenwich (Licor)/2026/PEINP_GR_WeatherStn_Mar2026.csv",
+   "bytes": 345407,
+   "sha256": "540a2a4aebd9de54c860aaebce0e0350e4fbd968756bb1e73bc983c95d02aad7"
+  }
+ ],
+ "descartados": {
+  "menos de 60 linhas": 16,
+  "não fala de nenhuma medida": 5,
+  "tamanho": 8,
+  "tem mais texto que número": 398
+ }
+}

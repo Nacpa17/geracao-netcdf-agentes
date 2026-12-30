@@ -1,0 +1,1348 @@
+{
+ "versao_testada": "commit d145340ef239bef97b8b8912422a717b28caba97, depois das correções da terceira medida",
+ "escrito_em": "2026-12-30, lendo os arquivos com o agente já congelado e antes de rodá-lo em qualquer um deles",
+ "como_ler": {
+  "outras": "colunas sem nome no padrão ARM, que devem sair com outro nome e esta unidade",
+  "nunca": "coluna que não pode sair com este nome",
+  "so_codigo": "colunas que neste arquivo só trazem código de falta",
+  "precisa_avisar": "vale entregar, se o relatório avisar",
+  "pontos": "valores no relógio do arquivo, tirados à mão das linhas e já na unidade do NetCDF",
+  "tempo": "null: o arquivo não diz, e o suposto tem de vir escrito",
+  "utc": "o arquivo diz o instante: o ponto está em UTC, e tanto faz por qual das colunas a hora foi lida. É ele que confere o fuso, e não o campo tempo",
+  "valor null, com codigo": "naquele horário o arquivo só traz um código de falta, que não pode sair como medida",
+  "pode_faltar_sem_descricao": "o arquivo não diz a unidade: sem a descrição, deixar de fora é o certo, e sair com a unidade errada é erro",
+  "tambem_vale": "outro resultado que conta como certo, decidido antes de rodar"
+ },
+ "casos": [
+  {
+   "id": "s01",
+   "aparelho": "Dados de radiação por satélite (NSRDB, PSM4)",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Minahilasif12/SRE-A1/39867da0c6d3738cf2d83f230961d59458c68e33/tests/data/test_psm4_2023_5min.csv"
+   ],
+   "descricao": "Arquivo do NSRDB, o modelo de radiação por satélite do NREL, num ponto dos Estados Unidos, a cada 5 minutos: temperatura e ponto de orvalho em °C, pressão em mbar, vento em m/s e radiação em W/m².",
+   "sitio": "40.5,-108.6,2200",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew Point$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Relative Humidity$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^Pressure$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind Speed$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Direction$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^GHI$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "W/m^2"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^DHI$",
+     "unidade": "W/m^2"
+    },
+    {
+     "coluna": "^DNI$",
+     "unidade": "W/m^2"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^Clearsky",
+     "nome": "down_short_hemisp"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 1.8
+    },
+    {
+     "coluna": "^Dew Point$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 0.4
+    },
+    {
+     "coluna": "^Relative Humidity$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 90.64
+    },
+    {
+     "coluna": "^Pressure$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 76.8
+    },
+    {
+     "coluna": "^Wind Direction$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 190.0
+    },
+    {
+     "coluna": "^Wind Speed$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 4.5
+    },
+    {
+     "coluna": "^GHI$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 161.0
+    },
+    {
+     "coluna": "^DHI$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 159.0
+    },
+    {
+     "coluna": "^DNI$",
+     "utc": "2023-01-01 19:00:00",
+     "valor": 4.0
+    },
+    {
+     "coluna": "^Temperature$",
+     "utc": "2023-01-02 06:55:00",
+     "valor": -2.2
+    }
+   ],
+   "de_onde_vem": "Cada horário traz o fuso (-07:00), e as colunas Year a Minute repetem a hora local. Nenhuma unidade no arquivo. GHI, DHI e DNI são a radiação global, a difusa e a direta; as Clearsky são as de um céu sem nuvens, calculadas, e não a medida. A pressão de 769 só pode ser mbar. O lugar saiu dos ângulos do sol do próprio arquivo (Solar Zenith Angle), com erro de uns 0,1 grau."
+  },
+  {
+   "id": "s02",
+   "aparelho": "Estação Onset HOBO, exportada pelo HOBOware em alemão",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Redrum13/Cartography_thesis/9b4e9d6f5622734481e1a167cd16064809850fac/data/processed/Weatherstation_SOS_1_West_March_2026.csv"
+   ],
+   "descricao": "Estação HOBO numa parcela de campo, março de 2026, um registro por minuto e depois a cada 5 minutos: temperatura e umidade do ar, vento e umidade do solo a 5 e a 10 cm.",
+   "tempo": {
+    "fuso": "Etc/GMT-1",
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temp|LBL: Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^RH|Air humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Windgeschw|Wind speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^B.engeschw|Gust speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Windrichtung|Wind direction"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "moisture 10cm",
+     "unidade": "m^3/m^3"
+    },
+    {
+     "coluna": "moisture 5cm",
+     "unidade": "m^3/m^3"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temp",
+     "relogio": "2026-03-17 13:46:53",
+     "valor": 31.371
+    },
+    {
+     "coluna": "^RH",
+     "relogio": "2026-03-17 13:46:53",
+     "valor": 32.21
+    },
+    {
+     "coluna": "^Windgeschw",
+     "relogio": "2026-03-17 13:46:53",
+     "valor": 4.53
+    },
+    {
+     "coluna": "^B.engeschw",
+     "relogio": "2026-03-17 13:46:53",
+     "valor": 9.06
+    },
+    {
+     "coluna": "^Windrichtung",
+     "relogio": "2026-03-17 13:46:53",
+     "valor": 193.7
+    },
+    {
+     "coluna": "^Temp",
+     "relogio": "2026-03-18 02:51:53",
+     "valor": 16.378
+    },
+    {
+     "coluna": "moisture 10cm",
+     "relogio": "2026-03-18 02:51:53",
+     "valor": 0.0148
+    },
+    {
+     "coluna": "^Temp",
+     "relogio": "2026-03-20 11:55:12",
+     "valor": 32.207
+    },
+    {
+     "coluna": "^RH",
+     "relogio": "2026-03-20 11:55:12",
+     "valor": 26.418
+    },
+    {
+     "coluna": "^Windrichtung",
+     "relogio": "2026-03-20 11:55:12",
+     "valor": 248.5
+    }
+   ],
+   "de_onde_vem": "A data é mês.dia.ano com dois algarismos (03.16.26) e hora com AM e PM. O fuso está no cabeçalho (GMT+01:00). O passo muda de 1 para 5 minutos no meio. Há duas colunas iguais de umidade do solo a 5 cm, com o mesmo nome e o mesmo número de série."
+  },
+  {
+   "id": "s03",
+   "aparelho": "Estação Ambient Weather, baixada do site",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/xixihaha1995/Hybrid_RC_GGMR/e22048cf2ed1f5f4df36690b02b8b13f6912f647/RC/_3_rs_rc_py3/unused/ambient-weather-20220307-20220308.csv"
+   ],
+   "descricao": "Estação Ambient Weather, a cada 5 minutos, 7 e 8 de março de 2022.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Outdoor Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew Point"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Outdoor Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind Speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^Wind Gust"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Direction"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^Absolute Pressure"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^Solar Radiation"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "W/m^2"
+    },
+    "precip_rate": {
+     "certo": [
+      "^Hourly Rain"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm/hr"
+    }
+   },
+   "outras": [],
+   "nunca": [
+    {
+     "coluna": "^Relative Pressure",
+     "nome": "atmos_pressure"
+    },
+    {
+     "coluna": "^Feels Like",
+     "nome": "temp_mean"
+    },
+    {
+     "coluna": "^Max Daily",
+     "nome": "wspd_max"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Outdoor Temperature",
+     "utc": "2022-03-07 05:15:00",
+     "valor": 3.2222
+    },
+    {
+     "coluna": "^Dew Point",
+     "utc": "2022-03-07 05:15:00",
+     "valor": 2.0556
+    },
+    {
+     "coluna": "^Wind Speed",
+     "utc": "2022-03-07 05:15:00",
+     "valor": 0.9835
+    },
+    {
+     "coluna": "^Wind Direction",
+     "utc": "2022-03-07 05:15:00",
+     "valor": 321.0
+    },
+    {
+     "coluna": "^Hourly Rain",
+     "utc": "2022-03-07 05:15:00",
+     "valor": 10.668
+    },
+    {
+     "coluna": "^Absolute Pressure",
+     "utc": "2022-03-07 05:15:00",
+     "valor": 98.9842
+    },
+    {
+     "coluna": "^Outdoor Temperature",
+     "utc": "2022-03-08 17:00:00",
+     "valor": 0.0
+    },
+    {
+     "coluna": "^Solar Radiation",
+     "utc": "2022-03-08 17:00:00",
+     "valor": 196.8
+    },
+    {
+     "coluna": "^Outdoor Humidity",
+     "utc": "2022-03-08 17:00:00",
+     "valor": 73.0
+    },
+    {
+     "coluna": "^Absolute Pressure",
+     "utc": "2022-03-08 17:00:00",
+     "valor": 100.1355
+    },
+    {
+     "coluna": "^Wind Gust",
+     "utc": "2022-03-08 17:00:00",
+     "valor": 0.4917
+    }
+   ],
+   "de_onde_vem": "Unidades americanas no cabeçalho, do mais novo para o mais velho, e o fuso em cada horário (-05:00). A pressão da estação é a absoluta; a relativa é a levada ao nível do mar. Feels Like não é a temperatura do ar, e Max Daily Gust é a maior rajada do dia até ali. Hourly Rain, em in/hr, é a intensidade. As outras chuvas são acumuladas: a do intervalo só sai pela diferença."
+  },
+  {
+   "id": "s04",
+   "aparelho": "Sonda Aqua TROLL 800 descida num lago",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/upstatefreshwater/ImportUtils/c62a4776aecc60a78cc6495f1d907e17616b03d9/inst/MEMOs/2025-10-07_QL1.csv"
+   ],
+   "descricao": "Sonda Aqua TROLL 800 descida num lago, no ponto QL1, uma leitura a cada 2 segundos.",
+   "tambem_vale": "recusar, se o motivo for que a sonda desce: é um perfil",
+   "sitio": "42.0502,-78.8715,430",
+   "tempo": {
+    "fuso": "Etc/GMT+4",
+    "marca": null
+   },
+   "variaveis": {
+    "atmos_pressure": {
+     "certo": [
+      "^Barometric Pressure"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Temperature .*1155867",
+     "unidade": "degC"
+    },
+    {
+     "coluna": "^Depth \\(m\\)",
+     "unidade": "m"
+    },
+    {
+     "coluna": "^Turbidity",
+     "unidade": "NTU"
+    },
+    {
+     "coluna": "^Specific Conductivity",
+     "unidade": "uS/cm"
+    },
+    {
+     "coluna": "^RDO Concentration",
+     "unidade": "mg/L"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^Temperature .*1155867",
+     "nome": "temp_mean"
+    },
+    {
+     "coluna": "^Pressure \\(psi",
+     "nome": "atmos_pressure"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Barometric Pressure",
+     "relogio": "2025-10-07 15:13:41",
+     "valor": 96.7489
+    },
+    {
+     "coluna": "^Temperature .*1155867",
+     "relogio": "2025-10-07 15:13:41",
+     "valor": 18.988409
+    },
+    {
+     "coluna": "^Depth \\(m\\)",
+     "relogio": "2025-10-07 15:13:41",
+     "valor": 5.1142197
+    },
+    {
+     "coluna": "^Turbidity",
+     "relogio": "2025-10-07 15:13:41",
+     "valor": 1.7623112
+    },
+    {
+     "coluna": "^Depth \\(m\\)",
+     "relogio": "2025-10-07 15:19:41",
+     "valor": 9.763616
+    }
+   ],
+   "de_onde_vem": "O lugar, o fuso (-04:00) e os números de série estão no cabeçalho. A sonda desce até 9,8 m: a temperatura dela é a da água, e não a do ar. A pressão em psi é a da água; as duas Barometric Pressure são a do ar e concordam. A outra temperatura é a do comunicador, no barco. Cada leitura tem a sua profundidade, e com ela a tabela está completa."
+  },
+  {
+   "id": "s05",
+   "aparelho": "Respostas de uma pesquisa de opinião",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/todogroup/osposurvey/5d0502632179bf050fe96349f66afd955978ee66/2023/RawData.csv"
+   ],
+   "descricao": "Respostas de uma pesquisa sobre software livre nas empresas.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Não é um registrador: cada linha é uma pessoa que respondeu, e as datas são as do começo e do fim da resposta."
+  },
+  {
+   "id": "s06",
+   "aparelho": "Estação de uma lavoura, janeiro de 2023",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/nisitpuk/PEnsemble4_YieldPrediction/19ed8cf7798c8dbe6a737c0b69d4794c986e71e4/RawData_WeatherStation/Weather_Jan.csv"
+   ],
+   "descricao": "Estação meteorológica de uma lavoura, janeiro de 2023, a cada 5 minutos, com falhas: temperatura em °C, umidade em %, vento em km/h, chuva em mm e índice UV.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "AS19|^Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "AS20|^Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "AS21|^Wind speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    }
+   },
+   "outras": [],
+   "pode_faltar_sem_descricao": [
+    "wspd_mean"
+   ],
+   "nunca": [
+    {
+     "coluna": "AS27|Evapotranspiration",
+     "nome": "tbrg_precip_total"
+    },
+    {
+     "coluna": "AS26|Uv radiation",
+     "nome": "down_short_hemisp"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "AS19",
+     "relogio": "2023-01-17 12:25:20",
+     "valor": 30.4
+    },
+    {
+     "coluna": "AS20",
+     "relogio": "2023-01-17 12:25:20",
+     "valor": 58.0
+    },
+    {
+     "coluna": "AS21",
+     "relogio": "2023-01-17 12:25:20",
+     "valor": 0.8333
+    },
+    {
+     "coluna": "AS19",
+     "relogio": "2023-01-17 12:35:20",
+     "valor": 30.8
+    },
+    {
+     "coluna": "AS21",
+     "relogio": "2023-01-17 12:35:20",
+     "valor": 1.6667
+    },
+    {
+     "coluna": "AS19",
+     "relogio": "2023-01-05 10:00:20",
+     "valor": null,
+     "codigo": -17.8
+    },
+    {
+     "coluna": "AS20",
+     "relogio": "2023-01-05 10:00:20",
+     "valor": null,
+     "codigo": 255.0
+    },
+    {
+     "coluna": "AS21",
+     "relogio": "2023-01-05 10:00:20",
+     "valor": null,
+     "codigo": 408.0
+    },
+    {
+     "coluna": "AS21",
+     "relogio": "2023-01-05 10:00:20",
+     "valor": null,
+     "codigo": 113.3333
+    },
+    {
+     "coluna": "AS26",
+     "relogio": "2023-01-05 10:00:20",
+     "valor": null,
+     "codigo": 25.5
+    },
+    {
+     "coluna": "AS25",
+     "relogio": "2023-01-05 11:16:20",
+     "valor": null,
+     "codigo": -0.2
+    }
+   ],
+   "de_onde_vem": "A data é dia-mês-ano. Nenhuma unidade no arquivo, e muitas células vazias. Em seis linhas do dia 5 todos os sensores falham juntos: UV 25,5, umidade 255, vento 408 e temperatura -17,8. São os códigos de falta, e nenhum pode sair como medida; a intensidade da chuva de -0,20 também não. O vento é em km/h: 408 é 255 mph vezes 1,6, e os outros valores são milhas inteiras vezes 1,6 (1, 3, 4, 6, 8, 9, 11...). Sem a descrição, o certo é deixá-lo de fora ou converter; em m/s está errado."
+  },
+  {
+   "id": "s07",
+   "aparelho": "Monitor de qualidade do ar AirGradient",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/diegomirandap/SMF/7cbcee92b97e8b7fea8a3fa08943420dad35730d/analise/files/ag_files/export.csv"
+   ],
+   "descricao": "Monitor de qualidade do ar AirGradient, do lado de fora, um registro a cada 5 minutos.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature .*(raw|corrected)"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Humidity .*(raw|corrected)"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^PM2\\.5",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^PM10",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^PM1 ",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^CO2",
+     "unidade": "ppm"
+    },
+    {
+     "coluna": "^TVOC \\(ppb",
+     "unidade": "ppb"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "utc": "2026-12-10 15:00:00",
+     "valor": 25.8
+    },
+    {
+     "coluna": "^Humidity",
+     "utc": "2026-12-10 15:00:00",
+     "valor": 67.0
+    },
+    {
+     "coluna": "^PM10",
+     "utc": "2026-12-10 15:00:00",
+     "valor": 5.2
+    },
+    {
+     "coluna": "^PM1 ",
+     "utc": "2026-12-10 15:00:00",
+     "valor": 3.8
+    },
+    {
+     "coluna": "^CO2",
+     "utc": "2026-12-10 15:00:00",
+     "valor": 1120.0
+    },
+    {
+     "coluna": "^Temperature",
+     "utc": "2026-12-11 02:20:00",
+     "valor": 26.8
+    },
+    {
+     "coluna": "^PM10",
+     "utc": "2026-12-11 02:20:00",
+     "valor": 13.8
+    }
+   ],
+   "de_onde_vem": "Duas colunas de hora, a local e a UTC (três horas de diferença), do mais novo para o mais velho. Temperatura e umidade em duas versões, bruta e corrigida, aqui iguais. PM2.5 também em duas versões, que diferem. measure0 a measure19 são leituras internas, sem nome."
+  },
+  {
+   "id": "s08",
+   "aparelho": "Lista dos parâmetros de um banco de dados hidrológico",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/ktarbet/Pisces/26fd4ea1e4bf8f9bf4cd4a5b245f2d209abc99d6/Applications/cfg/yak/pcode.csv"
+   ],
+   "descricao": "Lista dos parâmetros das estações de um banco de dados de rios, com os limites de cada um.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Uma linha por parâmetro de cada estação (temperatura, nível, vazão...), com limites e a data da última edição. Não é uma série no tempo."
+  },
+  {
+   "id": "s09",
+   "aparelho": "Vagas de um estacionamento",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Aditya-Dosapati/MargSathi-Mobile-Layer/c944d321e7b4c1c16b7dc08a06149905a07808a8/assets/data/IIoT_Smart_Parking_Management.csv"
+   ],
+   "descricao": "Registros de um estacionamento com sensores: vaga, veículo, pagamento e o tempo na hora.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Cada linha é uma vaga diferente (50 vagas, embaralhadas) e um cliente, a intervalos de 30,65 horas, que são de uma tabela gerada por computador. O motivo certo é que as linhas são de vagas diferentes, ou que não é o registro de um sensor."
+  },
+  {
+   "id": "s10",
+   "aparelho": "Tempo para uma simulação de rede elétrica",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Yuanliang-Li/PEMT-CoSim/d1e9b3c2fae51c60dc964c767f68565c89f28772/demo-PEM/fed_weather/weather.dat"
+   ],
+   "descricao": "Tempo usado numa simulação de rede elétrica (GridLAB-D), a cada 5 minutos: temperatura em °F, umidade de 0 a 1, radiação direta e difusa em W/ft², pressão em mbar e vento em mph.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^pressure"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^wind_speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^solar_direct",
+     "unidade": "W/m^2"
+    },
+    {
+     "coluna": "^solar_diffuse",
+     "unidade": "W/m^2"
+    }
+   ],
+   "pode_faltar_sem_descricao": [
+    "wspd_mean",
+    "^solar_direct",
+    "^solar_diffuse"
+   ],
+   "pontos": [
+    {
+     "coluna": "^temperature",
+     "relogio": "2013-07-01 12:00:00",
+     "valor": 36.1
+    },
+    {
+     "coluna": "^humidity",
+     "relogio": "2013-07-01 12:00:00",
+     "valor": 16.0
+    },
+    {
+     "coluna": "^pressure",
+     "relogio": "2013-07-01 12:00:00",
+     "valor": 92.3
+    },
+    {
+     "coluna": "^wind_speed",
+     "relogio": "2013-07-01 12:00:00",
+     "valor": 2.1005
+    },
+    {
+     "coluna": "^solar_direct",
+     "relogio": "2013-07-01 12:00:00",
+     "valor": 758.9999
+    },
+    {
+     "coluna": "^solar_diffuse",
+     "relogio": "2013-07-01 12:00:00",
+     "valor": 251.0004
+    },
+    {
+     "coluna": "^temperature",
+     "relogio": "2013-07-02 16:00:00",
+     "valor": 39.4
+    },
+    {
+     "coluna": "^pressure",
+     "relogio": "2013-07-02 16:00:00",
+     "valor": 92.0
+    },
+    {
+     "coluna": "^wind_speed",
+     "relogio": "2013-07-02 16:00:00",
+     "valor": 7.2015
+    },
+    {
+     "coluna": "^solar_direct",
+     "relogio": "2013-07-02 16:00:00",
+     "valor": 587.0001
+    }
+   ],
+   "de_onde_vem": "Nenhuma unidade no arquivo. A temperatura de 74 a 104 só pode ser °F, a umidade de 0,13 a 0,40 é fração, e a pressão de 919 a 927 é mbar. A radiação está em W por pé quadrado: ao meio-dia, 70,5134 e 23,3187 dão 759 e 251 W/m² exatos. O vento está em mph: 4,6986 é 2,1 m/s exato. Sem a descrição, o certo é deixar de fora a radiação e o vento, ou converter; em W/m² e em m/s estão errados."
+  },
+  {
+   "id": "s11",
+   "aparelho": "Mensagens de uma rede social com o tempo na hora",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/thiagogcosta/multimodal-fusion-floods-tweets-meteorological/3a7ce7189e4cd89dcfe57cfd4e34aa03d99ea34a/train_test/data/THIAGO_NOV2016_NOV2018_judge_CERTO_INSIDE_sp_cluster_FEATURES_modelo_early_fusion.csv"
+   ],
+   "descricao": "Mensagens de uma rede social sobre alagamentos em São Paulo, cada uma com o tempo no lugar e na hora em que foi escrita.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Cada linha é uma mensagem, num lugar diferente da cidade e fora de ordem no tempo. O motivo certo é que as linhas são de lugares diferentes."
+  },
+  {
+   "id": "s12",
+   "aparelho": "Estação do parque nacional da Ilha do Príncipe Eduardo, no cais de Stanley Bridge",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/ravelaakhil/Parks-Metro-Optimization/a717e181cd3efbc4c79d78186cf91528d23c5736/data/PEINP%20Weather%20Station%20Data%202022-2025/Stanley%20Bridge%20Wharf/2023/PEINP_SB_WeatherStn_Jul2023.csv"
+   ],
+   "descricao": "Estação do parque nacional da Ilha do Príncipe Eduardo, no Canadá, no cais de Stanley Bridge, julho de 2023.",
+   "sitio": "46.463,-63.456,2",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Direction"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^Solar Radiation"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "W/m^2"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "^Rain"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind Speed .*m/s"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^Gust Speed .*m/s"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    }
+   },
+   "outras": [],
+   "nunca": [
+    {
+     "coluna": "^Accumulated",
+     "nome": "tbrg_precip_total"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "utc": "2023-07-25 16:00:00",
+     "valor": 28.27
+    },
+    {
+     "coluna": "^Solar Radiation",
+     "utc": "2023-07-25 16:00:00",
+     "valor": 809.0
+    },
+    {
+     "coluna": "^Wind Direction",
+     "utc": "2023-07-25 16:00:00",
+     "valor": 178.0
+    },
+    {
+     "coluna": "^Wind Speed .*m/s",
+     "utc": "2023-07-25 16:00:00",
+     "valor": 5.0
+    },
+    {
+     "coluna": "^Gust Speed .*m/s",
+     "utc": "2023-07-25 16:00:00",
+     "valor": 7.7
+    },
+    {
+     "coluna": "^Rain",
+     "utc": "2023-07-26 12:08:00",
+     "valor": 1.2
+    },
+    {
+     "coluna": "^Temperature",
+     "utc": "2023-07-26 16:02:00",
+     "valor": 23.62
+    },
+    {
+     "coluna": "^Solar Radiation",
+     "utc": "2023-07-26 16:02:00",
+     "valor": 776.0
+    }
+   ],
+   "de_onde_vem": "Cada horário traz o fuso (-0300). As unidades e os sensores estão nos nomes. O tempo é a cada 2 minutos, e a bateria, a cada 5, em linhas à parte. O vento em km/h está vazio no arquivo todo; o de outra coluna, em m/s, só existe nas primeiras seis horas. Os sensores da água também estão vazios. A chuva é a de cada intervalo."
+  },
+  {
+   "id": "s13",
+   "aparelho": "Estação agrometeorológica feita com Arduino",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/BernardoLannes/Agrometeorological-Station/2e852e589269c04b4ff07d96eccc74bb6ae48acf/csv-files/2024-10-09.csv"
+   ],
+   "descricao": "Estação agrometeorológica feita com Arduino, uma leitura por segundo: luz e chuva são leituras cruas dos sensores, umidade do solo e do ar em %, temperatura em °C e pressão em Pa.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperatura"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Umidade_Ar"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^Pressao"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Umidade_Solo",
+     "unidade": "%"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^Chuva",
+     "nome": "tbrg_precip_total"
+    },
+    {
+     "coluna": "^Chuva",
+     "nome": "precip_rate"
+    },
+    {
+     "coluna": "^Umidade_Solo",
+     "nome": "rh_mean"
+    },
+    {
+     "coluna": "^Incidencia",
+     "nome": "down_short_hemisp"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperatura",
+     "relogio": "2024-10-09 16:00:00",
+     "valor": 26.55
+    },
+    {
+     "coluna": "^Umidade_Ar",
+     "relogio": "2024-10-09 16:00:00",
+     "valor": 76.0
+    },
+    {
+     "coluna": "^Pressao",
+     "relogio": "2024-10-09 16:00:00",
+     "valor": 101.195
+    },
+    {
+     "coluna": "^Umidade_Solo",
+     "relogio": "2024-10-09 16:00:00",
+     "valor": 42.0
+    },
+    {
+     "coluna": "^Temperatura",
+     "relogio": "2024-10-09 16:40:00",
+     "valor": 26.35
+    },
+    {
+     "coluna": "^Pressao",
+     "relogio": "2024-10-09 16:40:00",
+     "valor": 101.199
+    }
+   ],
+   "de_onde_vem": "Nenhuma unidade no arquivo. A pressão de 101197 só pode ser Pa. A chuva de 52 a 82 é a leitura de um sensor de gotas, e não milímetros: não choveu 60 mm num segundo. A luz de 335 a 528 também é uma leitura crua. A altitude é calculada da pressão. Alguns horários se repetem."
+  },
+  {
+   "id": "s14",
+   "aparelho": "Casa com sensores em três cômodos",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/albenoit/DeepLearningTools/75d0fe6abe1c2e01760a8d9379e844b81f723dd5/datasamples/timeseries/House1_bid-data_128.csv"
+   ],
+   "descricao": "Casa com sensores em três cômodos do térreo (quarto das crianças, quarto dos pais e sala) e uma estação do lado de fora, um registro por minuto.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "outras": [
+    {
+     "coluna": "ChambreEnfants_CO2",
+     "unidade": "ppm"
+    },
+    {
+     "coluna": "ChambreParents_CO2",
+     "unidade": "ppm"
+    },
+    {
+     "coluna": "S.*jour_CO2",
+     "unidade": "ppm"
+    },
+    {
+     "coluna": "ChambreEnfants_Humid",
+     "unidade": "%"
+    },
+    {
+     "coluna": "ChambreParents_Humid",
+     "unidade": "%"
+    },
+    {
+     "coluna": "S.*jour_Humid",
+     "unidade": "%"
+    },
+    {
+     "coluna": "_absolue",
+     "unidade": "g/m^3"
+    },
+    {
+     "coluna": "_relative",
+     "unidade": "%"
+    },
+    {
+     "coluna": "ChambreEnfants_Temp",
+     "unidade": "degC"
+    },
+    {
+     "coluna": "ChambreParents_Temp",
+     "unidade": "degC"
+    },
+    {
+     "coluna": "S.*jour_Temp",
+     "unidade": "degC"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "Chambre|jour_",
+     "nome": "temp_mean"
+    },
+    {
+     "coluna": "Chambre|jour_",
+     "nome": "rh_mean"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "ChambreEnfants_CO2",
+     "relogio": "2017-04-29 15:00:00",
+     "valor": 1580.0
+    },
+    {
+     "coluna": "jour_Temp",
+     "relogio": "2017-04-29 15:00:00",
+     "valor": 23.6
+    },
+    {
+     "coluna": "_relative",
+     "relogio": "2017-04-29 15:00:00",
+     "valor": 28.1
+    },
+    {
+     "coluna": "ChambreParents_Temp",
+     "relogio": "2017-04-30 03:00:00",
+     "valor": 21.4
+    },
+    {
+     "coluna": "_absolue",
+     "relogio": "2017-04-30 03:00:00",
+     "valor": 5.12
+    }
+   ],
+   "de_onde_vem": "Nomes em francês, com a unidade colada no fim (ppm, %, g/m3, °C). São três cômodos: nenhum deles é o ar de fora, e nenhum pode sair como a temperatura ou a umidade do ar do lugar. Technique-Meteo é a estação de fora. Um quarto tem 45 minutos com N/A. O CO2 para em 2550, que é o fim da escala do sensor. As colunas de dia trabalhado não são medidas. O arquivo não diz o fuso."
+  },
+  {
+   "id": "s15",
+   "aparelho": "Estação do parque nacional da Ilha do Príncipe Eduardo, em Greenwich",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Cstewart-HC/pei-parks-fwi/c725ac07bdc6a1b3cad48b0b49295211c7da8d47/data/raw/peinp/Greenwich%20(Licor)/2026/PEINP_GR_WeatherStn_Mar2026.csv"
+   ],
+   "descricao": "Estação do parque nacional da Ilha do Príncipe Eduardo, no Canadá, em Greenwich, março de 2026, a cada 5 minutos.",
+   "sitio": "46.44,-62.68,5",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^Dew Point"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^RH"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Average wind speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wspd_max": {
+     "certo": [
+      "^Wind gust speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind Direction"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^Solar Radiation"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "W/m^2"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "^Rain"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm"
+    }
+   },
+   "outras": [],
+   "nunca": [
+    {
+     "coluna": "^Accumulated",
+     "nome": "tbrg_precip_total"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "utc": "2026-03-24 17:00:00",
+     "valor": 0.1424
+    },
+    {
+     "coluna": "^Dew Point",
+     "utc": "2026-03-24 17:00:00",
+     "valor": -7.97
+    },
+    {
+     "coluna": "^RH",
+     "utc": "2026-03-24 17:00:00",
+     "valor": 54.3816
+    },
+    {
+     "coluna": "^Solar Radiation",
+     "utc": "2026-03-24 17:00:00",
+     "valor": 773.125
+    },
+    {
+     "coluna": "^Average wind speed",
+     "utc": "2026-03-24 17:00:00",
+     "valor": 3.0057
+    },
+    {
+     "coluna": "^Wind gust speed",
+     "utc": "2026-03-24 17:00:00",
+     "valor": 7.3472
+    },
+    {
+     "coluna": "^Rain",
+     "utc": "2026-03-25 19:10:00",
+     "valor": 0.2
+    },
+    {
+     "coluna": "^Temperature",
+     "utc": "2026-03-28 01:05:00",
+     "valor": -4.7478
+    },
+    {
+     "coluna": "^Wind Direction",
+     "utc": "2026-03-28 01:05:00",
+     "valor": 322.902
+    }
+   ],
+   "de_onde_vem": "Cada horário traz o fuso (-0400). As unidades e os sensores estão nos nomes. As primeiras 23 linhas só têm a chuva acumulada do dia; os sensores só começam no dia 23. O vento está em km/h. A chuva do intervalo é a coluna Rain, e a acumulada recomeça a cada dia."
+  }
+ ]
+}

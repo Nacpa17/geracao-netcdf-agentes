@@ -57,15 +57,20 @@ def serve(corpo: bytes) -> str:
 
 
 def buscar(consulta: str, pausa: float) -> list[dict]:
+    r = None
     for _ in range(3):
-        r = requests.get("https://api.github.com/search/code", params={"q": consulta, "per_page": 100}, headers={"Accept": "application/vnd.github+json"}, timeout=60)
+        try:
+            r = requests.get("https://api.github.com/search/code", params={"q": consulta, "per_page": 100}, headers={"Accept": "application/vnd.github+json"}, timeout=60)
+        except requests.RequestException:
+            time.sleep(30)
+            continue
         time.sleep(pausa)
         if r.ok:
             return r.json().get("items", [])
         if r.status_code >= 500:                      # a busca deles caiu nesta consulta: fica para a próxima
             break
         time.sleep(30)                                # o limite de buscas por minuto
-    print(f"  sem resposta ({r.status_code}) para {consulta}", flush=True)
+    print(f"  sem resposta ({r.status_code if r is not None else 'sem conexão'}) para {consulta}", flush=True)
     return []
 
 
@@ -106,7 +111,7 @@ def main():
     if git("status", "--porcelain", "geracao_netcdf"):
         sys.exit("há mudanças por gravar em geracao_netcdf/: congele o agente antes de sortear")
     sorteio, saida = random.Random(a.semente), Path(a.saida)
-    usados = {u.split("/")[4] + "/" + u.split("/")[3] for g in a.menos for c in json.loads(Path(g).read_text(encoding="utf-8"))["casos"] for u in c["arquivos"] if u.startswith("https://raw.")}
+    usados = {"/".join(u.split("/")[3:5]) for g in a.menos for c in json.loads(Path(g).read_text(encoding="utf-8"))["casos"] for u in c["arquivos"] if u.startswith("https://raw.")}
     vistos, sairam, tentados = set(), [], []
     while len(sairam) < a.n and len(tentados) < 40 * a.n:
         horario = f"{sorteio.randrange(24):02d}:{sorteio.choice(('00', '05', '10', '15', '20', '30', '45', '50'))}"
