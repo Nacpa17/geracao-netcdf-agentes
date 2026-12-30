@@ -1,0 +1,22 @@
+{
+ "o_que_e": "As respostas às perguntas e às suposições dos relatórios da quinta medida, como as daria quem usa o aparelho: só com o que está no gabarito, e uma vez só. Os casos sem pergunta, ou já certos, ficam de fora.",
+ "respostas": {
+  "s01": {
+   "descricao": "Discharge é a vazão, em ft³/s; Temperature é a temperatura da água, em °C; Dissolved oxygen é o oxigênio dissolvido, em mg/L."
+  },
+  "s03": {
+   "descricao": "Relógio em UTC; o horário marca o fim de cada minuto.",
+   "sitio": "41.006,28.976,45"
+  },
+  "s04": {
+   "descricao": "PM2.5 é o material particulado fino, em µg/m³; PM10 é o material particulado, em µg/m³."
+  },
+  "s07": {
+   "descricao": "Relógio em UTC; o horário marca o fim de cada intervalo.",
+   "sitio": "24.562,51.073,17"
+  },
+  "s14": {
+   "nomes": "data e hora, TE (°C), CO (ppb), NO (ppb), NO2 (ppb), O3 (ppb), CO2 (ppm), T do ar (°C), RH (%), PM1.0 (µg/m³), PM2.5 (µg/m³), PM10 (µg/m³), WD, WS, PWR, BATT (V), CHRG, RUN, SD, RAW, estado 1, estado 2, estado 3, STAT, estado 4, LAT, LON, W, CRC"
+  }
+ }
+}

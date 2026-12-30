@@ -135,19 +135,23 @@ def main() -> int:
     ap.add_argument("--saida", required=True)
     ap.add_argument("--casos", nargs="+")
     ap.add_argument("--so-com-descricao", action="store_true")
+    ap.add_argument("--respostas", help="JSON com as respostas às perguntas do relatório: roda de novo só esses casos, com elas")
     ap.add_argument("--llm")
     a = ap.parse_args()
     g = json.loads(Path(a.gabarito).read_text(encoding="utf-8"))
-    fora = []
+    fora, respostas = [], json.loads(Path(a.respostas).read_text(encoding="utf-8"))["respostas"] if a.respostas else {}
     for caso in g["casos"]:
-        if a.casos and caso["id"] not in a.casos:
+        if a.casos and caso["id"] not in a.casos or respostas and caso["id"] not in respostas:
             continue
+        resposta = respostas.get(caso["id"], {})
+        caso = {**caso, "descricao": f"{caso['descricao']} {resposta.get('descricao', '')}".strip(), "sitio": resposta.get("sitio") or caso.get("sitio")}
         arquivos = [baixar(x if x.startswith("http") else g["servidor"] + quote(x), Path(a.dados) / caso["id"] / x.rsplit("/", 1)[-1]) for x in caso["arquivos"]]
-        for descrito in (True,) if a.so_com_descricao or a.llm else (False, True):
+        for descrito in (True,) if a.so_com_descricao or a.llm or respostas else (False, True):
             pasta = Path(a.saida) / caso["id"] / ("com_descricao" if descrito else "sem_descricao")
             comando = [sys.executable, "-m", "geracao_netcdf.aparelho_novo", "--nome", caso["id"], "--entrada", *map(str, arquivos), "--saida", str(pasta)]
             comando += ["--descricao", caso["descricao"]] if descrito else []
             comando += [f"--sitio={caso['sitio']}"] if caso.get("sitio") else []      # onde o aparelho está, quem o usa sempre sabe
+            comando += ["--nomes", resposta["nomes"]] if resposta.get("nomes") else []
             comando += ["--llm", a.llm] if a.llm else []
             antes = time.time()
             try:

@@ -93,3 +93,29 @@ Por isso há uma segunda conta. Depois da rodada, cada pergunta do relatório é
 O sorteio está em [`quinta_medida.json`](quinta_medida.json), e as respostas, em [`gabarito_5.json`](gabarito_5.json), gravadas antes de rodar: em oito casos o certo é entregar, e em sete, recusar. Agente congelado no commit `b1c10ad`, e um sorteio só, sem interrupção. Dois arquivos são do mesmo serviço (HelioClim-3), em lugares, passos e colunas diferentes. Em quatro casos o arquivo não diz unidade nenhuma de alguma medida, e está escrito no gabarito o que vale sem a descrição.
 
 A conferência ganhou uma coisa, também antes de rodar: num arquivo com uma leitura a cada poucos segundos, o NetCDF sai em médias de 1 minuto, e o ponto traz a média do minuto, feita à parte.
+
+**4 de 15 certos.** Em `benchmarks/results/ineditos_2026-12-24/quinta_medida_b1c10ad.json`, com a leitura de cada mensagem.
+
+| Resultado | Casos |
+|---|---|
+| certo | 4: a telemetria de um cultivo entregue, e recusados pelo motivo certo o medidor de mão, a sonda do navio e as cidades |
+| mensagem ruim | 3: recusou com razão, mas dando o motivo errado |
+| recusou | 4: em dois, sem a descrição ele pediu as unidades, como devia, e com ela não soube ligá-la às colunas; nos outros dois não leu a hora ou os nomes |
+| errado, com a suposição escrita | 2: os dois do HelioClim-3, em que supôs o lugar e o começo do intervalo, que o cabeçalho diz |
+| **errado em silêncio** | 2: a média de 24 horas no lugar da temperatura, e um navio tomado por uma estação |
+
+Depois de uma resposta a cada pergunta ([`respostas_5.json`](respostas_5.json)), são 6 de 15 certos, e 3 com alguma coisa errada.
+
+## O que as cinco medidas dizem
+
+| Medida | Arquivos | Certos | Com alguma coisa errada |
+|---|---|---|---|
+| 1ª, aparelhos do servidor do grupo, sem mudar nada | 10 | 0 | 1 |
+| 2ª, marcas conhecidas | 13 | 6 | 4 |
+| 3ª, sorteio | 15 | 4 | 3 |
+| 4ª, sorteio, depois de corrigir o que a 3ª mostrou | 15 | 3 | 5 |
+| 5ª, sorteio, perguntando em vez de supor | 15 | 4 | 4 |
+
+Num arquivo qualquer, o agente acerta sozinho cerca de um em cada quatro (11 de 45 nos três sorteios), e em outro tanto (12 de 45) sai alguma coisa errada. Duas correções seguidas, uma de casos e outra de princípio, não mudaram esse número. Nos aparelhos em que foi desenvolvido ele acerta quase todos, e isso não diz nada sobre o próximo.
+
+A conta que se tira: quem entrega o arquivo tem de conferir o alto do relatório e as primeiras linhas do NetCDF contra o arquivo, sempre. E o que falta não é mais uma regra. As falhas são de leitura: um cabeçalho escrito de outro jeito, uma palavra, uma linha com um campo a mais, coisas que uma pessoa entende de relance. Quem pode ler assim é um modelo de linguagem, com o programa conferindo cada resposta nos números, e essa é a próxima coisa a medir.
