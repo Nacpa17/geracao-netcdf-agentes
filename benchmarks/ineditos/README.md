@@ -63,3 +63,16 @@ As regras são as da terceira, com o agente congelado num commit antes do sortei
 O sorteio está em [`quarta_medida.json`](quarta_medida.json), e as respostas, em [`gabarito_4.json`](gabarito_4.json), gravadas antes de rodar: em onze casos o certo é entregar, e em quatro, recusar. Ele foi começado três vezes, sempre com o agente congelado (commit `d145340`): da primeira, um arquivo da terceira medida saiu de novo, porque a lista dos já usados era comparada com os nomes trocados; da segunda, o programa caiu com a rede, depois de cinco arquivos. O que saiu nessas duas não foi aberto.
 
 Para este gabarito a conferência ganhou três coisas, também antes de rodar: o ponto em UTC, quando o arquivo diz o instante; o código de falta que não pode sair como medida; e a medida que pode faltar quando não há descrição, porque o arquivo não diz a unidade. Um caso aceita dois resultados, e está escrito nele: a sonda descida num lago pode ser entregue, com a profundidade, ou recusada por ser um perfil.
+
+**3 de 15 certos.** Em `benchmarks/results/ineditos_2026-12-24/quarta_medida_d145340.json`, com a leitura de cada mensagem.
+
+| Resultado | Casos |
+|---|---|
+| certo | 3: o monitor de qualidade do ar entregue, e o estacionamento e as mensagens de rede social recusados pelo motivo certo |
+| mensagem ruim | 2: recusou com razão a pesquisa de opinião e a lista de parâmetros, mas dando o motivo errado |
+| incompleto | 3: nada errado, mas faltaram medidas ou o nome da ARM |
+| recusou | 2: o HOBO em alemão e uma estação canadense, porque não leu o formato da hora |
+| errado, com a suposição escrita | 2: o vento em mph como m/s, e uma umidade em g/m³ como % |
+| **errado em silêncio** | 3: a sonda de um lago lida como estação, um código de falta de -17,8 °C que passou, e uma estação inteira com as datas em 2020 |
+
+As correções da terceira medida não mudaram o número: 4 de 15 antes, 3 de 15 depois. Cada arquivo sorteado traz um jeito novo de escrever, e consertar um de cada vez não faz o seguinte dar certo. Um vocabulário não chega: é a conclusão das quatro medidas.

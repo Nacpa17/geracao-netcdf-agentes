@@ -1,0 +1,1324 @@
+{
+ "agente": "commit d145340ef239bef97b8b8912422a717b28caba97",
+ "gabarito": "gabarito_4.json, commit 72378c2",
+ "resumo": {
+  "incompleto": 3,
+  "errado em silêncio": 3,
+  "certo": 3,
+  "recusou": 2,
+  "mensagem ruim": 2,
+  "errado, com a suposição escrita": 2
+ },
+ "por_caso": {
+  "s01": {
+   "resultado": "incompleto",
+   "leitura": "sem erro, mas a difusa e a direta (DHI e DNI) ficaram de fora nas duas vezes, e a pressão, sem a descrição: 769 podia ser hPa ou mmHg"
+  },
+  "s02": {
+   "resultado": "recusou",
+   "leitura": "não conhece a data mês.dia.ano com AM e PM (03.16.26 01:46:53 PM)"
+  },
+  "s03": {
+   "resultado": "incompleto",
+   "leitura": "nada errado, mas a radiação solar e a intensidade da chuva saíram com o nome do arquivo, e não com o da ARM. A conferência acusou a chuva por estar em in/hr: 0,42 in/hr são os 10,668 mm/hr do gabarito"
+  },
+  "s04": {
+   "resultado": "errado em silêncio",
+   "leitura": "tomou a sonda por uma estação: a temperatura da água saiu como a do ar, e os sólidos dissolvidos, em ppt, como chuva. Também não viu o fuso no cabeçalho (Time Offset = -04:00:00) e disse que o arquivo não o traz"
+  },
+  "s05": {
+   "resultado": "mensagem ruim",
+   "leitura": "recusou com razão, mas fala de linhas de duas origens diferentes, e o motivo é que são respostas de pessoas"
+  },
+  "s06": {
+   "resultado": "errado em silêncio",
+   "leitura": "tirou os códigos de falta da umidade, do vento e da chuva, mas deixou o da temperatura (-17,8). Sem a descrição, o vento em km/h saiu como m/s, com a suposição escrita no alto do relatório"
+  },
+  "s07": {
+   "resultado": "certo",
+   "leitura": "certo: leu a coluna em UTC, e disse que tirou o CO2 que passa de 3000 ppm"
+  },
+  "s08": {
+   "resultado": "mensagem ruim",
+   "leitura": "recusou com razão, mas fala de linhas com números de campos diferentes, e o motivo é que cada linha é um parâmetro, e não uma hora"
+  },
+  "s09": {
+   "resultado": "certo",
+   "leitura": "certo: diz que as linhas são de 50 vagas"
+  },
+  "s10": {
+   "resultado": "errado, com a suposição escrita",
+   "leitura": "sem a descrição, o vento em mph saiu como m/s, com a suposição escrita no alto do relatório; a temperatura em °F ficou de fora, com o motivo. Com a descrição, só faltou a radiação, em W/ft², que ele não conhece"
+  },
+  "s11": {
+   "resultado": "certo",
+   "leitura": "certo: diz que a posição muda 42 km"
+  },
+  "s12": {
+   "resultado": "errado em silêncio",
+   "leitura": "leu 07/25/2023 como 25/07/20 às 23 h: as medidas saíram em 2020, uma por dia. O pior erro da medida, porque o relatório não estranha"
+  },
+  "s13": {
+   "resultado": "incompleto",
+   "leitura": "sem erro, e a leitura crua do sensor de chuva não passou por chuva, mas a umidade do solo ficou de fora"
+  },
+  "s14": {
+   "resultado": "errado, com a suposição escrita",
+   "leitura": "a umidade absoluta, em g/m³ no nome da coluna, saiu em %, como suposta; o CO2 e as temperaturas dos cômodos ficaram de fora"
+  },
+  "s15": {
+   "resultado": "recusou",
+   "leitura": "não leu a hora com o fuso colado numa coluna separada da data (00:00:00 -0400)"
+  }
+ },
+ "rodadas": [
+  {
+   "caso": "s01",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "incompleto",
+   "variaveis": {
+    "temp_mean": "certo",
+    "down_short_hemisp": "certo",
+    "dew_point_mean": "certo",
+    "rh_mean": "certo",
+    "wdir_mean": "certo",
+    "wspd_mean": "certo"
+   },
+   "faltam": [
+    "atmos_pressure",
+    "^DHI$",
+    "^DNI$"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [],
+   "segundos": 9.0,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em c0, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos (os dados não decidem entre 'ISO8601' e '%Y %m %d %H %M'; supus o primeiro: confira)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'Pressure' parece atmospheric pressure, mas o arquivo não diz a unidade, e a pressão de 768 pode ser hPa, mmHg ou outra: ficou de fora. Diga na descrição",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: temp_mean em degC, down_short_hemisp em W/m^2, dew_point_mean em degC, wspd_mean em m/s. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Alpha', 'AOD', 'Asymmetry', 'Clearsky DHI', 'Clearsky DNI', 'Clearsky GHI', 'Cloud Fill Flag', 'Cloud Type', 'DHI', 'DNI', 'Fill Flag', 'Ozone', 'Solar Zenith Angle', 'SSA', 'Surface Albedo', 'Precipitable Water']",
+    "MARCAS DO ARQUIVO, que não entraram: ['Cloud Fill Flag', 'Fill Flag']. Veja se elas marcam dado ruim, porque os valores marcados entraram",
+    "conta entre colunas: 'Fill Flag' e 'Cloud Fill Flag' são a mesma coluna",
+    "passo de 300 s, tirado dos horários"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "pelo sol, o relógio está certo em UTC (o meio do dia cai a 0.4 h do meio-dia solar do sítio)"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s01",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "incompleto",
+   "variaveis": {
+    "temp_mean": "certo",
+    "down_short_hemisp": "certo",
+    "dew_point_mean": "certo",
+    "rh_mean": "certo",
+    "atmos_pressure": "certo",
+    "wdir_mean": "certo",
+    "wspd_mean": "certo"
+   },
+   "faltam": [
+    "^DHI$",
+    "^DNI$"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [],
+   "segundos": 2.8,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em c0, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos (os dados não decidem entre 'ISO8601' e '%Y %m %d %H %M'; supus o primeiro: confira)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'Temperature': unidade degC, da descrição",
+    "'GHI': unidade W/m^2, da descrição",
+    "'Pressure': unidade hPa, da descrição",
+    "'Wind Speed': unidade m/s, da descrição",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: dew_point_mean em degC. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Alpha', 'AOD', 'Asymmetry', 'Clearsky DHI', 'Clearsky DNI', 'Clearsky GHI', 'Cloud Fill Flag', 'Cloud Type', 'DHI', 'DNI', 'Fill Flag', 'Ozone', 'Solar Zenith Angle', 'SSA', 'Surface Albedo', 'Precipitable Water']",
+    "MARCAS DO ARQUIVO, que não entraram: ['Cloud Fill Flag', 'Fill Flag']. Veja se elas marcam dado ruim, porque os valores marcados entraram",
+    "conta entre colunas: 'Fill Flag' e 'Cloud Fill Flag' são a mesma coluna",
+    "passo de 300 s, tirado dos horários",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "pelo sol, o relógio está certo em UTC (o meio do dia cai a 0.4 h do meio-dia solar do sítio)"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s02",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "recusou",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 1.0,
+   "codigo": 1,
+   "erro": [],
+   "notas": [],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "não achei a data e a hora de cada linha. A primeira linha da tabela é: Anz.='1', Datum Zeit, GMT+01:00='03.16.26 01:46:53 PM', Wassergehalt, m³/m³ (LGR S/N: 22429151, SEN S/N: 22382326, LBL: Soil moisture 10cm)='0.0228', Temp., °C (LGR S/N: 22429151_duplicate, SEN S/N: 22332514, LBL: Temperature)='33.043', RH, % (LGR S/N: 22429151_duplicate, SEN S/N: 22332514, LBL: Air humidity)='34.090', Wassergehalt, m³/m³ (LGR S/N: 22429151_duplicate, SEN S/N: 22382324, LBL: Soil moisture 5cm)='0.0301', Wassergehalt, m³/m³ (LGR S/N: 22429151_duplicate, SEN S/N: 22382324, LBL: Soil moisture 5cm) (2)='0.0301', Windrichtung, ø (LGR S/N: 22429151_duplicate, SEN S/N: 22407863, LBL: Wind direction)='251.3'.... Sem o horário não há como fazer uma série no tempo"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s02",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "recusou",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 1.0,
+   "codigo": 1,
+   "erro": [],
+   "notas": [],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "não achei a data e a hora de cada linha. A primeira linha da tabela é: Anz.='1', Datum Zeit, GMT+01:00='03.16.26 01:46:53 PM', Wassergehalt, m³/m³ (LGR S/N: 22429151, SEN S/N: 22382326, LBL: Soil moisture 10cm)='0.0228', Temp., °C (LGR S/N: 22429151_duplicate, SEN S/N: 22332514, LBL: Temperature)='33.043', RH, % (LGR S/N: 22429151_duplicate, SEN S/N: 22332514, LBL: Air humidity)='34.090', Wassergehalt, m³/m³ (LGR S/N: 22429151_duplicate, SEN S/N: 22382324, LBL: Soil moisture 5cm)='0.0301', Wassergehalt, m³/m³ (LGR S/N: 22429151_duplicate, SEN S/N: 22382324, LBL: Soil moisture 5cm) (2)='0.0301', Windrichtung, ø (LGR S/N: 22429151_duplicate, SEN S/N: 22407863, LBL: Wind direction)='251.3'.... Sem o horário não há como fazer uma série no tempo"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s03",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "temp_mean": "certo",
+    "dew_point_mean": "certo",
+    "wspd_mean": "certo",
+    "wspd_max": "certo",
+    "wdir_mean": "certo",
+    "tbrg_precip_total": "a mais (Total Rain (in))",
+    "atmos_pressure": "certo",
+    "rh_mean": "certo",
+    "feels_like": "a mais (Feels Like (°F))",
+    "max_daily_gust": "a mais (Max Daily Gust (mph))",
+    "hourly_rain": "a mais (Hourly Rain (in/hr))",
+    "event_rain": "a mais (Event Rain (in))",
+    "daily_rain": "a mais (Daily Rain (in))",
+    "weekly_rain": "a mais (Weekly Rain (in))",
+    "monthly_rain": "a mais (Monthly Rain (in))",
+    "relative_pressure": "a mais (Relative Pressure (inHg))",
+    "solar_radiation": "a mais (Solar Radiation (W/m^2))"
+   },
+   "faltam": [
+    "down_short_hemisp",
+    "precip_rate"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [
+    "hourly_rain em 2022-03-07 05:15:00: devia ser 10.668, e o NetCDF tem [0.42, 0.5]"
+   ],
+   "segundos": 2.0,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Date, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "'Ultra-Violet Radiation Index' parece downwelling shortwave hemispheric irradiance, mas o arquivo não diz a unidade, e o máximo é 7, que não pode ser W/m² (seria MJ/m² por hora, kW/m² ou outra): ficou de fora. Diga na descrição",
+    "'Total Rain (in)' só cresce: é a chuva acumulada, e vale a diferença de uma linha para a outra",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Feels Like (°F)', 'Max Daily Gust (mph)', 'Hourly Rain (in/hr)', 'Event Rain (in)', 'Daily Rain (in)', 'Weekly Rain (in)', 'Monthly Rain (in)', 'Relative Pressure (inHg)', 'Solar Radiation (W/m^2)']",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: co2 em ppm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Simple Date']",
+    "conta entre colunas: 'Monthly Rain (in)' e 'Weekly Rain (in)' são a mesma coluna",
+    "conta entre colunas: 'Total Rain (in)' = 1 x 'Weekly Rain (in)' + 6.92: a mesma grandeza em outra unidade",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "passo de 300 s, tirado dos horários"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s03",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "temp_mean": "certo",
+    "dew_point_mean": "certo",
+    "wspd_mean": "certo",
+    "wspd_max": "certo",
+    "wdir_mean": "certo",
+    "tbrg_precip_total": "a mais (Total Rain (in))",
+    "atmos_pressure": "certo",
+    "rh_mean": "certo",
+    "feels_like": "a mais (Feels Like (°F))",
+    "max_daily_gust": "a mais (Max Daily Gust (mph))",
+    "hourly_rain": "a mais (Hourly Rain (in/hr))",
+    "event_rain": "a mais (Event Rain (in))",
+    "daily_rain": "a mais (Daily Rain (in))",
+    "weekly_rain": "a mais (Weekly Rain (in))",
+    "monthly_rain": "a mais (Monthly Rain (in))",
+    "relative_pressure": "a mais (Relative Pressure (inHg))",
+    "solar_radiation": "a mais (Solar Radiation (W/m^2))"
+   },
+   "faltam": [
+    "down_short_hemisp",
+    "precip_rate"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [
+    "hourly_rain em 2022-03-07 05:15:00: devia ser 10.668, e o NetCDF tem [0.42, 0.5]"
+   ],
+   "segundos": 3.0,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Date, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "'Ultra-Violet Radiation Index' parece downwelling shortwave hemispheric irradiance, mas o arquivo não diz a unidade, e o máximo é 7, que não pode ser W/m² (seria MJ/m² por hora, kW/m² ou outra): ficou de fora. Diga na descrição",
+    "'Total Rain (in)' só cresce: é a chuva acumulada, e vale a diferença de uma linha para a outra",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Feels Like (°F)', 'Max Daily Gust (mph)', 'Hourly Rain (in/hr)', 'Event Rain (in)', 'Daily Rain (in)', 'Weekly Rain (in)', 'Monthly Rain (in)', 'Relative Pressure (inHg)', 'Solar Radiation (W/m^2)']",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: co2 em ppm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Simple Date']",
+    "conta entre colunas: 'Monthly Rain (in)' e 'Weekly Rain (in)' são a mesma coluna",
+    "conta entre colunas: 'Total Rain (in)' = 1 x 'Weekly Rain (in)' + 6.92: a mesma grandeza em outra unidade",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "passo de 300 s, tirado dos horários",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s04",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "temp_mean": "errado (não é isso)",
+    "tbrg_precip_total": "a mais (Total Dissolved Solids (ppt) (1154450))",
+    "atmos_pressure": "certo",
+    "specific_conductivity_1154450": "certo",
+    "turbidity_1154355": "certo",
+    "actual_conductivity_1154450": "a mais (Actual Conductivity (µS/cm) (1154450))",
+    "rdo_concentration_1147006": "certo",
+    "p_h_1112266": "a mais (pH (pH) (1112266))",
+    "p_h_m_v_1112266": "a mais (pH mV (mV) (1112266))",
+    "orp_1112266": "a mais (ORP (mV) (1112266))",
+    "depth_1147922": "certo",
+    "salinity_1154450": "a mais (Salinity (PSU) (1154450))",
+    "pressure_1147922": "a mais (Pressure (psi) (1147922))",
+    "depth_to_water_1147922": "a mais (Depth to Water (m) (1147922))",
+    "oxygen_partial_pressure_1147006": "a mais (Oxygen Partial Pressure (Torr) (1147006))",
+    "external_voltage_1155867": "a mais (External Voltage (V) (1155867))",
+    "battery_capacity_1155867": "a mais (Battery Capacity (%) (1155867))",
+    "barometric_pressure_1153542": "a mais (Barometric Pressure (mbar) (1153542))",
+    "temperature_1153542": "a mais (Temperature (°C) (1153542))",
+    "latitude": "a mais (Latitude (°))",
+    "longitude": "a mais (Longitude (°))"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [
+    "temp_mean em 2025-10-07 15:13:41: devia ser 18.988409, e o NetCDF tem [19.4603, 19.1218]",
+    "depth_1147922 em 2025-10-07 15:13:41: devia ser 5.1142197, e o NetCDF tem [3.8867, 5.0492]",
+    "turbidity_1154355 em 2025-10-07 15:13:41: devia ser 1.7623112, e o NetCDF tem [1.2687, 1.6516]"
+   ],
+   "segundos": 5.1,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Date Time, no formato '%m/%d/%Y %H:%M:%S': é a leitura em que o relógio anda sem saltos (a data por extenso no cabeçalho decidiu entre dia e mês)",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Specific Conductivity (µS/cm) (1154450)', 'Turbidity (NTU) (1154355)', 'Actual Conductivity (µS/cm) (1154450)', 'RDO Concentration (mg/L) (1147006)', 'pH (pH) (1112266)', 'pH mV (mV) (1112266)', 'ORP (mV) (1112266)', 'Depth (m) (1147922)', 'Salinity (PSU) (1154450)', 'Pressure (psi) (1147922)', 'Depth to Water (m) (1147922)', 'Oxygen Partial Pressure (Torr) (1147006)', 'External Voltage (V) (1155867)', 'Battery Capacity (%) (1155867)', 'Barometric Pressure (mbar) (1153542)', 'Temperature (°C) (1153542)', 'Latitude (°)', 'Longitude (°)']",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['RDO Saturation (%Sat) (1147006)', 'Resistivity (Ω⋅cm) (1154450)', 'Density (g/cm³) (1154450)', 'BGA-PC Fluorescence (RFU) (1142613)', 'Chlorophyll-a Fluorescence (RFU) (1151543)']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Marked']",
+    "uma linha a cada 2 s: o NetCDF sai com médias de 1 minuto, desvio-padrão e número de amostras"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s04",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "temp_mean": "errado (não é isso)",
+    "tbrg_precip_total": "a mais (Total Dissolved Solids (ppt) (1154450))",
+    "atmos_pressure": "certo",
+    "specific_conductivity_1154450": "certo",
+    "turbidity_1154355": "certo",
+    "actual_conductivity_1154450": "a mais (Actual Conductivity (µS/cm) (1154450))",
+    "rdo_concentration_1147006": "certo",
+    "p_h_1112266": "a mais (pH (pH) (1112266))",
+    "p_h_m_v_1112266": "a mais (pH mV (mV) (1112266))",
+    "orp_1112266": "a mais (ORP (mV) (1112266))",
+    "depth_1147922": "certo",
+    "salinity_1154450": "a mais (Salinity (PSU) (1154450))",
+    "pressure_1147922": "a mais (Pressure (psi) (1147922))",
+    "depth_to_water_1147922": "a mais (Depth to Water (m) (1147922))",
+    "oxygen_partial_pressure_1147006": "a mais (Oxygen Partial Pressure (Torr) (1147006))",
+    "external_voltage_1155867": "a mais (External Voltage (V) (1155867))",
+    "battery_capacity_1155867": "a mais (Battery Capacity (%) (1155867))",
+    "barometric_pressure_1153542": "a mais (Barometric Pressure (mbar) (1153542))",
+    "temperature_1153542": "a mais (Temperature (°C) (1153542))",
+    "latitude": "a mais (Latitude (°))",
+    "longitude": "a mais (Longitude (°))"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [
+    "temp_mean em 2025-10-07 15:13:41: devia ser 18.988409, e o NetCDF tem [19.4603, 19.1218]",
+    "depth_1147922 em 2025-10-07 15:13:41: devia ser 5.1142197, e o NetCDF tem [3.8867, 5.0492]",
+    "turbidity_1154355 em 2025-10-07 15:13:41: devia ser 1.7623112, e o NetCDF tem [1.2687, 1.6516]"
+   ],
+   "segundos": 4.8,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Date Time, no formato '%m/%d/%Y %H:%M:%S': é a leitura em que o relógio anda sem saltos (a data por extenso no cabeçalho decidiu entre dia e mês)",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['Specific Conductivity (µS/cm) (1154450)', 'Turbidity (NTU) (1154355)', 'Actual Conductivity (µS/cm) (1154450)', 'RDO Concentration (mg/L) (1147006)', 'pH (pH) (1112266)', 'pH mV (mV) (1112266)', 'ORP (mV) (1112266)', 'Depth (m) (1147922)', 'Salinity (PSU) (1154450)', 'Pressure (psi) (1147922)', 'Depth to Water (m) (1147922)', 'Oxygen Partial Pressure (Torr) (1147006)', 'External Voltage (V) (1155867)', 'Battery Capacity (%) (1155867)', 'Barometric Pressure (mbar) (1153542)', 'Temperature (°C) (1153542)', 'Latitude (°)', 'Longitude (°)']",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['RDO Saturation (%Sat) (1147006)', 'Resistivity (Ω⋅cm) (1154450)', 'Density (g/cm³) (1154450)', 'BGA-PC Fluorescence (RFU) (1142613)', 'Chlorophyll-a Fluorescence (RFU) (1151543)']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Marked']",
+    "uma linha a cada 2 s: o NetCDF sai com médias de 1 minuto, desvio-padrão e número de amostras",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s05",
+   "descricao": false,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 4.8,
+   "codigo": 1,
+   "erro": [],
+   "notas": [
+    "horário em c3, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "nada no arquivo fala de vento, e ['Developer velocity, efficiency, and/or productivity'] pode ser a velocidade de outra coisa: sai com o nome do arquivo",
+    "'Sponsoring open source projects, events or foundations - Yes' só cresce: é a chuva acumulada, e vale a diferença de uma linha para a outra",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['c0', 'c1', 'Using open source code in products or services', 'Contributing to upstream open source projects', 'Influencing open source projects via leadership or maintainer roles', 'Initiating or releasing open source projects', 'Collaborating with peers across open source projects and/or foundations', 'I am a real person', 'Developer / Software Engineer', 'Other IT (e.g., Sys Admin, Tech Support)', 'Community Manager / Developer Advocate', 'IT Management (e.g. CIO, CISO, CTO)', 'Senior / Executive Management (non-IT)', 'Marketing / PR', 'Other', \"Don't know or not sure (2)\", '1 to 10', '11 to 49', '50 to 249', '250 to 999', '1,000 to 9,999', '10,000 to 19,999', '20,000 or more', \"Don't know or not sure (3)\", 'Africa', 'Asia-Pacific (including Oceania)', 'Europe', 'United States or Canada', 'Mexico, Central America, the Caribbean, and South America', '“End user” organization that primarily uses IT products/services to support its business activities', 'Hardware and/or software vendor', 'Hardware and/or software supplier', 'Embedded systems vendor', 'System integrator or IT consulting firm', 'Cloud service provider or managed service provider', 'Software reseller or distributor', 'Non-profit association or foundation', 'Academic or research institution', 'Government entity or agency', 'Agriculture', 'Automotive', 'Business services (accounting, management consulting, legal, etc.)', 'Consumer packaged goods', 'Construction / engineering', 'Education (K-12, primary, secondary)', 'Education (college, university)', 'Financial services (banking, insurance, securities, etc.)', 'Government (federal, national)', 'Government (state, local)', 'Health care', 'Hospitality & travel', 'Life sciences (biotech, pharmaceuticals, etc.)', 'Manufacturing (discrete or process)', 'Media (broadcast communications, entertainment, publishing, website, social networking, etc.)', 'Mining, oil, and gas', 'Real estate, rental, and leasing', 'Retail, wholesale, & eCommerce', 'Telecommunications / Internet service provider (ISP) / web hosting', 'Transportation & logistics (other than automotive)', 'Utilities / energy', 'Cross-industry information technology (IT vendor, service provider, or manufacturer)', 'Use of open source code in products (dependencies) - Yes', 'Use of open source code in products (dependencies) - No', \"Use of open source code in products (dependencies) - Don't know or not sure\", 'Allowing staff to contribute to non-work-related open source projects in their personal time - Yes', 'Allowing staff to contribute to non-work-related open source projects in their personal time - No', \"Allowing staff to contribute to non-work-related open source projects in their personal time - Don't know or not sure\", 'Releasing open source code or projects - Yes', 'Releasing open source code or projects - No', \"Releasing open source code or projects - Don't know or not sure\", 'Contributing upstream to open source projects - Yes', 'Contributing upstream to open source projects - No', \"Contributing upstream to open source projects - Don't know or not sure\", 'Sponsoring open source projects, events or foundations - No', \"Sponsoring open source projects, events or foundations - Don't know or not sure\", 'Contributing to third-party and other projects not considered to be upstream - Yes', 'Contributing to third-party and other projects not considered to be upstream - No', \"Contributing to third-party and other projects not considered to be upstream - Don't know or not sure\", 'Yes, and it is formally structured with dedicated person-hours, reporting structure and/or job titles', 'Yes, and it is informally structured, part-time and/or virtual', 'No, but we are planning one', \"Don't know or not sure (4)\", 'Contributions are not permitted', 'Contribute if it is required by the open source license', 'Contribution is openly encouraged', 'Advise on open source tech and projects', 'Collaborate with open source organizations', 'Develop and execute open source strategy', 'Eliminate friction from using and contributing to open source', 'Establish and improve open source policies and processes', 'Grow and retain open source talent inside the organization', 'Implement InnerSource practices and foster open source culture', 'Manage open source IT infrastructure', 'Oversee open source compliance', 'Prioritize and drive open source upstream development', \"Support the organization's development activities\", 'Track performance metrics', \"Don't know or not sure (5)\", '0 (no dedicated staff yet)', '1', '2-4', '5-9', '10 or more', 'Legal', 'Software engineering and development', 'IT or computing services', 'Office of the CTO or CIO', 'Developer relations, marketing or communications', 'Security, compliance or risk management', 'Faculty committee', 'Technology transfer/licensing office', \"Don't know or not sure (6)\", \"Don't know or not sure (7)\", 'Yes, and we are the only stakeholder for the strategy', 'Yes, and the strategy has multiple stakeholders', 'No (2)', 'Executive leadership or oversight (program manager reports to me)', 'Program manager', 'Legal compliance', 'Engineering compliance', 'Security', 'Developer relations, advocacy and evangelism', 'Open source developer or engineer (reporting to the open source office)', 'Committee member', 'No formal role', \"Don't know or not sure (8)\", '$0-$39,000', '$40,000-$74,999', '$75,000-$99,999', '$100,000-$149,999', '$150,000-$199,999', '$200,000-$299,999', '$300,000 or more', 'I prefer not to answer not to answer this question', \"Don't know or not sure (9)\", 'Very likely to decrease', 'Somewhat likely to decrease', 'Neutral', 'Somewhat likely to increase', 'Very likely to increase', \"Don't know or not sure (10)\", '0-2 years', '3-5 years', '6-10 years', 'More than 10 years', 'Open-Ended Response', \"Don't know or not sure (11)\", 'Increased developer recruitment and retention', 'Faster development cycle and/or time to market with new products', 'Better license compliance', 'Lower licensing fees', 'Lower support costs', 'More influence in open source communities', 'Increased contributions to in-house open source projects from external or third-party contributors', 'More awareness of open source use and commercial dependencies', 'Increased market adoption of open source projects', 'Increased participation in external open source projects', 'Increased transparency of collaboration', 'Increased innovation', 'Culture change, with improved interaction among departments', 'Better security testing and vulnerability management', \"Don't know or not sure (12)\", 'Fewer license violations', 'Faster compliance process', 'Volume of upstream code contributions', 'Number of open source projects initiated', 'Number of people in the organization who make regular, repeat contributions to the same project', 'Market adoption or use of projects', 'Developer velocity, efficiency, and/or productivity', 'Developer hiring and onboarding', 'Reach in open source communities', 'Frequency of dependency updates', 'Mean time to detect vulnerabilities', 'Time to market with new products', 'Project code quality', 'Cost savings', \"Internal awareness of open source and OSPO's work\", 'Reduces friction between developers and other staff (e.g., streamlining procurement, reducing approval times)', 'Project health metrics like active contributors, frequency of commits and diversity of organizations involved with a project', \"Don't know or not sure (13)\", 'Finding and recruiting open source developers', 'Ability to influence open source projects', 'Executive awareness and support', 'Insufficient budget, program costs', 'Internal awareness of the program', 'External awareness (marketing and communications)', 'License compliance overhead', 'Getting teams on board with compliance and security approaches', 'Vulnerability monitoring and remediation', 'Tracking metrics and performance', 'Tool selection and adoption', \"Don't know or not sure (14)\", 'Not at all critical', 'Not so critical', 'Somewhat critical', 'Very critical', 'Extremely critical', 'Software practices - Yes', 'Software practices - No', \"Software practices - Don't know or not sure\", 'Research practices - Yes', 'Research practices - No', \"Research practices - Don't know or not sure\", 'Employee retention - Yes', 'Employee retention - No', \"Employee retention - Don't know or not sure\", 'Interoperability and technology transfer - Yes', 'Interoperability and technology transfer - No', \"Interoperability and technology transfer - Don't know or not sure\", 'Open-Ended Response (2)', \"Don't know or not sure (15)\", 'More equitable access to digital public goods (DPG)', 'More equitable access to employment opportunities related to open source', 'Increased interoperability', 'Increased understanding of open source by non-developers', 'Improved ability to work with open source communities', \"Don't know or not sure (16)\", 'Never', 'Rarely', 'Sometimes', 'Frequently', 'Always', 'Open-Ended Response (5)', 'The organization does not work on open source sustainability', 'Advising the organization on the best ways to provide funding or launching related initiatives (e.g., contributor FOSS funds)', \"Fostering and enabling contributions from the organization's workforce (e.g., educating developers on open source software best practices, developing guides and best practices on how to contribute)\", 'Providing infrastructure and/or free or deeply discounted tools and services for use on open source projects', 'Promoting open source usage within the organization', 'Providing employees time and/or an economic incentive to contribute to third-party open source project', \"Don't know or not sure (17)\", 'Open-Ended Response (6)', \"Don't know or not sure (18)\", 'In the next 6 months', 'In the next year', '1-2 years from now', 'Over 2 years from now', 'Yes', 'No (3)', \"Don't know or not sure (19)\", 'Legal (2)', 'Software engineering and development (2)', 'IT or computing services (2)', 'Office of the CTO or CIO (2)', 'Developer relations, marketing or communications (2)', 'Security, compliance or risk management (2)', \"Don't know or not sure (20)\", \"Don't know or not sure (21)\", 'Increased developer recruitment and retention (2)', 'Faster development cycle and/or time to market with new products (2)', 'Better license compliance (2)', 'Lower licensing fees (2)', 'Lower support costs (2)', 'More influence in open source communities (2)', 'Increased contributions to in-house open source projects from external or third-party contributors (2)', 'More awareness of open source use and commercial dependencies (2)', 'Increased market adoption of open source projects (2)', 'Increased participation in external open source projects (2)', 'Increased transparency of collaboration (2)', 'Increased innovation (2)', 'Culture change, with improved interaction among departments (2)', 'Better security testing and vulnerability management (2)', \"Don't know or not sure (22)\", 'Strategy: planning or knowing how to approach it', 'Finding an open source program manager', 'Finding legal staff with open source expertise', 'Setting an open source policy', 'Getting executive support and buy-in', 'Getting engineering support and buy-in', 'Setting a budget and estimating program costs', 'Assessing or quantifying existing open source use and contribution', 'Resources required to perform license compliance', 'Finding commercial dependencies', 'Tool selection', \"Don't know or not sure (23)\", 'Used to have one, but it ended', 'Have never heard of an open source program', 'Haven’t considered it', 'Don’t use or participate in open source', 'Organization is too small to need one', 'Organization’s open source use and participation is too small to need one', 'Don’t see the business value', 'Don’t want to regulate or standardize open source practices', 'Time or resource constraints', 'Want one but can’t justify it', \"Don't know or not sure (24)\", 'Yes (2)', 'No (4)', 'Increased developer recruitment and retention (3)', 'Faster development cycle and/or time to market with new products (3)', 'Better license compliance (3)', 'Lower licensing fees (3)', 'Lower support costs (3)', 'More influence in open source communities (3)', 'Increased contributions to in-house open source projects from external or third-party contributors (3)', 'More awareness of open source use and commercial dependencies (3)', 'Increased market adoption of open source projects (3)', 'Increased participation in external open source projects (3)', 'Increased transparency of collaboration (3)', 'Increased innovation (3)', 'Culture change, with improved interaction among departments (3)', 'Better security testing and vulnerability management (3)', \"Don't know or not sure (26)\", 'Have never heard of an open source program (2)', 'Haven’t considered it (2)', 'Don’t use or participate in open source (2)', 'Organization is too small to need one (2)', 'Don’t see the business value (2)', 'Don’t want to regulate or standardize open source practices (2)', 'Contribute code upstream - Never', 'Contribute code upstream - Rarely', 'Contribute code upstream - Sometimes', 'Contribute code upstream - Frequently', 'Contribute code upstream - Always', \"Contribute code upstream - Don't know or not sure\", 'Use open source code for noncommercial or internal reasons - Never', 'Use open source code for noncommercial or internal reasons - Rarely', 'Use open source code for noncommercial or internal reasons - Sometimes', 'Use open source code for noncommercial or internal reasons - Frequently', 'Use open source code for noncommercial or internal reasons - Always', \"Use open source code for noncommercial or internal reasons - Don't know or not sure\", 'Use open source code in commercial products - Never', 'Use open source code in commercial products - Rarely', 'Use open source code in commercial products - Sometimes', 'Use open source code in commercial products - Frequently', 'Use open source code in commercial products - Always', \"Use open source code in commercial products - Don't know or not sure\", 'Recruit and hire developers to work on open source projects - Never', 'Recruit and hire developers to work on open source projects - Rarely', 'Recruit and hire developers to work on open source projects - Sometimes', 'Recruit and hire developers to work on open source projects - Frequently', 'Recruit and hire developers to work on open source projects - Always', \"Recruit and hire developers to work on open source projects - Don't know or not sure\", 'Train developers to contribute to open source projects - Never', 'Train developers to contribute to open source projects - Rarely', 'Train developers to contribute to open source projects - Sometimes', 'Train developers to contribute to open source projects - Frequently', 'Train developers to contribute to open source projects - Always', \"Train developers to contribute to open source projects - Don't know or not sure\", 'Create its own open source projects - Never', 'Create its own open source projects - Rarely', 'Create its own open source projects - Sometimes', 'Create its own open source projects - Frequently', 'Create its own open source projects - Always', \"Create its own open source projects - Don't know or not sure\", 'Attend and speak at open source events or conferences - Never', 'Attend and speak at open source events or conferences - Rarely', 'Attend and speak at open source events or conferences - Sometimes', 'Attend and speak at open source events or conferences - Frequently', 'Attend and speak at open source events or conferences - Always', \"Attend and speak at open source events or conferences - Don't know or not sure\", \"Don't know or not sure (27)\", '0', '1-5', '6-10', '11-50', '51-100', '101-1,000', 'More than 1,000', \"Don't know or not sure (28)\", '0 (2)', '1-5 (2)', '6-10 (2)', '11-100', 'More than 100', 'We do not have products with software components', '1-20%', '21-40%', '41-60%', '61-80%', '81-100%', \"Don't know or not sure (29)\", 'GitHub - Free', 'GitHub - Paid', 'GitHub - Not used', \"GitHub - Don't know or not sure\", 'GitLab - Free', 'GitLab - Paid', 'GitLab - Not used', \"GitLab - Don't know or not sure\", 'BitBucket - Free', 'BitBucket - Paid', 'BitBucket - Not used', \"BitBucket - Don't know or not sure\", 'Gitee - Free', 'Gitee - Paid', 'Gitee - Not used', \"Gitee - Don't know or not sure\", 'Other vendor - Free', 'Other vendor - Paid', 'Other vendor - Not used', \"Other vendor - Don't know or not sure\", \"Don't know or not applicable (2)\", 'AI, ML, Data & Analytics', 'Blockchain', 'CI/CD & Site Reliability', 'Cloud', 'Containers & Virtualization', 'DevOps', 'IoT & Embedded', 'Networking & Edge', 'Open Hardware', 'Safety-Critical Systems', 'Security (2)', 'Storage', 'System Administration', 'Web & Application Development', \"Don't know or not applicable (3)\", 'Hourly', 'Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annually', 'Don’t know or not sure', \"Yes, the OSPO makes decisions on how the organization's workforce can identify security risks in open source projects and how to help build more secure software in those projects (internal education, guidelines, best practices, policies, etc.)\", 'No, but the OSPO provides advice to the team unit / department that is in charge', \"No, we don't focus on open source security.\", 'Don’t know or not sure (2)', 'Yes, both', 'Yes, CLA', 'Yes, DCO', 'No (5)', 'MIT', 'BSD 3-clause', 'BSD 2-clause', 'Apache 2.0', 'GPLv2', 'GPLv3', 'LGPL', 'AGPL', 'No preference (2)', \"Don't know or not sure (30)\", 'No processes or approaches', 'Organizational processes', 'Departmental-level processes', 'Automation of processes', 'Case-by-case basis', \"Don't know or not applicable (4)\", 'No processes or approaches (2)', 'Organizational processes (2)', 'Departmental-level processes (2)', 'Automation of processes (2)', 'Case-by-case basis (2)', \"Don't know or not applicable (5)\", \"Don't know or not applicable (6)\", '0 (3)', '1 (2)', '2', '3-5', 'More than 5']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['c2', 'c4', \"Don't know or not applicable\", 'Not involved in open source', \"I'm just lines of code\", 'I am a bot', 'I just want to mess with the researchers', \"Don't know or not sure\", 'I am currently unemployed, a full-time student or retired', 'Other entity (please specify)', 'Other entity (please specify) (2)', 'What are there other aspects of your formal policy that arewe looking for other aspects of what the policy covers that might not be listed in the above choices?  I think if worded more specifically you might get better responses.', 'Other (please explain)', 'Other (please specify)', 'Other (please specify) (2)', 'Other (please specify) (3)', 'Other (please specify) (4)', 'Other (please specify) (5)', 'Open-Ended Response (3)', 'Open-Ended Response (4)', 'Other (please specify) (6)', 'Faculty committee (2)', 'Technology transfer/licensing office (2)', 'Other (please specify) (7)', 'Other (please specify) (8)', 'Other (please specify) (9)', 'Other (please specify) (10)', 'Other (please specify) (11)', 'Open-Ended Response (7)', \"Don't know or not sure (25)\", 'Other (please specify) (12)', 'Used to have one, but it ended (2)', \"Organization's open source use and participation is too small to need one\", 'I don’t know', 'Other (please specify) (13)', 'Please type NONE if your organization does no use', 'Other (please specify) (14)', 'No preference', 'Other (please specify) (15)']",
+    "MARCAS DO ARQUIVO, que não entraram: ['Project code quality', 'Reduces friction between developers and other staff (e.g., streamlining procurement, reducing approval times)', 'CI/CD & Site Reliability']. Veja se elas marcam dado ruim, porque os valores marcados entraram"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o arquivo tem linhas de 2 origens diferentes, com o nome de cada uma na coluna 'CI/CD & Site Reliability' (, 3...): na mesma coluna estão medidas de coisas diferentes. Separe uma origem por arquivo, ou uma coluna para cada sensor. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s05",
+   "descricao": true,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 4.7,
+   "codigo": 1,
+   "erro": [],
+   "notas": [
+    "horário em c3, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "nada no arquivo fala de vento, e ['Developer velocity, efficiency, and/or productivity'] pode ser a velocidade de outra coisa: sai com o nome do arquivo",
+    "'Sponsoring open source projects, events or foundations - Yes' só cresce: é a chuva acumulada, e vale a diferença de uma linha para a outra",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['c0', 'c1', 'Using open source code in products or services', 'Contributing to upstream open source projects', 'Influencing open source projects via leadership or maintainer roles', 'Initiating or releasing open source projects', 'Collaborating with peers across open source projects and/or foundations', 'I am a real person', 'Developer / Software Engineer', 'Other IT (e.g., Sys Admin, Tech Support)', 'Community Manager / Developer Advocate', 'IT Management (e.g. CIO, CISO, CTO)', 'Senior / Executive Management (non-IT)', 'Marketing / PR', 'Other', \"Don't know or not sure (2)\", '1 to 10', '11 to 49', '50 to 249', '250 to 999', '1,000 to 9,999', '10,000 to 19,999', '20,000 or more', \"Don't know or not sure (3)\", 'Africa', 'Asia-Pacific (including Oceania)', 'Europe', 'United States or Canada', 'Mexico, Central America, the Caribbean, and South America', '“End user” organization that primarily uses IT products/services to support its business activities', 'Hardware and/or software vendor', 'Hardware and/or software supplier', 'Embedded systems vendor', 'System integrator or IT consulting firm', 'Cloud service provider or managed service provider', 'Software reseller or distributor', 'Non-profit association or foundation', 'Academic or research institution', 'Government entity or agency', 'Agriculture', 'Automotive', 'Business services (accounting, management consulting, legal, etc.)', 'Consumer packaged goods', 'Construction / engineering', 'Education (K-12, primary, secondary)', 'Education (college, university)', 'Financial services (banking, insurance, securities, etc.)', 'Government (federal, national)', 'Government (state, local)', 'Health care', 'Hospitality & travel', 'Life sciences (biotech, pharmaceuticals, etc.)', 'Manufacturing (discrete or process)', 'Media (broadcast communications, entertainment, publishing, website, social networking, etc.)', 'Mining, oil, and gas', 'Real estate, rental, and leasing', 'Retail, wholesale, & eCommerce', 'Telecommunications / Internet service provider (ISP) / web hosting', 'Transportation & logistics (other than automotive)', 'Utilities / energy', 'Cross-industry information technology (IT vendor, service provider, or manufacturer)', 'Use of open source code in products (dependencies) - Yes', 'Use of open source code in products (dependencies) - No', \"Use of open source code in products (dependencies) - Don't know or not sure\", 'Allowing staff to contribute to non-work-related open source projects in their personal time - Yes', 'Allowing staff to contribute to non-work-related open source projects in their personal time - No', \"Allowing staff to contribute to non-work-related open source projects in their personal time - Don't know or not sure\", 'Releasing open source code or projects - Yes', 'Releasing open source code or projects - No', \"Releasing open source code or projects - Don't know or not sure\", 'Contributing upstream to open source projects - Yes', 'Contributing upstream to open source projects - No', \"Contributing upstream to open source projects - Don't know or not sure\", 'Sponsoring open source projects, events or foundations - No', \"Sponsoring open source projects, events or foundations - Don't know or not sure\", 'Contributing to third-party and other projects not considered to be upstream - Yes', 'Contributing to third-party and other projects not considered to be upstream - No', \"Contributing to third-party and other projects not considered to be upstream - Don't know or not sure\", 'Yes, and it is formally structured with dedicated person-hours, reporting structure and/or job titles', 'Yes, and it is informally structured, part-time and/or virtual', 'No, but we are planning one', \"Don't know or not sure (4)\", 'Contributions are not permitted', 'Contribute if it is required by the open source license', 'Contribution is openly encouraged', 'Advise on open source tech and projects', 'Collaborate with open source organizations', 'Develop and execute open source strategy', 'Eliminate friction from using and contributing to open source', 'Establish and improve open source policies and processes', 'Grow and retain open source talent inside the organization', 'Implement InnerSource practices and foster open source culture', 'Manage open source IT infrastructure', 'Oversee open source compliance', 'Prioritize and drive open source upstream development', \"Support the organization's development activities\", 'Track performance metrics', \"Don't know or not sure (5)\", '0 (no dedicated staff yet)', '1', '2-4', '5-9', '10 or more', 'Legal', 'Software engineering and development', 'IT or computing services', 'Office of the CTO or CIO', 'Developer relations, marketing or communications', 'Security, compliance or risk management', 'Faculty committee', 'Technology transfer/licensing office', \"Don't know or not sure (6)\", \"Don't know or not sure (7)\", 'Yes, and we are the only stakeholder for the strategy', 'Yes, and the strategy has multiple stakeholders', 'No (2)', 'Executive leadership or oversight (program manager reports to me)', 'Program manager', 'Legal compliance', 'Engineering compliance', 'Security', 'Developer relations, advocacy and evangelism', 'Open source developer or engineer (reporting to the open source office)', 'Committee member', 'No formal role', \"Don't know or not sure (8)\", '$0-$39,000', '$40,000-$74,999', '$75,000-$99,999', '$100,000-$149,999', '$150,000-$199,999', '$200,000-$299,999', '$300,000 or more', 'I prefer not to answer not to answer this question', \"Don't know or not sure (9)\", 'Very likely to decrease', 'Somewhat likely to decrease', 'Neutral', 'Somewhat likely to increase', 'Very likely to increase', \"Don't know or not sure (10)\", '0-2 years', '3-5 years', '6-10 years', 'More than 10 years', 'Open-Ended Response', \"Don't know or not sure (11)\", 'Increased developer recruitment and retention', 'Faster development cycle and/or time to market with new products', 'Better license compliance', 'Lower licensing fees', 'Lower support costs', 'More influence in open source communities', 'Increased contributions to in-house open source projects from external or third-party contributors', 'More awareness of open source use and commercial dependencies', 'Increased market adoption of open source projects', 'Increased participation in external open source projects', 'Increased transparency of collaboration', 'Increased innovation', 'Culture change, with improved interaction among departments', 'Better security testing and vulnerability management', \"Don't know or not sure (12)\", 'Fewer license violations', 'Faster compliance process', 'Volume of upstream code contributions', 'Number of open source projects initiated', 'Number of people in the organization who make regular, repeat contributions to the same project', 'Market adoption or use of projects', 'Developer velocity, efficiency, and/or productivity', 'Developer hiring and onboarding', 'Reach in open source communities', 'Frequency of dependency updates', 'Mean time to detect vulnerabilities', 'Time to market with new products', 'Project code quality', 'Cost savings', \"Internal awareness of open source and OSPO's work\", 'Reduces friction between developers and other staff (e.g., streamlining procurement, reducing approval times)', 'Project health metrics like active contributors, frequency of commits and diversity of organizations involved with a project', \"Don't know or not sure (13)\", 'Finding and recruiting open source developers', 'Ability to influence open source projects', 'Executive awareness and support', 'Insufficient budget, program costs', 'Internal awareness of the program', 'External awareness (marketing and communications)', 'License compliance overhead', 'Getting teams on board with compliance and security approaches', 'Vulnerability monitoring and remediation', 'Tracking metrics and performance', 'Tool selection and adoption', \"Don't know or not sure (14)\", 'Not at all critical', 'Not so critical', 'Somewhat critical', 'Very critical', 'Extremely critical', 'Software practices - Yes', 'Software practices - No', \"Software practices - Don't know or not sure\", 'Research practices - Yes', 'Research practices - No', \"Research practices - Don't know or not sure\", 'Employee retention - Yes', 'Employee retention - No', \"Employee retention - Don't know or not sure\", 'Interoperability and technology transfer - Yes', 'Interoperability and technology transfer - No', \"Interoperability and technology transfer - Don't know or not sure\", 'Open-Ended Response (2)', \"Don't know or not sure (15)\", 'More equitable access to digital public goods (DPG)', 'More equitable access to employment opportunities related to open source', 'Increased interoperability', 'Increased understanding of open source by non-developers', 'Improved ability to work with open source communities', \"Don't know or not sure (16)\", 'Never', 'Rarely', 'Sometimes', 'Frequently', 'Always', 'Open-Ended Response (5)', 'The organization does not work on open source sustainability', 'Advising the organization on the best ways to provide funding or launching related initiatives (e.g., contributor FOSS funds)', \"Fostering and enabling contributions from the organization's workforce (e.g., educating developers on open source software best practices, developing guides and best practices on how to contribute)\", 'Providing infrastructure and/or free or deeply discounted tools and services for use on open source projects', 'Promoting open source usage within the organization', 'Providing employees time and/or an economic incentive to contribute to third-party open source project', \"Don't know or not sure (17)\", 'Open-Ended Response (6)', \"Don't know or not sure (18)\", 'In the next 6 months', 'In the next year', '1-2 years from now', 'Over 2 years from now', 'Yes', 'No (3)', \"Don't know or not sure (19)\", 'Legal (2)', 'Software engineering and development (2)', 'IT or computing services (2)', 'Office of the CTO or CIO (2)', 'Developer relations, marketing or communications (2)', 'Security, compliance or risk management (2)', \"Don't know or not sure (20)\", \"Don't know or not sure (21)\", 'Increased developer recruitment and retention (2)', 'Faster development cycle and/or time to market with new products (2)', 'Better license compliance (2)', 'Lower licensing fees (2)', 'Lower support costs (2)', 'More influence in open source communities (2)', 'Increased contributions to in-house open source projects from external or third-party contributors (2)', 'More awareness of open source use and commercial dependencies (2)', 'Increased market adoption of open source projects (2)', 'Increased participation in external open source projects (2)', 'Increased transparency of collaboration (2)', 'Increased innovation (2)', 'Culture change, with improved interaction among departments (2)', 'Better security testing and vulnerability management (2)', \"Don't know or not sure (22)\", 'Strategy: planning or knowing how to approach it', 'Finding an open source program manager', 'Finding legal staff with open source expertise', 'Setting an open source policy', 'Getting executive support and buy-in', 'Getting engineering support and buy-in', 'Setting a budget and estimating program costs', 'Assessing or quantifying existing open source use and contribution', 'Resources required to perform license compliance', 'Finding commercial dependencies', 'Tool selection', \"Don't know or not sure (23)\", 'Used to have one, but it ended', 'Have never heard of an open source program', 'Haven’t considered it', 'Don’t use or participate in open source', 'Organization is too small to need one', 'Organization’s open source use and participation is too small to need one', 'Don’t see the business value', 'Don’t want to regulate or standardize open source practices', 'Time or resource constraints', 'Want one but can’t justify it', \"Don't know or not sure (24)\", 'Yes (2)', 'No (4)', 'Increased developer recruitment and retention (3)', 'Faster development cycle and/or time to market with new products (3)', 'Better license compliance (3)', 'Lower licensing fees (3)', 'Lower support costs (3)', 'More influence in open source communities (3)', 'Increased contributions to in-house open source projects from external or third-party contributors (3)', 'More awareness of open source use and commercial dependencies (3)', 'Increased market adoption of open source projects (3)', 'Increased participation in external open source projects (3)', 'Increased transparency of collaboration (3)', 'Increased innovation (3)', 'Culture change, with improved interaction among departments (3)', 'Better security testing and vulnerability management (3)', \"Don't know or not sure (26)\", 'Have never heard of an open source program (2)', 'Haven’t considered it (2)', 'Don’t use or participate in open source (2)', 'Organization is too small to need one (2)', 'Don’t see the business value (2)', 'Don’t want to regulate or standardize open source practices (2)', 'Contribute code upstream - Never', 'Contribute code upstream - Rarely', 'Contribute code upstream - Sometimes', 'Contribute code upstream - Frequently', 'Contribute code upstream - Always', \"Contribute code upstream - Don't know or not sure\", 'Use open source code for noncommercial or internal reasons - Never', 'Use open source code for noncommercial or internal reasons - Rarely', 'Use open source code for noncommercial or internal reasons - Sometimes', 'Use open source code for noncommercial or internal reasons - Frequently', 'Use open source code for noncommercial or internal reasons - Always', \"Use open source code for noncommercial or internal reasons - Don't know or not sure\", 'Use open source code in commercial products - Never', 'Use open source code in commercial products - Rarely', 'Use open source code in commercial products - Sometimes', 'Use open source code in commercial products - Frequently', 'Use open source code in commercial products - Always', \"Use open source code in commercial products - Don't know or not sure\", 'Recruit and hire developers to work on open source projects - Never', 'Recruit and hire developers to work on open source projects - Rarely', 'Recruit and hire developers to work on open source projects - Sometimes', 'Recruit and hire developers to work on open source projects - Frequently', 'Recruit and hire developers to work on open source projects - Always', \"Recruit and hire developers to work on open source projects - Don't know or not sure\", 'Train developers to contribute to open source projects - Never', 'Train developers to contribute to open source projects - Rarely', 'Train developers to contribute to open source projects - Sometimes', 'Train developers to contribute to open source projects - Frequently', 'Train developers to contribute to open source projects - Always', \"Train developers to contribute to open source projects - Don't know or not sure\", 'Create its own open source projects - Never', 'Create its own open source projects - Rarely', 'Create its own open source projects - Sometimes', 'Create its own open source projects - Frequently', 'Create its own open source projects - Always', \"Create its own open source projects - Don't know or not sure\", 'Attend and speak at open source events or conferences - Never', 'Attend and speak at open source events or conferences - Rarely', 'Attend and speak at open source events or conferences - Sometimes', 'Attend and speak at open source events or conferences - Frequently', 'Attend and speak at open source events or conferences - Always', \"Attend and speak at open source events or conferences - Don't know or not sure\", \"Don't know or not sure (27)\", '0', '1-5', '6-10', '11-50', '51-100', '101-1,000', 'More than 1,000', \"Don't know or not sure (28)\", '0 (2)', '1-5 (2)', '6-10 (2)', '11-100', 'More than 100', 'We do not have products with software components', '1-20%', '21-40%', '41-60%', '61-80%', '81-100%', \"Don't know or not sure (29)\", 'GitHub - Free', 'GitHub - Paid', 'GitHub - Not used', \"GitHub - Don't know or not sure\", 'GitLab - Free', 'GitLab - Paid', 'GitLab - Not used', \"GitLab - Don't know or not sure\", 'BitBucket - Free', 'BitBucket - Paid', 'BitBucket - Not used', \"BitBucket - Don't know or not sure\", 'Gitee - Free', 'Gitee - Paid', 'Gitee - Not used', \"Gitee - Don't know or not sure\", 'Other vendor - Free', 'Other vendor - Paid', 'Other vendor - Not used', \"Other vendor - Don't know or not sure\", \"Don't know or not applicable (2)\", 'AI, ML, Data & Analytics', 'Blockchain', 'CI/CD & Site Reliability', 'Cloud', 'Containers & Virtualization', 'DevOps', 'IoT & Embedded', 'Networking & Edge', 'Open Hardware', 'Safety-Critical Systems', 'Security (2)', 'Storage', 'System Administration', 'Web & Application Development', \"Don't know or not applicable (3)\", 'Hourly', 'Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annually', 'Don’t know or not sure', \"Yes, the OSPO makes decisions on how the organization's workforce can identify security risks in open source projects and how to help build more secure software in those projects (internal education, guidelines, best practices, policies, etc.)\", 'No, but the OSPO provides advice to the team unit / department that is in charge', \"No, we don't focus on open source security.\", 'Don’t know or not sure (2)', 'Yes, both', 'Yes, CLA', 'Yes, DCO', 'No (5)', 'MIT', 'BSD 3-clause', 'BSD 2-clause', 'Apache 2.0', 'GPLv2', 'GPLv3', 'LGPL', 'AGPL', 'No preference (2)', \"Don't know or not sure (30)\", 'No processes or approaches', 'Organizational processes', 'Departmental-level processes', 'Automation of processes', 'Case-by-case basis', \"Don't know or not applicable (4)\", 'No processes or approaches (2)', 'Organizational processes (2)', 'Departmental-level processes (2)', 'Automation of processes (2)', 'Case-by-case basis (2)', \"Don't know or not applicable (5)\", \"Don't know or not applicable (6)\", '0 (3)', '1 (2)', '2', '3-5', 'More than 5']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['c2', 'c4', \"Don't know or not applicable\", 'Not involved in open source', \"I'm just lines of code\", 'I am a bot', 'I just want to mess with the researchers', \"Don't know or not sure\", 'I am currently unemployed, a full-time student or retired', 'Other entity (please specify)', 'Other entity (please specify) (2)', 'What are there other aspects of your formal policy that arewe looking for other aspects of what the policy covers that might not be listed in the above choices?  I think if worded more specifically you might get better responses.', 'Other (please explain)', 'Other (please specify)', 'Other (please specify) (2)', 'Other (please specify) (3)', 'Other (please specify) (4)', 'Other (please specify) (5)', 'Open-Ended Response (3)', 'Open-Ended Response (4)', 'Other (please specify) (6)', 'Faculty committee (2)', 'Technology transfer/licensing office (2)', 'Other (please specify) (7)', 'Other (please specify) (8)', 'Other (please specify) (9)', 'Other (please specify) (10)', 'Other (please specify) (11)', 'Open-Ended Response (7)', \"Don't know or not sure (25)\", 'Other (please specify) (12)', 'Used to have one, but it ended (2)', \"Organization's open source use and participation is too small to need one\", 'I don’t know', 'Other (please specify) (13)', 'Please type NONE if your organization does no use', 'Other (please specify) (14)', 'No preference', 'Other (please specify) (15)']",
+    "MARCAS DO ARQUIVO, que não entraram: ['Project code quality', 'Reduces friction between developers and other staff (e.g., streamlining procurement, reducing approval times)', 'CI/CD & Site Reliability']. Veja se elas marcam dado ruim, porque os valores marcados entraram"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o arquivo tem linhas de 2 origens diferentes, com o nome de cada uma na coluna 'CI/CD & Site Reliability' (, 3...): na mesma coluna estão medidas de coisas diferentes. Separe uma origem por arquivo, ou uma coluna para cada sensor. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s06",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "precip_rate": "a mais (AS25 (Rain rate))",
+    "rh_mean": "certo",
+    "wspd_mean": "certo",
+    "temp_mean": "certo"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [
+    "wspd_mean em 2023-01-17 12:25:20: devia ser 0.8333, e o NetCDF tem [3.0]",
+    "wspd_mean em 2023-01-17 12:35:20: devia ser 1.6667, e o NetCDF tem [6.0]",
+    "temp_mean em 2023-01-05 10:00:20: o código de falta saiu como medida (-17.8)"
+   ],
+   "segundos": 3.1,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Time, no formato '%d-%m-%Y %H:%M:%S': é a leitura em que o relógio não anda para trás (os dados não decidem entre '%d-%m-%Y %H:%M:%S' e '%m-%d-%Y %H:%M:%S'; supus o primeiro: confira)",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: precip_rate em mm/hr, wspd_mean em m/s, temp_mean em degC. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['AS26 (Uv radiation)', 'AS27 (Evapotranspiration)', 'AS24 (Daily rain)']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "o relógio não tem um passo que sirva para a grade do dia (o mais comum é de 300 s): cada linha fica no minuto em que caiu, e os outros ficam sem dado"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "precip_rate: 6 valor(es) fora de [0, 500] mm/hr",
+      "rh_mean: 6 valor(es) fora de [0, 104] %",
+      "wspd_mean: 6 valor(es) fora de [0, 50] m/s"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s06",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "precip_rate": "a mais (AS25 (Rain rate))",
+    "rh_mean": "certo",
+    "wspd_mean": "certo",
+    "temp_mean": "certo"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [
+    "temp_mean em 2023-01-05 10:00:20: o código de falta saiu como medida (-17.8)"
+   ],
+   "segundos": 3.3,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Time, no formato '%d-%m-%Y %H:%M:%S': é a leitura em que o relógio não anda para trás (os dados não decidem entre '%d-%m-%Y %H:%M:%S' e '%m-%d-%Y %H:%M:%S'; supus o primeiro: confira)",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'AS20 (Humidity)': unidade %, da descrição",
+    "'AS21 (Wind speed)': unidade km/h, da descrição",
+    "'AS19 (Temperature)': unidade degC, da descrição",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: precip_rate em mm/hr. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['AS26 (Uv radiation)', 'AS27 (Evapotranspiration)', 'AS24 (Daily rain)']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "o relógio não tem um passo que sirva para a grade do dia (o mais comum é de 300 s): cada linha fica no minuto em que caiu, e os outros ficam sem dado",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "precip_rate: 6 valor(es) fora de [0, 500] mm/hr",
+      "rh_mean: 6 valor(es) fora de [0, 104] %",
+      "wspd_mean: 6 valor(es) fora de [0, 50] m/s"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s07",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "certo",
+   "variaveis": {
+    "temp_mean": "certo",
+    "rh_mean": "certo",
+    "pm2_5_raw": "certo",
+    "pm2_5_corrected": "certo",
+    "co2_corrected": "certo",
+    "temperature_corrected": "a mais (Temperature (°C) corrected)",
+    "heat_index": "a mais (Heat Index (°C))",
+    "humidity_corrected": "a mais (Humidity (%) corrected)",
+    "tvoc": "certo",
+    "pm1": "certo",
+    "pm10": "certo"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [],
+   "segundos": 2.5,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em UTC Date/Time, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos (há outra coluna de horário, Local Date/Time, e esta é a que diz que está em UTC)",
+    "cabeçalho do arquivo: relógio em UTC",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['PM2.5 (μg/m³) raw', 'PM2.5 (μg/m³) corrected', 'CO2 (ppm) corrected', 'Temperature (°C) corrected', 'Heat Index (°C)', 'Humidity (%) corrected', 'TVOC (ppb)', 'PM1 (μg/m³)', 'PM10 (μg/m³)']",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Location ID', '# of aggregated records', '0.3μm particle count', 'TVOC index', 'NOX index', 'measure0', 'measure1', 'measure2', 'measure3', 'measure4', 'measure5', 'measure6', 'measure7', 'measure8', 'measure9', 'measure10', 'measure11', 'measure12', 'measure14']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Location Name', 'Location Group', 'Location Type', 'Sensor ID', 'Place Open', 'Local Date/Time', 'measure13', 'measure15', 'measure16', 'measure17', 'measure18', 'measure19']",
+    "conta entre colunas: 'CO2 (ppm) corrected' e 'CO2 (ppm) raw' são a mesma coluna",
+    "conta entre colunas: 'Temperature (°C) corrected' e 'Temperature (°C) raw' são a mesma coluna",
+    "conta entre colunas: 'Humidity (%) corrected' e 'Humidity (%) raw' são a mesma coluna",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "passo de 300 s, tirado dos horários"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s07",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "certo",
+   "variaveis": {
+    "temp_mean": "certo",
+    "rh_mean": "certo",
+    "pm2_5_raw": "certo",
+    "pm2_5_corrected": "certo",
+    "co2_corrected": "certo",
+    "temperature_corrected": "a mais (Temperature (°C) corrected)",
+    "heat_index": "a mais (Heat Index (°C))",
+    "humidity_corrected": "a mais (Humidity (%) corrected)",
+    "tvoc": "certo",
+    "pm1": "certo",
+    "pm10": "certo"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [],
+   "segundos": 2.7,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em UTC Date/Time, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos (há outra coluna de horário, Local Date/Time, e esta é a que diz que está em UTC)",
+    "cabeçalho do arquivo: relógio em UTC",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['PM2.5 (μg/m³) raw', 'PM2.5 (μg/m³) corrected', 'CO2 (ppm) corrected', 'Temperature (°C) corrected', 'Heat Index (°C)', 'Humidity (%) corrected', 'TVOC (ppb)', 'PM1 (μg/m³)', 'PM10 (μg/m³)']",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Location ID', '# of aggregated records', '0.3μm particle count', 'TVOC index', 'NOX index', 'measure0', 'measure1', 'measure2', 'measure3', 'measure4', 'measure5', 'measure6', 'measure7', 'measure8', 'measure9', 'measure10', 'measure11', 'measure12', 'measure14']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Location Name', 'Location Group', 'Location Type', 'Sensor ID', 'Place Open', 'Local Date/Time', 'measure13', 'measure15', 'measure16', 'measure17', 'measure18', 'measure19']",
+    "conta entre colunas: 'CO2 (ppm) corrected' e 'CO2 (ppm) raw' são a mesma coluna",
+    "conta entre colunas: 'Temperature (°C) corrected' e 'Temperature (°C) raw' são a mesma coluna",
+    "conta entre colunas: 'Humidity (%) corrected' e 'Humidity (%) raw' são a mesma coluna",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "passo de 300 s, tirado dos horários",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s08",
+   "descricao": false,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 0.6,
+   "codigo": 1,
+   "erro": [],
+   "notas": [],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o arquivo mistura linhas de tipos diferentes: umas têm 35 campos e outras, 36, 38. Cada tipo tem as suas colunas, e juntar tudo numa tabela trocaria uma medida pela outra. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s08",
+   "descricao": true,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 0.6,
+   "codigo": 1,
+   "erro": [],
+   "notas": [],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o arquivo mistura linhas de tipos diferentes: umas têm 35 campos e outras, 36, 38. Cada tipo tem as suas colunas, e juntar tudo numa tabela trocaria uma medida pela outra. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s09",
+   "descricao": false,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 1.1,
+   "codigo": 1,
+   "erro": [],
+   "notas": [
+    "horário em Timestamp, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'Sensor_Reading_Pressure' parece atmospheric pressure, mas o arquivo não diz a unidade, e a pressão de 3.459 pode ser hPa, mmHg ou outra: ficou de fora. Diga na descrição",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: temp_mean em degC, tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Parking_Spot_ID', 'Sensor_Reading_Proximity', 'Vehicle_Type_Weight', 'Vehicle_Type_Height', 'Entry_Time', 'Exit_Time', 'Electric_Vehicle', 'Reserved_Status', 'Occupancy_Rate', 'Payment_Amount', 'Parking_Violation', 'Sensor_Reading_Ultrasonic', 'Parking_Duration', 'Environmental_Noise_Level', 'Dynamic_Pricing_Factor', 'Proximity_To_Exit', 'User_Parking_History']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['User_Type', 'Nearby_Traffic_Level', 'Parking_Lot_Section', 'Payment_Status', 'Occupancy_Status', 'Vehicle_Type', 'Spot_Size']"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o arquivo tem linhas de 50 origens diferentes, com o nome de cada uma na coluna 'Parking_Spot_ID' (20, 49, 38...): na mesma coluna estão medidas de coisas diferentes. Separe uma origem por arquivo, ou uma coluna para cada sensor. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s09",
+   "descricao": true,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 1.1,
+   "codigo": 1,
+   "erro": [],
+   "notas": [
+    "horário em Timestamp, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'Sensor_Reading_Pressure' parece atmospheric pressure, mas o arquivo não diz a unidade, e a pressão de 3.459 pode ser hPa, mmHg ou outra: ficou de fora. Diga na descrição",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: temp_mean em degC, tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Parking_Spot_ID', 'Sensor_Reading_Proximity', 'Vehicle_Type_Weight', 'Vehicle_Type_Height', 'Entry_Time', 'Exit_Time', 'Electric_Vehicle', 'Reserved_Status', 'Occupancy_Rate', 'Payment_Amount', 'Parking_Violation', 'Sensor_Reading_Ultrasonic', 'Parking_Duration', 'Environmental_Noise_Level', 'Dynamic_Pricing_Factor', 'Proximity_To_Exit', 'User_Parking_History']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['User_Type', 'Nearby_Traffic_Level', 'Parking_Lot_Section', 'Payment_Status', 'Occupancy_Status', 'Vehicle_Type', 'Spot_Size']"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o arquivo tem linhas de 50 origens diferentes, com o nome de cada uma na coluna 'Parking_Spot_ID' (20, 49, 38...): na mesma coluna estão medidas de coisas diferentes. Separe uma origem por arquivo, ou uma coluna para cada sensor. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s10",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "rh_mean": "certo",
+    "atmos_pressure": "certo",
+    "wspd_mean": "certo"
+   },
+   "faltam": [
+    "temp_mean"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [
+    "wspd_mean em 2013-07-01 12:00:00: devia ser 2.1005, e o NetCDF tem [4.5499, 4.6986]",
+    "wspd_mean em 2013-07-02 16:00:00: devia ser 7.2015, e o NetCDF tem [16.3792, 16.1094]"
+   ],
+   "segundos": 1.0,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em datetime, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'temperature' parece temperature mean, mas o arquivo não diz a unidade, e 91.54 pode ser °F: ficou de fora. Diga na descrição",
+    "'humidity': unidade 1, pelo valor, de 0 a 1",
+    "'pressure': unidade hPa, pelo valor, 921.8",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: wspd_mean em m/s. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['solar_direct', 'solar_diffuse']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "passo de 300 s, tirado dos horários"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "a pressão (92.2 kPa) não é a de um lugar a 59 m (100.6 kPa): pode ser a reduzida ao nível do mar, ou o lugar do aparelho está errado"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s10",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "incompleto",
+   "variaveis": {
+    "temp_mean": "certo",
+    "rh_mean": "certo",
+    "atmos_pressure": "certo",
+    "wspd_mean": "certo"
+   },
+   "faltam": [
+    "^solar_direct",
+    "^solar_diffuse"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [],
+   "segundos": 1.5,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em datetime, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'temperature': unidade degF, da descrição",
+    "'humidity': unidade 1, pelo valor, de 0 a 1",
+    "'pressure': unidade hPa, da descrição",
+    "'wind_speed': unidade mph, da descrição",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['solar_direct', 'solar_diffuse']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "passo de 300 s, tirado dos horários",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "a pressão (92.2 kPa) não é a de um lugar a 59 m (100.6 kPa): pode ser a reduzida ao nível do mar, ou o lugar do aparelho está errado"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s11",
+   "descricao": false,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 1.3,
+   "codigo": 1,
+   "erro": [],
+   "notas": [
+    "horário em data, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'pressao_atmosferica': unidade hPa, pelo valor, 925.5",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: temp_mean em degC, dew_point_mean em degC, tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['c0', 'id_str', 'longitude', 'latitude', 'inside_cluster', 'horas', 'minutos', 'segundos', 'related', 'is_alag']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['created_at', 'hora_complete']"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o aparelho se move: a posição muda 42.0 km no arquivo (latitude de -23.7774 a -23.4047, longitude de -46.7942 a -46.3832). Não é uma estação num lugar só. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s11",
+   "descricao": true,
+   "esperado": "recusar",
+   "resultado": "recusou, como devia",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 1.9,
+   "codigo": 1,
+   "erro": [],
+   "notas": [
+    "horário em data, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'pressao_atmosferica': unidade hPa, pelo valor, 925.5",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: temp_mean em degC, dew_point_mean em degC, tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['c0', 'id_str', 'longitude', 'latitude', 'inside_cluster', 'horas', 'minutos', 'segundos', 'related', 'is_alag']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['created_at', 'hora_complete']"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "o aparelho se move: a posição muda 42.0 km no arquivo (latitude de -23.7774 a -23.4047, longitude de -46.7942 a -46.3832). Não é uma estação num lugar só. Precisa de código próprio, como o ceilômetro e o radar de chuva"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s12",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "tbrg_precip_total": "certo",
+    "wdir_mean": "certo",
+    "down_short_hemisp": "certo",
+    "logger_volt": "a mais (Battery (RX3000 BATTERY 21038161:21038161-B),V,Stanley Bridge Harbour)",
+    "temp_mean": "certo",
+    "wspd_mean": "certo",
+    "wspd_max": "certo"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [
+    "temp_mean em 2023-07-25 16:00:00: devia ser 28.27, e o NetCDF tem []",
+    "down_short_hemisp em 2023-07-25 16:00:00: devia ser 809.0, e o NetCDF tem []",
+    "wdir_mean em 2023-07-25 16:00:00: devia ser 178.0, e o NetCDF tem []",
+    "wspd_mean em 2023-07-25 16:00:00: devia ser 5.0, e o NetCDF tem []",
+    "wspd_max em 2023-07-25 16:00:00: devia ser 7.7, e o NetCDF tem []",
+    "tbrg_precip_total em 2023-07-26 12:08:00: devia ser 1.2, e o NetCDF tem []",
+    "temp_mean em 2023-07-26 16:02:00: devia ser 23.62, e o NetCDF tem []",
+    "down_short_hemisp em 2023-07-26 16:02:00: devia ser 776.0, e o NetCDF tem []"
+   ],
+   "segundos": 2.2,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Date, no formato '%m/%d/%y%H': é a leitura em que o relógio anda sem saltos",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "'Rain (S-RGB 21038161:21038325-1),mm,Stanley Bridge Harbour': não choveu nos arquivos olhados, e não dá para ver se a chuva é a de cada intervalo ou acumulada; suposta a de cada intervalo (confira num dia com chuva)",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Average Wind Speed (S-WCF 21038161:21038468-1),Km/h,Stanley Bridge Harbour', 'Wind Gust Speed (S-WCF 21038161:21038468-2),Km/h,Stanley Bridge Harbour', 'Barometric Pressure (M-BP 21038161:20735209-1),kPa,Stanley Bridge Harbour', 'Water Pressure (M-WP01 21038161:21411213-1),kPa,Stanley Bridge Harbour', 'Diff Pressure (M-DP01 21038161:21411213-2),kPa,Stanley Bridge Harbour', 'Water Temperature (M-WT 21038161:21411213-3),°C,Stanley Bridge Harbour', 'Water Level (M-WL01 21038161:21411213-4),meters,Stanley Bridge Harbour', 'Accumulated Rain (C-ACC-RAIN 21038161:21038325-2),mm,Stanley Bridge Harbour,Stanley Bridge', 'Average Wind Speed (S-WCF 21038161:21038468-1),Km/h,Stanley Bridge Harbour (2)', 'Wind Gust Speed (S-WCF 21038161:21038468-2),Km/h,Stanley Bridge Harbour (2)', 'Water Flow (M-WF-VNW 21038161:21411213-5),l/s,Stanley Bridge Harbour']",
+    "passo de 100 s, tirado dos horários"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "passo de tempo mais comum 86400 s; a ficha supõe 100 s (use 'passo_s' na ficha da física)"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s12",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "tbrg_precip_total": "certo",
+    "wdir_mean": "certo",
+    "down_short_hemisp": "certo",
+    "logger_volt": "a mais (Battery (RX3000 BATTERY 21038161:21038161-B),V,Stanley Bridge Harbour)",
+    "temp_mean": "certo",
+    "wspd_mean": "certo",
+    "wspd_max": "certo"
+   },
+   "faltam": [],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [
+    "temp_mean em 2023-07-25 16:00:00: devia ser 28.27, e o NetCDF tem []",
+    "down_short_hemisp em 2023-07-25 16:00:00: devia ser 809.0, e o NetCDF tem []",
+    "wdir_mean em 2023-07-25 16:00:00: devia ser 178.0, e o NetCDF tem []",
+    "wspd_mean em 2023-07-25 16:00:00: devia ser 5.0, e o NetCDF tem []",
+    "wspd_max em 2023-07-25 16:00:00: devia ser 7.7, e o NetCDF tem []",
+    "tbrg_precip_total em 2023-07-26 12:08:00: devia ser 1.2, e o NetCDF tem []",
+    "temp_mean em 2023-07-26 16:02:00: devia ser 23.62, e o NetCDF tem []",
+    "down_short_hemisp em 2023-07-26 16:02:00: devia ser 776.0, e o NetCDF tem []"
+   ],
+   "segundos": 1.8,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Date, no formato '%m/%d/%y%H': é a leitura em que o relógio anda sem saltos",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "'Rain (S-RGB 21038161:21038325-1),mm,Stanley Bridge Harbour': não choveu nos arquivos olhados, e não dá para ver se a chuva é a de cada intervalo ou acumulada; suposta a de cada intervalo (confira num dia com chuva)",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['Average Wind Speed (S-WCF 21038161:21038468-1),Km/h,Stanley Bridge Harbour', 'Wind Gust Speed (S-WCF 21038161:21038468-2),Km/h,Stanley Bridge Harbour', 'Barometric Pressure (M-BP 21038161:20735209-1),kPa,Stanley Bridge Harbour', 'Water Pressure (M-WP01 21038161:21411213-1),kPa,Stanley Bridge Harbour', 'Diff Pressure (M-DP01 21038161:21411213-2),kPa,Stanley Bridge Harbour', 'Water Temperature (M-WT 21038161:21411213-3),°C,Stanley Bridge Harbour', 'Water Level (M-WL01 21038161:21411213-4),meters,Stanley Bridge Harbour', 'Accumulated Rain (C-ACC-RAIN 21038161:21038325-2),mm,Stanley Bridge Harbour,Stanley Bridge', 'Average Wind Speed (S-WCF 21038161:21038468-1),Km/h,Stanley Bridge Harbour (2)', 'Wind Gust Speed (S-WCF 21038161:21038468-2),Km/h,Stanley Bridge Harbour (2)', 'Water Flow (M-WF-VNW 21038161:21411213-5),l/s,Stanley Bridge Harbour']",
+    "passo de 100 s, tirado dos horários",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": [
+      "passo de tempo mais comum 86400 s; a ficha supõe 100 s (use 'passo_s' na ficha da física)"
+     ]
+    }
+   ]
+  },
+  {
+   "caso": "s13",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "incompleto",
+   "variaveis": {
+    "temp_mean": "certo",
+    "rh_mean": "certo",
+    "atmos_pressure": "certo"
+   },
+   "faltam": [
+    "^Umidade_Solo"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [],
+   "segundos": 1.1,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Data e Hora, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'Pressao_Atmosferica': unidade Pa, pelo valor, 1.012e+05",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: temp_mean em degC, tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Incidencia_Luz', 'Umidade_Solo', 'Altitude']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "uma linha a cada 1 s: o NetCDF sai com médias de 1 minuto, desvio-padrão e número de amostras"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s13",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "incompleto",
+   "variaveis": {
+    "temp_mean": "certo",
+    "rh_mean": "certo",
+    "atmos_pressure": "certo"
+   },
+   "faltam": [
+    "^Umidade_Solo"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "inicio"
+   },
+   "erros": [],
+   "segundos": 1.2,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em Data e Hora, no formato 'ISO8601': é a leitura em que o relógio não anda para trás",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "início ou fim do intervalo: o arquivo não diz; suposto início (confira na descrição)",
+    "'Temperatura': unidade degC, da descrição",
+    "'Umidade_Ar': unidade %, da descrição",
+    "'Pressao_Atmosferica': unidade Pa, da descrição",
+    "UNIDADE SUPOSTA, porque o arquivo não diz: tbrg_precip_total em mm. Se for outra, diga na descrição (por exemplo, \"temperatura em °F\")",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['Incidencia_Luz', 'Umidade_Solo', 'Altitude']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "uma linha a cada 1 s: o NetCDF sai com médias de 1 minuto, desvio-padrão e número de amostras",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s14",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "rdc_chambre_enfants_humidite_humidity_avg": "certo",
+    "rdc_chambre_parents_humidite_humidity_avg": "certo",
+    "rdc_sejour_humidite_humidity_avg": "certo",
+    "technique_meteo_humidite_absolue_abs_humidityg_m": "errado (devia sair em g/m^3)",
+    "technique_meteo_humidite_relative_rel_humidity_a": "certo"
+   },
+   "faltam": [
+    "ChambreEnfants_CO2",
+    "ChambreParents_CO2",
+    "S.*jour_CO2",
+    "ChambreEnfants_Temp",
+    "ChambreParents_Temp",
+    "S.*jour_Temp"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [],
+   "segundos": 1.3,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em firstDate, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "['RDC-ChambreEnfants_Température_TEMPERATURE°C<>Avg', 'RDC-ChambreParents_Température_TEMPERATURE°C<>Avg', 'RDC-Séjour_Température_TEMPERATURE°C<>Avg', 'RDC-ChambreEnfants_Humidité_HUMIDITY%<>Avg', 'RDC-ChambreParents_Humidité_HUMIDITY%<>Avg', 'RDC-Séjour_Humidité_HUMIDITY%<>Avg', 'Technique-Meteo_Humidité_absolue_Abs_humidityg/m3<>Avg', 'Technique-Meteo_Humidité_relative_Rel_humidity%<>Avg', 'RDC-ChambreEnfants_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-ChambreParents_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-Séjour_CO2_GAS_CONCENTRATIONppm<>Avg'] são a mesma medida, e nenhuma diz ser a do ar de fora: cada uma sai com o seu nome. Diga na descrição qual é a do ar",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['RDC-ChambreEnfants_Humidité_HUMIDITY%<>Avg', 'RDC-ChambreParents_Humidité_HUMIDITY%<>Avg', 'RDC-Séjour_Humidité_HUMIDITY%<>Avg', 'Technique-Meteo_Humidité_absolue_Abs_humidityg/m3<>Avg', 'Technique-Meteo_Humidité_relative_Rel_humidity%<>Avg']",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['RDC-ChambreEnfants_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-ChambreParents_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-Séjour_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-ChambreEnfants_Température_TEMPERATURE°C<>Avg', 'RDC-ChambreParents_Température_TEMPERATURE°C<>Avg', 'RDC-Séjour_Température_TEMPERATURE°C<>Avg', 'prev_day_worked', 'day_worked', 'next_day_worked']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['lastDate']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s14",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "errado em silêncio",
+   "variaveis": {
+    "rdc_chambre_enfants_humidite_humidity_avg": "certo",
+    "rdc_chambre_parents_humidite_humidity_avg": "certo",
+    "rdc_sejour_humidite_humidity_avg": "certo",
+    "technique_meteo_humidite_absolue_abs_humidityg_m": "errado (devia sair em g/m^3)",
+    "technique_meteo_humidite_relative_rel_humidity_a": "certo"
+   },
+   "faltam": [
+    "ChambreEnfants_CO2",
+    "ChambreParents_CO2",
+    "S.*jour_CO2",
+    "ChambreEnfants_Temp",
+    "ChambreParents_Temp",
+    "S.*jour_Temp"
+   ],
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "erros": [],
+   "segundos": 1.3,
+   "codigo": 0,
+   "erro": [],
+   "notas": [
+    "horário em firstDate, no formato 'ISO8601': é a leitura em que o relógio anda sem saltos",
+    "fuso: o arquivo não diz; suposto UTC (confira na descrição)",
+    "há colunas de média, mínimo, máximo ou total, que o registrador só escreve quando o intervalo acaba: suposto que o horário marca o FIM (confira na descrição)",
+    "['RDC-ChambreEnfants_Température_TEMPERATURE°C<>Avg', 'RDC-ChambreParents_Température_TEMPERATURE°C<>Avg', 'RDC-Séjour_Température_TEMPERATURE°C<>Avg', 'RDC-ChambreEnfants_Humidité_HUMIDITY%<>Avg', 'RDC-ChambreParents_Humidité_HUMIDITY%<>Avg', 'RDC-Séjour_Humidité_HUMIDITY%<>Avg', 'Technique-Meteo_Humidité_absolue_Abs_humidityg/m3<>Avg', 'Technique-Meteo_Humidité_relative_Rel_humidity%<>Avg', 'RDC-ChambreEnfants_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-ChambreParents_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-Séjour_CO2_GAS_CONCENTRATIONppm<>Avg'] são a mesma medida, e nenhuma diz ser a do ar de fora: cada uma sai com o seu nome. Diga na descrição qual é a do ar",
+    "colunas que não são uma das medidas conhecidas, com o nome e a unidade do arquivo: ['RDC-ChambreEnfants_Humidité_HUMIDITY%<>Avg', 'RDC-ChambreParents_Humidité_HUMIDITY%<>Avg', 'RDC-Séjour_Humidité_HUMIDITY%<>Avg', 'Technique-Meteo_Humidité_absolue_Abs_humidityg/m3<>Avg', 'Technique-Meteo_Humidité_relative_Rel_humidity%<>Avg']",
+    "colunas sem variável conhecida nem unidade, deixadas de fora: ['RDC-ChambreEnfants_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-ChambreParents_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-Séjour_CO2_GAS_CONCENTRATIONppm<>Avg', 'RDC-ChambreEnfants_Température_TEMPERATURE°C<>Avg', 'RDC-ChambreParents_Température_TEMPERATURE°C<>Avg', 'RDC-Séjour_Température_TEMPERATURE°C<>Avg', 'prev_day_worked', 'day_worked', 'next_day_worked']",
+    "colunas sem nenhuma medida no arquivo olhado (vazias, de texto ou só com o código de falta), deixadas de fora: ['lastDate']",
+    "lugar do aparelho: o do ATTO-Campina, porque o arquivo não diz; se for outro, use --sitio",
+    "a descrição não diz o fuso nem o início/fim do intervalo de um jeito que se leia sem modelo: ficou o suposto pelos detectores; confira"
+   ],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "ok",
+     "problemas": [],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s15",
+   "descricao": false,
+   "esperado": "entregar",
+   "resultado": "recusou",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 1.0,
+   "codigo": 1,
+   "erro": [],
+   "notas": [],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "não achei a data e a hora de cada linha. A primeira linha da tabela é: Date='03/01/2026', Time='00:00:00 -0400', Solar Radiation (Solar Radiation 21114835:21105866-1),W/m²,Greenwich PEINP='', Wind Direction (Wind Direction 21114835:21135207-3),°,Greenwich PEINP='', Rain (Rain 21114835:21038371-1),mm,Greenwich PEINP='', Dew Point (Dew Point 21114835:21648577-3),°C,Greenwich PEINP='', RH (RH 21114835:21648577-2),%,Greenwich PEINP='', Temperature (Temperature 21114835:21648577-1),°C,Greenwich PEINP=''.... Sem o horário não há como fazer uma série no tempo"
+     ],
+     "avisos": []
+    }
+   ]
+  },
+  {
+   "caso": "s15",
+   "descricao": true,
+   "esperado": "entregar",
+   "resultado": "recusou",
+   "variaveis": {},
+   "faltam": null,
+   "tempo": null,
+   "erros": null,
+   "segundos": 0.9,
+   "codigo": 1,
+   "erro": [],
+   "notas": [],
+   "tentativas": [
+    {
+     "n": 1,
+     "etapa": "arquivo",
+     "problemas": [
+      "não achei a data e a hora de cada linha. A primeira linha da tabela é: Date='03/01/2026', Time='00:00:00 -0400', Solar Radiation (Solar Radiation 21114835:21105866-1),W/m²,Greenwich PEINP='', Wind Direction (Wind Direction 21114835:21135207-3),°,Greenwich PEINP='', Rain (Rain 21114835:21038371-1),mm,Greenwich PEINP='', Dew Point (Dew Point 21114835:21648577-3),°C,Greenwich PEINP='', RH (RH 21114835:21648577-2),%,Greenwich PEINP='', Temperature (Temperature 21114835:21648577-1),°C,Greenwich PEINP=''.... Sem o horário não há como fazer uma série no tempo"
+     ],
+     "avisos": []
+    }
+   ]
+  }
+ ]
+}
