@@ -79,7 +79,8 @@ def conferir_ponto(ponto: dict, ficha: dict, leitura: dict, pasta: Path) -> str 
     perto = x[(x.index > hora - 2 * passo) & (x.index <= hora + passo / 2)].dropna()      # 13:46:53 fica no passo mais perto, o das 13:47
     if ponto["valor"] is None:                        # só um código de falta: nada parecido com ele pode sair
         return f"{nome} em {quando}: o código de falta saiu como medida ({ponto['codigo']})" if len(perto) and (np.abs(perto - ponto["codigo"]) <= 1e-2 * abs(ponto["codigo"])).any() else None
-    if len(perto) and (np.abs(perto - ponto["valor"]) <= 1e-3 * abs(ponto["valor"]) + 1e-4).any():
+    # um arquivo de segundos sai em médias de 1 minuto: o ponto traz as duas médias, com o horário no começo e no fim de cada linha
+    if any((np.abs(perto - v) <= 1e-3 * abs(v) + 1e-4).any() for v in (ponto["valor"] if isinstance(ponto["valor"], list) else [ponto["valor"]]) if len(perto)):
         return None
     return f"{nome} em {quando}: devia ser {ponto['valor']}, e o NetCDF tem {perto.round(4).tolist()}"
 

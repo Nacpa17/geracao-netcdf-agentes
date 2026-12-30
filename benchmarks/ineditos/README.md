@@ -89,3 +89,7 @@ A quarta medida mudou o agente no princípio, e não nos casos. Antes ele entreg
 As regras são as da terceira e da quarta, escritas antes do sorteio: agente congelado num commit, semente 20261230, quinze arquivos, gabarito gravado antes de rodar, uma rodada só. Muda o que se olha primeiro: quantos saem com alguma coisa errada. Um arquivo incompleto com a pergunta certa se resolve respondendo; um valor errado, não.
 
 Por isso há uma segunda conta. Depois da rodada, cada pergunta do relatório é respondida uma vez, na descrição, com o que está no gabarito, como faria quem usa o aparelho, e o caso roda de novo. O que o gabarito não sabe fica sem resposta. As duas contas saem separadas.
+
+O sorteio está em [`quinta_medida.json`](quinta_medida.json), e as respostas, em [`gabarito_5.json`](gabarito_5.json), gravadas antes de rodar: em oito casos o certo é entregar, e em sete, recusar. Agente congelado no commit `b1c10ad`, e um sorteio só, sem interrupção. Dois arquivos são do mesmo serviço (HelioClim-3), em lugares, passos e colunas diferentes. Em quatro casos o arquivo não diz unidade nenhuma de alguma medida, e está escrito no gabarito o que vale sem a descrição.
+
+A conferência ganhou uma coisa, também antes de rodar: num arquivo com uma leitura a cada poucos segundos, o NetCDF sai em médias de 1 minuto, e o ponto traz a média do minuto, feita à parte.

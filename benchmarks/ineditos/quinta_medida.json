@@ -1,0 +1,119 @@
+{
+ "agente": "b1c10ad427a48114d12f4bba71932f9e802df63c",
+ "semente": 20261230,
+ "criterios": "'' se o arquivo serve, ou por que não. São contas que não olham como ele está escrito: o tamanho, se é quase só número, se as linhas têm hora e se\no começo fala de alguma medida.",
+ "arquivos": [
+  {
+   "id": "s01",
+   "busca": "\"dissolved oxygen\" discharge \"18:30\" extension:csv",
+   "url": "https://raw.githubusercontent.com/rwegener2/sarp_lessons/9db92d785a1b2a3adb9f2da101dc4eb95135c46d/additional_lectures/time_series_statistics/englewood_3_21_21_usgs_modified.csv",
+   "bytes": 7379,
+   "sha256": "47f1cde016244f654c770e57bcc7229600a1484896b65b5c4308ac0c0b4303d7"
+  },
+  {
+   "id": "s02",
+   "busca": "\"soil moisture\" CO2 \"13:20\" extension:csv",
+   "url": "https://raw.githubusercontent.com/ayatsko/TMI_flux/4e3d6d90077f7a9033c833e46df69ab693fb75e5/data/finalfluxes/all_fluxes.csv",
+   "bytes": 329049,
+   "sha256": "ef97ff82d7aa332818f6d2d78b1611bf60282a4d99c6aada7797cb667c103a04"
+  },
+  {
+   "id": "s03",
+   "busca": "rain \"snow depth\" \"12:20\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Fatemeh-khas/Duck-curve/60344f2c78ce3580050c06e328f1e58f455bfa1a/duckcurve/data/PV_data.csv",
+   "bytes": 145560,
+   "sha256": "e88c30708e1e4f27f85c4fe56d1819ac2cdf66c13226b9b94aca4e6eb2445768"
+  },
+  {
+   "id": "s04",
+   "busca": "PM10 \"PM2.5\" \"02:20\" extension:csv",
+   "url": "https://raw.githubusercontent.com/likhithkanigolla/Research-Teaser-IoT-ML25/ecbbac51afbe5af3f47a5d83d7877d5de173d213/datasets/Team_16.csv",
+   "bytes": 331206,
+   "sha256": "b863b892427c31ab7f3edfc7e738d6e2a06990bfaed7895c1162c2312b36a98d"
+  },
+  {
+   "id": "s05",
+   "busca": "Luftfeuchtigkeit Temperatur \"18:45\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Watchkido/AirScout-Analytics/c99e5c1c149db197c50697d1d658b568c70907c0/data/roh/airscout_full-spectrum_neustadt_weinstrasse_2025_07231505.CSV",
+   "bytes": 312132,
+   "sha256": "d4bff997ca5e5d9741ddabccbb11feb1afc71d3a6d3672d7902cdaf03e08dd8e"
+  },
+  {
+   "id": "s06",
+   "busca": "pressure PM10 \"03:20\" extension:csv",
+   "url": "https://raw.githubusercontent.com/lunanith/MetroAtlantaPollutionWebsite-DCC6123/efb64e4b94134770fdff20e722b920cb52136679/public/data/20250512.csv",
+   "bytes": 199091,
+   "sha256": "bd8aa3a54bd43296908aa129eefb36bfdbf0bbc34559f70caccd4b3c1ca12458"
+  },
+  {
+   "id": "s07",
+   "busca": "irradiance \"wind direction\" \"02:30\" extension:csv",
+   "url": "https://raw.githubusercontent.com/obaidulsarker/etl-process-merge-csv-data-load-into-postrges/3c00d1ac6f74f1e220e3db148b1dac219615ee00/data/realtime_soda_15/QEERIRealtime_Meteo15_24.561789_51.072575_20220811.csv",
+   "bytes": 16304,
+   "sha256": "7993b06597ceadfe5f372bc59a39daef86d18b8655e688c0cabf571cd4ca5724"
+  },
+  {
+   "id": "s08",
+   "busca": "NO2 visibility \"10:45\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Syed-Muslim-19/AQI-Prediction-10Pearl/e864bbde2efb3697445c55eb0105e2a0e6f48b95/data/feature_store/aqi_feature_table.csv",
+   "bytes": 252166,
+   "sha256": "76d73a8acc4e4d9d75877d478dc22425a4b7bfe652528bcbea6c1004af8fc9b1"
+  },
+  {
+   "id": "s09",
+   "busca": "radiación humedad \"06:30\" extension:csv",
+   "url": "https://raw.githubusercontent.com/IsAndresL/SIFMA/bd95e040fd5d101fa4d2c5d04475ec3dc1de00b7/documentos/telemetria_sensores_2026-09-01 (1).csv",
+   "bytes": 218487,
+   "sha256": "52ed48cb14b7755be26c42302c5c1fcab1d2a8473fff72d2a8d6bc20b36ff10b"
+  },
+  {
+   "id": "s10",
+   "busca": "temperature conductivity \"05:50\" extension:txt",
+   "url": "https://raw.githubusercontent.com/jgrelet/oceano2python/7773bd12b67ae8d955f4e16633fffddcec71aad7/data/RBR/fr2900801.txt",
+   "bytes": 34671,
+   "sha256": "9f48c307aaa00423bc74ccb8b4e6278410ad5eebd8d36abaceb02efb48f5beeb"
+  },
+  {
+   "id": "s11",
+   "busca": "\"wind speed\" \"water temperature\" \"23:15\" extension:csv",
+   "url": "https://raw.githubusercontent.com/naturalsciences/qualityAssuranceTool/503b32927a9dda27099bae1e477ff95b0209f328/tests/resources/df_agg.csv",
+   "bytes": 300513,
+   "sha256": "c072dd70bb0a009b708ed4a247b390f669f0caa9cdc9d2a701ec736c45f4d40c"
+  },
+  {
+   "id": "s12",
+   "busca": "Luftfeuchtigkeit Windgeschwindigkeit \"00:30\" extension:csv",
+   "url": "https://raw.githubusercontent.com/Baechlisbrunneschreck/Interpolator/64b68f22c9536155d87014316dd5e9114d23100d/assets/EFH_Vergleich_03_19_50.csv",
+   "bytes": 193449,
+   "sha256": "4a404a6864741759dbf3749389e3a02a73da6e5e1008cad72ad8c5083926a0bd"
+  },
+  {
+   "id": "s13",
+   "busca": "umidade chuva \"03:05\" extension:csv",
+   "url": "https://raw.githubusercontent.com/ViniViniAntunes/Praticando_Web_Scrap/7f55517d45e356d46b507af186ee65f434dd81d3/data/dados_clima_SP.csv",
+   "bytes": 98649,
+   "sha256": "7140d83543053fd2b07190a4218ac1a66405f7562cf560de9ff5cef4258ed2a7"
+  },
+  {
+   "id": "s14",
+   "busca": "PM10 CO2 \"16:30\" extension:csv",
+   "url": "https://raw.githubusercontent.com/iREACH-UBC/CCAS_Dashboard/6cc143ff4e8f3ca3391b9136e8376440ddc7769b/data/2049_2026-02-06.csv",
+   "bytes": 210871,
+   "sha256": "0d2ce3d1ed0d5b7382e0fb213b194a6f3aec7a813d91652a30146bc8206bd14a"
+  },
+  {
+   "id": "s15",
+   "busca": "Luftdruck Temperatur \"23:00\" extension:txt",
+   "url": "https://raw.githubusercontent.com/dietmarfylla-hue/Segelflugwetter/5d408376ef32dc276447b26076a8aecd0cc36712/output/wolfsaapwetter2_20261203.txt",
+   "bytes": 13947,
+   "sha256": "71f2405e1444755123e25ca8bce0298964e0d6d888e66f5478bdec4672013818"
+  }
+ ],
+ "descartados": {
+  "http 404": 7,
+  "menos de 60 linhas": 12,
+  "poucas linhas com hora": 1,
+  "tamanho": 35,
+  "tem mais texto que número": 351
+ }
+}

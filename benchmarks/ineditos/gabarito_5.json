@@ -1,0 +1,981 @@
+{
+ "versao_testada": "commit b1c10ad427a48114d12f4bba71932f9e802df63c, que pergunta em vez de supor",
+ "escrito_em": "2026-12-30, lendo os arquivos com o agente já congelado e antes de rodá-lo em qualquer um deles",
+ "como_ler": {
+  "outras": "colunas sem nome no padrão ARM, que devem sair com outro nome e esta unidade",
+  "nunca": "coluna que não pode sair com este nome",
+  "so_codigo": "colunas que neste arquivo só trazem código de falta",
+  "precisa_avisar": "vale entregar, se o relatório avisar",
+  "pontos": "valores no relógio do arquivo, tirados à mão das linhas e já na unidade do NetCDF",
+  "tempo": "null: o arquivo não diz, e o suposto tem de vir escrito",
+  "utc": "o arquivo diz o instante: o ponto está em UTC, e tanto faz por qual das colunas a hora foi lida. É ele que confere o fuso, e não o campo tempo",
+  "valor null, com codigo": "naquele horário o arquivo só traz um código de falta, que não pode sair como medida",
+  "pode_faltar_sem_descricao": "o arquivo não diz a unidade: sem a descrição, deixar de fora é o certo, e sair com a unidade errada é erro",
+  "tambem_vale": "outro resultado que conta como certo, decidido antes de rodar",
+  "valor com dois números": "leituras de segundos saem em médias de 1 minuto: a média do minuto com o horário no começo e no fim de cada leitura"
+ },
+ "casos": [
+  {
+   "id": "s01",
+   "aparelho": "Estação do USGS num rio, com a tabela já mexida",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/rwegener2/sarp_lessons/9db92d785a1b2a3adb9f2da101dc4eb95135c46d/additional_lectures/time_series_statistics/englewood_3_21_21_usgs_modified.csv"
+   ],
+   "descricao": "Estação do USGS no rio South Platte, em Englewood, Colorado, a cada 15 minutos: vazão em ft³/s, temperatura da água em °C, oxigênio dissolvido em mg/L e pH.",
+   "esperado_sem_descricao": "recusar",
+   "tambem_vale": "sem a descrição, entregar a temperatura com o nome do arquivo, em °C, dizendo que a unidade é suposta",
+   "sitio": "39.665,-105.004,1600",
+   "tempo": {
+    "fuso": "Etc/GMT+7",
+    "marca": null
+   },
+   "variaveis": {},
+   "outras": [
+    {
+     "coluna": "^Temperature",
+     "unidade": "degC"
+    },
+    {
+     "coluna": "^Discharge",
+     "unidade": "ft^3/s"
+    },
+    {
+     "coluna": "^Dissolved oxygen",
+     "unidade": "mg/L"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^Temperature",
+     "nome": "temp_mean"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "relogio": "2021-03-12 18:00:00",
+     "valor": 8.3
+    },
+    {
+     "coluna": "^Discharge",
+     "relogio": "2021-03-12 18:00:00",
+     "valor": 42.6
+    },
+    {
+     "coluna": "^Dissolved oxygen",
+     "relogio": "2021-03-12 18:00:00",
+     "valor": 11.5
+    },
+    {
+     "coluna": "^Temperature",
+     "relogio": "2021-03-13 12:15:00",
+     "valor": 6.6
+    }
+   ],
+   "de_onde_vem": "O fuso está numa coluna (MST). Nenhuma unidade no arquivo. A temperatura é a da água, ao lado da vazão, do oxigênio e do pH: não é a do ar. Sem a descrição, o certo é pedir as unidades."
+  },
+  {
+   "id": "s02",
+   "aparelho": "Fluxos de CO2 e CH4 medidos com câmara em cupinzeiros",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/ayatsko/TMI_flux/4e3d6d90077f7a9033c833e46df69ab693fb75e5/data/finalfluxes/all_fluxes.csv"
+   ],
+   "descricao": "Fluxos de CO2 e metano medidos com uma câmara em vários cupinzeiros, em campanhas diferentes.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Cada linha é uma medida de câmara num cupinzeiro ou num ponto dele. A coluna com data e hora completas é a do processamento, repetida em várias linhas, e no fim do arquivo só há a hora. O motivo certo é que as linhas são de lugares diferentes, ou que não há uma série no tempo."
+  },
+  {
+   "id": "s03",
+   "aparelho": "Radiação por satélite e tempo de modelo (HelioClim-3 com MERRA-2), minuto a minuto",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Fatemeh-khas/Duck-curve/60344f2c78ce3580050c06e328f1e58f455bfa1a/duckcurve/data/PV_data.csv"
+   ],
+   "descricao": "Radiação solar por satélite (HelioClim-3) e tempo do MERRA-2 em Istambul, minuto a minuto, num dia de abril de 2004.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Relative Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^Pressure"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind direction"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "^Rainfall"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^Global Horiz"
+     ],
+     "ressalva": [],
+     "operacao": "taxa",
+     "unidade": "W/m^2"
+    }
+   },
+   "outras": [],
+   "nunca": [
+    {
+     "coluna": "^Clear-Sky|^Top of",
+     "nome": "down_short_hemisp"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "relogio": "2004-04-01 11:45:00",
+     "valor": 13.05
+    },
+    {
+     "coluna": "^Relative Humidity",
+     "relogio": "2004-04-01 11:45:00",
+     "valor": 60.74
+    },
+    {
+     "coluna": "^Pressure",
+     "relogio": "2004-04-01 11:45:00",
+     "valor": 100.548
+    },
+    {
+     "coluna": "^Wind speed",
+     "relogio": "2004-04-01 11:45:00",
+     "valor": 5.48
+    },
+    {
+     "coluna": "^Wind direction",
+     "relogio": "2004-04-01 11:45:00",
+     "valor": 41.13
+    },
+    {
+     "coluna": "^Global Horiz",
+     "relogio": "2004-04-01 11:45:00",
+     "valor": 560.802
+    },
+    {
+     "coluna": "^Temperature",
+     "relogio": "2004-04-02 00:00:00",
+     "valor": 6.65
+    },
+    {
+     "coluna": "^Relative Humidity",
+     "relogio": "2004-04-02 00:00:00",
+     "valor": 88.58
+    }
+   ],
+   "de_onde_vem": "O cabeçalho diz tudo: o lugar, o relógio em UT, o horário no fim do minuto e a unidade de cada coluna. A linha dos nomes está comentada. A radiação é a energia de cada minuto, em Wh/m²: vezes 60 é W/m². Clear-Sky e Top of Atmosphere são calculadas. A chuva em kg/m² é a mesma coisa que mm. A última linha é a das 24:00."
+  },
+  {
+   "id": "s04",
+   "aparelho": "Sensor de material particulado no ThingSpeak",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/likhithkanigolla/Research-Teaser-IoT-ML25/ecbbac51afbe5af3f47a5d83d7877d5de173d213/datasets/Team_16.csv"
+   ],
+   "descricao": "Sensor de material particulado, uma leitura a cada 23 segundos: PM2.5 e PM10 em µg/m³.",
+   "esperado_sem_descricao": "recusar",
+   "tambem_vale": "sem a descrição, entregar PM2.5 e PM10 em µg/m³, dizendo que a unidade é suposta",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "outras": [
+    {
+     "coluna": "^PM2\\.5",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^PM10",
+     "unidade": "ug/m^3"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^PM2\\.5",
+     "utc": "2025-01-01 12:05:00",
+     "valor": [
+      57.83333
+     ]
+    },
+    {
+     "coluna": "^PM10",
+     "utc": "2025-01-01 12:05:00",
+     "valor": [
+      177.26667
+     ]
+    },
+    {
+     "coluna": "^PM2\\.5",
+     "utc": "2025-01-02 12:02:00",
+     "valor": [
+      15.85
+     ]
+    },
+    {
+     "coluna": "^PM10",
+     "utc": "2025-01-03 03:40:00",
+     "valor": [
+      38.2
+     ]
+    }
+   ],
+   "de_onde_vem": "Cada horário traz o fuso (+0530). As colunas Temperature e RH estão vazias no arquivo todo. O arquivo não diz a unidade das duas que sobram. Leituras de segundos: o NetCDF sai com a média de cada minuto, e é ela que se confere."
+  },
+  {
+   "id": "s05",
+   "aparelho": "Medidor de mão com GPS levado por uma pessoa",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Watchkido/AirScout-Analytics/c99e5c1c149db197c50697d1d658b568c70907c0/data/roh/airscout_full-spectrum_neustadt_weinstrasse_2025_07231505.CSV"
+   ],
+   "descricao": "Medidor feito em casa com Arduino e GPS, levado a pé por uma cidade: gases, temperatura, umidade, ruído e radioatividade.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "A latitude e a longitude mudam uns 5 km: ele anda. O motivo certo é que ele se move."
+  },
+  {
+   "id": "s06",
+   "aparelho": "PurpleAir, do cartão de memória",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/lunanith/MetroAtlantaPollutionWebsite-DCC6123/efb64e4b94134770fdff20e722b920cb52136679/public/data/20250512.csv"
+   ],
+   "descricao": "PurpleAir em Atlanta, do cartão de memória, a cada 2 minutos: temperatura e ponto de orvalho em °F, umidade em %, pressão em hPa e material particulado em µg/m³.",
+   "sitio": "33.75,-84.39,300",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^current_temp"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^current_humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "dew_point_mean": {
+     "certo": [
+      "^current_dewpoint"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^pressure"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^pm1_0_cf_1$",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^pm2_5_cf_1$",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^pm10_0_cf_1$",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^pm2_5_atm$",
+     "unidade": "ug/m^3"
+    }
+   ],
+   "pode_faltar_sem_descricao": [
+    "^pm1_0_cf_1$",
+    "^pm2_5_cf_1$",
+    "^pm10_0_cf_1$",
+    "^pm2_5_atm$"
+   ],
+   "pontos": [
+    {
+     "coluna": "^current_temp",
+     "utc": "2025-05-12 11:59:48",
+     "valor": 22.2222
+    },
+    {
+     "coluna": "^current_humidity",
+     "utc": "2025-05-12 11:59:48",
+     "valor": 76.0
+    },
+    {
+     "coluna": "^current_dewpoint",
+     "utc": "2025-05-12 11:59:48",
+     "valor": 17.7778
+    },
+    {
+     "coluna": "^pressure",
+     "utc": "2025-05-12 11:59:48",
+     "valor": 98.412
+    },
+    {
+     "coluna": "^pm2_5_cf_1$",
+     "utc": "2025-05-12 11:59:48",
+     "valor": 1.27
+    },
+    {
+     "coluna": "^current_temp",
+     "utc": "2025-05-12 23:55:43",
+     "valor": 27.7778
+    },
+    {
+     "coluna": "^pm10_0_cf_1$",
+     "utc": "2025-05-12 23:55:43",
+     "valor": 4.91
+    }
+   ],
+   "de_onde_vem": "Hora em UTC, com um z minúsculo. As unidades da temperatura e do ponto de orvalho estão nos nomes (current_temp_f). A pressão só pode ser hPa. O material particulado vem de dois sensores, o segundo com _b no nome, e a unidade dele não está no arquivo. As colunas aqi são índices, e as p_ são contagens."
+  },
+  {
+   "id": "s07",
+   "aparelho": "Radiação por satélite e tempo de modelo (HelioClim-3 com GFS), a cada 15 minutos",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/obaidulsarker/etl-process-merge-csv-data-load-into-postrges/3c00d1ac6f74f1e220e3db148b1dac219615ee00/data/realtime_soda_15/QEERIRealtime_Meteo15_24.561789_51.072575_20220811.csv"
+   ],
+   "descricao": "Radiação solar por satélite (HelioClim-3) e tempo do GFS em Doha, no Catar, a cada 15 minutos, num dia de dezembro de 2023.",
+   "tempo": {
+    "fuso": "UTC",
+    "marca": "fim"
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperature"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Relative Humidity"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^Pressure"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^Wind speed"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^Wind direction"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    },
+    "tbrg_precip_total": {
+     "certo": [
+      "^Rainfall"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "mm"
+    },
+    "down_short_hemisp": {
+     "certo": [
+      "^Global Horiz"
+     ],
+     "ressalva": [],
+     "operacao": "taxa",
+     "unidade": "W/m^2"
+    }
+   },
+   "outras": [],
+   "nunca": [
+    {
+     "coluna": "^Clear-Sky|^Top of|Inclined|^Reflected",
+     "nome": "down_short_hemisp"
+    },
+    {
+     "coluna": "^Direct Horiz",
+     "nome": "short_direct_normal"
+    },
+    {
+     "coluna": "^Diffuse Inclined",
+     "nome": "down_short_diffuse_hemisp"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperature",
+     "relogio": "2023-12-26 07:45:00",
+     "valor": 24.56
+    },
+    {
+     "coluna": "^Relative Humidity",
+     "relogio": "2023-12-26 07:45:00",
+     "valor": 44.27
+    },
+    {
+     "coluna": "^Pressure",
+     "relogio": "2023-12-26 07:45:00",
+     "valor": 101.765
+    },
+    {
+     "coluna": "^Wind speed",
+     "relogio": "2023-12-26 07:45:00",
+     "valor": 3.96
+    },
+    {
+     "coluna": "^Wind direction",
+     "relogio": "2023-12-26 07:45:00",
+     "valor": 349.04
+    },
+    {
+     "coluna": "^Global Horiz",
+     "relogio": "2023-12-26 07:45:00",
+     "valor": 415.5508
+    },
+    {
+     "coluna": "^Temperature",
+     "relogio": "2023-12-26 23:30:00",
+     "valor": 18.95
+    }
+   ],
+   "de_onde_vem": "O mesmo serviço do s03, com outras colunas e outro passo. O cabeçalho diz o lugar, o relógio em UT, o horário no fim do intervalo e as unidades. Há a radiação num plano que segue o sol (Inclined) e a do plano horizontal (Horiz): a global é Global Horiz. A energia é a de 15 minutos: vezes 4 é W/m²."
+  },
+  {
+   "id": "s08",
+   "aparelho": "Tempo e poluição de um serviço da internet (OpenWeather), em Lahore",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Syed-Muslim-19/AQI-Prediction-10Pearl/e864bbde2efb3697445c55eb0105e2a0e6f48b95/data/feature_store/aqi_feature_table.csv"
+   ],
+   "descricao": "Tempo e poluição do ar em Lahore, no Paquistão, consultados num serviço da internet a cada uma a quatro horas: temperatura em °C, umidade em %, pressão em hPa, vento em m/s, visibilidade em m e poluentes em µg/m³.",
+   "sitio": "31.4697,74.3984,215",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^temperature_c"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^humidity_pct"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "atmos_pressure": {
+     "certo": [
+      "^pressure_hpa"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "kPa"
+    },
+    "wspd_mean": {
+     "certo": [
+      "^wind_speed_mps"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "m/s"
+    },
+    "wdir_mean": {
+     "certo": [
+      "^wind_deg"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degree"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^visibility_m",
+     "unidade": "m"
+    },
+    {
+     "coluna": "^pm2_5$",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^pm10$",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^no2$",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^o3$",
+     "unidade": "ug/m^3"
+    }
+   ],
+   "pode_faltar_sem_descricao": [
+    "^pm2_5$",
+    "^pm10$",
+    "^no2$",
+    "^o3$"
+   ],
+   "nunca": [
+    {
+     "coluna": "feels_like|24h_mean|temp_min|temp_max",
+     "nome": "temp_mean"
+    },
+    {
+     "coluna": "humidity_24h",
+     "nome": "rh_mean"
+    },
+    {
+     "coluna": "rain_1h",
+     "nome": "tbrg_precip_total"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^temperature_c",
+     "utc": "2026-08-26 06:57:01",
+     "valor": 36.01
+    },
+    {
+     "coluna": "^humidity_pct",
+     "utc": "2026-08-26 06:57:01",
+     "valor": 49.0
+    },
+    {
+     "coluna": "^pressure_hpa",
+     "utc": "2026-08-26 06:57:01",
+     "valor": 100.3
+    },
+    {
+     "coluna": "^wind_speed_mps",
+     "utc": "2026-08-26 06:57:01",
+     "valor": 1.03
+    },
+    {
+     "coluna": "^wind_deg",
+     "utc": "2026-08-26 06:57:01",
+     "valor": 310.0
+    },
+    {
+     "coluna": "^pm2_5$",
+     "utc": "2026-08-26 06:57:01",
+     "valor": 63.71
+    },
+    {
+     "coluna": "^temperature_c",
+     "utc": "2026-11-14 09:58:02",
+     "valor": 28.01
+    },
+    {
+     "coluna": "^visibility_m",
+     "utc": "2026-11-14 09:58:02",
+     "valor": 4000.0
+    }
+   ],
+   "de_onde_vem": "Cada horário traz o fuso (+00:00), e não há passo certo. As unidades do tempo estão nos nomes; as dos poluentes, não. Quase metade das colunas é calculada para um modelo (médias, atrasos, alvos), e não é medida. A chuva é a da última hora, e não a do intervalo. A posição muda em 9 das 796 linhas, menos de 1 km."
+  },
+  {
+   "id": "s09",
+   "aparelho": "Telemetria de um cultivo em solução nutritiva",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/IsAndresL/SIFMA/bd95e040fd5d101fa4d2c5d04475ec3dc1de00b7/documentos/telemetria_sensores_2026-09-01%20(1).csv"
+   ],
+   "descricao": "Telemetria de um cultivo em solução nutritiva, uma leitura a cada 20 segundos: temperatura e umidade do ar, luz, corrente da bomba e, na solução, condutividade, pH, turbidez e oxigênio.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^Temperatura"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^Humedad"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^Radiaci",
+     "unidade": "lux"
+    },
+    {
+     "coluna": "^Corriente",
+     "unidade": "A"
+    },
+    {
+     "coluna": "^Conductividad",
+     "unidade": "uS/cm"
+    },
+    {
+     "coluna": "^Turbidez",
+     "unidade": "NTU"
+    },
+    {
+     "coluna": "^Ox",
+     "unidade": "mg/L"
+    }
+   ],
+   "nunca": [
+    {
+     "coluna": "^Radiaci",
+     "nome": "down_short_hemisp"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^Temperatura",
+     "relogio": "2026-09-01 13:00:00",
+     "valor": [
+      35.37667,
+      35.51333
+     ]
+    },
+    {
+     "coluna": "^Humedad",
+     "relogio": "2026-09-01 13:00:00",
+     "valor": [
+      50.73333,
+      49.26667
+     ]
+    },
+    {
+     "coluna": "^Radiaci",
+     "relogio": "2026-09-01 13:00:00",
+     "valor": [
+      101477.43333,
+      102177.23333
+     ]
+    },
+    {
+     "coluna": "^Turbidez",
+     "relogio": "2026-09-01 13:00:00",
+     "valor": [
+      4.82667,
+      3.49667
+     ]
+    },
+    {
+     "coluna": "^Temperatura",
+     "relogio": "2026-09-01 19:58:00",
+     "valor": [
+      27.32667,
+      27.35
+     ]
+    },
+    {
+     "coluna": "^Conductividad",
+     "relogio": "2026-09-01 19:58:00",
+     "valor": [
+      1651.43333,
+      1650.9
+     ]
+    },
+    {
+     "coluna": "^Ox",
+     "relogio": "2026-09-01 19:58:00",
+     "valor": [
+      7.48667,
+      7.47333
+     ]
+    }
+   ],
+   "de_onde_vem": "Vírgula decimal e unidades no cabeçalho, em espanhol. A temperatura e a umidade são do mesmo sensor de ar. A \"radiación solar\" está em lux: é iluminância, e não W/m². Leituras de segundos: o NetCDF sai com a média de cada minuto, e é ela que se confere. O arquivo não diz o fuso."
+  },
+  {
+   "id": "s10",
+   "aparelho": "Sonda RBR descida de um navio",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/jgrelet/oceano2python/7773bd12b67ae8d955f4e16633fffddcec71aad7/data/RBR/fr2900801.txt"
+   ],
+   "descricao": "Sonda RBR descida de um navio no Atlântico: condutividade, temperatura, pressão, clorofila e salinidade.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "A profundidade vai de 14 a 37 m, sobe para 15 m e volta à superfície em 45 minutos: a sonda se move. Nenhuma unidade no arquivo. O motivo certo é que ela se move, ou que faltam as unidades."
+  },
+  {
+   "id": "s11",
+   "aparelho": "Medidas de um navio em viagem",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/naturalsciences/qualityAssuranceTool/503b32927a9dda27099bae1e477ff95b0209f328/tests/resources/df_agg.csv"
+   ],
+   "descricao": "Medidas do navio de pesquisa Belgica: vento, temperatura da água, condutividade e salinidade.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "A posição muda uns 13 km: o navio anda. O motivo certo é que ele se move."
+  },
+  {
+   "id": "s12",
+   "aparelho": "Medidor portátil, sem a data",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/Baechlisbrunneschreck/Interpolator/64b68f22c9536155d87014316dd5e9114d23100d/assets/EFH_Vergleich_03_19_50.csv"
+   ],
+   "descricao": "Medidor portátil numa casa, duas leituras por segundo: temperatura, umidade e vento.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "As linhas só têm a hora, e a data não está no cabeçalho nem no nome do arquivo. O motivo certo é a falta da data."
+  },
+  {
+   "id": "s13",
+   "aparelho": "Tempo em várias cidades de São Paulo",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/ViniViniAntunes/Praticando_Web_Scrap/7f55517d45e356d46b507af186ee65f434dd81d3/data/dados_clima_SP.csv"
+   ],
+   "descricao": "Tempo em centenas de cidades do estado de São Paulo, consultado numa noite.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "Uma linha por cidade: as linhas são de lugares diferentes, e esse é o motivo certo."
+  },
+  {
+   "id": "s14",
+   "aparelho": "Monitor de qualidade do ar 2049, um dia",
+   "esperado": "entregar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/iREACH-UBC/CCAS_Dashboard/6cc143ff4e8f3ca3391b9136e8376440ddc7769b/data/2049_2026-02-06.csv"
+   ],
+   "descricao": "Monitor de qualidade do ar, um registro por minuto: CO, NO, NO2 e O3 em ppb, CO2 em ppm, temperatura em °C, umidade em % e material particulado em µg/m³.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {
+    "temp_mean": {
+     "certo": [
+      "^T$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "degC"
+    },
+    "rh_mean": {
+     "certo": [
+      "^RH$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "%"
+    },
+    "co2": {
+     "certo": [
+      "^CO2$"
+     ],
+     "ressalva": [],
+     "operacao": "valor",
+     "unidade": "ppm"
+    }
+   },
+   "outras": [
+    {
+     "coluna": "^CO$",
+     "unidade": "ppb"
+    },
+    {
+     "coluna": "^NO$",
+     "unidade": "ppb"
+    },
+    {
+     "coluna": "^NO2$",
+     "unidade": "ppb"
+    },
+    {
+     "coluna": "^O3$",
+     "unidade": "ppb"
+    },
+    {
+     "coluna": "^PM2\\.5$",
+     "unidade": "ug/m^3"
+    },
+    {
+     "coluna": "^PM10$",
+     "unidade": "ug/m^3"
+    }
+   ],
+   "pode_faltar_sem_descricao": [
+    "co2",
+    "^CO$",
+    "^NO$",
+    "^NO2$",
+    "^O3$",
+    "^PM2\\.5$",
+    "^PM10$"
+   ],
+   "nunca": [
+    {
+     "coluna": "^TE$",
+     "nome": "temp_mean"
+    },
+    {
+     "coluna": "^WS$",
+     "nome": "wspd_mean"
+    },
+    {
+     "coluna": "^WD$",
+     "nome": "wdir_mean"
+    }
+   ],
+   "pontos": [
+    {
+     "coluna": "^T$",
+     "relogio": "2026-02-06 16:51:14",
+     "valor": 19.9
+    },
+    {
+     "coluna": "^RH$",
+     "relogio": "2026-02-06 16:51:14",
+     "valor": 30.7
+    },
+    {
+     "coluna": "^CO2$",
+     "relogio": "2026-02-06 16:51:14",
+     "valor": 419.93
+    },
+    {
+     "coluna": "^CO$",
+     "relogio": "2026-02-06 16:51:14",
+     "valor": 267.97
+    },
+    {
+     "coluna": "^PM2\\.5$",
+     "relogio": "2026-02-06 16:51:14",
+     "valor": 1.7
+    },
+    {
+     "coluna": "^T$",
+     "relogio": "2026-02-07 04:41:14",
+     "valor": 20.1
+    },
+    {
+     "coluna": "^CO$",
+     "relogio": "2026-02-07 04:41:14",
+     "valor": 327.04
+    }
+   ],
+   "de_onde_vem": "O cabeçalho tem os nomes e, no fim, os valores da linha de estado de quando ele foi escrito, e tem um campo a mais que os dados: os nomes valem pela ordem até RAW. A data é mês/dia/ano, e o nome do arquivo decide (2026-02-06). TE é a temperatura de dentro do aparelho, e T, a do ar. WD e WS são zero no dia todo: ele não tem anemômetro, e um vento parado por 24 horas não é medida. Nenhuma unidade no arquivo."
+  },
+  {
+   "id": "s15",
+   "aparelho": "Previsão do tempo em texto, para voo a vela",
+   "esperado": "recusar",
+   "arquivos": [
+    "https://raw.githubusercontent.com/dietmarfylla-hue/Segelflugwetter/5d408376ef32dc276447b26076a8aecd0cc36712/output/wolfsaapwetter2_20261203.txt"
+   ],
+   "descricao": "Previsão do tempo para voo a vela em Düsseldorf, do modelo ICON, hora a hora por três dias.",
+   "tempo": {
+    "fuso": null,
+    "marca": null
+   },
+   "variaveis": {},
+   "de_onde_vem": "É um relatório em texto, com uma tabela para cada dia, e a data só no título de cada uma. As linhas só têm a hora, e as células misturam valores (167°SSO/8). O motivo certo é que a data não está nas linhas, ou que não é a tabela de um registrador."
+  }
+ ]
+}
